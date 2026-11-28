@@ -4250,7 +4250,6 @@ export interface BackgroundJobSnapshot {
   requestedBy: string;
   requestedByUserId: number;
   retryOperation: string;
-  retryRequestJson: string;
   startedAt?: string | null;
   status: string;
   statusText: string;

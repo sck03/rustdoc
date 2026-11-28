@@ -43,6 +43,16 @@ pub(super) fn next_run(service: &NativeService, plan: &BackupPlan) -> Result<Opt
     }
     Ok(None)
 }
+pub(super) fn tick(
+    service: &NativeService,
+    now: DateTime<Utc>,
+) -> (Result<Option<Value>>, Result<()>) {
+    let scheduled = OperationScope::new(Duration::from_secs(30))
+        .run(|| service.backup_scheduler.run(service, None, now));
+    let capacity = OperationScope::new(Duration::from_secs(10))
+        .run(|| crate::engine::file_store::capacity::observe(service, false));
+    (scheduled, capacity)
+}
 #[derive(Default)]
 struct Control {
     stopping: bool,
@@ -159,7 +169,7 @@ impl Scheduler {
                         break;
                     };
                     if let Ok(_access) = service.maintenance.try_read() {
-                        let scope = OperationScope::new(Duration::from_secs(30));
+                        let scope = OperationScope::new(Duration::from_secs(60));
                         {
                             let mut control = signal.0.lock().unwrap_or_else(|p| p.into_inner());
                             if control.stopping {
@@ -168,10 +178,7 @@ impl Scheduler {
                             control.active = Some(scope.clone());
                         }
                         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                            scope.run(|| {
-                                crate::engine::file_store::capacity::observe(&service, false)?;
-                                service.backup_scheduler.run(&service, None, Utc::now())
-                            })
+                            scope.run(|| tick(&service, Utc::now()))
                         }));
                         let stopping = {
                             let mut control = signal.0.lock().unwrap_or_else(|p| p.into_inner());
@@ -182,9 +189,16 @@ impl Scheduler {
                             break;
                         }
                         match result {
-                            Ok(Ok(_)) => {}
-                            Ok(Err(cause)) => {
-                                record_failure(&service, &cause.message);
+                            Ok((scheduled, capacity)) => {
+                                if let Err(cause) = scheduled {
+                                    record_failure(&service, &cause.message);
+                                }
+                                if let Err(cause) = capacity {
+                                    eprintln!(
+                                        "容量监测失败：{}",
+                                        cause.public_body("capacity-scheduler")["message"]
+                                    );
+                                }
                             }
                             Err(_) => {
                                 record_failure(&service, "灾备调度线程异常退出，请重启服务。");

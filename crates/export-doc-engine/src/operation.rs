@@ -59,6 +59,11 @@ impl Cancellation {
 thread_local! { static CURRENT: RefCell<Option<OperationScope>> = const { RefCell::new(None) }; }
 
 impl OperationScope {
+    /// Carry the same cancellation and deadline into bounded scoped workers.
+    pub(crate) fn current() -> Option<Self> {
+        CURRENT.with(|current| current.borrow().clone())
+    }
+
     pub fn new(timeout: Duration) -> Self {
         Self {
             cancelled: Arc::new(Cancellation::default()),

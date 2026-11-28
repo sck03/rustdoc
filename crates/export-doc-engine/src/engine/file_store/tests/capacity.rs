@@ -5,6 +5,51 @@ use crate::engine::{
 };
 use crate::generated_api::*;
 #[test]
+fn capacity_cache_follows_file_library_and_backup_target_revisions() {
+    let root = ScratchDirectory::new();
+    let service = TestService::open(root.paths());
+    service.backup_scheduler.stop().unwrap();
+    capacity::observe(&service, true).unwrap();
+    let state = || {
+        service
+            .store
+            .settings("storage-capacity-state")
+            .unwrap()
+            .unwrap()
+    };
+    let first = state();
+    capacity::observe(&service, false).unwrap();
+    assert_eq!(
+        state()["revision"],
+        first["revision"],
+        "unchanged inputs reuse the sample"
+    );
+    service
+        .store
+        .with_writes_paused(|| {
+            let mut config = service.store.files.configuration()?;
+            config.revision += 1;
+            service.store.files.activate(config)
+        })
+        .unwrap();
+    capacity::observe(&service, false).unwrap();
+    let second = state();
+    assert!(second["revision"].as_i64() > first["revision"].as_i64());
+    assert_ne!(second["targets"]["files"], first["targets"]["files"]);
+    service.store.transaction(|tx| {
+        tx.set_settings("scheduled-recovery-plan", 1,
+            &json!({"revision":1,"repository":"new-target","plan":{"replicaMode":"None","enabled":false}}))?;
+        Ok(())
+    }).unwrap();
+    capacity::observe(&service, false).unwrap();
+    let third = state();
+    assert!(third["revision"].as_i64() > second["revision"].as_i64());
+    assert_eq!(third["targets"]["backup"]["repository"], "new-target");
+    capacity::observe(&service, false).unwrap();
+    assert_eq!(state()["revision"], third["revision"]);
+}
+
+#[test]
 fn capacity_concurrent_sampling_publishes_each_transition_once() {
     let root = ScratchDirectory::new();
     let service = TestService::open(root.paths());

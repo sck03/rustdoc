@@ -239,11 +239,19 @@ fn scheduled_backups_deduplicate_slots_and_defer_busy_packages() {
             .unwrap()
             .is_none()
     );
-    let job = service
-        .backup_scheduler
-        .run(&service, None, now + chrono::Duration::minutes(6))
-        .unwrap()
+    let capacity_lock = service
+        .capacity_sampling
+        .write(Duration::from_secs(5))
         .unwrap();
+    let (scheduled, capacity) = crate::operation::OperationScope::new(Duration::from_secs(5))
+        .run(|| scheduler::tick(&service, now + chrono::Duration::minutes(6)));
+    assert_eq!(
+        capacity.unwrap_err().status,
+        Some(504),
+        "a stalled capacity probe has its own outcome"
+    );
+    drop(capacity_lock);
+    let job = scheduled.unwrap().unwrap();
     assert_eq!(wait(&service, job)["status"], "Succeeded");
     assert!(
         service

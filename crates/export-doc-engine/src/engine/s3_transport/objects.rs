@@ -16,10 +16,7 @@ impl Target {
             return Ok(None);
         }
         if response.status().as_u16() != 200 {
-            return Err(unavailable(format!(
-                "S3 对象读取被拒绝（HTTP {}）。",
-                response.status().as_u16()
-            )));
+            return Err(response_error(response));
         }
         let mut bytes = Vec::new();
         response
@@ -53,9 +50,7 @@ impl Target {
         match response.status().as_u16() {
             200 | 201 | 204 => Ok(true),
             412 => Ok(false),
-            status => Err(unavailable(format!(
-                "S3 不支持或拒绝仓库条件写入（HTTP {status}），请检查兼容性与权限。"
-            ))),
+            _ => Err(response_error(response)),
         }
     }
     pub(in crate::engine) fn list_names(

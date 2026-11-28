@@ -160,6 +160,7 @@ fn authorized(
     Ok(preview)
 }
 
+#[cfg(feature = "excel")]
 pub fn page(
     tx: &Connection,
     actor: &Actor,

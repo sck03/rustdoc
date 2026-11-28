@@ -1,5 +1,9 @@
 # 脚本使用说明
 
+2026-11-29 全量实库：`test-native-postgres.ps1 -Scope All` 包含存储、组织引用、审计统计、正式保留、OA 部署、团队流程、快照恢复及真实恢复/维护界面；新增专项使用各自隔离库，不复用故障注入数据。ExternalS3 另使用专用空桶，增加错误凭据的具体安全提示和迁移不激活验证；Capacity/QueryPerformance 为独立性能测量，不混作正确性测试。
+
+2026-11-29 一致性回归：`test:review-consistency-ui` 运行真实 React 的 HS 查询/回填取消、提交反馈、会议室/领用历史入口、本人筛选、审批错误及重试资格检查；`test:recovery-tracking-exports-ui` 增加手工任务完成后的自动任务接续。两者纳入维护回归组。容量及恢复目录的 Rust 用例覆盖目标切换、缓存复用、读取并发上限与取消。清理器默认保留 `.codex-runtime/downloads` 原始资源归档，仅显式 `-IncludePackageCaches` 纳入；`-RustTestOutputsOnly` 通过 Cargo 指纹识别已完成测试程序并保留编译依赖缓存。实际门禁与清理见[本批记录](../docs/archive/2026-11/2026-11-29一致性性能重构与清理.md)。
+
 2026-11-28 恢复生命周期专项：`test_recovery_tracking_exports_ui.mjs` 验证显式任务优先、取消目标、便携副本删除确认和版本绑定，已纳入 `test:storage-governance-lifecycle`；`test_recovery_pagination_ui.mjs` 增加损坏恢复点禁选与健康项翻页。Rust 的备份仓库、文件迁移、提交收尾、原生维护路由及 HTTP 认证专项覆盖对应边界。实际命令、必要测试和空间清理记录见[本批记录](../docs/archive/2026-11/2026-11-28恢复生命周期与空间清理.md)，不代表本轮执行全工作区、真机或实库完整验收。
 
 外部 S3 兼容验收：`test_s3_storage_integration.mjs` 使用显式隔离桶，覆盖并发条件创建、图片／分段文件、迁移、加密恢复及重启。SQLite 使用已构建的 office_review；`test-native-postgres.ps1 -PostgresBin <18.x/bin> -Scope ExternalS3` 验证断开原在线附件连接后，从独立 S3 备份恢复至全新 PostgreSQL 库与 DataRoot。两种入口均需 `EXPORTDOC_S3_TEST_ISOLATED=1` 和私有 `EXPORTDOC_S3_TEST_CONFIG`。配置、实际结果和设备验收边界见[局域网附件存储选型与接入](../docs/局域网附件存储选型与接入.md)；它们是内部验收入口。

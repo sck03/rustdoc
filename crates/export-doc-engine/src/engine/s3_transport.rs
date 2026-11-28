@@ -18,6 +18,8 @@ mod multipart;
 mod stream;
 pub(in crate::engine) use stream::StreamUpload;
 mod objects;
+mod response;
+use response::{response_error, response_text, xml_root, xml_value};
 #[cfg(test)]
 mod tests;
 
@@ -294,78 +296,5 @@ impl Target {
             return Err(unavailable("S3 文件对象不可读。"));
         }
         backup_io::copy_and_hash(&mut response.body_mut().as_reader(), output, limit)
-    }
-}
-
-fn response_text(mut response: Response<ureq::Body>) -> Result<String> {
-    let status = response.status().as_u16();
-    let mut bytes = Vec::new();
-    response
-        .body_mut()
-        .as_reader()
-        .take(RESPONSE_LIMIT + 1)
-        .read_to_end(&mut bytes)
-        .map_err(|_| unavailable("S3 响应读取失败。"))?;
-    if bytes.len() as u64 > RESPONSE_LIMIT {
-        return Err(unavailable("S3 控制响应过大。"));
-    }
-    let text = String::from_utf8(bytes).map_err(|_| unavailable("S3 控制响应编码无效。"))?;
-    if !(200..300).contains(&status) || xml_root(&text)? == "Error" {
-        // Never echo response bodies or credentials into persistent logs.
-        let code = xml_value(&text, "Code").unwrap_or_default();
-        let code: String = code
-            .chars()
-            .filter(char::is_ascii_alphanumeric)
-            .take(64)
-            .collect();
-        return Err(unavailable(format!(
-            "S3 操作失败（HTTP {status}，{code}）。"
-        )));
-    }
-    Ok(text)
-}
-fn xml_root(xml: &str) -> Result<String> {
-    let mut reader = quick_xml::Reader::from_str(xml);
-    loop {
-        match reader
-            .read_event()
-            .map_err(|_| unavailable("S3 响应 XML 无效。"))?
-        {
-            quick_xml::events::Event::Start(event) | quick_xml::events::Event::Empty(event) => {
-                return Ok(event
-                    .name()
-                    .as_ref()
-                    .rsplit(':')
-                    .next()
-                    .unwrap_or("")
-                    .into());
-            }
-            quick_xml::events::Event::Eof => return Ok(String::new()),
-            _ => {}
-        }
-    }
-}
-fn xml_value(xml: &str, name: &str) -> Result<String> {
-    let mut reader = quick_xml::Reader::from_str(xml);
-    loop {
-        match reader
-            .read_event()
-            .map_err(|_| unavailable("S3 响应 XML 无效。"))?
-        {
-            quick_xml::events::Event::Start(event)
-                if event.name().as_ref().rsplit(':').next() == Some(name) =>
-            {
-                let text = reader
-                    .read_text(event.name())
-                    .map_err(|_| unavailable("S3 响应字段无效。"))?;
-                return quick_xml::escape::unescape(&text)
-                    .map(|value| value.into_owned())
-                    .map_err(|_| unavailable("S3 响应转义无效。"));
-            }
-            quick_xml::events::Event::Eof => {
-                return Err(unavailable(format!("S3 响应缺少 {name}。")));
-            }
-            _ => {}
-        }
     }
 }

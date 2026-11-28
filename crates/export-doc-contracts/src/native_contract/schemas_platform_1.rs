@@ -409,9 +409,8 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
         ("detailText",s()),("requestedBy",s()),("requestedByUserId",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),
         ("createdAt",s().format("date-time")),("startedAt",Schema::default().kind(Types::Many(vec![Primitive::Null,Primitive::String])).format("date-time")),("completedAt",Schema::default().kind(Types::Many(vec![Primitive::Null,Primitive::String])).format("date-time")),
         ("updatedAt",s().format("date-time")),("outputPath",s()),("errorMessage",s()),("failure",r("ApiErrorResponse")),
-        ("canCancel",b()),("canRetry",b()),("retryOperation",s()),
-        ("retryRequestJson",s())
-    ]).required(vec!["jobId","kind","title","status","statusText","detailText","requestedBy","requestedByUserId","createdAt","updatedAt","outputPath","errorMessage","canCancel","canRetry","retryOperation","retryRequestJson"])),
+        ("canCancel",b()),("canRetry",b()),("retryOperation",s())
+    ]).required(vec!["jobId","kind","title","status","statusText","detailText","requestedBy","requestedByUserId","createdAt","updatedAt","outputPath","errorMessage","canCancel","canRetry","retryOperation"])),
     ("BatchExportItem",o(vec![
         ("showSeal",b()),("name",s()),("templatePath",s()),
         ("isEnabled",b()),("reportType",s())

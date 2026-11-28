@@ -613,7 +613,7 @@ fn retry_survives_restart_reauthorizes_and_keeps_private_requests_off_the_wire()
     let failed = wait(&service.jobs, &actor, &id);
     assert_eq!(failed["canRetry"], true);
     assert_eq!(failed["retryOperation"], "StartExcelTemplateExportJob");
-    assert_eq!(failed["retryRequestJson"], "");
+    assert!(failed.get("retryRequestJson").is_none());
     assert!(failed.get("_retry").is_none());
     service.close().unwrap();
     drop(service);

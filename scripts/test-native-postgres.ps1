@@ -47,6 +47,19 @@ $environment = @{
 $clusterStarted = $false
 $environment['EXPORTDOC_TEST_PG_BIN'] = $PostgresBin
 $databaseTargets = @()
+if ($Scope -eq 'All') {
+    foreach ($suite in @('ORGANIZATION', 'AUDIT', 'RETENTION', 'DEPLOYMENT')) {
+        $databaseTargets += ,@($suite, ('native_' + $suite.ToLowerInvariant()))
+    }
+}
+function Get-SuiteEnvironment([string]$Source, [string]$Target = 'POSTGRES') {
+    if ($Scope -ne 'All') { return $environment }
+    $isolated = $environment.Clone()
+    foreach ($role in @('APP', 'MAINTENANCE')) {
+        $isolated["EXPORTDOC_TEST_$($Target)_$role"] = $environment["EXPORTDOC_TEST_$($Source)_$role"]
+    }
+    return $isolated
+}
 [string[]]$cargoProfile = @()
 if ($Configuration -eq 'Release') { $cargoProfile = @('--release') }
 if ($Scope -in @('All', 'Storage', 'Workflows', 'AuditStatistics', 'Organization', 'DeploymentRecovery', 'StorageRecovery')) { $databaseTargets += ,@('POSTGRES', 'native_storage') }
@@ -62,8 +75,8 @@ if ($Scope -eq 'Capacity') {
     $databaseTargets += ,@('CAPACITY_ONE', 'native_capacity_1')
     $databaseTargets += ,@('CAPACITY_FOUR', 'native_capacity_4')
 }
-if ($Scope -in @('DeploymentRecovery', 'RecoveryUi', 'StorageRecovery')) { $databaseTargets += ,@('MAINTENANCE_WEB', 'native_maintenance_web') }
-if ($Scope -eq 'Maintenance') {
+if ($Scope -in @('All', 'DeploymentRecovery', 'RecoveryUi', 'StorageRecovery')) { $databaseTargets += ,@('MAINTENANCE_WEB', 'native_maintenance_web') }
+if ($Scope -in @('All', 'Maintenance')) {
     $databaseTargets += ,@('MAINTENANCE_UI', 'native_maintenance_ui')
     $databaseTargets += ,@('MAINTENANCE_TARGET', 'native_maintenance_target')
 }
@@ -107,8 +120,8 @@ ALTER DEFAULT PRIVILEGES FOR ROLE native_owner IN SCHEMA public GRANT USAGE, SEL
             $environment["EXPORTDOC_TEST_$($target[0])_$($role[0])"] = "host=127.0.0.1 port=$port user=$($role[1]) password=$password dbname=$($target[1]) sslmode=disable"
         }
     }
-    if ($Scope -eq 'Organization') {
-        Invoke-ExportDocExternal -FilePath 'cargo' -Arguments (@('test', '--locked', '-p', 'export-doc-storage', '--features', 'postgres', '--test', 'organization_references') + $cargoProfile + @('--', '--ignored', '--test-threads=1')) -WorkingDirectory $repositoryRoot -Environment $environment -TimeoutSeconds $TimeoutSeconds -DisplayName 'Organization ownership references on isolated PostgreSQL 18'
+    if ($Scope -in @('All', 'Organization')) {
+        Invoke-ExportDocExternal -FilePath 'cargo' -Arguments (@('test', '--locked', '-p', 'export-doc-storage', '--features', 'postgres', '--test', 'organization_references') + $cargoProfile + @('--', '--ignored', '--test-threads=1')) -WorkingDirectory $repositoryRoot -Environment (Get-SuiteEnvironment 'ORGANIZATION') -TimeoutSeconds $TimeoutSeconds -DisplayName 'Organization ownership references on isolated PostgreSQL 18'
     }
     if ($Scope -eq 'ExternalS3') {
         $environment['EXPORTDOC_S3_TEST_DATABASE'] = 'PostgreSQL'
@@ -118,19 +131,23 @@ ALTER DEFAULT PRIVILEGES FOR ROLE native_owner IN SCHEMA public GRANT USAGE, SEL
         }
         Invoke-ExportDocExternal -FilePath 'node' -Arguments @('scripts/test_s3_storage_integration.mjs') -WorkingDirectory $repositoryRoot -Environment $environment -TimeoutSeconds $TimeoutSeconds -DisplayName 'Real PostgreSQL and S3 migration, isolated old instance and cold recovery'
     }
-    if ($Scope -in @('DeploymentRecovery', 'StorageRecovery')) {
-        Invoke-ExportDocExternal -FilePath 'cargo' -Arguments (@('test', '--locked', '-p', 'export-doc-storage', '--features', 'postgres', '--test', 'retention') + $cargoProfile + @('--', 'postgres_retention', '--ignored', '--test-threads=1', '--nocapture')) -WorkingDirectory $repositoryRoot -Environment $environment -TimeoutSeconds $TimeoutSeconds -DisplayName 'Formal archive retention and cascade accounting on PostgreSQL 18'
+    if ($Scope -in @('All', 'DeploymentRecovery', 'StorageRecovery')) {
+        Invoke-ExportDocExternal -FilePath 'cargo' -Arguments (@('test', '--locked', '-p', 'export-doc-storage', '--features', 'postgres', '--test', 'retention') + $cargoProfile + @('--', 'postgres_retention', '--ignored', '--test-threads=1', '--nocapture')) -WorkingDirectory $repositoryRoot -Environment (Get-SuiteEnvironment 'RETENTION') -TimeoutSeconds $TimeoutSeconds -DisplayName 'Formal archive retention and cascade accounting on PostgreSQL 18'
+    }
+    if ($Scope -in @('All', 'DeploymentRecovery')) {
+        Invoke-ExportDocExternal -FilePath 'cargo' -Arguments (@('test', '--locked', '-p', 'export-doc-engine', '--features', 'postgres', '--test', 'oa_deployment') + $cargoProfile + @('--', 'postgres_batch', '--ignored', '--test-threads=1', '--nocapture')) -WorkingDirectory $repositoryRoot -Environment (Get-SuiteEnvironment 'DEPLOYMENT' 'ENGINE') -TimeoutSeconds $TimeoutSeconds -DisplayName 'Atomic workflow deployment on isolated PostgreSQL 18'
     }
     if ($Scope -eq 'DeploymentRecovery') {
-        Invoke-ExportDocExternal -FilePath 'cargo' -Arguments (@('test', '--locked', '-p', 'export-doc-engine', '--features', 'postgres', '--test', 'oa_deployment') + $cargoProfile + @('--', 'postgres_batch', '--ignored', '--test-threads=1', '--nocapture')) -WorkingDirectory $repositoryRoot -Environment $environment -TimeoutSeconds $TimeoutSeconds -DisplayName 'Atomic workflow deployment on isolated PostgreSQL 18'
         Invoke-ExportDocExternal -FilePath 'cargo' -Arguments (@('test', '--locked', '-p', 'export-doc-engine', '--features', 'postgres', '--lib') + $cargoProfile + @('--', 'postgres_migration_and_physical_restore', '--ignored', '--test-threads=1', '--nocapture')) -WorkingDirectory $repositoryRoot -Environment $environment -TimeoutSeconds $TimeoutSeconds -DisplayName 'Snapshot-aligned PostgreSQL recovery package'
     }
-    if ($Scope -in @('DeploymentRecovery', 'RecoveryUi', 'StorageRecovery')) {
+    if ($Scope -in @('All', 'DeploymentRecovery', 'RecoveryUi', 'StorageRecovery', 'Maintenance')) {
         Invoke-ExportDocExternal -FilePath 'cargo' -Arguments (@('build', '--locked', '-p', 'export-doc-server') + $cargoProfile) -WorkingDirectory $repositoryRoot -Environment $environment -TimeoutSeconds $TimeoutSeconds -DisplayName 'Build independent recovery maintenance host'
+    }
+    if ($Scope -in @('All', 'DeploymentRecovery', 'RecoveryUi', 'StorageRecovery')) {
         Invoke-ExportDocExternal -FilePath 'node' -Arguments @('scripts/test_recovery_maintenance_ui.mjs') -WorkingDirectory $repositoryRoot -Environment $environment -TimeoutSeconds 180 -DisplayName 'Independent recovery React HTTP authentication and empty-database startup'
     }
-    if ($Scope -eq 'AuditStatistics') {
-        Invoke-ExportDocExternal -FilePath 'cargo' -Arguments (@('test', '--locked', '-p', 'export-doc-storage', '--features', 'postgres', '--test', 'audit_statistics') + $cargoProfile + @('--', 'postgres_audit', '--ignored', '--test-threads=1')) -WorkingDirectory $repositoryRoot -Environment $environment -TimeoutSeconds $TimeoutSeconds -DisplayName 'Exact read-only audit statistics on isolated PostgreSQL 18'
+    if ($Scope -in @('All', 'AuditStatistics')) {
+        Invoke-ExportDocExternal -FilePath 'cargo' -Arguments (@('test', '--locked', '-p', 'export-doc-storage', '--features', 'postgres', '--test', 'audit_statistics') + $cargoProfile + @('--', 'postgres_audit', '--ignored', '--test-threads=1')) -WorkingDirectory $repositoryRoot -Environment (Get-SuiteEnvironment 'AUDIT') -TimeoutSeconds $TimeoutSeconds -DisplayName 'Exact read-only audit statistics on isolated PostgreSQL 18'
     }
     if ($Scope -in @('All', 'Storage', 'Workflows')) {
         Invoke-ExportDocExternal -FilePath 'cargo' -Arguments (@('test', '--locked', '-p', 'export-doc-storage', '--features', 'postgres', '--lib') + $cargoProfile + @('--', 'postgres', '--ignored', '--test-threads=1')) -WorkingDirectory $repositoryRoot -Environment $environment -TimeoutSeconds $TimeoutSeconds -DisplayName 'Native PostgreSQL constraints and network cancellation'
@@ -158,10 +175,9 @@ ALTER DEFAULT PRIVILEGES FOR ROLE native_owner IN SCHEMA public GRANT USAGE, SEL
             Invoke-ExportDocExternal -FilePath 'cargo' -Arguments (@('test', '--locked', '-p', 'export-doc-engine', '--features', 'postgres,excel', '--lib') + $cargoProfile + @('--', "engine::invoice_maintenance::query_performance::$testName", '--exact', '--ignored', '--nocapture', '--test-threads=1')) -WorkingDirectory $repositoryRoot -Environment $environment -TimeoutSeconds $TimeoutSeconds -DisplayName "Isolated $provider query/lock/memory measurement"
         }
     }
-    if ($Scope -eq 'Maintenance') {
+    if ($Scope -in @('All', 'Maintenance')) {
         $environment['EXPORTDOC_MAINTENANCE_ISOLATED'] = '1'
         $environment['EXPORTDOC_TEST_CONFIGURATION'] = $Configuration
-        Invoke-ExportDocExternal -FilePath 'cargo' -Arguments (@('build', '--locked', '-p', 'export-doc-server') + $cargoProfile) -WorkingDirectory $repositoryRoot -Environment $environment -TimeoutSeconds $TimeoutSeconds -DisplayName 'Build the Rust maintenance test service'
         Invoke-ExportDocExternal -FilePath 'node' -Arguments @('scripts/test_postgres_maintenance_ui.mjs') -WorkingDirectory $repositoryRoot -Environment $environment -TimeoutSeconds $TimeoutSeconds -DisplayName 'Real React and PostgreSQL backup, migration and offline recovery'
     }
     [ordered]@{ schemaVersion = 1; database = 'PostgreSQL 18'; scope = $Scope; configuration = $Configuration; succeeded = $true; completedAt = [DateTimeOffset]::UtcNow.ToString('o') } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $testRoot 'result.json') -Encoding utf8

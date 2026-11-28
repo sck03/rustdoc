@@ -4,6 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test:review-consistency-ui": "node ../../scripts/test_review_consistency_ui.mjs",
+    "test:recovery-tracking-exports-ui": "node ../../scripts/test_recovery_tracking_exports_ui.mjs",
     "test:regressions": "node ../../scripts/test_frontend_regressions.mjs",
     "dev": "vite --host 127.0.0.1",
     "predev": "node ../../scripts/provision-report-fonts.mjs --web",

@@ -52,3 +52,38 @@ fn incompatible_endpoint_modes_are_rejected_before_network_io() {
         assert!(validate(&settings).is_err());
     }
 }
+
+#[test]
+fn dependency_responses_preserve_safe_diagnostics_without_echoing_remote_values() {
+    for (status, code, expected) in [
+        (403, "AccessDenied", "拒绝当前账号访问"),
+        (403, "SignatureDoesNotMatch", "身份或请求签名验证失败"),
+        (404, "NoSuchBucket", "目标桶不存在"),
+        (503, "SlowDown", "限制了请求速率"),
+        (500, "InternalError", "可写数据卷和剩余空间"),
+        (200, "NoSuchUpload", "分段上传会话已不存在"),
+        (503, "RemoteSecretValue", "未提供可识别的原因"),
+    ] {
+        let body = format!("<Error><Code>{code}</Code><Message>CredentialSecret</Message></Error>");
+        let response = Response::builder()
+            .status(status)
+            .body(ureq::Body::builder().data(body.as_bytes()))
+            .unwrap();
+        let cause = response_text(response).unwrap_err();
+        assert_eq!(cause.status, Some(503));
+        let public = cause.public_body("s3-diagnostic-test");
+        assert_eq!(public["code"], "DEPENDENCY_UNAVAILABLE");
+        assert!(public["message"].as_str().unwrap().contains(expected));
+        assert!(
+            public["message"]
+                .as_str()
+                .unwrap()
+                .contains(&format!("HTTP {status}"))
+        );
+        assert!(!public.to_string().contains("CredentialSecret"));
+        assert!(!public.to_string().contains("RemoteSecretValue"));
+        assert_eq!(public["requestId"], "s3-diagnostic-test");
+        assert_eq!(public["outcome"], "Unknown");
+        assert_eq!(public["actions"], serde_json::json!(["QueryReceipt"]));
+    }
+}

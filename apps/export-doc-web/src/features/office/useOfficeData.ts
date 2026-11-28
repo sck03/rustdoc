@@ -116,7 +116,8 @@ export function useOfficeRequests(client: ExportDocManagerApiClient, user: ApiUs
   const handlingOnly = search.get("handlingOnly") === "true" && !focused;
   const approvalsOnly = search.get("approvalsOnly") === "true" && !focused;
   const paging = useOfficePaging();
-  const [mineOnlyFilter, setMineOnly] = useState(!access.canSeeOthers && !access.allows("approve"));
+  const defaultMineOnly = !access.canSeeOthers && !access.allows("approve");
+  const mineOnlyFilter = search.has("mineOnly") ? search.get("mineOnly") === "true" : defaultMineOnly;
   const statusFilter = search.get("status") ?? (access.allows("approve") ? "Pending" : "");
   const mineOnly = focused || handlingOnly || approvalsOnly ? false : mineOnlyFilter;
   const status = focused ? "" : approvalsOnly ? "Pending" : statusFilter;
@@ -128,16 +129,16 @@ export function useOfficeRequests(client: ExportDocManagerApiClient, user: ApiUs
     },
     ...officePolling,
   });
-  const showRequests = (nextStatus: string, handling = false, approvals = false) => {
-    setSearch({ view: "requests", status: nextStatus, ...(handling ? { handlingOnly: "true" } : {}), ...(approvals ? { approvalsOnly: "true" } : {}) });
+  const showRequests = (nextStatus: string, handling = false, approvals = false, mine = mineOnlyFilter) => {
+    setSearch({ view: "requests", status: nextStatus, mineOnly: String(mine), ...(handling ? { handlingOnly: "true" } : {}), ...(approvals ? { approvalsOnly: "true" } : {}) });
     paging.resetPage();
   };
   useServerPageNumber(query, paging.pageNumber, paging.setPageNumber);
   return { access, paging, query, mineOnly, status, focus, focused, handlingOnly, approvalsOnly,
     changeApprovals: (value: boolean) => showRequests("Pending", false, value),
     changeHandling: (value: boolean) => showRequests("", value),
-    clearFocus: () => { setMineOnly(!access.canSeeOthers && !access.allows("approve")); showRequests(""); },
-    changeMineOnly: (value: boolean) => { setMineOnly(value); showRequests(status); },
+    clearFocus: () => showRequests("", false, false, defaultMineOnly),
+    changeMineOnly: (value: boolean) => showRequests(status, false, false, value),
     changeStatus: (value: string) => showRequests(value, handlingOnly, approvalsOnly && value === "Pending") };
 }
 

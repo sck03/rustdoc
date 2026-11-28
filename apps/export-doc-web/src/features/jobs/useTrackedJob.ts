@@ -9,9 +9,11 @@ import { isTerminalJob } from "./jobPresentation.ts";
  * leave tracking and inspect the receipt in the job center. */
 export function useTrackedJob(client: ExportDocManagerApiClient, enabled: boolean, affected: readonly QueryKey[], observedJobId = "") {
   const cache = useQueryClient();
-  const [tracked, setTracked] = useState<{ client: ExportDocManagerApiClient; id: string } | null>(null);
+  const [tracked, setTracked] = useState<{ client: ExportDocManagerApiClient; id: string; terminal: boolean } | null>(null);
   const [dismissed, setDismissed] = useState("");
-  const candidate = (tracked?.client === client ? tracked.id : "") || observedJobId;
+  const receipt = tracked?.client === client ? tracked : null;
+  const observed = observedJobId !== dismissed ? observedJobId : "";
+  const candidate = receipt && !receipt.terminal ? receipt.id : observed || receipt?.id || "";
   const jobId = enabled && candidate !== dismissed ? candidate : "";
   useEffect(() => { setTracked(null); setDismissed(""); }, [client, enabled]);
   const job = useQuery({
@@ -21,6 +23,12 @@ export function useTrackedJob(client: ExportDocManagerApiClient, enabled: boolea
     refetchIntervalInBackground: false,
   });
   useEffect(() => {
+    if (!jobId) return;
+    const terminal = isTerminalJob(job.data?.status);
+    setTracked(previous => previous?.client === client && previous.id === jobId && previous.terminal === terminal
+      ? previous : { client, id: jobId, terminal });
+  }, [client, jobId, job.data?.status]);
+  useEffect(() => {
     if (jobId && isTerminalJob(job.data?.status)) {
       for (const queryKey of affected) void cache.invalidateQueries({ queryKey });
     }
@@ -28,7 +36,7 @@ export function useTrackedJob(client: ExportDocManagerApiClient, enabled: boolea
   return {
     jobId, job, active: Boolean(jobId && !isTerminalJob(job.data?.status)),
     uncertain: Boolean(jobId && job.isError),
-    track: (id: string) => { setDismissed(""); setTracked({ client, id }); },
+    track: (id: string) => { setDismissed(""); setTracked({ client, id, terminal: false }); },
     retry: () => { void job.refetch(); },
     dismiss: () => { setDismissed(candidate); setTracked(null); },
   };

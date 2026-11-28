@@ -56,7 +56,6 @@ fn snapshot(record: &Value) -> Value {
             *field = stored.clone();
         }
     }
-    value["retryRequestJson"] = json!("");
     value["canRetry"] = json!(
         matches!(record["status"].as_str(), Some("Failed" | "Canceled"))
             && record["_retryConsumedBy"].is_null()

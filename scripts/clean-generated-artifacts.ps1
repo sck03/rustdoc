@@ -309,6 +309,7 @@ function Get-GeneratedArtifactCleanupPlan {
             "cargo-audit-tool",
             "cargo-home",
             "dotnet-cli",
+            "downloads",
             "gh-cli",
             "gh-config",
             "npm-cache",
@@ -368,7 +369,7 @@ function Get-GeneratedArtifactCleanupPlan {
         foreach ($name in @('.pnpm-store', '.dotnet-cli')) {
             Add-Target -Targets $targets -Path (Join-Path $workspaceRoot $name) -Reason 'explicitly requested legacy tool cache cleanup'
         }
-        foreach ($name in @('native-runtime-packages', 'native-ocr-crt', 'postgresql-client', 'cargo-audit-tool')) {
+        foreach ($name in @('native-runtime-packages', 'native-ocr-crt', 'postgresql-client', 'cargo-audit-tool', 'downloads')) {
             Add-Target -Targets $targets -Path (Join-Path $codexRuntimeRoot $name) -Reason 'explicitly requested native resource or tool cache cleanup'
         }
         Add-Target -Targets $targets -Path (Join-Path $workspaceRoot ".nuget") -Reason "repo-local NuGet cache"

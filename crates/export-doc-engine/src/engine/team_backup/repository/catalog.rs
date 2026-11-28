@@ -116,6 +116,18 @@ impl Catalog {
                 .filter_map(|row| row.1["id"].as_str().map(|id| (id, row)))
                 .collect();
             let mut rows = Vec::with_capacity(names.len());
+            let missing: Vec<_> = names
+                .iter()
+                .filter(|name| {
+                    let id = name
+                        .strip_prefix("point-")
+                        .and_then(|s| s.strip_suffix(".commit"))
+                        .unwrap_or("");
+                    !previous.contains_key(id)
+                })
+                .map(String::as_str)
+                .collect();
+            let mut points = display_points(repo, &missing)?.into_iter();
             for name in &names {
                 let id = name
                     .strip_prefix("point-")
@@ -125,7 +137,7 @@ impl Catalog {
                     rows.push((*row).clone());
                     continue;
                 }
-                let point = repo.display_point(name)?;
+                let point = points.next().expect("one summary per missing commit");
                 let at = point
                     .created_at
                     .as_deref()
@@ -154,4 +166,51 @@ impl Catalog {
             .collect();
         Ok(json!({"items":items,"page":number,"pageSize":size,"totalCount":rows.len()}))
     }
+}
+
+/// At most four remote reads are in flight; all workers share the caller's
+/// cancellation/deadline and finish before its repository protection is released.
+fn display_points(repo: &Repository, names: &[&str]) -> Result<Vec<DisplayPoint>> {
+    if names.len() <= 1 {
+        return names.iter().map(|name| repo.display_point(name)).collect();
+    }
+    let operation = crate::operation::OperationScope::current()
+        .unwrap_or_else(|| crate::operation::OperationScope::new(Duration::from_secs(30)));
+    std::thread::scope(|threads| {
+        let mut workers = Vec::new();
+        for chunk in names.chunks(names.len().div_ceil(4)) {
+            let operation = operation.clone();
+            workers.push(
+                std::thread::Builder::new()
+                    .name("recovery-catalog".into())
+                    .spawn_scoped(threads, move || {
+                        operation.run(|| {
+                            chunk
+                                .iter()
+                                .map(|name| repo.display_point(name))
+                                .collect::<Result<Vec<_>>>()
+                        })
+                    })
+                    .map_err(|_| {
+                        unavailable("无法读取恢复点目录：读取线程资源不足，请稍后重试。")
+                    })?,
+            );
+        }
+        // Join every worker even when one fails; never publish a partial catalog.
+        let results: Vec<_> = workers
+            .into_iter()
+            .map(|worker| {
+                worker
+                    .join()
+                    .map_err(|_| unavailable("恢复点目录读取异常，请重新读取。"))
+                    .and_then(|value| value)
+            })
+            .collect();
+        Ok(results
+            .into_iter()
+            .collect::<Result<Vec<_>>>()?
+            .into_iter()
+            .flatten()
+            .collect())
+    })
 }

@@ -20,7 +20,7 @@ export function useOaRequests(client: ExportDocManagerApiClient, user: ApiUserDt
   const approvalsOnly = canApprove && view === "approvals";
   const handlingOnly = canHandle && view === "handling";
   const completing = financeOnly || handlingOnly;
-  const [mineOnly, setMine] = useState(params.get("mineOnly") === "true" || !oaAccess(user, kind, "approve"));
+  const mineOnly = params.has("mineOnly") ? params.get("mineOnly") === "true" : !canApprove;
   const [filter, setFilter] = useState({
     view,
     status: completing ? "Approved" : approvalsOnly ? "Pending" : "",
@@ -73,7 +73,7 @@ export function useOaRequests(client: ExportDocManagerApiClient, user: ApiUserDt
     handlingOnly,
     changeView: (value: string) => {
       setParams({
-        view: value,
+        view: value, mineOnly: String(mineOnly),
         ...(definitionKey ? { definition: definitionKey } : {}),
       });
       setPage(1);
@@ -89,7 +89,7 @@ export function useOaRequests(client: ExportDocManagerApiClient, user: ApiUserDt
         return next;
       }),
     changeMine: (value: boolean) => {
-      setMine(value);
+      setParams(current => { const next = new URLSearchParams(current); next.set("mineOnly", String(value)); return next; });
       setPage(1);
     },
     changeStatus: (value: string) => {

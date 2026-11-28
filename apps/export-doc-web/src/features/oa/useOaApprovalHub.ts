@@ -4,7 +4,7 @@ import type { ApiUserDto, ExportDocManagerApiClient } from "../../api/index.ts";
 import { oaAccess, oaKinds, oaModules, oaHandlingLabels, type OaKind } from "./oaModel.ts";
 import { officeAccess, type OfficeKind } from "../office/officeModel.ts";
 
-export function useOaApprovalHub(client: ExportDocManagerApiClient, user: ApiUserDto) {
+export function useOaApprovalHub(client: ExportDocManagerApiClient, user: ApiUserDto, enabled = true) {
   const queues: { kind: OaKind | OfficeKind; finance: boolean; handling: boolean; status: string; title: string; description: string; label: string; href: string }[] = oaKinds.filter((kind) => oaAccess(user, kind, "view")).map((kind) => ({
     kind, finance: false, handling:false, status:"Pending", title: oaModules[kind].name, description: oaModules[kind].description,
     label: oaAccess(user, kind, "approve") ? "待我审批" : "我的待审批申请",
@@ -31,7 +31,7 @@ export function useOaApprovalHub(client: ExportDocManagerApiClient, user: ApiUse
   const query = useQuery({
     queryKey: ["office", "oa", "hub", user.id, user.companyScope],
     queryFn: ({ signal }) => client.getOaApprovalHub({}, { signal }),
-    enabled: queues.length > 0, staleTime: 30000,
+    enabled: enabled && queues.length > 0, staleTime: 30000,
     ...officePolling,
   });
   return queues.map(queue => ({ ...queue, query: { ...query, data: query.data?.entries.find(entry => entry.kind === queue.kind && entry.finance === queue.finance && entry.handling === queue.handling && entry.status === queue.status)?.page } }));

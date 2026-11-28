@@ -19431,9 +19431,6 @@
           "retryOperation": {
             "type": "string"
           },
-          "retryRequestJson": {
-            "type": "string"
-          },
           "startedAt": {
             "type": [
               "null",
@@ -19470,8 +19467,7 @@
           "errorMessage",
           "canCancel",
           "canRetry",
-          "retryOperation",
-          "retryRequestJson"
+          "retryOperation"
         ]
       },
       "BatchExportItem": {

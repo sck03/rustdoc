@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useRef, type KeyboardEvent } from "react";
 import { Check, Search, ShieldCheck } from "lucide-react";
 import type {
   ApiInvoiceItemDto,
@@ -6,11 +6,9 @@ import type {
   HsCodeKnowledgeFeedbackInput,
   HsCodeKnowledgeSearchResult,
 } from "../../api/index.ts";
-import { normalizeText, readApiError } from "../../ui/formUtils.ts";
-import { ExactDecimal, decimalText } from "../../ui/decimalSum.ts";
 import { Drawer } from "../../ui/primitives/Dialog.tsx";
 import { isComposingKey } from "../../ui/keyboardEvent.ts";
-import { buildInvoiceHsFeedbackContext, buildInvoiceHsQuery } from "./invoiceHsKnowledgeModel.ts";
+import { useInvoiceHsKnowledge } from "./useInvoiceHsKnowledge.ts";
 
 export function InvoiceHsKnowledgePanel({
   client,
@@ -25,71 +23,13 @@ export function InvoiceHsKnowledgePanel({
   onApply: (patch: Partial<ApiInvoiceItemDto>, result: HsCodeKnowledgeSearchResult, pendingFeedback: HsCodeKnowledgeFeedbackInput) => void;
   onClose: () => void;
 }) {
-  const suggestedQuery = useMemo(() => buildInvoiceHsQuery(item), [item]);
-  const [draft, setDraft] = useState("");
-  const [results, setResults] = useState<HsCodeKnowledgeSearchResult[]>([]);
-  const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
+  const { draft, setDraft, results, message, busy, search, apply } = useInvoiceHsKnowledge(client, item, open, onApply, onClose);
   const queryRef = useRef<HTMLTextAreaElement | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    setDraft(suggestedQuery);
-    setResults([]);
-    setMessage(suggestedQuery ? "可直接查询当前明细，也可以补充材质、用途、规格或 HS 编码前缀。" : "请先填写中文品名、英文品名或至少 4 位 HS 编码。");
-  }, [open, suggestedQuery]);
-
-  async function search() {
-    const query = draft.trim();
-    if (!query || busy) return;
-    setBusy(true);
-    setMessage("");
-    try {
-      const response = await client.searchInvoiceHsCodeKnowledge({ query, maxResults: 20 });
-      setResults(response.items);
-      setMessage(response.message);
-    } catch (error) {
-      setResults([]);
-      setMessage(readApiError(error));
-    } finally {
-      setBusy(false);
-    }
-  }
 
   function handleSearchKeyDown(event: KeyboardEvent<HTMLTextAreaElement>) {
     if (isComposingKey(event.nativeEvent) || event.key !== "Enter" || !(event.ctrlKey || event.metaKey)) return;
     event.preventDefault();
     void search();
-  }
-
-  async function apply(result: HsCodeKnowledgeSearchResult) {
-    if (!result.canUse || !result.currentCode || busy) return;
-    setBusy(true);
-    setMessage("");
-    try {
-      const standard = await client.getInvoiceHsCode({ code: result.currentCode });
-      if (!isTrustedActiveHsCode(standard)) throw new Error("该编码已不再是经过年度验证的当前有效编码，请重新查询。");
-      const feedbackContext = buildInvoiceHsFeedbackContext(item, result.name, result.specification);
-      const pendingFeedback: HsCodeKnowledgeFeedbackInput = {
-        queryText: draft.trim(),
-        productName: feedbackContext.productName,
-        specification: feedbackContext.specification,
-        candidateCode: result.currentCode,
-        accepted: true,
-      };
-      const patch: Partial<ApiInvoiceItemDto> = { hsCode: result.currentCode };
-      if (!normalizeText(item?.unitCN) && normalizeText(standard.unit)) patch.unitCN = normalizeText(standard.unit);
-      if (ExactDecimal.from(item?.taxRebateRate ?? "0").compare(0) === 0) {
-        const rate = parsePercent(standard.rebateRate);
-        if (rate != null) patch.taxRebateRate = rate;
-      }
-      onApply(patch, result, pendingFeedback);
-      onClose();
-    } catch (error) {
-      setMessage(readApiError(error));
-    } finally {
-      setBusy(false);
-    }
   }
 
   if (!open) return null;
@@ -134,20 +74,6 @@ export function InvoiceHsKnowledgePanel({
       </div>
     </Drawer>
   );
-}
-
-function parsePercent(value?: string) {
-  const text = (value ?? "").trim().replace(/%$/, "").trim();
-  if (!text) return null;
-  try {
-    const decimal = ExactDecimal.from(decimalText(text));
-    return decimal.compare(0) >= 0 && decimal.compare(100) <= 0 ? decimal.toString() : null;
-  } catch { return null; }
-}
-
-function isTrustedActiveHsCode(value: { status?: string; sourceName?: string; effectiveYear?: number | null; lastVerifiedAt?: string | null }) {
-  return value.status === "Active" && !!value.sourceName?.trim() && !!value.lastVerifiedAt &&
-    (value.effectiveYear ?? 0) >= 2000 && (value.effectiveYear ?? 0) <= 2100;
 }
 
 function formatDate(value?: string | null) {

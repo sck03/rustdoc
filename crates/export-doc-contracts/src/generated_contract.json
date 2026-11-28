@@ -1,6 +1,6 @@
 {
   "source": "official /openapi/v1.json",
-  "digest": "875919bcec1b4369f9bf8fa021fea72a25be4e7a427f039271006f7ee20e3b69",
+  "digest": "8e32f33a0e4208af11894dd98c5afdf4c94c9fecb3a8d7b65a5d824a7184d227",
   "configuration": {
     "defaults": {
       "revision": 0,
@@ -112683,9 +112683,6 @@
         "retryOperation": {
           "type": "string"
         },
-        "retryRequestJson": {
-          "type": "string"
-        },
         "startedAt": {
           "type": [
             "null",
@@ -112722,8 +112719,7 @@
         "errorMessage",
         "canCancel",
         "canRetry",
-        "retryOperation",
-        "retryRequestJson"
+        "retryOperation"
       ]
     },
     "BatchExportItem": {

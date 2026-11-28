@@ -13,7 +13,6 @@ pub(super) fn metadata_fields() -> Vec<(&'static str, &'static str)> {
         .as_object()
         .expect("snapshot properties")
         .keys()
-        .filter(|key| key.as_str() != "retryRequestJson")
         .map(|key| (key.as_str(), key.as_str()))
         .collect();
     for key in [

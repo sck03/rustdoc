@@ -121,6 +121,7 @@ function Test-ExportDocProtectedArtifact {
         '.codex-runtime/review-session/starting-worktree.patch',
         '.codex-runtime/rustsec-advisory-db/advisory.toml',
         '.codex-runtime/pip-cache/install.log'
+        '.codex-runtime/downloads/postgresql.zip'
     )) {
         $file = Join-Path $planRoot $path
         New-Item -ItemType Directory -Path (Split-Path $file -Parent) -Force | Out-Null

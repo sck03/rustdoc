@@ -17,12 +17,12 @@ export async function verifyExternalS3(fixture, target, alternate) {
   const request = (name, parameters, init = {}) => fetch(url + route(name, parameters), {
     ...init, signal: AbortSignal.timeout(60000), headers: { authorization: 'Bearer ' + token, ...init.headers },
   });
-  const wait = async receipt => {
+  const wait = async (receipt, expectedStatus = 'Succeeded') => {
     assert(receipt.jobId, 'Expected a task receipt');
     for (let i = 0; i < 600; i++) {
       const job = await call('GetJob', undefined, { jobId: receipt.jobId });
       if (['Succeeded', 'Failed', 'Canceled'].includes(job.status)) {
-        assert.equal(job.status, 'Succeeded', JSON.stringify(job)); return job;
+        assert.equal(job.status, expectedStatus, JSON.stringify(job)); return job;
       }
       await new Promise(resolve => setTimeout(resolve, 200));
     }
@@ -49,6 +49,20 @@ export async function verifyExternalS3(fixture, target, alternate) {
   assert.equal(contenders.filter(status => status === 200).length, 1, JSON.stringify(contenders));
   assert.equal(contenders.filter(status => status === 412).length, 11, JSON.stringify(contenders));
   checks.push('atomic create: one winner among twelve requests');
+
+  const before = await call('GetFileStorage');
+  const rejected = await wait(await call('StartFileStorageMigration', {
+    expectedVersion: before.versionNumber, kind: 's3', s3: s3(target),
+    secret: 'invalid-isolated-secret', token: '',
+  }), 'Failed');
+  assert.equal(rejected.failure.code, 'DEPENDENCY_UNAVAILABLE');
+  assert.match(rejected.failure.message, /S3.*（HTTP 403）/u);
+  assert(!JSON.stringify(rejected.failure).includes('invalid-isolated-secret'));
+  assert.equal(rejected.failure.outcome, 'Unknown');
+  assert.deepEqual(rejected.failure.actions, ['QueryReceipt']);
+  assert.equal((await call('GetFileStorage')).kind, before.kind, 'A rejected migration must not activate its target');
+  await wait(await call('StartFileStorageMigration', { cancel: true }));
+  checks.push('rejected S3 credentials retain actionable safe diagnostics and leave the source active');
 
   let person = await call('CreatePersonnel', { requestKey: randomUUID(), employeeNumber: 'S3-' + randomUUID(),
     departmentId: 'GENERAL', jobTitle: '存储验收', employmentType: 'FullTime', hireDate: '2026-01-01', profile: { fullName: '隔离存储验收' } });

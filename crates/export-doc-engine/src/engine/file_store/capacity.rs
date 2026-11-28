@@ -58,18 +58,27 @@ fn observe_locked(service: &NativeService, force: bool) -> Result<()> {
         .store
         .settings(POLICY)?
         .unwrap_or_else(default_settings);
+    let config = service.store.files.configuration()?;
+    let plan = service
+        .store
+        .settings("scheduled-recovery-plan")?
+        .unwrap_or_else(|| json!({}));
+    let targets = sampling_targets(&config, &plan);
     let now = chrono::Utc::now();
     if !force
         && previous["policyRevision"] == saved["revision"]
+        && previous["targets"] == targets
         && previous["updatedAt"]
             .as_str()
             .and_then(|v| chrono::DateTime::parse_from_rfc3339(v).ok())
-            .is_some_and(|v| now - v.with_timezone(&chrono::Utc) < chrono::Duration::minutes(15))
+            .is_some_and(|v| {
+                let age = now - v.with_timezone(&chrono::Utc);
+                age >= chrono::Duration::zero() && age < chrono::Duration::minutes(15)
+            })
     {
         return Ok(());
     }
     let policy = &saved["policy"];
-    let config = service.store.files.configuration()?;
     let stats = service.store.connection()?.file_statistics()?;
     let mut runtime =
         json!({"id":"Runtime","name":"A 运行盘","state":"Unknown","message":"容量未知。"});
@@ -90,10 +99,6 @@ fn observe_locked(service: &NativeService, force: bool) -> Result<()> {
             files["message"] = json!(cause.public_body("capacity-files")["message"]);
         }
     }
-    let plan = service
-        .store
-        .settings("scheduled-recovery-plan")?
-        .unwrap_or_else(|| json!({}));
     let backup = service
         .store
         .settings("scheduled-recovery-state")?
@@ -129,6 +134,10 @@ fn observe_locked(service: &NativeService, force: bool) -> Result<()> {
         if tx.settings(POLICY)?.unwrap_or_else(default_settings) != saved {
             return Err(conflict("容量策略在采样期间变化，请刷新容量状态。"));
         }
+        let current_plan = tx.settings("scheduled-recovery-plan")?.unwrap_or_else(|| json!({}));
+        if sampling_targets(&service.store.files.configuration()?, &current_plan) != targets {
+            return Err(conflict("文件库或备份目标在采样期间变化，请刷新容量状态。"));
+        }
         let previous = tx.settings(STATE)?.unwrap_or_else(|| json!({}));
         let today=crate::engine::units::today(tx)?;let oldest=(today-chrono::Duration::days(365)).to_string();
         let mut alerts=previous["alerts"].as_array().cloned().unwrap_or_default();
@@ -142,9 +151,13 @@ fn observe_locked(service: &NativeService, force: bool) -> Result<()> {
         }
         if alerts.len()>100{alerts.drain(..alerts.len()-100);}
         let revision = previous["revision"].as_i64().unwrap_or(0) + 1;
-        tx.set_settings(STATE,revision,&json!({"revision":revision,"policyRevision":saved["revision"],"updatedAt":now.to_rfc3339(),"areas":areas,"alerts":alerts}))?;Ok(())
+        tx.set_settings(STATE,revision,&json!({"revision":revision,"policyRevision":saved["revision"],"targets":targets,"updatedAt":now.to_rfc3339(),"areas":areas,"alerts":alerts}))?;Ok(())
     })
 }
+fn sampling_targets(config: &Configuration, plan: &Value) -> Value {
+    json!({"files":{"identity":config.identity,"medium":config.medium_identity,"revision":config.revision,"credentials":config.credential_revision},"backup":{"revision":plan["revision"],"repository":plan["repository"]}})
+}
+
 pub(in crate::engine) fn handle(
     service: &NativeService,
     actor: &Actor,
