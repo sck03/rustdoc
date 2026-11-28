@@ -163,11 +163,15 @@ async function runViewportAcceptance(browser, browserName, baseUrl, axeSource, v
     if (response.status() >= 500) serverErrors.push(`${response.status()} ${response.url()}`);
   });
   try {
-    await page.goto(`${baseUrl}/#/crm/dashboard`, { waitUntil: "domcontentloaded", timeout: operationTimeout });
+    await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: operationTimeout });
     await page.locator('input[autocomplete="username"]').fill("oa-review");
     await page.locator('input[autocomplete="current-password"]').fill("Review-2026-Test");
     await page.getByRole("button", { name: "登录" }).click();
     await page.locator(".app-shell").waitFor({ state: "visible", timeout: operationTimeout });
+    // Login selects the default workspace. Reload the sales route so styles
+    // loaded by that workspace cannot hide missing sales-page imports.
+    await page.goto(`${baseUrl}/#/crm/dashboard`, { waitUntil: "domcontentloaded", timeout: operationTimeout });
+    await page.reload({ waitUntil: "domcontentloaded", timeout: operationTimeout });
     await page.locator('[aria-label="销售概览"] .dashboard-metric-grid').waitFor({ state: "visible", timeout: operationTimeout });
     const metricLayout = await page.locator('.dashboard-metric-grid').evaluate(element => ({
       display: getComputedStyle(element).display,
