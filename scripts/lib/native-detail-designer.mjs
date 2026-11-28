@@ -62,6 +62,7 @@ export async function verifyDesktopDetailDesigner({ run, request, token, cdp, ou
   assert.equal(invoiceCopy.status, 201);
   const invoiceDesign = JSON.parse(invoiceCopy.body.contentHtml);
   await run(`location.hash=${JSON.stringify('#/reports/templates?reportType=ExportDocument&userTemplateId=' + invoiceCopy.body.id)}; true`);
+  await wait(`document.querySelector('.report-template-current-title small')?.title===${JSON.stringify(invoiceCopy.body.name)} && Boolean(document.querySelector('[data-v3-element-id="invoice-items"] table'))`);
   await wait(`document.querySelectorAll('[aria-label="画布图层导航"] button').length===${invoiceDesign.layers.length}`);
   await run(`[...document.querySelectorAll('[role=tab]')].find(node=>node.textContent.trim()==='可视化设计').click(); true`);
   await wait(`document.querySelector('[aria-label="画布图层导航"]').getClientRects().length>0`);

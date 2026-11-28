@@ -1,4 +1,5 @@
 import { DashboardWorkspace } from "../../ui/layout/Workspaces.tsx";
+import "../../styles/dashboard.css";
 import { useQuery } from "@tanstack/react-query";
 import { useId, useState, type KeyboardEvent } from "react";
 import { ArrowRight, RefreshCw } from "lucide-react";

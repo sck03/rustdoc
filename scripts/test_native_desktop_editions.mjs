@@ -135,6 +135,9 @@ for (const edition of selected) {
     const text = await run('document.body.innerText');
     const expectedHome = edition === 'Sales' ? '/crm/dashboard' : '/dashboard';
     assert.equal(await run('location.hash'), `#${expectedHome}`, `${edition}: fixed edition home`);
+    const metricDeadline = Date.now() + 15000;
+    while (Date.now() < metricDeadline && !await run("!!document.querySelector('.dashboard-metric-grid > *')")) await delay(100);
+    assert.equal(await run("getComputedStyle(document.querySelector('.dashboard-metric-grid')).display"), 'grid', `${edition}: initial dashboard loads its own metric layout`);
     assert(!text.includes('当前页面不可用'), `${edition}: first login must not show a permission redirect warning`);
     assert(text.includes(catalog[edition].displayName), `${edition}: wrong product title`);
     await captureScreenshot(cdp, path.join(output, `${edition}.png`));

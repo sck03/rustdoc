@@ -163,11 +163,19 @@ async function runViewportAcceptance(browser, browserName, baseUrl, axeSource, v
     if (response.status() >= 500) serverErrors.push(`${response.status()} ${response.url()}`);
   });
   try {
-    await page.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: operationTimeout });
+    await page.goto(`${baseUrl}/#/crm/dashboard`, { waitUntil: "domcontentloaded", timeout: operationTimeout });
     await page.locator('input[autocomplete="username"]').fill("oa-review");
     await page.locator('input[autocomplete="current-password"]').fill("Review-2026-Test");
     await page.getByRole("button", { name: "登录" }).click();
     await page.locator(".app-shell").waitFor({ state: "visible", timeout: operationTimeout });
+    await page.locator('[aria-label="销售概览"] .dashboard-metric-grid').waitFor({ state: "visible", timeout: operationTimeout });
+    const metricLayout = await page.locator('.dashboard-metric-grid').evaluate(element => ({
+      display: getComputedStyle(element).display,
+      columns: getComputedStyle(element).gridTemplateColumns.split(/\s+/u).length,
+    }));
+    if (metricLayout.display !== 'grid' || (viewport.name === 'desktop' ? metricLayout.columns < 2 : metricLayout.columns !== 1)) {
+      throw new Error(`${browserName}/${viewport.name}: direct sales dashboard metric layout is invalid: ${JSON.stringify(metricLayout)}`);
+    }
 
     const metrics = {
       ...await withTimeout(page.evaluate(() => {
@@ -239,6 +247,7 @@ async function runViewportAcceptance(browser, browserName, baseUrl, axeSource, v
       pageErrors: pageErrors.length,
       serverErrors: serverErrors.length,
       lazyRouteStyles,
+      metricLayout,
     };
   } finally {
     await withTimeout(
