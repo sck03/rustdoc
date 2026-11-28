@@ -177,7 +177,9 @@ async function runViewportAcceptance(browser, browserName, baseUrl, axeSource, v
       display: getComputedStyle(element).display,
       columns: getComputedStyle(element).gridTemplateColumns.split(/\s+/u).length,
     }));
-    if (metricLayout.display !== 'grid' || (viewport.name === 'desktop' ? metricLayout.columns < 2 : metricLayout.columns !== 1)) {
+    // The shared responsive layer keeps two compact metric columns on phones.
+    const expectedMetricColumns = viewport.name === 'desktop' ? 3 : 2;
+    if (metricLayout.display !== 'grid' || metricLayout.columns !== expectedMetricColumns) {
       throw new Error(`${browserName}/${viewport.name}: direct sales dashboard metric layout is invalid: ${JSON.stringify(metricLayout)}`);
     }
 
