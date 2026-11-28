@@ -51,13 +51,6 @@ fn load(store: &Store) -> Result<SavedPlan> {
     saved.plan.validate().map_err(invalid)?;
     Ok(saved)
 }
-fn administrator(actor: &Actor) -> Result<()> {
-    if !actor.admin {
-        return Err(error(403, "只有系统管理员可以管理完整灾备。"));
-    }
-    auth::authorize(actor, "system.backup", "manage")?;
-    auth::authorize(actor, "system.disaster-recovery", "manage")
-}
 fn state(store: &Store) -> Result<Value> {
     let value = store.settings(STATE)?.unwrap_or_else(|| json!({}));
     if !value.is_object() {

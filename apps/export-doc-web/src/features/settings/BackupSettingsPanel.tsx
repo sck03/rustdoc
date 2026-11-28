@@ -13,6 +13,7 @@ import { BackupReplicaPanel } from "./BackupReplicaPanel.tsx";
 import { BackupArchivesPanel } from "./BackupArchivesPanel.tsx";
 import { BackupArchiveRestorePanel } from "./BackupArchiveRestorePanel.tsx";
 import { RecoveryRepositoryPanel } from "./RecoveryRepositoryPanel.tsx";
+import { PortableRecoveryExportsPanel } from "./PortableRecoveryExportsPanel.tsx";
 import { useBackupPlan } from "./useBackupPlan.ts";
 import { backupResultLabel } from "./backupPlanModel.ts";
 import { formatRuntimeDate } from "./settingsFormatters.ts";
@@ -50,12 +51,14 @@ export default function BackupSettingsPanel({ client, databaseProvider, disabled
     {c.jobId && <InlineNotice tone={c.jobError || c.job?.status === "Failed" ? "error" : "info"} title={c.job?.title || "后台任务"}
       action={<div className="toolbar-actions"><ViewJobButton jobId={c.jobId} />{c.activeJob && <button className="command-button secondary" type="button" disabled={c.busy} onClick={c.cancel}>取消任务</button>}
         {c.jobError && <><button className="command-button secondary" type="button" disabled={c.jobFetching} onClick={c.retryJob}>重试查询</button><button className="command-button secondary" type="button" onClick={c.dismissJob}>停止跟踪</button></>}
+        {!c.activeJob && !c.jobError && <button className="command-button secondary" type="button" onClick={c.dismissJob}>停止跟踪</button>}
       </div>}>
       {c.jobError || (c.job ? readJobMessage(c.job) : "正在读取任务状态")}
     </InlineNotice>}
     {section === "plan" && <BackupSchedulePanel controller={c} disabled={busy} onCredentials={() => setSection("points")} />}
     {section === "points" && <BackupArchivesPanel controller={c} disabled={busy} onRestore={(id) => setSection("recovery", id)} />}
     {section === "points" && <RecoveryRepositoryPanel client={client} disabled={busy} />}
+    {section === "points" && <PortableRecoveryExportsPanel client={client} disabled={busy} />}
     {section === "destination" && <BackupReplicaPanel controller={c} disabled={busy} />}
     {section === "recovery" && databaseProvider && <>
       {postgres && <InlineNotice tone="warning" title="恢复前须隔离旧实例">请选择接回原文件库或重建到新位置。核验通过后，在维护期间切换数据库与配置。</InlineNotice>}

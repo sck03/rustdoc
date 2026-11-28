@@ -8,6 +8,8 @@ export const queryKeys = {
   fileStorage: () => ["file-storage"] as const,
   fileStoragePolicy: () => ["file-storage-policy"] as const,
   recoveryArchives: () => ["recovery-archives"] as const,
+  recoveryRepository: () => ["recovery-repository-maintenance"] as const,
+  portableRecoveryExports: () => ["portable-recovery-exports"] as const,
   backupPlan: () => ["scheduled-recovery-plan"] as const,
   auditLogs: (
     pageNumber: number,

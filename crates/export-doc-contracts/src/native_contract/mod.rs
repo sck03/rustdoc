@@ -49,6 +49,7 @@ mod metadata_configuration;
 mod metadata_permissions;
 mod metadata_values;
 mod policies;
+mod portable_recovery;
 mod recovery_maintenance;
 mod responses;
 mod route_parameters;
@@ -75,6 +76,7 @@ pub(super) fn document() -> Value {
     let mut schemas = Vec::new();
     schemas.extend(error_catalog::schemas());
     schemas.extend(recovery_maintenance::schemas());
+    schemas.extend(portable_recovery::schemas());
     schemas.extend(file_storage::schemas());
     schemas.extend(storage_governance::schemas());
     schemas.extend(hs_import::schemas());
@@ -94,6 +96,7 @@ pub(super) fn document() -> Value {
     let schemas: BTreeMap<_, _> = schemas.into_iter().collect();
     let mut endpoints = Vec::new();
     endpoints.extend(recovery_maintenance::endpoints());
+    endpoints.extend(portable_recovery::endpoints());
     endpoints.extend(file_storage::endpoints());
     endpoints.extend(storage_governance::endpoints());
     endpoints.extend(hs_import::endpoints());

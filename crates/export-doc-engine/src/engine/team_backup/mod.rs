@@ -34,6 +34,7 @@ pub mod migration;
 pub mod ownership;
 pub(in crate::engine) mod package;
 mod portable;
+mod portable_exports;
 pub mod postgres;
 mod restore_files;
 #[cfg(feature = "s3-backup")]
@@ -54,11 +55,21 @@ pub use transfer::UploadAuthorization;
 #[cfg(test)]
 mod tests;
 
+fn administrator(actor: &Actor) -> Result<()> {
+    if !actor.admin {
+        return Err(error(403, "只有系统管理员可以管理完整灾备。"));
+    }
+    auth::authorize(actor, "system.backup", "manage")?;
+    auth::authorize(actor, "system.disaster-recovery", "manage")
+}
+
 pub const OPERATIONS: &[Operation] = &[
     GET_BACKUP_PLAN,
     MAINTAIN_RECOVERY_REPOSITORY,
     GET_RECOVERY_REPOSITORY_MAINTENANCE,
     LIST_RECOVERY_ARCHIVES,
+    LIST_PORTABLE_RECOVERY_EXPORTS,
+    CLEANUP_PORTABLE_RECOVERY_EXPORTS,
     SAVE_BACKUP_PLAN,
     RUN_BACKUP_PLAN,
     TEST_BACKUP_REPLICA,
@@ -237,6 +248,8 @@ pub fn handle(
         MAINTAIN_RECOVERY_REPOSITORY => scheduled::maintain(service, actor, body),
         GET_RECOVERY_REPOSITORY_MAINTENANCE => scheduled::maintenance_status(service, actor),
         LIST_RECOVERY_ARCHIVES => scheduled::archives(service, actor, query),
+        LIST_PORTABLE_RECOVERY_EXPORTS => portable_exports::list(service, actor, query),
+        CLEANUP_PORTABLE_RECOVERY_EXPORTS => portable_exports::cleanup(service, actor, body),
         SAVE_BACKUP_PLAN => scheduled::save(service, actor, body),
         RUN_BACKUP_PLAN => scheduled::run_now(service, actor),
         TEST_BACKUP_REPLICA => scheduled::test_replica(service, actor),

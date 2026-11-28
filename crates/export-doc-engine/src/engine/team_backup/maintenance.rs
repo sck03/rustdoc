@@ -360,7 +360,7 @@ impl RecoveryMaintenance {
                 .lock()
                 .map_err(|_| unavailable("维护状态锁不可用。"))?;
             state["nextCursor"] = json!(page.next_cursor);
-            state["points"]=json!(page.items.iter().map(|p|json!({"id":p.id,"createdAt":p.created_at,"provider":p.provider,"sizeBytes":p.size_bytes})).collect::<Vec<_>>());
+            state["points"] = serde_json::to_value(page.items)?;
         }
         self.state("Unlocked", "仓库已解锁，请选择恢复点与目标。", "")
     }

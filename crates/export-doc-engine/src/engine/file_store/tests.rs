@@ -6,6 +6,40 @@ mod capacity;
 mod collection;
 mod publication;
 mod retention;
+
+#[test]
+fn resumed_activation_finishes_journal_even_when_request_was_canceled() {
+    let root = ScratchDirectory::new();
+    let store = Store::open(&root.paths()).unwrap();
+    let target = store.files.configuration().unwrap();
+    let journal = store
+        .files
+        .configuration_path
+        .with_file_name("file-migration.json");
+    fs::write(&journal, serde_json::to_vec(&target).unwrap()).unwrap();
+    store
+        .transaction(|tx| {
+            tx.begin_file_migration(&target.identity)?;
+            Ok(())
+        })
+        .unwrap();
+    let scope = crate::operation::OperationScope::new(std::time::Duration::from_secs(30));
+    scope.cancel();
+    scope
+        .run(|| {
+            migration::run(
+                &store,
+                &crate::engine::test_support::administrator(),
+                &json!({"resume":true}),
+            )
+        })
+        .unwrap();
+    assert!(!journal.exists());
+    assert_eq!(
+        store.files.configuration().unwrap().identity,
+        target.identity
+    );
+}
 #[cfg(feature = "s3-storage")]
 mod s3;
 

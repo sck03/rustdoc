@@ -201,6 +201,7 @@ pub(super) fn schemas() -> Vec<(&'static str, Schema)> {
         (
             "ApiRepositoryMaintenanceRequest",
             o(vec![
+                ("targetId", s().pattern("^[a-f0-9]{64}$")),
                 (
                     "action",
                     s().enumeration(Enumeration::Values(
@@ -223,12 +224,13 @@ pub(super) fn schemas() -> Vec<(&'static str, Schema)> {
                 ("oldInstanceIsolated", b()),
                 ("newPassword", s().min_length(12).max_length(1024)),
             ])
-            .required(vec!["action"])
+            .required(vec!["action", "targetId"])
             .additional(Additional::Allowed(false)),
         ),
         (
             "ApiRepositoryMaintenanceStatus",
             o(vec![
+                ("targetId", s()),
                 ("token", s()),
                 ("expiresAt", s()),
                 ("count", i()),

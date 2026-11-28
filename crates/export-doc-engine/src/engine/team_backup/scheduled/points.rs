@@ -4,6 +4,32 @@ use super::super::repository::{
     remote::{Remote, Target},
 };
 use super::*;
+/// Bind display receipts to the configured namespace, without exposing paths or
+/// credentials. Scheduling and retention changes do not change this identity.
+pub(super) fn target_key(
+    paths: &RuntimePaths,
+    saved: &SavedPlan,
+    settings: &Value,
+) -> Result<String> {
+    use sha2::{Digest, Sha256};
+    let target = match saved.plan.replica_mode.as_str() {
+        "None" => json!({"root": paths.data_root.join("Backups/RecoveryRepositories")}),
+        "Directory" => {
+            json!({"location": saved.plan.backup_location, "root": paths.file_storage_roots.get(&saved.plan.backup_location)})
+        }
+        "S3" => serde_json::to_value(&saved.plan.s3)?,
+        "WebDav" => {
+            json!({"url": settings["webDav"]["url"], "userName": settings["webDav"]["userName"]})
+        }
+        _ => return Err(invalid("恢复仓库目标无效。")),
+    };
+    Ok(super::super::hex(&Sha256::digest(serde_json::to_vec(
+        &json!({
+            "mode": saved.plan.replica_mode, "repository": saved.repository,
+            "medium": saved.medium_identity, "target": target,
+        }),
+    )?)))
+}
 pub(super) fn open(
     store: &Store,
     paths: &RuntimePaths,

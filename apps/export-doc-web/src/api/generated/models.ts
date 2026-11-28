@@ -2793,6 +2793,31 @@ export interface ApiPortDto {
   rowVersion: string;
 }
 
+export interface ApiPortableRecoveryCleanup {
+  entries: { id: string; revision: string }[];
+}
+
+export interface ApiPortableRecoveryCleanupResult {
+  bytes: number;
+  count: number;
+}
+
+export interface ApiPortableRecoveryExport {
+  createdAt: string;
+  fileName: string;
+  id: string;
+  revision: string;
+  sizeBytes: number;
+}
+
+export interface ApiPortableRecoveryExportList {
+  items: ApiPortableRecoveryExport[];
+  page: number;
+  pageSize: number;
+  totalBytes: number;
+  totalCount: number;
+}
+
 export interface ApiPostgreSqlDatabaseRestoreRequest {
   adminPassword: string;
   backupFileName: string;
@@ -2914,7 +2939,7 @@ export interface ApiQueryInvoiceRowDto {
 
 export interface ApiRecoveryArchive {
   available: boolean;
-  createdAt: string;
+  createdAt: string | null;
   fileName: string;
   id: string;
   integrityMessage: string;
@@ -3137,6 +3162,7 @@ export interface ApiRepositoryMaintenanceRequest {
   oldInstanceIsolated?: boolean;
   pointId?: string;
   reason?: string;
+  targetId: string;
   token?: string;
 }
 
@@ -3147,6 +3173,7 @@ export interface ApiRepositoryMaintenanceStatus {
   expiresAt?: string;
   message?: string;
   protectedObjects?: number;
+  targetId?: string;
   token?: string;
   verifiedAt?: string;
   waitingObjects?: number;
@@ -4823,7 +4850,7 @@ export interface MaintenanceStatus {
   message: string;
   nextCursor?: string;
   planId: string;
-  points: { createdAt: string; id: string; provider: string; sizeBytes: number }[];
+  points: ({ available: boolean; createdAt: string | null; id: string; integrityMessage: string; provider: string; sizeBytes: number })[];
   state: string;
 }
 
@@ -8296,6 +8323,10 @@ export interface CleanupDatabaseBackupsRequest {
   body: ApiBackupCleanupRequest;
 }
 
+export interface CleanupPortableRecoveryExportsRequest {
+  body: ApiPortableRecoveryCleanup;
+}
+
 export interface ClearAllHsCodesRequest {
   body: ApiHsCodeClearAllRequest;
 }
@@ -10238,6 +10269,11 @@ export interface ListPersonnelReportingOptionsRequest {
   companyCode: string;
   keyword?: string;
   pageNumber?: number;
+  pageSize?: number;
+}
+
+export interface ListPortableRecoveryExportsRequest {
+  page?: number;
   pageSize?: number;
 }
 

@@ -59,7 +59,7 @@ pub(in crate::engine::team_backup) struct Repository {
     root: zeroize::Zeroizing<[u8; 32]>,
 }
 pub(in crate::engine::team_backup) struct PointPage {
-    pub items: Vec<Commit>,
+    pub items: Vec<catalog::DisplayPoint>,
     pub next_cursor: String,
 }
 impl Repository {
@@ -238,16 +238,37 @@ impl Repository {
         Ok(points)
     }
     pub fn page(&self, after: &str, limit: usize) -> Result<PointPage> {
-        let items = self.list(after, limit)?;
-        let mut next_cursor = String::new();
-        if items.len() == limit
-            && let Some(last) = items.last()
-        {
-            let after = format!("point-{}.commit", last.id);
-            if !self.list(&after, 1)?.is_empty() {
-                next_cursor = after;
+        if limit == 0 || limit > 100 {
+            return Err(invalid("恢复点分页大小须为 1–100。"));
+        }
+        let mut names = Vec::new();
+        let mut cursor = after.to_owned();
+        while names.len() <= limit {
+            let page = self.io.list("point-", &cursor, 100)?;
+            if page.is_empty() {
+                break;
+            }
+            for name in page {
+                cursor = name.clone();
+                if name.ends_with(".commit") {
+                    names.push(name);
+                    if names.len() > limit {
+                        break;
+                    }
+                }
             }
         }
+        let next_cursor = if names.len() > limit {
+            names[limit - 1].clone()
+        } else {
+            String::new()
+        };
+        let items = names
+            .into_iter()
+            .take(limit)
+            .map(|name| self.display_point(&name))
+            .collect::<Result<_>>()?;
+        self.io.check()?;
         Ok(PointPage { items, next_cursor })
     }
     pub fn writer(

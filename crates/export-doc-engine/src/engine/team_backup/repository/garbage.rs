@@ -71,42 +71,70 @@ impl Repository {
                 .checked_add(1)
                 .ok_or_else(|| invalid("凭证世代溢出。"))?
         );
-        if !self.io.create(&name, &serde_json::to_vec(&header)?)? {
+        if !self
+            .io
+            .create(&name, &serde_json::to_vec(&header)?)
+            .map_err(|cause| crate::engine::error::uncertain_write(cause, "恢复凭证更换"))?
+        {
             return Err(invalid("恢复凭证已被并发更换。"));
         }
-        let header: Header = serde_json::from_slice(
-            &self
-                .io
-                .read(&name, 64 * 1024)?
-                .ok_or_else(|| invalid("新凭证未持久保存。"))?,
-        )?;
-        let mut key = zeroize::Zeroizing::new(Vec::new());
-        sealed::open_to(
-            KEY_MAGIC,
-            password,
-            header.wrapped_key.as_slice(),
-            &mut *key,
-        )?;
-        if key.as_slice() != self.root.as_ref() {
-            return Err(invalid("新恢复凭证核验失败。"));
-        }
-        Ok(())
+        crate::operation::finish_committed(
+            "新恢复凭证已写入，请通过凭证更换恢复记录完成核验与同步",
+            || {
+                let header: Header = serde_json::from_slice(
+                    &self
+                        .io
+                        .read(&name, 64 * 1024)?
+                        .ok_or_else(|| invalid("新凭证未持久保存。"))?,
+                )?;
+                let mut key = zeroize::Zeroizing::new(Vec::new());
+                sealed::open_to(
+                    KEY_MAGIC,
+                    password,
+                    header.wrapped_key.as_slice(),
+                    &mut *key,
+                )?;
+                if key.as_slice() != self.root.as_ref() {
+                    return Err(invalid("新恢复凭证核验失败。"));
+                }
+                Ok(())
+            },
+        )
     }
     pub fn release_stale_protection(&self) -> Result<()> {
         // Called only after deployment isolation was explicitly confirmed and the
         // current writer acquired its host/package lock and repository ownership.
         let mut cursor = String::new();
-        loop {
-            let names = self.io.list("reader-", &cursor, 100)?;
-            if names.is_empty() {
-                break;
+        let mut count = 0;
+        let result = (|| {
+            loop {
+                crate::operation::check()?;
+                let names = self.io.list("reader-", &cursor, 100)?;
+                if names.is_empty() {
+                    break;
+                }
+                for name in names {
+                    self.io.delete(&name).map_err(|cause| {
+                        crate::engine::error::uncertain_write(cause, "解除中断读取保护")
+                    })?;
+                    count += 1;
+                    cursor = name;
+                }
             }
-            for name in names {
-                self.io.delete(&name)?;
-                cursor = name;
+            self.io
+                .delete("gc-lock")
+                .map_err(|cause| crate::engine::error::uncertain_write(cause, "解除中断回收保护"))
+        })();
+        result.map_err(|cause| {
+            if count > 0 {
+                crate::engine::error::after_commit(
+                    cause,
+                    &format!("已解除 {count} 个中断读取保护，请核对剩余仓库保护后继续处理"),
+                )
+            } else {
+                cause
             }
-        }
-        self.io.delete("gc-lock")
+        })
     }
     fn roots(&self) -> Result<(BTreeMap<String, u64>, String)> {
         let mut roots = BTreeMap::new();
@@ -162,12 +190,21 @@ impl Repository {
                 return Err(invalid("请填写 1–500 字暂停保留原因。"));
             }
             if self.io.read(&name, 64 * 1024)?.is_none() {
-                self.put(
+                let mut attempted = false;
+                let result = self.put_observed(
                     &name,
                     &serde_json::to_vec(
                         &json!({"pointId":id,"reason":reason,"at":Utc::now().to_rfc3339()}),
                     )?,
-                )?;
+                    || attempted = true,
+                );
+                result.map_err(|cause| {
+                    if attempted {
+                        crate::engine::error::uncertain_write(cause, "暂停保留")
+                    } else {
+                        cause
+                    }
+                })?;
             }
         } else if self.io.read(&name, 64 * 1024)?.is_some() {
             self.read(&name)?;
@@ -178,7 +215,9 @@ impl Repository {
                     &json!({"pointId":id,"reason":reason,"at":Utc::now().to_rfc3339()}),
                 )?,
             )?;
-            self.io.delete(&name)?;
+            self.io
+                .delete(&name)
+                .map_err(|cause| crate::engine::error::uncertain_write(cause, "解除暂停保留"))?;
         }
         Ok(())
     }
@@ -280,15 +319,41 @@ impl Repository {
                 return Err(invalid("回收计划包含受保护对象，已拒绝执行。"));
             }
         }
-        let mut bytes = 0u64;
-        for (name, size) in &candidates {
-            guard.check()?;
-            self.io.delete(name)?;
-            self.io.delete(&format!("mark-{name}"))?;
-            bytes += size;
+        let (mut count, mut bytes) = (0, 0u64);
+        let removed = (|| {
+            for (name, size) in &candidates {
+                crate::operation::check()?;
+                guard.check()?;
+                self.io.delete(name).map_err(|cause| {
+                    crate::engine::error::uncertain_write(cause, "仓库对象删除")
+                })?;
+                count += 1;
+                bytes += size;
+                crate::operation::finish_committed(
+                    "对象已删除，隔离标记清理未完成，请重新预览仓库",
+                    || self.io.delete(&format!("mark-{name}")),
+                )?;
+            }
+            Ok(())
+        })();
+        if let Err(cause) = removed {
+            return Err(if count > 0 {
+                crate::engine::error::after_commit(
+                    cause,
+                    &format!("已回收 {count} 个对象、{bytes} 字节，请重新预览剩余对象"),
+                )
+            } else {
+                cause
+            });
         }
         let result = json!({"token":token,"count":candidates.len(),"bytes":bytes,"completedAt":Utc::now().to_rfc3339()});
-        self.put(&done, &serde_json::to_vec(&result)?)?;
+        crate::operation::finish_committed(
+            &format!("已回收 {count} 个对象、{bytes} 字节，完成回执未保存时请重新预览仓库"),
+            || {
+                self.put(&done, &serde_json::to_vec(&result)?)?;
+                Ok(())
+            },
+        )?;
         Ok(result)
     }
 }

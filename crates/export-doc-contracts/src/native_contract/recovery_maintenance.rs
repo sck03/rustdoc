@@ -112,11 +112,25 @@ pub(super) fn schemas() -> Vec<(&'static str, Schema)> {
                     "points",
                     a(o(vec![
                         ("id", s()),
-                        ("createdAt", s()),
+                        (
+                            "createdAt",
+                            Schema::default()
+                                .kind(Types::Many(vec![Primitive::String, Primitive::Null]))
+                                .format("date-time"),
+                        ),
+                        ("available", b()),
+                        ("integrityMessage", s()),
                         ("provider", s()),
                         ("sizeBytes", i().format("int64")),
                     ])
-                    .required(vec!["id", "createdAt", "provider", "sizeBytes"])
+                    .required(vec![
+                        "id",
+                        "createdAt",
+                        "provider",
+                        "sizeBytes",
+                        "available",
+                        "integrityMessage",
+                    ])
                     .additional(Additional::Allowed(false))),
                 ),
             ])

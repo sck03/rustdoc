@@ -22,6 +22,25 @@ pub fn concurrency(message: impl Into<String>) -> ApiError {
     cause.code = Some(crate::api::ErrorCode::ConcurrencyConflict);
     cause
 }
+/// A durable side effect must remain visible even if its receipt/cleanup fails.
+pub(crate) fn after_commit(mut cause: ApiError, completed: &str) -> ApiError {
+    let public = cause.public_body("");
+    let reason = public["message"].as_str().unwrap_or("收尾未完成。");
+    cause.message = format!("{completed}；{reason}");
+    cause.partially_committed = true;
+    cause.code = Some(crate::api::ErrorCode::PartialCommit);
+    cause
+}
+pub(crate) fn uncertain_write(mut cause: ApiError, action: &str) -> ApiError {
+    let public = cause.public_body("");
+    cause.message = format!(
+        "{action}的写入结果尚未确认，请先核对回执或当前状态再继续；{}",
+        public["message"].as_str().unwrap_or("存储响应中断。")
+    );
+    cause.outcome_unknown = true;
+    cause.code = Some(crate::api::ErrorCode::DependencyUnavailable);
+    cause
+}
 /// Static application diagnostics have been authored for users. Dynamically
 /// constructed dependency failures stay internal until an adapter classifies them.
 pub enum DependencyDetail {

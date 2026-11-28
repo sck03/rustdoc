@@ -1,6 +1,24 @@
 use super::*;
 
 #[test]
+fn committed_finalization_survives_cancel_and_preserves_partial_outcome() {
+    let scope = OperationScope::new(Duration::from_secs(30));
+    scope.run(|| {
+        scope.cancel();
+        assert!(check().is_err());
+        finish_committed("已提交", check).unwrap();
+        let failure = finish_committed::<()>("文件库已切换，请继续收尾", || {
+            Err(std::io::Error::from(std::io::ErrorKind::PermissionDenied).into())
+        })
+        .unwrap_err();
+        assert!(failure.partially_committed);
+        assert_eq!(failure.public_body("test")["outcome"], "PartiallyCommitted");
+        assert!(failure.message.contains("文件库已切换"));
+        assert!(check().is_err());
+    });
+}
+
+#[test]
 fn parent_cancel_reaches_external_flags_and_does_not_cancel_compensation() {
     let parent = OperationScope::new(Duration::from_secs(1));
     let child = OperationScope::new(Duration::from_secs(1));

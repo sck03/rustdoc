@@ -164,6 +164,16 @@ pub fn check() -> Result<(), ApiError> {
     })
 }
 
+/// Run only bounded post-commit bookkeeping here, never the cancellable work.
+pub(crate) fn finish_committed<T>(
+    completed: &str,
+    operation: impl FnOnce() -> Result<T, ApiError>,
+) -> Result<T, ApiError> {
+    OperationScope::detached(Duration::from_secs(30))
+        .run(operation)
+        .map_err(|cause| crate::engine::error::after_commit(cause, completed))
+}
+
 pub fn cancellation_flag() -> Arc<AtomicBool> {
     CURRENT.with(|current| {
         current

@@ -19,7 +19,7 @@ export function RecoveryRepositoryPanel({ client, disabled }: { client: ExportDo
   const [isolated, setIsolated] = useState(false);
   useEffect(() => { setPassword(""); setPointId(""); setReason(""); setIsolated(false); }, [client]);
   const busy = disabled || c.busy;
-  const start = async (body: ApiRepositoryMaintenanceRequest) => { if (await c.start(body)) setPassword(""); };
+  const start = async (body: Omit<ApiRepositoryMaintenanceRequest, "targetId">) => { if (await c.start(body)) setPassword(""); };
   const data = c.status.data;
   return <CollapsibleSection title="仓库核验与保留" error={Boolean(error)}>
     {error && <InlineNotice tone="error">{error}</InlineNotice>}

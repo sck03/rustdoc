@@ -12,7 +12,65 @@ struct Snapshot {
     identity: Vec<u8>,
     names: Vec<String>,
     loaded: Instant,
-    rows: Vec<(DateTime<FixedOffset>, Value)>,
+    rows: Vec<(Option<DateTime<FixedOffset>>, Value)>,
+}
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub(in crate::engine::team_backup) struct DisplayPoint {
+    pub id: String,
+    pub created_at: Option<String>,
+    pub provider: String,
+    pub size_bytes: u64,
+    pub available: bool,
+    pub integrity_message: String,
+    #[serde(skip)]
+    new_bytes: u64,
+}
+impl Repository {
+    pub(super) fn display_point(&self, name: &str) -> Result<DisplayPoint> {
+        let id = name
+            .strip_prefix("point-")
+            .and_then(|s| s.strip_suffix(".commit"))
+            .ok_or_else(|| invalid("恢复点名称无效。"))?;
+        crate::operation::check()?;
+        self.io.check()?;
+        // Transport/permission errors remain global failures. Only authenticated
+        // point decoding is isolated, so outages never masquerade as corruption.
+        let bytes = self
+            .io
+            .read(name, sealed::object::MAX_PLAIN + sealed::object::OVERHEAD)?;
+        let decoded = (|| {
+            valid_id(id)?;
+            let bytes = bytes.ok_or_else(|| invalid("恢复点提交记录已不存在，请刷新目录。"))?;
+            let plain = sealed::object::open(&self.root, &self.binding(name), &bytes)?;
+            self.decode_commit(id, &plain)
+        })();
+        Ok(match decoded {
+            Ok(point) => DisplayPoint {
+                id: point.id,
+                created_at: Some(point.created_at),
+                provider: point.provider,
+                size_bytes: point.size_bytes,
+                available: true,
+                integrity_message: String::new(),
+                new_bytes: point.new_bytes,
+            },
+            Err(cause) => DisplayPoint {
+                id: id.into(),
+                created_at: None,
+                provider: String::new(),
+                size_bytes: 0,
+                available: false,
+                integrity_message: format!(
+                    "恢复点 {id} 不可用：{} 请选用其它恢复点并检查该提交记录。",
+                    cause.public_body("")["message"]
+                        .as_str()
+                        .unwrap_or("记录校验失败。")
+                ),
+                new_bytes: 0,
+            },
+        })
+    }
 }
 impl Catalog {
     pub(in crate::engine::team_backup) fn page(
@@ -67,10 +125,12 @@ impl Catalog {
                     rows.push((*row).clone());
                     continue;
                 }
-                let point = repo.commit(id)?;
-                let at = DateTime::parse_from_rfc3339(&point.created_at)
-                    .map_err(|_| invalid("恢复点创建时间无效。"))?;
-                rows.push((at, json!({"available":true,"integrityMessage":"","id":point.id,"fileName":format!("{}.edmpoint",point.id),"createdAt":point.created_at,"sizeBytes":point.size_bytes,"replicaStatus":"Committed","message":format!("新增 {} 字节",point.new_bytes)})));
+                let point = repo.display_point(name)?;
+                let at = point
+                    .created_at
+                    .as_deref()
+                    .and_then(|at| DateTime::parse_from_rfc3339(at).ok());
+                rows.push((at, json!({"available":point.available,"integrityMessage":point.integrity_message,"id":point.id,"fileName":format!("{}.edmpoint",point.id),"createdAt":point.created_at,"sizeBytes":point.size_bytes,"replicaStatus":if point.available { "Committed" } else { "Unavailable" },"message":if point.available { format!("新增 {} 字节",point.new_bytes) } else { String::new() }})));
             }
             rows.sort_by(|a, b| {
                 b.0.cmp(&a.0)

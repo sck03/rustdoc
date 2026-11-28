@@ -11,7 +11,7 @@ export function useTrackedJob(client: ExportDocManagerApiClient, enabled: boolea
   const cache = useQueryClient();
   const [tracked, setTracked] = useState<{ client: ExportDocManagerApiClient; id: string } | null>(null);
   const [dismissed, setDismissed] = useState("");
-  const candidate = observedJobId || (tracked?.client === client ? tracked.id : "");
+  const candidate = (tracked?.client === client ? tracked.id : "") || observedJobId;
   const jobId = enabled && candidate !== dismissed ? candidate : "";
   useEffect(() => { setTracked(null); setDismissed(""); }, [client, enabled]);
   const job = useQuery({

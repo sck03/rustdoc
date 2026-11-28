@@ -29,7 +29,7 @@ const clients=[0,1].map(owner=>new Proxy({}, {get:(_,method)=>(request,options)=
  if(method==='getStorageCapacity')return Promise.resolve({areas:[],samples:[],revision:1});
  if(method==='queryFileRetention')return Promise.resolve({items:[],nextCursor:''});
  if(method==='getFileStorage')return Promise.resolve({versionNumber:window.version,registeredRoots:[]});
- if(method==='getRecoveryRepositoryMaintenance')return Promise.resolve({message:''});
+ if(method==='getRecoveryRepositoryMaintenance')return Promise.resolve({message:'',targetId:'a'.repeat(64)});
  if(method==='getBackupPlan')return Promise.resolve({revision:window.version});
  if(method==='archiveRetainedFiles')return Promise.resolve({jobId:'archive'});
  if(method==='maintainRecoveryRepository'&&!window.defer)return Promise.resolve({jobId:'repository'});

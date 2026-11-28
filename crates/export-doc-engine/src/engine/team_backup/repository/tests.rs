@@ -2,6 +2,8 @@ use super::*;
 use std::{fs, io::Write};
 #[path = "tests/catalog.rs"]
 mod catalog_tests;
+#[path = "tests/maintenance.rs"]
+mod maintenance_tests;
 #[path = "tests/portable.rs"]
 mod portable_tests;
 #[path = "tests/publication.rs"]

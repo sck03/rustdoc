@@ -24,7 +24,13 @@ pub(super) fn run(store: &Store, administrator: &Actor, body: &Value) -> Result<
                     serde_json::from_reader(fs::File::open(&pending)?.take(64 * 1024))
                         .map_err(|_| invalid("文件迁移记录损坏。"))?;
                 store.connection()?.end_file_migration(&target.identity)?;
-                fs::remove_file(pending)?;
+                crate::operation::finish_committed(
+                    "迁移已停止，迁移记录清理未完成时请再次停止迁移",
+                    || {
+                        fs::remove_file(pending)?;
+                        Ok(())
+                    },
+                )?;
             }
             Ok(())
         })?;
@@ -134,7 +140,12 @@ pub(super) fn run(store: &Store, administrator: &Actor, body: &Value) -> Result<
                     {
                         return Ok(false);
                     }
-                    store.files.activate(target.clone())?;
+                    store.files.activate(target.clone()).map_err(|cause| {
+                        super::super::error::uncertain_write(
+                            cause,
+                            "文件库切换；请核对配置并使用继续迁移收尾",
+                        )
+                    })?;
                     Ok(true)
                 })?;
                 if activated {
@@ -142,11 +153,17 @@ pub(super) fn run(store: &Store, administrator: &Actor, body: &Value) -> Result<
                 }
             }
         }
-        store.transaction(|tx| {
-            tx.end_file_migration(&target.identity)?;
-            Ok(())
-        })?;
-        fs::remove_file(pending)?;
+        crate::operation::finish_committed(
+            "文件库已切换至目标位置，请使用继续迁移完成收尾，勿重新迁移",
+            || {
+                store.transaction(|tx| {
+                    tx.end_file_migration(&target.identity)?;
+                    Ok(())
+                })?;
+                fs::remove_file(pending)?;
+                Ok(())
+            },
+        )?;
     }
     Ok((count, bytes))
 }

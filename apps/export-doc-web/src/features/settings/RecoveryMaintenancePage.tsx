@@ -55,7 +55,8 @@ export function RecoveryMaintenancePage() {
       </div>
       <fieldset className="settings-fieldset dashboard-section-stack" disabled={c.active || !data?.points.length || finished}>
         <div className="field-grid">
-          <label><span>恢复点</span><select value={c.request.pointId} onChange={event => c.update("pointId", event.target.value)}><option value="">请选择恢复点</option>{data?.points.map(point => <option key={point.id} value={point.id}>{formatRuntimeDate(point.createdAt)} · {point.provider} · {formatBytes(point.sizeBytes)}</option>)}</select></label>
+          <label><span>恢复点</span><select value={c.request.pointId} onChange={event => c.update("pointId", event.target.value)}><option value="">请选择恢复点</option>{data?.points.map(point => <option key={point.id} value={point.id} disabled={!point.available}>{point.available ? `${formatRuntimeDate(point.createdAt)} · ${point.provider} · ${formatBytes(point.sizeBytes)}` : `${point.id} · 不可用`}</option>)}</select></label>
+          {data?.points.filter(point => !point.available).map(point => <InlineNotice key={point.id} tone="warning">{point.integrityMessage}</InlineNotice>)}
           <label><span>附件恢复方式</span><select value={c.request.fileMode} onChange={event => c.update("fileMode", event.target.value as typeof c.request.fileMode)}><option value="Local">重建到本机</option><option value="Directory">重建到登记位置</option><option value="S3">重建到新 S3 文件库</option><option value="Reconnect">接回完好的原文件库</option></select></label>
           {c.request.fileMode === "Directory" && <label><span>新文件库位置</span><select value={c.request.targetLocation} onChange={event => c.update("targetLocation", event.target.value)}><option value="">请选择目标</option>{data?.locations.map(location => <option key={location.id} value={location.id}>{location.name}</option>)}</select></label>}
         </div>

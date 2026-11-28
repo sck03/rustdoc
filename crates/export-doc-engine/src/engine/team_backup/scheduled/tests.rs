@@ -10,6 +10,47 @@ fn configure(service: &NativeService) {
     body["encryptionPassword"] = json!("scheduled-backup-test-password");
     save(service, &admin(), &body).unwrap();
 }
+#[test]
+fn maintenance_receipts_follow_target_but_survive_schedule_edits() {
+    let work = Workspace::new();
+    let external = Workspace::new();
+    let mut paths = work.paths();
+    paths
+        .register_file_storage_root("alternate", external.0.clone())
+        .unwrap();
+    let service = TestService::open(paths);
+    configure(&service);
+    let first = maintenance_status(&service, &admin()).unwrap();
+    service.store.transaction(|tx| {
+        tx.set_settings("recovery-repository-maintenance", 1, &json!({"targetId":first["targetId"],"verifiedAt":"2026-11-28T00:00:00Z","token":"old-preview"}))?;
+        Ok(())
+    }).unwrap();
+    let mut body = request(&service);
+    body["plan"]["retentionCount"] = json!(20);
+    save(&service, &admin(), &body).unwrap();
+    assert_eq!(
+        maintenance_status(&service, &admin()).unwrap()["token"],
+        "old-preview"
+    );
+    let mut body = request(&service);
+    body["plan"]["replicaMode"] = json!("Directory");
+    body["plan"]["backupLocation"] = json!("alternate");
+    save(&service, &admin(), &body).unwrap();
+    let second = maintenance_status(&service, &admin()).unwrap();
+    assert_ne!(first["targetId"], second["targetId"]);
+    assert!(second["verifiedAt"].is_null());
+    assert!(second["token"].is_null());
+    assert_eq!(
+        maintain(
+            &service,
+            &admin(),
+            &json!({"action":"Collect","targetId":first["targetId"],"token":"old-preview"})
+        )
+        .unwrap_err()
+        .status,
+        Some(409)
+    );
+}
 fn wait(service: &NativeService, job: Value) -> Value {
     let deadline = Instant::now() + Duration::from_secs(60);
     loop {

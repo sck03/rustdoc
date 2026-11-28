@@ -28,7 +28,9 @@ pub(super) fn apply_oa_recovery(baseline: &mut Value) {
 pub(super) fn apply_publication(baseline: &mut Value) {
     changes(
         baseline,
-        include_str!("../tests/fixtures/storage-publication-changes.jsonl").lines(),
+        include_str!("../tests/fixtures/storage-publication-changes.jsonl")
+            .lines()
+            .chain(include_str!("../tests/fixtures/recovery-lifecycle-changes.jsonl").lines()),
     );
 }
 

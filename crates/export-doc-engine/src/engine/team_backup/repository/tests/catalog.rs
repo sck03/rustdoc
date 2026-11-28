@@ -1,6 +1,46 @@
 use super::*;
 
 #[test]
+fn corrupt_point_isolated_in_display_but_blocks_destructive_scans() {
+    let work = super::super::super::tests::Workspace::new();
+    let root = work.0.join("corrupt-catalog");
+    fs::create_dir(&root).unwrap();
+    let repo = Repository::open(
+        Box::new(io::Directory::open(root.clone(), None).unwrap()),
+        &"1".repeat(32),
+        "independent-recovery-password",
+        true,
+    )
+    .unwrap();
+    for n in 1..=3 {
+        repo.writer(&format!("{n:032x}"), "SQLite", serde_json::json!({}))
+            .unwrap()
+            .finish()
+            .unwrap();
+    }
+    fs::write(root.join(format!("point-{:032x}.commit", 2)), b"broken").unwrap();
+    let page = repo.page("", 2).unwrap();
+    assert!(page.items[0].available);
+    assert!(!page.items[1].available);
+    assert!(!page.items[1].integrity_message.is_empty());
+    assert!(repo.page(&page.next_cursor, 2).unwrap().items[0].available);
+    let page = Catalog::default().page(&repo, 1, 1, 20).unwrap();
+    assert_eq!(page["totalCount"], 3);
+    assert_eq!(
+        page["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|v| v["available"] == true)
+            .count(),
+        2
+    );
+    assert!(repo.list("", 100).is_err());
+    assert!(repo.preview_gc().is_err());
+    assert!(repo.retain(1, 0).is_err());
+}
+
+#[test]
 fn point_pages_do_not_offer_an_empty_page_at_exact_boundaries() {
     let work = super::super::super::tests::Workspace::new();
     let root = work.0.join("pages");

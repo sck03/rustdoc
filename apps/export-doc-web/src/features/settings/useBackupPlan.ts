@@ -11,7 +11,7 @@ import { useUnsavedChangesGuard } from "../../ui/unsavedChangesGuard.tsx";
 import { backupPlanDraft, validateBackupPlan } from "./backupPlanModel.ts";
 import { useTrackedJob } from "../jobs/useTrackedJob.ts";
 
-const affectedJobQueries = [queryKeys.backupPlan(), queryKeys.recoveryArchives(), queryKeys.serverMigrationStatus(), queryKeys.disasterRecoveryStatus()];
+const affectedJobQueries = [queryKeys.backupPlan(), queryKeys.recoveryArchives(), queryKeys.portableRecoveryExports(), queryKeys.serverMigrationStatus(), queryKeys.disasterRecoveryStatus()];
 
 export function useBackupPlan(client: ExportDocManagerApiClient, canManage: boolean,
   onSettingsSaved?: (status: ApiBackupPlanStatus, previousRevision: number) => void, loadArchives = true) {
@@ -52,7 +52,7 @@ export function useBackupPlan(client: ExportDocManagerApiClient, canManage: bool
       queryClient.setQueryData(queryKeys.backupPlan(), response);
       onSettingsSaved?.(response, request.expectedSettingsRevision);
     },
-    refreshKeys: () => [queryKeys.settings()],
+    refreshKeys: () => [queryKeys.settings(), queryKeys.recoveryArchives(), queryKeys.recoveryRepository()],
     onError: fail,
   });
   const start = useScopedMutation("backup-plan-start", client, {

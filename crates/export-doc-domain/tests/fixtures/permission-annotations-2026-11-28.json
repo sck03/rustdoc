@@ -3,6 +3,8 @@
   "DownloadSupportPackage": {"requirements":[{"resourceKey":"system.settings","action":"manage"}]},
   "SaveSupportPackageToRuntime": {"requirements":[{"resourceKey":"system.settings","action":"manage"}]},
   "ListRecoveryArchives": {"requirements":[{"resourceKey":"system.backup","action":"manage"},{"resourceKey":"system.disaster-recovery","action":"manage"}]},
+  "ListPortableRecoveryExports": {"requirements":[{"resourceKey":"system.backup","action":"manage"},{"resourceKey":"system.disaster-recovery","action":"manage"}]},
+  "CleanupPortableRecoveryExports": {"requirements":[{"resourceKey":"system.backup","action":"manage"},{"resourceKey":"system.disaster-recovery","action":"manage"}]},
   "GetStorageCapacity": {"requirements":[{"resourceKey":"system.settings","action":"manage"}]},
   "SaveStorageCapacityPolicy": {"requirements":[{"resourceKey":"system.settings","action":"manage"}]},
   "PreviewFileCollection": {"requirements":[{"resourceKey":"system.settings","action":"manage"}]},

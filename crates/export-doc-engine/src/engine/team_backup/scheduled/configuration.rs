@@ -92,9 +92,13 @@ pub(in crate::engine) fn save(
     let medium_identity = points::medium(&service.paths, &plan)?;
     crate::operation::check()?;
     {
+        let _package = package::lock(&service.paths)?;
         let _gate = service.backup_scheduler.lock()?;
         service.store.transaction_as(actor, |tx, actor| {
             administrator(actor)?;
+            if tx.settings(maintenance::ROTATION)?.is_some_and(|value| value.is_object()) {
+                return Err(crate::engine::error::conflict("恢复凭证更换尚未完成，请重新启动同步后再修改计划。"));
+            }
             let old: SavedPlan = tx.settings(PLAN)?.map(serde_json::from_value).transpose()
                 .map_err(|_| unavailable("日常灾备设置损坏。").coded(crate::api::ErrorCode::DependencyUnavailable))?.unwrap_or_default();
             if body["expectedRevision"].as_i64() != Some(old.revision) {

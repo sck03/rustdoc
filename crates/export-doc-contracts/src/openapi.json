@@ -13002,6 +13002,118 @@
           "rowVersion"
         ]
       },
+      "ApiPortableRecoveryCleanup": {
+        "type": "object",
+        "properties": {
+          "entries": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 100
+                },
+                "revision": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              },
+              "required": [
+                "id",
+                "revision"
+              ],
+              "additionalProperties": false
+            },
+            "minItems": 1,
+            "maxItems": 100
+          }
+        },
+        "required": [
+          "entries"
+        ],
+        "additionalProperties": false
+      },
+      "ApiPortableRecoveryCleanupResult": {
+        "type": "object",
+        "properties": {
+          "bytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "count": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count",
+          "bytes"
+        ],
+        "additionalProperties": false
+      },
+      "ApiPortableRecoveryExport": {
+        "type": "object",
+        "properties": {
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string"
+          },
+          "revision": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "id",
+          "revision",
+          "fileName",
+          "createdAt",
+          "sizeBytes"
+        ],
+        "additionalProperties": false
+      },
+      "ApiPortableRecoveryExportList": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiPortableRecoveryExport"
+            }
+          },
+          "page": {
+            "type": "integer"
+          },
+          "pageSize": {
+            "type": "integer"
+          },
+          "totalBytes": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "totalCount",
+          "totalBytes"
+        ],
+        "additionalProperties": false
+      },
       "ApiPostgreSqlDatabaseRestoreRequest": {
         "type": "object",
         "properties": {
@@ -13523,7 +13635,10 @@
             "type": "boolean"
           },
           "createdAt": {
-            "type": "string",
+            "type": [
+              "string",
+              "null"
+            ],
             "format": "date-time"
           },
           "fileName": {
@@ -14421,13 +14536,18 @@
             "type": "string",
             "maxLength": 500
           },
+          "targetId": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{64}$"
+          },
           "token": {
             "type": "string",
             "maxLength": 32
           }
         },
         "required": [
-          "action"
+          "action",
+          "targetId"
         ],
         "additionalProperties": false
       },
@@ -14453,6 +14573,9 @@
           },
           "protectedObjects": {
             "type": "integer"
+          },
+          "targetId": {
+            "type": "string"
           },
           "token": {
             "type": "string"
@@ -22370,10 +22493,20 @@
             "items": {
               "type": "object",
               "properties": {
+                "available": {
+                  "type": "boolean"
+                },
                 "createdAt": {
-                  "type": "string"
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "format": "date-time"
                 },
                 "id": {
+                  "type": "string"
+                },
+                "integrityMessage": {
                   "type": "string"
                 },
                 "provider": {
@@ -22388,7 +22521,9 @@
                 "id",
                 "createdAt",
                 "provider",
-                "sizeBytes"
+                "sizeBytes",
+                "available",
+                "integrityMessage"
               ],
               "additionalProperties": false
             }
@@ -48627,6 +48762,175 @@
             "DesktopAccess": []
           }
         ]
+      }
+    },
+    "/api/disaster-recovery/portable-exports": {
+      "get": {
+        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-timeout-seconds": 30,
+        "x-exportdoc-processing-slot": false,
+        "tags": [
+          "ExportDocManager.Api"
+        ],
+        "operationId": "ListPortableRecoveryExports",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiPortableRecoveryExportList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-exportdoc-policy": {
+          "requiresAuthentication": true,
+          "requiresDesktopAccess": true,
+          "requiresLicense": false,
+          "access": {
+            "match": "All",
+            "resources": [
+              {
+                "resourceKey": "system.backup",
+                "actions": [
+                  "manage"
+                ],
+                "administratorOnly": true
+              },
+              {
+                "resourceKey": "system.disaster-recovery",
+                "actions": [
+                  "manage"
+                ],
+                "administratorOnly": true
+              }
+            ]
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": [],
+            "DesktopAccess": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          }
+        ]
+      }
+    },
+    "/api/disaster-recovery/portable-exports/cleanup": {
+      "post": {
+        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-timeout-seconds": 30,
+        "x-exportdoc-processing-slot": false,
+        "tags": [
+          "ExportDocManager.Api"
+        ],
+        "operationId": "CleanupPortableRecoveryExports",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiPortableRecoveryCleanupResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "401": {
+            "description": "Unauthorized"
+          },
+          "403": {
+            "description": "Forbidden"
+          },
+          "409": {
+            "description": "Conflict"
+          },
+          "429": {
+            "description": "Too Many Requests"
+          },
+          "503": {
+            "description": "Service Unavailable"
+          }
+        },
+        "x-exportdoc-policy": {
+          "requiresAuthentication": true,
+          "requiresDesktopAccess": true,
+          "requiresLicense": false,
+          "access": {
+            "match": "All",
+            "resources": [
+              {
+                "resourceKey": "system.backup",
+                "actions": [
+                  "manage"
+                ],
+                "administratorOnly": true
+              },
+              {
+                "resourceKey": "system.disaster-recovery",
+                "actions": [
+                  "manage"
+                ],
+                "administratorOnly": true
+              }
+            ]
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": [],
+            "DesktopAccess": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiPortableRecoveryCleanup"
+              }
+            }
+          }
+        }
       }
     },
     "/api/email-templates": {

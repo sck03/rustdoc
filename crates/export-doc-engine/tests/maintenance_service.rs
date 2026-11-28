@@ -13,6 +13,32 @@ use std::{
 };
 
 #[test]
+fn portable_export_lifecycle_uses_generated_routes_and_validated_responses() {
+    let fixture = native_fixture::Fixture::new();
+    let root = fixture.root.join("Backups/PortableRecovery");
+    fs::create_dir_all(&root).unwrap();
+    let file = root.join(format!("edm-{}.edmpoint", "a".repeat(32)));
+    fs::write(&file, b"isolated test export").unwrap();
+    let list = fixture.request(LIST_PORTABLE_RECOVERY_EXPORTS, None, None);
+    export_doc_contracts::validation::response(LIST_PORTABLE_RECOVERY_EXPORTS.id, &list).unwrap();
+    assert_eq!(list["totalCount"], 1);
+    let row = &list["items"][0];
+    let cleanup = fixture.request(
+        CLEANUP_PORTABLE_RECOVERY_EXPORTS,
+        None,
+        Some(json!({"entries":[{"id":row["id"],"revision":row["revision"]}]})),
+    );
+    export_doc_contracts::validation::response(CLEANUP_PORTABLE_RECOVERY_EXPORTS.id, &cleanup)
+        .unwrap();
+    assert_eq!(cleanup["count"], 1);
+    assert!(!file.exists());
+    let status = fixture.request(GET_RECOVERY_REPOSITORY_MAINTENANCE, None, None);
+    export_doc_contracts::validation::response(GET_RECOVERY_REPOSITORY_MAINTENANCE.id, &status)
+        .unwrap();
+    assert_eq!(status["targetId"].as_str().unwrap().len(), 64);
+}
+
+#[test]
 fn backup_retention_restore_confirmation_and_session_revocation_use_the_original_workflow() {
     let mut fixture = native_fixture::Fixture::new();
     fixture.create(CREATE_CUSTOMER, json!({"customerNameEN":"BEFORE-BACKUP"}));

@@ -17,8 +17,9 @@ try {
  const page=await browser.newPage();page.setDefaultTimeout(10000);
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  const first='a'.repeat(32),last='b'.repeat(32),cursor='point-'+first+'.commit';
- const point=id=>({id,createdAt:'2026-11-28T00:00:00Z',provider:'PostgreSQL',sizeBytes:100});
- let status={state:'Unlocked',busy:false,message:'',planId:'',locations:[],artifacts:[],points:[point(first)],nextCursor:cursor};
+ const point=id=>({id,available:true,integrityMessage:'',createdAt:'2026-11-28T00:00:00Z',provider:'PostgreSQL',sizeBytes:100});
+ const damaged={...point('c'.repeat(32)),available:false,createdAt:null,integrityMessage:'此恢复点校验失败，请选择其它恢复点。'};
+ let status={state:'Unlocked',busy:false,message:'',planId:'',locations:[],artifacts:[],points:[point(first),damaged],nextCursor:cursor};
  let empty=false;const queries=[];
  await page.route('http://recovery.test/**',async route=>{
   const url=new URL(route.request().url());let body;
@@ -30,6 +31,8 @@ try {
  });
  await page.goto('http://recovery.test/');await page.addScriptTag({path:bundle});
  const select=page.getByRole('combobox',{name:/^恢复点/});
+ await page.getByText(damaged.integrityMessage,{exact:true}).waitFor();
+ assert.equal(await select.locator('option[value="'+damaged.id+'"]').evaluate(option=>option.disabled),true);
  await select.selectOption(first);await page.getByRole('button',{name:'下一页恢复点',exact:true}).click();
  await page.waitForFunction(id=>!!document.querySelector('option[value="'+id+'"]'),last);
  assert.equal(await select.inputValue(),'');assert.equal(await page.getByRole('button',{name:'完整预检',exact:true}).isDisabled(),true);
