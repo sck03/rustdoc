@@ -3,7 +3,8 @@ use crate::approval_graph::{
     ActorBinding, AssignmentOrigin, Escalation, HandlingAction, NodeExecution, NodeKind, NodeState,
     Phase, SubflowProgress, SystemAction,
 };
-use chrono::{DateTime, Utc};
+use export_doc_contracts::timestamp::{self, format_utc};
+use jiff::{SignedDuration, Timestamp};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 mod voting;
@@ -339,7 +340,7 @@ impl ApprovalPlan {
                     })
                 })
     }
-    pub fn activate(&mut self, now: DateTime<Utc>) -> Result<(), String> {
+    pub fn activate(&mut self, now: Timestamp) -> Result<(), String> {
         if !self.suspended_at.is_empty() {
             return Ok(());
         }
@@ -374,18 +375,18 @@ impl ApprovalPlan {
             for i in ready {
                 let node = &mut self.nodes[i];
                 if node.started_at.is_empty() {
-                    node.started_at = now.to_rfc3339_opts(chrono::SecondsFormat::Nanos, true);
+                    node.started_at = now.strftime("%Y-%m-%dT%H:%M:%S.%9fZ").to_string();
                     let deadline = match node.deadline_mode {
                         crate::business_calendar::DeadlineMode::Natural => now
-                            .checked_add_signed(chrono::Duration::hours(i64::from(node.due_hours)))
-                            .ok_or("节点期限超出范围。")?,
+                            .checked_add(SignedDuration::from_hours(i64::from(node.due_hours)))
+                            .map_err(|_| "节点期限超出范围。")?,
                         crate::business_calendar::DeadlineMode::Working => self
                             .calendars
                             .get(&node.calendar_key)
                             .ok_or("工作时限缺少已冻结的日历。")?
                             .deadline(now, i64::from(node.due_hours) * 3600)?,
                     };
-                    node.due_at = deadline.to_rfc3339();
+                    node.due_at = format_utc(deadline);
                     changed = true;
                 }
                 let next = if matches!(
@@ -421,9 +422,7 @@ impl ApprovalPlan {
                 node.next_escalation_at.clear();
                 continue;
             }
-            let due = DateTime::parse_from_rfc3339(&node.due_at)
-                .map_err(|_| "节点期限损坏。")?
-                .with_timezone(&Utc);
+            let due = timestamp::parse(&node.due_at).map_err(|_| "节点期限损坏。")?;
             let hours =
                 i64::from(node.escalations[usize::from(node.escalation_cursor)].after_hours);
             let at = if node.deadline_mode == crate::business_calendar::DeadlineMode::Working {
@@ -432,10 +431,10 @@ impl ApprovalPlan {
                     .ok_or("升级日历缺失。")?
                     .deadline(due, hours * 3600)?
             } else {
-                due.checked_add_signed(chrono::Duration::hours(hours))
-                    .ok_or("升级期限超出范围。")?
+                due.checked_add(SignedDuration::from_hours(hours))
+                    .map_err(|_| "升级期限超出范围。")?
             };
-            node.next_escalation_at = at.to_rfc3339_opts(chrono::SecondsFormat::Nanos, true);
+            node.next_escalation_at = at.strftime("%Y-%m-%dT%H:%M:%S.%9fZ").to_string();
         }
         Ok(())
     }
@@ -726,15 +725,11 @@ impl ApprovalPlan {
         done.get(node).copied().unwrap_or(false)
     }
 }
-pub fn delegation_window(start: &str, end: &str) -> Result<(DateTime<Utc>, DateTime<Utc>), String> {
-    let parse = |s| {
-        DateTime::parse_from_rfc3339(s)
-            .map(|v| v.with_timezone(&Utc))
-            .map_err(|_| "代理时间须包含时区。".to_owned())
-    };
+pub fn delegation_window(start: &str, end: &str) -> Result<(Timestamp, Timestamp), String> {
+    let parse = |s| timestamp::parse(s).map_err(|_| "代理时间须包含时区。".to_owned());
     let start = parse(start)?;
     let end = parse(end)?;
-    if end <= start || end - start > chrono::Duration::days(366) {
+    if end <= start || end - start > SignedDuration::from_hours(8784) {
         return Err("代理期限须大于零且不超过 366 天。".into());
     }
     Ok((start, end))

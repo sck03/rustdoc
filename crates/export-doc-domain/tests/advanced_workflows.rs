@@ -1,8 +1,10 @@
+use export_doc_contracts::timestamp::format_utc;
 use export_doc_domain::{
     approval::ApprovalPlan,
     approval_graph::{NodeState, OutputAggregation, Propagation},
     approval_policy::{ApprovalRule, ConditionContext},
 };
+use jiff::Timestamp;
 use serde_json::{Value, json};
 fn node(key: &str, kind: &str, phase: &str, depends: &[&str]) -> Value {
     json!({"key":key,"name":key,"kind":kind,"phase":phase,"dependsOn":depends,"decision":"All","dueHours":1,"skipped":false,"startedAt":"","dueAt":"","independentReview":false,"materialPolicy":{"verificationFields":[{"key":"value","label":"核验值","kind":"Decimal","required":false}]}})
@@ -22,14 +24,16 @@ fn sign(p: &mut ApprovalPlan, key: &str, status: &str, amount: Option<&str>) {
     step.acted_by_user_id = Some(step.approver_user_id);
     step.acted_by_person_id = step.approver_person_id;
     step.acted_by_name = step.approver_name.clone();
-    step.acted_at = chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Nanos, true);
+    step.acted_at = Timestamp::now()
+        .strftime("%Y-%m-%dT%H:%M:%S.%9fZ")
+        .to_string();
     if let Some(amount) = amount {
         step.verification_values
             .insert("value".into(), json!(amount));
     }
     p.settle(index);
     p.refresh_subflows().unwrap();
-    p.activate(chrono::Utc::now()).unwrap();
+    p.activate(Timestamp::now()).unwrap();
     p.validate(1).unwrap();
 }
 fn child(policy: Propagation, required: bool) -> ApprovalPlan {
@@ -40,7 +44,7 @@ fn child(policy: Propagation, required: bool) -> ApprovalPlan {
         node("tail", "Approval", "Decision", &["exit"]),
     ]);
     p.subflows=serde_json::from_value(json!([{"key":"sub","definitionKey":"general","version":1,"definitionId":99,"nodeKeys":["child"],"boundaryKey":"exit","phase":"Decision","policy":{"rejected":policy,"returned":policy,"cancelled":policy,"exception":"Block","compensation":"ManualReview"},"outputs":[{"nodeKey":"child","verificationKey":"value","target":"amount","aggregation":"AllEqual","required":required}]}])).unwrap();
-    p.activate(chrono::Utc::now()).unwrap();
+    p.activate(Timestamp::now()).unwrap();
     p
 }
 #[test]
@@ -51,7 +55,7 @@ fn skipped_only_dependency_still_waits_for_its_real_ancestor() {
         node("last", "Approval", "Fulfillment", &["skip"]),
     ]);
     p.nodes[1].skipped = true;
-    p.activate(chrono::Utc::now()).unwrap();
+    p.activate(Timestamp::now()).unwrap();
     assert_eq!(p.current_indices().len(), 1);
     assert_eq!(p.nodes[p.steps[p.current().unwrap()].stage].key, "first");
     sign(&mut p, "first", "Approved", None);
@@ -63,7 +67,7 @@ fn fulfillment_rejection_keeps_the_approval_decision_and_physical_progress_separ
         node("decision", "Approval", "Decision", &[]),
         node("receipt", "Approval", "Fulfillment", &["decision"]),
     ]);
-    p.activate(chrono::Utc::now()).unwrap();
+    p.activate(Timestamp::now()).unwrap();
     assert!(p.nodes[1].started_at.is_empty());
     sign(&mut p, "decision", "Approved", None);
     assert_eq!(p.outcome(), "Approved");
@@ -81,7 +85,7 @@ fn blocked_child_retains_the_signed_refusal_and_retries_in_a_new_generation() {
     assert_eq!(p.subflow_progress["sub"].state, NodeState::Blocked);
     assert!(p.current_indices().is_empty());
     assert_eq!(p.steps[1].status, "Rejected");
-    p.retry_child("sub", 1, chrono::Utc::now()).unwrap();
+    p.retry_child("sub", 1, Timestamp::now()).unwrap();
     assert_eq!(p.generation, 2);
     assert_eq!(p.steps[0].source_generation, Some(1));
     sign(&mut p, "child", "Approved", Some("12.5"));
@@ -148,13 +152,13 @@ fn replacing_accounts_does_not_allow_the_same_natural_person_to_vote_twice() {
     extra.approver_user_id = 8;
     extra.approver_person_id = Some(28);
     p.steps.push(extra);
-    p.activate(chrono::Utc::now()).unwrap();
+    p.activate(Timestamp::now()).unwrap();
     sign(&mut p, "review", "Approved", None);
     assert!(p.signer_conflict(0, 8, p.steps[0].acted_by_person_id));
     p.steps[1].status = "Approved".into();
     p.steps[1].acted_by_user_id = Some(8);
     p.steps[1].acted_by_person_id = p.steps[0].acted_by_person_id;
-    p.steps[1].acted_at = chrono::Utc::now().to_rfc3339();
+    p.steps[1].acted_at = format_utc(Timestamp::now());
     assert!(p.validate(1).is_err());
 }
 fn branch_rule() -> ApprovalRule {
@@ -246,14 +250,14 @@ fn nested_failure_obeys_each_parent_policy_and_recovery_preserves_prior_signatur
             {"key":"outer","definitionKey":"general","version":1,"definitionId":98,"nodeKeys":["inner-review","inner-result","outer-review"],"boundaryKey":"outer-result","phase":"Decision","policy":{"rejected":"Block","returned":"Block","cancelled":"Block","exception":"Block"}},
             {"key":"outer:inner","parentKey":"outer","definitionKey":"general","version":1,"definitionId":99,"nodeKeys":["inner-review"],"boundaryKey":"inner-result","phase":"Decision","policy":{"rejected":"Propagate","returned":"Propagate","cancelled":"Propagate","exception":"Block"}}
         ])).unwrap();
-        p.activate(chrono::Utc::now()).unwrap();
+        p.activate(Timestamp::now()).unwrap();
         sign(&mut p, "pre", "Approved", None);
         sign(&mut p, "inner-review", refusal, None);
         assert_eq!(p.outcome(), "Pending");
         assert_eq!(p.subflow_progress["outer:inner"].outcome, refusal);
         assert_eq!(p.subflow_progress["outer"].state, NodeState::Blocked);
         assert!(p.current_indices().is_empty());
-        p.retry_child("outer", 1, chrono::Utc::now()).unwrap();
+        p.retry_child("outer", 1, Timestamp::now()).unwrap();
         assert_eq!(p.steps[0].source_generation, Some(1));
         assert_eq!(p.steps[0].status, "Approved");
         sign(&mut p, "inner-review", "Approved", None);
@@ -277,18 +281,18 @@ fn child_with_physical_progress_requires_compensation_before_a_new_generation() 
     )
     .unwrap();
     p.subflows=serde_json::from_value(json!([{"key":"delivery","definitionKey":"general","version":1,"definitionId":99,"nodeKeys":["handover","acceptance"],"boundaryKey":"result","phase":"Fulfillment","policy":{"rejected":"Block","compensation":"ManualReview"}}])).unwrap();
-    p.activate(chrono::Utc::now()).unwrap();
+    p.activate(Timestamp::now()).unwrap();
     sign(&mut p, "pre", "Approved", None);
-    p.nodes[1].execution=Some(serde_json::from_value(json!({"userId":4,"personId":24,"context":"","occurredAt":chrono::Utc::now().to_rfc3339(),"note":"已实际交付"})).unwrap());
+    p.nodes[1].execution=Some(serde_json::from_value(json!({"userId":4,"personId":24,"context":"","occurredAt":format_utc(Timestamp::now()),"note":"已实际交付"})).unwrap());
     p.nodes[1].state = NodeState::Completed;
     p.record_participant(1, 4, Some(24), None, "").unwrap();
-    p.activate(chrono::Utc::now()).unwrap();
+    p.activate(Timestamp::now()).unwrap();
     sign(&mut p, "acceptance", "Rejected", None);
     assert_eq!(p.outcome(), "Approved");
-    assert!(p.retry_child("delivery", 1, chrono::Utc::now()).is_err());
+    assert!(p.retry_child("delivery", 1, Timestamp::now()).is_err());
     assert!(p.nodes[1].execution.is_some());
     p.mark_child_compensated("delivery").unwrap();
-    p.retry_child("delivery", 1, chrono::Utc::now()).unwrap();
+    p.retry_child("delivery", 1, Timestamp::now()).unwrap();
     assert_eq!(p.generation, 2);
     assert!(p.nodes[1].execution.is_none());
     assert!(p.participants.iter().any(|person| person.user_id == 4));

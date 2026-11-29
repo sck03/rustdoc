@@ -7,9 +7,10 @@ use super::{
 };
 use crate::engine::store::Connection;
 use crate::{clock::BusinessClock, contracts, generated_api::*};
-use chrono::{DateTime, FixedOffset, Utc};
+use export_doc_contracts::timestamp::{self, format_utc};
 use export_doc_domain::crm;
 use export_doc_storage::{AuditWrite, CrmList, RecordWrite};
+use jiff::Timestamp;
 use serde_json::{Value, json};
 
 pub const OPERATIONS: &[Operation] = &[
@@ -75,9 +76,8 @@ pub fn project(tx: &Connection, mut value: Value) -> Result<Value> {
         value,
     ))
 }
-fn instant(value: &str) -> Result<DateTime<FixedOffset>> {
-    DateTime::parse_from_rfc3339(value)
-        .map_err(|_| invalid("跟进时间必须包含有效日期、时间和时区。"))
+fn instant(value: &str) -> Result<Timestamp> {
+    timestamp::parse(value).map_err(|_| invalid("跟进时间必须包含有效日期、时间和时区。"))
 }
 fn query(store: &Store, actor: &Actor, query: &[(&str, String)]) -> Result<Value> {
     let read = |key: &str| crate::engine::request_values::find(query, key).unwrap_or("");
@@ -179,15 +179,15 @@ fn save(
             .map_err(invalid)?
         );
         if let Some(value) = &request.followed_up_at {
-            row["followedUpAt"] = json!(instant(value)?.with_timezone(&Utc).to_rfc3339());
+            row["followedUpAt"] = json!(format_utc(instant(value)?));
         } else if record_id == 0 {
-            row["followedUpAt"] = json!(clock.now().map_err(unavailable)?.utc_now.to_rfc3339());
+            row["followedUpAt"] = json!(format_utc(clock.now().map_err(unavailable)?.utc_now));
         }
         row["nextFollowUpAt"] = json!(
             request
                 .next_follow_up_at
                 .as_ref()
-                .map(|value| instant(value).map(|time| time.with_timezone(&Utc).to_rfc3339()))
+                .map(|value| instant(value).map(|time| format_utc(time)))
                 .transpose()?
         );
         project(

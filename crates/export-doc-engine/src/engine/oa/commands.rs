@@ -1,6 +1,8 @@
 //! Exceptional operations share the domain graph and ordinary transaction save.
 use super::*;
+use export_doc_contracts::timestamp::{self, format_utc};
 use export_doc_domain::approval::{ApprovalStep, RevisionKind};
+use jiff::Timestamp;
 use serde::Deserialize;
 
 pub(super) fn actions(tx: &Connection, actor: &Actor, row: &Value) -> Result<Vec<String>> {
@@ -207,19 +209,19 @@ pub(super) fn execute(
         .plan
         .take()
         .ok_or_else(|| conflict("申请没有流程实例。"))?;
-    let now = chrono::Utc::now();
+    let now = Timestamp::now();
     match command {
         "Suspend" => {
-            plan.suspended_at = now.to_rfc3339();
+            plan.suspended_at = format_utc(now);
             if plan.outcome() == "Pending" {
                 row["status"] = json!("Suspended");
             }
         }
         "Resume" => {
-            let since = chrono::DateTime::parse_from_rfc3339(&plan.suspended_at)
+            let since = timestamp::parse(&plan.suspended_at)
                 .map_err(|_| super::super::error::unavailable("暂停时间损坏。"))?;
-            let pause = now.signed_duration_since(since);
-            if pause < chrono::Duration::zero() {
+            let pause = now.duration_since(since);
+            if pause < jiff::SignedDuration::ZERO {
                 return Err(super::super::error::unavailable("恢复时间早于暂停时间。"));
             }
             for (i, node) in plan.nodes.iter_mut().enumerate() {
@@ -234,7 +236,7 @@ pub(super) fn execute(
                         .iter()
                         .any(|s| s.stage == i && s.status == "Waiting"))
                 {
-                    let due = chrono::DateTime::parse_from_rfc3339(&node.due_at)
+                    let due = timestamp::parse(&node.due_at)
                         .map_err(|_| super::super::error::unavailable("节点期限损坏。"))?;
                     node.due_at = if node.deadline_mode
                         == export_doc_domain::business_calendar::DeadlineMode::Working
@@ -244,28 +246,20 @@ pub(super) fn execute(
                             .calendars
                             .get(&node.calendar_key)
                             .ok_or_else(|| super::super::error::unavailable("节点日历缺失。"))?;
-                        let remaining = calendar
-                            .elapsed(
-                                since.with_timezone(&chrono::Utc),
-                                due.with_timezone(&chrono::Utc),
-                            )
-                            .map_err(invalid)?;
+                        let remaining = calendar.elapsed(since, due).map_err(invalid)?;
                         if remaining > 0 {
-                            calendar
-                                .deadline(now, remaining)
-                                .map_err(invalid)?
-                                .to_rfc3339()
+                            format_utc(calendar.deadline(now, remaining).map_err(invalid)?)
                         } else {
-                            due.to_rfc3339()
+                            format_utc(due)
                         }
                     } else {
-                        (due + pause).to_rfc3339()
+                        format_utc(due + pause)
                     };
                 }
             }
             plan.paused_seconds = plan
                 .paused_seconds
-                .checked_add(pause.num_seconds() as u64)
+                .checked_add(pause.as_secs() as u64)
                 .ok_or_else(|| invalid("暂停时间累计溢出。"))?;
             plan.suspended_at.clear();
             if row["status"] == "Suspended" {
@@ -359,7 +353,7 @@ pub(super) fn execute(
                     plan.retry_child(
                         &key,
                         row["ownerUserId"].as_i64().unwrap_or(0),
-                        chrono::Utc::now(),
+                        Timestamp::now(),
                     )
                     .map_err(invalid)?;
                     if matches!(

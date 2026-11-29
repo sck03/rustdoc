@@ -13,8 +13,8 @@ use super::{
 };
 use crate::{clock::BusinessClock, contracts, generated_api::*};
 use base64::{Engine, prelude::BASE64_STANDARD, prelude::BASE64_URL_SAFE_NO_PAD};
-use chrono::{DateTime, NaiveDate};
 use export_doc_storage::AuditWrite;
+use jiff::{Timestamp, civil::Date};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -96,7 +96,7 @@ struct Anchor {
     binding_hash: String,
 }
 impl Anchor {
-    fn new(today: NaiveDate) -> Result<Self> {
+    fn new(today: Date) -> Result<Self> {
         Ok(Self {
             schema_version: 1,
             machine_seed: hex(&random_bytes(16)?),
@@ -108,14 +108,14 @@ impl Anchor {
             binding_hash: String::new(),
         })
     }
-    fn install(&self) -> Result<NaiveDate> {
+    fn install(&self) -> Result<Date> {
         parse_date(&self.install_date)
     }
-    fn effective(&self, today: NaiveDate) -> Result<NaiveDate> {
+    fn effective(&self, today: Date) -> Result<Date> {
         Ok(today.max(parse_date(&self.last_run_date)?))
     }
     /// Seeds first-use identity fields and advances the trial clock.
-    fn refresh(&mut self, identity: &Identity, today: NaiveDate) -> Result<bool> {
+    fn refresh(&mut self, identity: &Identity, today: Date) -> Result<bool> {
         let mut changed = false;
         if self.fingerprint_hash.is_empty() {
             self.fingerprint_hash = identity.fingerprint_hash.clone();
@@ -191,13 +191,13 @@ pub(super) fn url_decode(value: &str) -> std::result::Result<Vec<u8>, String> {
         .decode(value.trim())
         .map_err(|_| "注册码的载荷或签名不是有效的 Base64URL 编码。".to_string())
 }
-fn parse_date(value: &str) -> Result<NaiveDate> {
-    NaiveDate::parse_from_str(value, "%Y-%m-%d").map_err(|_| unavailable("授权锚点日期损坏。"))
+fn parse_date(value: &str) -> Result<Date> {
+    Date::strptime("%Y-%m-%d", value).map_err(|_| unavailable("授权锚点日期损坏。"))
 }
 fn ensure_anchor(
     store: &Store,
     protector: &crate::secrets::Protector,
-    today: NaiveDate,
+    today: Date,
 ) -> Result<Anchor> {
     match read_anchor(store, protector)? {
         Some(anchor) => Ok(anchor),
@@ -304,8 +304,7 @@ fn status_with_gate(
                 } else {
                     response["licenseState"] = json!("FixedTerm");
                     response["isRegistered"] = json!(true);
-                    response["daysRemaining"] =
-                        json!(expire.signed_duration_since(effective).num_days().max(0) + 1);
+                    response["daysRemaining"] = json!((expire - effective).get_days().max(0) + 1);
                     response["expireDate"] = json!(expire.to_string());
                     response["message"] = json!(format!("已注册 (有效期至: {expire})"));
                     None
@@ -321,11 +320,11 @@ fn status_with_gate(
         response["message"] = json!(message);
     } else if !response["isRegistered"].as_bool().unwrap_or(false) {
         let install = anchor.install()?;
-        let used = effective.signed_duration_since(install).num_days();
+        let used = i64::from((effective - install).get_days());
         let remaining = TRIAL_DAYS - used;
         let expire = install
-            .checked_add_signed(chrono::Duration::days(TRIAL_DAYS - 1))
-            .ok_or_else(|| unavailable("试用截止日期无效。"))?;
+            .checked_add(jiff::SignedDuration::from_hours((TRIAL_DAYS - 1) * 24))
+            .map_err(|_| unavailable("试用截止日期无效。"))?;
         response["expireDate"] = json!(expire.to_string());
         response["daysRemaining"] = json!(remaining.max(0));
         if used >= TRIAL_DAYS {
@@ -348,8 +347,8 @@ fn current_status(service: &NativeService) -> Result<Value> {
         Some(&service.license_gate),
     )
 }
-fn expire_date(clock: &BusinessClock, unix: i64) -> Result<NaiveDate> {
-    let instant = DateTime::from_timestamp(unix, 0).ok_or_else(|| invalid("注册码有效期无效。"))?;
+fn expire_date(clock: &BusinessClock, unix: i64) -> Result<Date> {
+    let instant = Timestamp::from_second(unix).map_err(|_| invalid("注册码有效期无效。"))?;
     Ok(clock.at(instant).map_err(unavailable)?.today)
 }
 fn register(

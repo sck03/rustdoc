@@ -53,7 +53,11 @@ impl Scheduler {
                             control.active = Some(scope.clone());
                         }
                         let _result = service.workflow_scheduler.state.run(
-                            || scope.run_result(|| oa::runtime::tick(&service, chrono::Utc::now())),
+                            || {
+                                scope.run_result(|| {
+                                    oa::runtime::tick(&service, jiff::Timestamp::now())
+                                })
+                            },
                             || service.store.health().is_ok(),
                         );
                         stop.0.lock().unwrap_or_else(|p| p.into_inner()).active = None;

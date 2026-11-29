@@ -4,7 +4,7 @@ fn validate_graph(
     people: Vec<Value>,
     proposed: &Value,
     previous: &Value,
-    today: chrono::NaiveDate,
+    today: jiff::civil::Date,
 ) -> Result<()> {
     let mut available = HashMap::new();
     for person in people

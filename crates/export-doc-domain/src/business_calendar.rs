@@ -1,7 +1,10 @@
 //! Versioned civil calendars. Working time is accumulated on the UTC timeline,
 //! with explicit IANA zones and strict dates; no host clock or filesystem access.
-use chrono::{DateTime, Datelike, Duration, NaiveDate, NaiveTime, TimeZone, Utc};
-use chrono_tz::Tz;
+use jiff::{
+    SignedDuration, Timestamp,
+    civil::{Date, Time},
+    tz::TimeZone,
+};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
@@ -48,22 +51,19 @@ impl Default for BusinessCalendar {
         }
     }
 }
-fn time(value: &str) -> Result<NaiveTime, String> {
-    let t = NaiveTime::parse_from_str(value, "%H:%M")
-        .map_err(|_| "工作时段须使用 HH:MM。".to_owned())?;
-    if t.format("%H:%M").to_string() != value {
+fn time(value: &str) -> Result<Time, String> {
+    let t = Time::strptime("%H:%M", value).map_err(|_| "工作时段须使用 HH:MM。".to_owned())?;
+    if t.strftime("%H:%M").to_string() != value {
         return Err("工作时段须使用 HH:MM。".into());
     }
     Ok(t)
 }
-fn date(value: &str) -> Result<NaiveDate, String> {
+fn date(value: &str) -> Result<Date, String> {
     crate::business_date::parse(value)
 }
 impl BusinessCalendar {
     pub fn validate(&self) -> Result<(), String> {
-        self.time_zone
-            .parse::<Tz>()
-            .map_err(|_| "工作日历须使用有效 IANA 时区。")?;
+        TimeZone::get(&self.time_zone).map_err(|_| "工作日历须使用有效 IANA 时区。")?;
         if self.version == 0
             || self.working_weekdays.is_empty()
             || self.working_weekdays.len() > 7
@@ -106,25 +106,20 @@ impl BusinessCalendar {
         }
         Ok(())
     }
-    fn segments(
-        &self,
-        day: NaiveDate,
-        zone: Tz,
-    ) -> Result<Vec<(DateTime<Utc>, DateTime<Utc>)>, String> {
+    fn segments(&self, day: Date, zone: &TimeZone) -> Result<Vec<(Timestamp, Timestamp)>, String> {
         let text = day.to_string();
         let active = self.additional_working_days.contains(&text)
             || (!self.holidays.contains(&text)
                 && self
                     .working_weekdays
-                    .contains(&(day.weekday().number_from_monday() as u8)));
+                    .contains(&(day.weekday().to_monday_one_offset() as u8)));
         if !active {
             return Ok(vec![]);
         }
-        let resolve = |time: NaiveTime| {
-            zone.from_local_datetime(&day.and_time(time))
-                .single()
-                .map(|t| t.with_timezone(&Utc))
-                .ok_or_else(|| "工作时段落在夏令时重复或跳过的时间，请修正日历。".to_owned())
+        let resolve = |time: Time| {
+            zone.to_ambiguous_timestamp(day.to_datetime(time))
+                .unambiguous()
+                .map_err(|_| "工作时段落在夏令时重复或跳过的时间，请修正日历。".to_owned())
         };
         self.intervals
             .iter()
@@ -136,55 +131,55 @@ impl BusinessCalendar {
             })
             .collect()
     }
-    pub fn deadline(&self, start: DateTime<Utc>, seconds: i64) -> Result<DateTime<Utc>, String> {
+    pub fn deadline(&self, start: Timestamp, seconds: i64) -> Result<Timestamp, String> {
         self.validate()?;
         if seconds <= 0 || seconds > 8760 * 3600 {
             return Err("工作时限须为 1–8760 小时范围内的正时长。".into());
         }
-        let zone = self.time_zone.parse::<Tz>().map_err(|_| "日历时区无效。")?;
-        let mut day = start.with_timezone(&zone).date_naive();
-        let mut remaining = seconds;
+        let zone = TimeZone::get(&self.time_zone).map_err(|_| "日历时区无效。")?;
+        let mut day = zone.to_datetime(start).date();
+        let mut remaining = SignedDuration::from_secs(seconds);
         for _ in 0..5000 {
-            for (begin, end) in self.segments(day, zone)? {
+            for (begin, end) in self.segments(day, &zone)? {
                 let begin = begin.max(start);
                 if end <= begin {
                     continue;
                 }
-                let available = (end - begin).num_seconds();
+                let available = end - begin;
                 if available >= remaining {
                     return begin
-                        .checked_add_signed(Duration::seconds(remaining))
-                        .ok_or_else(|| "日历期限超出日期范围。".into());
+                        .checked_add(remaining)
+                        .map_err(|_| "日历期限超出日期范围。".into());
                 }
                 remaining -= available;
             }
-            day = day.succ_opt().ok_or("日历期限超出日期范围。")?;
+            day = day.tomorrow().map_err(|_| "日历期限超出日期范围。")?;
         }
         Err("工作日历在最长计算范围内无法满足时限。".into())
     }
-    pub fn elapsed(&self, start: DateTime<Utc>, end: DateTime<Utc>) -> Result<i64, String> {
+    pub fn elapsed(&self, start: Timestamp, end: Timestamp) -> Result<i64, String> {
         self.validate()?;
         if end < start {
             return Err("结束时间早于开始时间。".into());
         }
-        let zone = self.time_zone.parse::<Tz>().map_err(|_| "日历时区无效。")?;
-        let mut day = start.with_timezone(&zone).date_naive();
-        let last = end.with_timezone(&zone).date_naive();
-        let mut seconds = 0i64;
+        let zone = TimeZone::get(&self.time_zone).map_err(|_| "日历时区无效。")?;
+        let mut day = zone.to_datetime(start).date();
+        let last = zone.to_datetime(end).date();
+        let mut elapsed = SignedDuration::ZERO;
         for _ in 0..5000 {
-            for (begin, finish) in self.segments(day, zone)? {
+            for (begin, finish) in self.segments(day, &zone)? {
                 let begin = begin.max(start);
                 let finish = finish.min(end);
                 if finish > begin {
-                    seconds = seconds
-                        .checked_add((finish - begin).num_seconds())
+                    elapsed = elapsed
+                        .checked_add(finish - begin)
                         .ok_or("工作时长累计溢出。")?;
                 }
             }
             if day >= last {
-                return Ok(seconds);
+                return Ok(elapsed.as_secs());
             }
-            day = day.succ_opt().ok_or("日历日期超出范围。")?;
+            day = day.tomorrow().map_err(|_| "日历日期超出范围。")?;
         }
         Err("工作时长计算超过日历范围。".into())
     }

@@ -1,7 +1,8 @@
 //! Retire whole recovery points before reclaiming objects. Active COMMIT records
 //! remain the sole root set; damaged manifests stop the entire collection pass.
 use super::*;
-use chrono::{DateTime, Utc};
+use export_doc_contracts::timestamp::{self, format_utc};
+use jiff::Timestamp;
 pub(super) fn retain(repo: &Repository, count: usize, days: u32) -> Result<u64> {
     let _guard = super::garbage::Exclusive::acquire(repo)?;
     if !(1..=365).contains(&count) || days > 3650 {
@@ -34,10 +35,10 @@ pub(super) fn retain(repo: &Repository, count: usize, days: u32) -> Result<u64> 
             .cmp(&a.created_at)
             .then_with(|| b.id.cmp(&a.id))
     });
-    let cutoff = Utc::now() - chrono::Duration::days(days as i64);
+    let cutoff = Timestamp::now() - jiff::SignedDuration::from_hours((days as i64) * 24);
     let mut retire = Vec::new();
     for point in all.iter().skip(count) {
-        let created = DateTime::parse_from_rfc3339(&point.created_at)
+        let created = timestamp::parse(&point.created_at)
             .map_err(|_| invalid("恢复点创建时间无效，已停止保留策略。"))?;
         if days > 0 && created >= cutoff {
             continue;
@@ -59,7 +60,7 @@ pub(super) fn retain(repo: &Repository, count: usize, days: u32) -> Result<u64> 
             repo.put(
                 &name,
                 &serde_json::to_vec(
-                    &serde_json::json!({"retiredAt":Utc::now().to_rfc3339(),"commit":point}),
+                    &serde_json::json!({"retiredAt":format_utc(Timestamp::now()),"commit":point}),
                 )?,
             )?;
         }

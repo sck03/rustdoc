@@ -1,3 +1,4 @@
+use jiff::{SignedDuration, Timestamp};
 #[path = "file_download.rs"]
 mod file_download;
 use file_download::DownloadFile;
@@ -322,11 +323,12 @@ pub fn exercise(service: &Arc<NativeService>, admin: &str, applicant: &str, empl
     let (alternate_id, _) = workflow::reviewer(service, admin);
     workflow::configure(service, admin, reviewer_id);
     let finance = finance_user(service, admin, "Finance", "DEFAULT", "GENERAL");
-    let date = (chrono::Utc::now() - chrono::Duration::days(1))
-        .date_naive()
+    let date = (Timestamp::now() - SignedDuration::from_hours(24))
+        .to_zoned_datetime(jiff::tz::TimeZone::UTC)
+        .date()
         .to_string();
-    let ends = chrono::Utc::now() - chrono::Duration::hours(2);
-    let starts = ends - chrono::Duration::hours(2);
+    let ends = Timestamp::now() - SignedDuration::from_hours(2);
+    let starts = ends - SignedDuration::from_hours(2);
     for kind in [
         "leave", "overtime", "expense", "travel", "purchase", "general",
     ] {
@@ -335,14 +337,15 @@ pub fn exercise(service: &Arc<NativeService>, admin: &str, applicant: &str, empl
                 json!({"leave":{"category":"Annual","startsOn":date,"endsOn":date,"startPeriod":"AM","endPeriod":"PM"}})
             }
             "overtime" => {
-                json!({"overtime":{"startsAt":starts.to_rfc3339_opts(chrono::SecondsFormat::Secs,true),"endsAt":ends.to_rfc3339_opts(chrono::SecondsFormat::Secs,true),"location":"办公室"}})
+                json!({"overtime":{"startsAt":starts.strftime("%Y-%m-%dT%H:%M:%SZ").to_string(),"endsAt":ends.strftime("%Y-%m-%dT%H:%M:%SZ").to_string(),"location":"办公室"}})
             }
             "expense" => {
                 json!({"currency":"CNY","lines":[{"category":"Travel","spentOn":date,"description":"交通票据","amount":"0.10"},{"category":"Meals","spentOn":date,"description":"工作餐","amount":"0.20"}]})
             }
             "travel" => {
-                let travel_date = (chrono::Utc::now() - chrono::Duration::days(2))
-                    .date_naive()
+                let travel_date = (Timestamp::now() - SignedDuration::from_hours(48))
+                    .to_zoned_datetime(jiff::tz::TimeZone::UTC)
+                    .date()
                     .to_string();
                 json!({"travel":{"destination":"上海","startsOn":travel_date,"endsOn":travel_date}})
             }

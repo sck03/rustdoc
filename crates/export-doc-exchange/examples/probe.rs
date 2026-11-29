@@ -11,7 +11,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let configuration = export_doc_exchange::Configuration::read(
         &serde_json::json!({"url":url,"sourceFormat":source,"selectedCurrencies":["美元","欧元","日元"],"cacheDurationMinutes":30}),
     )?;
-    let quotation = service.get(&configuration, true, false, chrono::Utc::now(), &|| Ok(()))?;
+    let quotation = service.get(&configuration, true, false, jiff::Timestamp::now(), &|| {
+        Ok(())
+    })?;
     println!(
         "{}",
         serde_json::json!({"source":configuration.source.url,"fetchedAt":quotation.fetched_at,"rates":quotation.rates})

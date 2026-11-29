@@ -1,4 +1,3 @@
-use chrono::{TimeZone, Utc};
 use export_doc_domain::approval::{ApprovalPlan, ApprovalStep, RevisionKind};
 use serde_json::{Value, json};
 
@@ -8,7 +7,7 @@ fn graph() -> ApprovalPlan {
         {"key":"audit","name":"并行复核","reviewPoints":[],"dependsOn":[],"decision":"All","dueHours":48,"skipped":false,"startedAt":"","dueAt":"","independentReview":false},
         {"key":"join","name":"公司复核","reviewPoints":[],"dependsOn":["review","audit"],"decision":"All","dueHours":48,"skipped":false,"startedAt":"","dueAt":"","independentReview":false}],
         "steps":[step("review:2",0,2),step("review:3",0,3),step("audit:4",1,4),step("join:5",2,5)],"notifyUserIds":[]})).unwrap();
-    plan.activate(Utc.with_ymd_and_hms(2026, 10, 30, 0, 0, 0).unwrap())
+    plan.activate("2026-10-30T00:00:00Z".parse::<jiff::Timestamp>().unwrap())
         .unwrap();
     plan.validate(1).unwrap();
     plan

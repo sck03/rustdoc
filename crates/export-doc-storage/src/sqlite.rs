@@ -1,4 +1,5 @@
 use super::*;
+use export_doc_contracts::timestamp;
 mod search;
 #[cfg(test)]
 mod tests;
@@ -135,13 +136,8 @@ impl Sqlite {
                 | rusqlite::functions::FunctionFlags::SQLITE_DETERMINISTIC,
             |context| {
                 let value = context.get::<Option<String>>(0)?.unwrap_or_default();
-                let date = chrono::NaiveDate::parse_from_str(&value, "%Y-%m-%d")
-                    .map_err(|e| rusqlite::Error::UserFunctionError(Box::new(e)))?;
-                if date.format("%Y-%m-%d").to_string() != value {
-                    return Err(rusqlite::Error::UserFunctionError(
-                        "Invalid business date".into(),
-                    ));
-                }
+                export_doc_domain::business_date::parse(&value)
+                    .map_err(|e| rusqlite::Error::UserFunctionError(e.into()))?;
                 Ok(value)
             },
         )?;
@@ -152,9 +148,9 @@ impl Sqlite {
                 | rusqlite::functions::FunctionFlags::SQLITE_DETERMINISTIC,
             |context| {
                 let value = context.get::<String>(0)?;
-                chrono::DateTime::parse_from_rfc3339(&value)
-                    .map(|time| time.timestamp_millis())
-                    .map_err(|e| rusqlite::Error::UserFunctionError(Box::new(e)))
+                timestamp::parse(&value)
+                    .map(|time| time.as_nanosecond().div_euclid(1_000_000) as i64)
+                    .map_err(|e| rusqlite::Error::UserFunctionError(e.into()))
             },
         )?;
         for (name, seconds) in [("record_time_seconds", true), ("record_time_nanos", false)] {
@@ -165,15 +161,15 @@ impl Sqlite {
                     | rusqlite::functions::FunctionFlags::SQLITE_DETERMINISTIC,
                 move |context| {
                     let value = context.get::<String>(0)?;
-                    chrono::DateTime::parse_from_rfc3339(&value)
+                    timestamp::parse(&value)
                         .map(|time| {
                             if seconds {
-                                time.timestamp()
+                                time.as_nanosecond().div_euclid(1_000_000_000) as i64
                             } else {
-                                i64::from(time.timestamp_subsec_nanos())
+                                time.as_nanosecond().rem_euclid(1_000_000_000) as i64
                             }
                         })
-                        .map_err(|cause| rusqlite::Error::UserFunctionError(Box::new(cause)))
+                        .map_err(|cause| rusqlite::Error::UserFunctionError(cause.into()))
                 },
             )?;
         }

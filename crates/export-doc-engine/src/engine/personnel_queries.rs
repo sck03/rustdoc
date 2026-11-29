@@ -8,8 +8,8 @@ use super::{
 };
 use crate::engine::store::Connection;
 use crate::{clock::BusinessClock, contracts};
-use chrono::Duration;
 use export_doc_storage::{DataScope, GenericQuery, PersonnelQuery};
+use jiff::SignedDuration;
 use serde_json::{Value, json};
 
 pub fn employee(tx: &Connection, actor: &Actor, record: &Value) -> Result<Value> {
@@ -148,8 +148,8 @@ pub fn directory(
     let through = if attention {
         Some(
             today
-                .checked_add_signed(Duration::days(30))
-                .ok_or_else(|| unavailable("业务日期超出范围。"))?
+                .checked_add(SignedDuration::from_hours(720))
+                .map_err(|_| unavailable("业务日期超出范围。"))?
                 .to_string(),
         )
     } else {

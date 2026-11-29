@@ -86,7 +86,7 @@ pub(super) fn notify(tx: &Connection, actor: &Actor, key: &str) -> Result<()> {
                                 }
                             }
                             plan.refresh_subflows().map_err(invalid)?;
-                            plan.activate(chrono::Utc::now()).map_err(invalid)?;
+                            plan.activate(jiff::Timestamp::now()).map_err(invalid)?;
                             plan.validate(row["ownerUserId"].as_i64().unwrap_or(0))
                                 .map_err(invalid)?;
                             row["approvalPlan"] = serde_json::to_value(&plan)?;

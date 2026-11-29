@@ -11,7 +11,7 @@ pub(super) fn prepare(
     actor: &Actor,
     person: &mut Value,
     selected: &str,
-    date: chrono::NaiveDate,
+    date: jiff::civil::Date,
 ) -> Result<()> {
     if !matches!(person["status"].as_str(), Some("Active" | "Probation")) {
         return Err(invalid("只有在职人员可以调整主任职。"));

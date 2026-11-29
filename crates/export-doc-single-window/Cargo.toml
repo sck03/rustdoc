@@ -12,7 +12,7 @@ export-doc-domain = { path = "../export-doc-domain" }
 serde_json.workspace = true
 sha2.workspace = true
 base64.workspace = true
-chrono.workspace = true
+jiff.workspace = true
 unicode-normalization.workspace = true
 hmac = "=0.13.0"
 zeroize = "=1.9.2"

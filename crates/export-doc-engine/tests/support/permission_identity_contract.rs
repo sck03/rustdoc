@@ -1,7 +1,9 @@
 //! Public permission/identity contract shared by the SQLite and PostgreSQL service tests.
 use super::oa_contract::{call, operation, workflow};
 use super::organization_workflow_contract::policy;
+use export_doc_contracts::timestamp::format_utc;
 use export_doc_engine::{contracts, engine::NativeService, generated_api::*, paths::nonce};
+use jiff::SignedDuration;
 use serde_json::{Value, json};
 
 fn read(service: &NativeService, token: &str, op: Operation, query: &[(&str, String)]) -> Value {
@@ -100,8 +102,8 @@ pub fn exercise(service: &NativeService, root: &str) {
     )
     .unwrap();
     let announcement = |publisher: &str, title: &str, department: &str| {
-        let now = chrono::Utc::now();
-        let draft = call(service, publisher, CREATE_ANNOUNCEMENT, 0, Some(json!({"requestKey":nonce().unwrap(),"title":title,"body":"隔离公开公告","audienceDepartment":department,"isPinned":false,"startsAt":(now-chrono::Duration::hours(1)).to_rfc3339(),"expiresAt":(now+chrono::Duration::days(30)).to_rfc3339()}))).unwrap();
+        let now = jiff::Timestamp::now();
+        let draft = call(service, publisher, CREATE_ANNOUNCEMENT, 0, Some(json!({"requestKey":nonce().unwrap(),"title":title,"body":"隔离公开公告","audienceDepartment":department,"isPinned":false,"startsAt":format_utc(now-SignedDuration::from_hours(1)),"expiresAt":format_utc(now+SignedDuration::from_hours(720))}))).unwrap();
         call(
             service,
             publisher,

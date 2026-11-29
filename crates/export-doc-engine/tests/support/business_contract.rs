@@ -1,3 +1,4 @@
+use export_doc_contracts::timestamp::{self, format_utc};
 use export_doc_engine::{api::ApiError, contracts, generated_api::*, paths::nonce};
 use serde_json::{Value, json};
 pub type Request<'a> = dyn Fn(Operation, &[(&str, String)], &[(&str, String)], Option<Value>) -> Result<Value, ApiError>
@@ -254,12 +255,12 @@ pub fn exercise(request: &Request<'_>) {
         .status,
         Some(404)
     );
-    let now = chrono::Utc::now();
+    let now = jiff::Timestamp::now();
     let mut follow_up = save(
         request,
         CREATE_CRM_FOLLOW_UP,
         &[],
-        json!({"crmCustomerId":customer["id"],"crmContactId":contact["id"],"summary":"确认报价规格","type":"电话","nextAction":"回访","followedUpAt":now.to_rfc3339(),"nextFollowUpAt":(now-chrono::Duration::hours(1)).to_rfc3339()}),
+        json!({"crmCustomerId":customer["id"],"crmContactId":contact["id"],"summary":"确认报价规格","type":"电话","nextAction":"回访","followedUpAt":format_utc(now),"nextFollowUpAt":format_utc(now-jiff::SignedDuration::from_hours(1))}),
     );
     let follow_up_path = vec![("id", follow_up["id"].to_string())];
     let dashboard = read(request, GET_CRM_DASHBOARD, &[], &[], None);
@@ -434,7 +435,10 @@ pub fn exercise(request: &Request<'_>) {
         version(&link),
     );
     assert_eq!(link["status"], "供货中");
-    let today = now.date_naive().to_string();
+    let today = now
+        .to_zoned_datetime(jiff::tz::TimeZone::UTC)
+        .date()
+        .to_string();
     let assessment = save(
         request,
         CREATE_SUPPLIER_ASSESSMENT,
@@ -608,8 +612,7 @@ fn invoice_status_history(request: &Request<'_>) {
                 .unwrap()
                 .is_empty()
         );
-        chrono::DateTime::parse_from_rfc3339(history["items"][0]["changedAt"].as_str().unwrap())
-            .unwrap();
+        timestamp::parse(history["items"][0]["changedAt"].as_str().unwrap()).unwrap();
         assert_eq!(
             request(operation, &path, &[], Some(body))
                 .unwrap_err()

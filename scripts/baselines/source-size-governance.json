@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "capturedAt": "2026-09-13",
   "updatedAt": "2026-11-29",
-  "reviewNotes": "2026-11-29 reviewed resource and contract refactor: extracted personnel clearance storage/query/use-case/view modules; added OA session-bound browser tickets and atomic desktop saves using the shared authorized download service; bounded preview reads and separated accepted job receipts from automatic download observation. Removed unused canViewAllBusinessData/retryOperation projections and retry aliases. Nine explicit contract deltas preserve unrelated endpoints. Native production 128325, tests/examples 41215, automation 34375; preserve all per-file ceilings and 75/120/150 future-growth allowances. Current evidence: docs/archive/2026-11/2026-11-29资源契约重构与定向清理.md. Prior evidence remains in Git and dated records.",
+  "reviewNotes": "2026-11-29 reviewed Jiff migration and project optimization: one strict wire-time contract; explicit IANA business clock and DST transitions; precise working durations and cross-database time projection; shared UTC formatting; Excel dates without Chrono; OA printing cancellation, request-scoped directory/HS matching, audited dependency upgrades. Native production 128549 (+224), tests/examples 41368 (+153) from the prior reviewed batch; additions are the shared time boundary and semantic regressions, with existing per-file ceilings and 75/120 future-growth allowances unchanged. Evidence: docs/archive/2026-11/2026-11-29全量重构依赖升级与空间清理.md. Prior baseline and evidence remain in Git.",
   "rules": [
     {
       "name": "repository web production default",
@@ -38,9 +38,9 @@
       "filePattern": "^.+\\.rs$",
       "excludePattern": "/(?:tests|examples)/|/generated_api\\.rs$",
       "maximumLines": 900,
-      "baselineAggregateLines": 128325,
+      "baselineAggregateLines": 128549,
       "maximumAggregateGrowthLines": 75,
-      "maximumAggregateLines": 128400,
+      "maximumAggregateLines": 128624,
       "reportFiles": false
     },
     {
@@ -52,9 +52,9 @@
       "filePattern": "^.+\\.rs$",
       "relativePathPattern": "/(?:tests|examples)/",
       "maximumLines": 1200,
-      "baselineAggregateLines": 41215,
+      "baselineAggregateLines": 41368,
       "maximumAggregateGrowthLines": 120,
-      "maximumAggregateLines": 41335,
+      "maximumAggregateLines": 41488,
       "reportFiles": false
     },
     {

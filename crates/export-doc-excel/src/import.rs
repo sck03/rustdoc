@@ -1,5 +1,5 @@
 use crate::{Check, Result, mapping};
-use calamine::{Data, DataType, ExcelDateTime, ExcelDateTimeType, Range, Reader, Sheets};
+use calamine::{Data, ExcelDateTime, ExcelDateTimeType, Range, Reader, Sheets};
 use export_doc_contracts::{contracts, generated_api::*};
 use export_doc_domain::{
     invoice::{InvoiceDraft, ItemRow, MAX_ROWS, money, parse_number},
@@ -11,8 +11,8 @@ use serde_json::{Value, json};
 use std::{borrow::Cow, collections::BTreeMap, str::FromStr};
 use unicode_normalization::UnicodeNormalization;
 
-pub(crate) fn import_date(raw: &str) -> Option<chrono::NaiveDate> {
-    // Require a four-digit year before chrono parsing, whose %Y is permissive.
+pub(crate) fn import_date(raw: &str) -> Option<jiff::civil::Date> {
+    // Import accepts unambiguous separators, with an explicit four-digit year.
     let separator = ['-', '/', '.'].into_iter().find(|c| raw.contains(*c))?;
     let parts: Vec<_> = raw.split(separator).collect();
     if parts.len() != 3
@@ -33,11 +33,31 @@ pub(crate) fn import_date(raw: &str) -> Option<chrono::NaiveDate> {
     if month.len() > 2 || day.len() > 2 || year == "0000" {
         return None;
     }
-    chrono::NaiveDate::from_ymd_opt(year.parse().ok()?, month.parse().ok()?, day.parse().ok()?)
+    jiff::civil::Date::new(year.parse().ok()?, month.parse().ok()?, day.parse().ok()?).ok()
 }
 
 #[cfg(test)]
 mod date_tests {
+    #[test]
+    fn excel_epochs_and_invalid_serial_dates_are_explicit() {
+        use calamine::{ExcelDateTime, ExcelDateTimeType};
+        let date = |value, epoch| {
+            super::excel_date(&ExcelDateTime::new(
+                value,
+                ExcelDateTimeType::DateTime,
+                epoch,
+            ))
+        };
+        assert_eq!(date(1.0, false).unwrap().to_string(), "1900-01-01");
+        assert_eq!(date(0.0, true).unwrap().to_string(), "1904-01-01");
+        assert_eq!(date(59.0, false).unwrap().to_string(), "1900-02-28");
+        assert!(date(60.0, false).is_none());
+        assert_eq!(date(61.0, false).unwrap().to_string(), "1900-03-01");
+        assert_eq!(date(45943.541, false).unwrap().to_string(), "2025-10-13");
+        assert!(date(f64::NAN, false).is_none());
+        assert!(date(f64::INFINITY, false).is_none());
+        assert!(date(-1.0, false).is_none());
+    }
     #[test]
     fn requires_an_unambiguous_four_digit_year() {
         for value in [
@@ -55,6 +75,21 @@ mod date_tests {
     }
 }
 
+fn excel_date(value: &ExcelDateTime) -> Option<jiff::civil::Date> {
+    // Avoid calamine's saturating conversion for invalid serials. Excel's
+    // fictitious 1900-02-29 must fail real-calendar validation.
+    if !value.is_datetime() || !(0.0..2_958_466.0).contains(&value.as_f64()) {
+        return None;
+    }
+    let (year, month, day, ..) = value.to_ymd_hms_milli();
+    jiff::civil::Date::new(
+        year.try_into().ok()?,
+        month.try_into().ok()?,
+        day.try_into().ok()?,
+    )
+    .ok()
+}
+
 fn text(cell: Option<&Data>) -> String {
     match cell {
         // Excel stores numeric cells with 15 significant decimal digits. Drop
@@ -64,10 +99,16 @@ fn text(cell: Option<&Data>) -> String {
                 .map(|number| number.normalize().to_string())
                 .unwrap_or_else(|_| value.to_string())
         }
-        Some(value @ (Data::DateTime(_) | Data::DateTimeIso(_))) => value
-            .as_date()
-            .map(|date| date.format("%Y-%m-%d").to_string())
+        Some(Data::DateTime(value)) => excel_date(value)
+            .map(|date| date.to_string())
             .unwrap_or_else(|| value.to_string()),
+        Some(Data::DateTimeIso(value)) => value
+            .parse::<jiff::civil::DateTime>()
+            .map(|time| time.date())
+            .ok()
+            .or_else(|| import_date(value))
+            .map(|date| date.to_string())
+            .unwrap_or_else(|| value.to_owned()),
         Some(Data::Empty) | None => String::new(),
         Some(value) => value.to_string().nfc().collect::<String>().trim().into(),
     }
@@ -97,12 +138,17 @@ pub(crate) fn numeric_date(
         Data::Int(value) => *value as f64,
         _ => return None,
     };
-    if !(1.0..=2_958_465.0).contains(&value) {
+    let epoch = epoch?;
+    let end = if epoch { 2_957_004.0 } else { 2_958_466.0 };
+    if !(1.0..end).contains(&value) {
         return None;
     }
-    ExcelDateTime::new(value, ExcelDateTimeType::DateTime, epoch?)
-        .as_datetime()
-        .map(|date| date.date().format("%Y-%m-%d").to_string())
+    excel_date(&ExcelDateTime::new(
+        value,
+        ExcelDateTimeType::DateTime,
+        epoch,
+    ))
+    .map(|date| date.to_string())
 }
 
 // BIFF files can retain formatted/empty records through row 65536. Count
@@ -419,7 +465,7 @@ fn parse_sheets<'a>(
         if !raw.is_empty() {
             let date = import_date(&raw);
             if let Some(date) = date {
-                header[key] = json!(date.format("%Y-%m-%d").to_string());
+                header[key] = json!(date.strftime("%Y-%m-%d").to_string());
             } else {
                 errors.push(format!(
                     "日期 {raw} 无法确定，请在源工作簿中使用 YYYY-MM-DD。"

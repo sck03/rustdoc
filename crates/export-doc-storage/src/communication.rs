@@ -1,7 +1,7 @@
 //! Shared filtering before counting/pagination; both adapters bind every value.
 use super::QuerySql;
 pub struct NotificationScope {
-    pub workflow_date: Option<chrono::NaiveDate>,
+    pub workflow_date: Option<jiff::civil::Date>,
     pub restrictions: Vec<crate::ScopeFilter>,
     pub kind: String,
     pub rank: u8,

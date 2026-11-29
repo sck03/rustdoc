@@ -362,7 +362,7 @@ pub(in crate::engine) fn delegates_for(
 fn active_delegations(tx: &Connection, company: &str) -> Result<Vec<(i64, i64, String)>> {
     let delegations = super::settings_store::section(tx, company, "delegations")?;
     let mut result = vec![];
-    let now = chrono::Utc::now();
+    let now = jiff::Timestamp::now();
     for d in delegations
         .as_array()
         .ok_or_else(|| super::super::error::unavailable("审批代理设置损坏。"))?

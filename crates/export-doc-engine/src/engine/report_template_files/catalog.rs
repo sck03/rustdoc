@@ -348,7 +348,7 @@ pub(super) fn default_file_name(service: &NativeService, kind: &str) -> Result<S
     Ok(format!(
         "{}_{}{}.dtpl",
         prefix,
-        now.utc_now.format("%Y%m%d%H%M%S"),
+        now.utc_now.strftime("%Y%m%d%H%M%S"),
         &paths::nonce().map_err(unavailable)?[..8]
     ))
 }

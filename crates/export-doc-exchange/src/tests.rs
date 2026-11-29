@@ -1,5 +1,5 @@
 use super::*;
-use chrono::Utc;
+use jiff::{SignedDuration, Timestamp};
 use serde_json::json;
 use std::sync::atomic::{AtomicUsize, Ordering};
 const HTML: &str = r#"<html><table><tr><th>货币名称</th><th>现汇买入价</th><th>现钞买入价</th><th>现汇卖出价</th><th>现钞卖出价</th><th>中行折算价</th><th>发布日期</th></tr><tr><td>美元</td><td>713.21</td><td>--</td><td>716.02</td><td>717.33</td><td>712.50</td><td>2026-09-17 09:00:00</td></tr><tr><td>日元</td><td>4.8532</td><td>4.6</td><td>4.99</td><td></td><td>4.8</td><td>2026-09-17 09:00:00</td></tr></table></html>"#;
@@ -57,7 +57,7 @@ fn exact_rates_cache_currency_order_refresh_and_cancellation_follow_the_contract
         calls: AtomicUsize::new(0),
     });
     let configuration = Configuration::read(&json!({"url":DEFAULT_URL,"cacheDurationMinutes":30,"selectedCurrencies":["日元","美元","日元"]})).unwrap();
-    let now = Utc::now();
+    let now = Timestamp::now();
     let result = service
         .get(&configuration, false, false, now, &|| Ok(()))
         .unwrap();
@@ -69,7 +69,7 @@ fn exact_rates_cache_currency_order_refresh_and_cancellation_follow_the_contract
             &configuration,
             false,
             false,
-            now + chrono::Duration::minutes(2),
+            now + SignedDuration::from_mins(2),
             &|| Ok(()),
         )
         .unwrap();
@@ -80,7 +80,7 @@ fn exact_rates_cache_currency_order_refresh_and_cancellation_follow_the_contract
             &configuration,
             true,
             false,
-            now + chrono::Duration::minutes(2),
+            now + SignedDuration::from_mins(2),
             &|| Ok(()),
         )
         .unwrap();
@@ -154,10 +154,10 @@ fn failed_refresh_keeps_quotes_and_backs_off_even_for_forced_requests() {
     }
     let service = ExchangeRates::new(Changing(false.into(), 0.into()));
     let config = configuration();
-    let now = Utc::now();
+    let now = Timestamp::now();
     let initial = service.get(&config, false, false, now, &|| Ok(())).unwrap();
     service.fetch.0.store(true, Ordering::SeqCst);
-    let failed_at = now + chrono::Duration::minutes(31);
+    let failed_at = now + SignedDuration::from_mins(31);
     let stale = service
         .get(&config, true, false, failed_at, &|| Ok(()))
         .unwrap();
@@ -165,13 +165,13 @@ fn failed_refresh_keeps_quotes_and_backs_off_even_for_forced_requests() {
     assert_eq!(stale.fetched_at, initial.fetched_at);
     assert_eq!(stale.last_error, "source offline");
     assert_eq!(stale.rates.len(), 2);
-    assert!(stale.next_refresh_at.unwrap() >= failed_at + chrono::Duration::minutes(5));
+    assert!(stale.next_refresh_at.unwrap() >= failed_at + SignedDuration::from_mins(5));
     service
         .get(
             &config,
             true,
             true,
-            failed_at + chrono::Duration::minutes(1),
+            failed_at + SignedDuration::from_mins(1),
             &|| Ok(()),
         )
         .unwrap();
@@ -187,7 +187,7 @@ fn failed_refresh_keeps_quotes_and_backs_off_even_for_forced_requests() {
         .unwrap();
     assert!(
         second.next_refresh_at.unwrap()
-            >= stale.next_refresh_at.unwrap() + chrono::Duration::minutes(10)
+            >= stale.next_refresh_at.unwrap() + SignedDuration::from_mins(10)
     );
     service.fetch.0.store(false, Ordering::SeqCst);
     let recovered = service
@@ -210,7 +210,7 @@ fn empty_selection_missing_currencies_and_configuration_changes_use_one_snapshot
         calls: AtomicUsize::new(0),
     });
     let mut config = configuration();
-    let now = Utc::now();
+    let now = Timestamp::now();
     service.get(&config, false, false, now, &|| Ok(())).unwrap();
     config.selected = vec!["欧元".into(), "日元".into()];
     let quote = service.get(&config, false, false, now, &|| Ok(())).unwrap();
@@ -223,7 +223,7 @@ fn empty_selection_missing_currencies_and_configuration_changes_use_one_snapshot
     config.minutes = 60;
     assert_eq!(
         service.next_update(&config, now).unwrap(),
-        quote.fetched_at + chrono::Duration::minutes(60)
+        quote.fetched_at + SignedDuration::from_mins(60)
     );
     assert_eq!(service.fetch.calls.load(Ordering::SeqCst), 1);
     config.source.format = Format::Json;
@@ -240,7 +240,7 @@ fn concurrent_manual_refreshes_are_coalesced_and_cancellation_does_not_fetch() {
     });
     let config = configuration();
     let start = std::sync::Barrier::new(8);
-    let now = Utc::now();
+    let now = Timestamp::now();
     std::thread::scope(|scope| {
         for _ in 0..8 {
             scope.spawn(|| {

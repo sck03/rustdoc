@@ -7,7 +7,8 @@ use super::{
     store::{self, Actor},
 };
 use crate::{contracts, generated_api::*, operation, paths};
-use chrono::Datelike;
+use export_doc_contracts::timestamp::format_utc;
+
 use export_doc_domain::{hs as rules, hs_import};
 use serde_json::{Value, json};
 use std::{
@@ -76,7 +77,7 @@ pub fn upload(
             mapping: &mapping,
             source: &source,
             year,
-            verified_at: &now.utc_now.to_rfc3339(),
+            verified_at: &format_utc(now.utc_now),
             complete: mode == "CompleteSnapshot",
         },
         &existing,

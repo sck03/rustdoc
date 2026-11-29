@@ -1,4 +1,6 @@
 #![cfg(feature = "postgres")]
+use export_doc_contracts::timestamp::format_utc;
+use jiff::SignedDuration;
 #[path = "support/account_lifecycle_contract.rs"]
 mod account_lifecycle_contract;
 #[path = "support/account_permissions.rs"]
@@ -247,9 +249,9 @@ fn team_bootstrap_permissions_personnel_and_approval_share_the_rust_services() {
         json!({"name":format!("会议室-{}",&suffix[..8]),"location":"一楼","capacity":12,"maximumBookingHours":8,"advanceBookingDays":90,"requiresKey":true,"isActive":true}),
     );
     let room_id = room["id"].as_i64().unwrap();
-    let start = chrono::Utc::now() + chrono::Duration::days(1);
-    let end = start + chrono::Duration::hours(1);
-    let body = json!({"requestKey":nonce().unwrap(),"employeeId":employee["employee"]["id"],"meetingRoomId":room_id,"title":"原生团队验收","attendeeCount":3,"startsAt":start.to_rfc3339(),"endsAt":end.to_rfc3339()});
+    let start = jiff::Timestamp::now() + SignedDuration::from_hours(24);
+    let end = start + SignedDuration::from_hours(1);
+    let body = json!({"requestKey":nonce().unwrap(),"employeeId":employee["employee"]["id"],"meetingRoomId":room_id,"title":"原生团队验收","attendeeCount":3,"startsAt":format_utc(start),"endsAt":format_utc(end)});
     assert_eq!(
         call(
             &service,
@@ -303,7 +305,7 @@ fn team_bootstrap_permissions_personnel_and_approval_share_the_rust_services() {
     )
     .unwrap();
     assert_eq!(approved["status"], "Approved");
-    assert_eq!(call(&service, staff_token, UPDATE_DRAFT_OF_MEETING_BOOKING, booking_id, Some(json!({"expectedVersion":approved["versionNumber"],"meetingRoomId":room_id,"title":"修改后重新审批","attendeeCount":4,"startsAt":start.to_rfc3339(),"endsAt":end.to_rfc3339()}))).unwrap_err().status, Some(409));
+    assert_eq!(call(&service, staff_token, UPDATE_DRAFT_OF_MEETING_BOOKING, booking_id, Some(json!({"expectedVersion":approved["versionNumber"],"meetingRoomId":room_id,"title":"修改后重新审批","attendeeCount":4,"startsAt":format_utc(start),"endsAt":format_utc(end)}))).unwrap_err().status, Some(409));
     let cancelled = call(
         &service,
         staff_token,
@@ -313,7 +315,7 @@ fn team_bootstrap_permissions_personnel_and_approval_share_the_rust_services() {
     )
     .unwrap();
     assert_eq!(cancelled["status"], "Cancelled");
-    let resubmitted = call(&service, staff_token, CREATE_MEETING_BOOKING, 0, Some(json!({"requestKey":nonce().unwrap(),"meetingRoomId":room_id,"title":"修改后重新审批","attendeeCount":4,"startsAt":start.to_rfc3339(),"endsAt":end.to_rfc3339()}))).unwrap();
+    let resubmitted = call(&service, staff_token, CREATE_MEETING_BOOKING, 0, Some(json!({"requestKey":nonce().unwrap(),"meetingRoomId":room_id,"title":"修改后重新审批","attendeeCount":4,"startsAt":format_utc(start),"endsAt":format_utc(end)}))).unwrap();
     assert_eq!(resubmitted["status"], "Pending");
     assert_ne!(resubmitted["id"], booking["id"]);
 

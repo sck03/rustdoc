@@ -5,7 +5,7 @@ use super::{
     store::{Actor, Store},
 };
 use crate::{clock::BusinessClock, contracts, generated_api::*};
-use chrono::{Datelike, Months, NaiveDate};
+use jiff::civil::Date;
 use rust_decimal::Decimal;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -14,14 +14,16 @@ pub fn query(store: &Store, actor: &Actor, clock: &BusinessClock) -> Result<Valu
     auth::authorize(actor, "document.invoices", "view")?;
     let today = clock.now().map_err(unavailable)?.today;
     let start = today
-        .with_day(1)
-        .ok_or_else(|| unavailable("业务月份无效。"))?;
+        .with()
+        .day(1)
+        .build()
+        .map_err(|_| unavailable("业务月份无效。"))?;
     let previous = start
-        .checked_sub_months(Months::new(1))
-        .ok_or_else(|| unavailable("业务月份超出范围。"))?;
+        .checked_sub(jiff::Span::new().months(1))
+        .map_err(|_| unavailable("业务月份超出范围。"))?;
     let end = start
-        .checked_add_months(Months::new(1))
-        .ok_or_else(|| unavailable("业务月份超出范围。"))?;
+        .checked_add(jiff::Span::new().months(1))
+        .map_err(|_| unavailable("业务月份超出范围。"))?;
     let mut totals = [[Decimal::ZERO; 2]; 2];
     let mut monthly_count = 0usize;
     let mut currencies = BTreeMap::<String, [Decimal; 2]>::new();
@@ -97,7 +99,7 @@ pub fn query(store: &Store, actor: &Actor, clock: &BusinessClock) -> Result<Valu
                         .as_i64()
                         .ok_or_else(|| unavailable("发票编号损坏。"))?,
                 );
-                let date = NaiveDate::parse_from_str(&text(&record, "invoiceDate"), "%Y-%m-%d")
+                let date = Date::strptime("%Y-%m-%d", &text(&record, "invoiceDate"))
                     .map_err(|_| unavailable("发票业务日期损坏。"))?;
                 let period = usize::from(date >= start);
                 monthly_count += period;

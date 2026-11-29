@@ -1,5 +1,6 @@
 use super::super::{error::conflict, store::Store};
 use super::*;
+use export_doc_contracts::timestamp;
 
 pub(in crate::engine) fn directory(
     store: &Store,
@@ -182,12 +183,12 @@ pub(in crate::engine) fn save(store: &Store, actor: &Actor, input: Value) -> Res
         let management: Management = serde_json::from_value(body["management"].clone())
             .map_err(|_| invalid("管理能力格式无效。"))?;
         body["management"] = serde_json::to_value(&management)?;
-        let parse = |key| -> Result<Option<chrono::DateTime<chrono::FixedOffset>>> {
+        let parse = |key| -> Result<Option<jiff::Timestamp>> {
             let text = text(&body, key);
             if text.is_empty() {
                 return Ok(None);
             }
-            chrono::DateTime::parse_from_rfc3339(&text)
+            timestamp::parse(&text)
                 .map(Some)
                 .map_err(|_| invalid("有效期须为包含时区的时间。"))
         };

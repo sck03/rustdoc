@@ -1,4 +1,5 @@
 use super::*;
+use export_doc_contracts::timestamp::format_utc;
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
@@ -77,7 +78,7 @@ fn maintenance_preserves_deleted_progress_and_finishes_after_credential_commit()
                 .blob_name(&crate::engine::team_backup::hex(&Sha256::digest(value)))
                 .unwrap();
             repo.put(&name, value).unwrap();
-            repo.put(&format!("mark-{name}"), &serde_json::to_vec(&serde_json::json!({"name":name,"markedAt":(chrono::Utc::now()-chrono::Duration::hours(25)).to_rfc3339()})).unwrap()).unwrap();
+            repo.put(&format!("mark-{name}"), &serde_json::to_vec(&serde_json::json!({"name":name,"markedAt":format_utc(jiff::Timestamp::now()-jiff::SignedDuration::from_hours(25))})).unwrap()).unwrap();
         }
         let preview = repo.preview_gc().unwrap();
         assert_eq!(preview["count"], 2);

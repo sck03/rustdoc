@@ -399,7 +399,7 @@ pub(crate) fn approval_condition(
     record: &str,
     actor: Option<&str>,
     principals: &[(String, String, String)],
-    date: Option<chrono::NaiveDate>,
+    date: Option<jiff::civil::Date>,
 ) -> String {
     if principals.is_empty() {
         return "FALSE".into();
@@ -470,7 +470,7 @@ pub(crate) fn participant_condition(
     context: Option<&str>,
     principals: &[(String, String, String)],
     handling_access: &str,
-    date: Option<chrono::NaiveDate>,
+    date: Option<jiff::civil::Date>,
 ) -> String {
     let signed_context = context
         .map(|c| format!(" AND viewer.acted_by_context={c}"))

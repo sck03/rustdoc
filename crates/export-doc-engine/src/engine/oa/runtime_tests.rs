@@ -1,4 +1,6 @@
 use super::*;
+use export_doc_contracts::timestamp::{self, format_utc};
+use jiff::{SignedDuration, Timestamp};
 #[path = "../../../tests/support/approval_fixture.rs"]
 mod workflow;
 use crate::{
@@ -40,10 +42,10 @@ fn future_personnel_changes_and_reminders_survive_restart_without_duplicates() {
     let session = login(&service);
     let admin = session["accessToken"].as_str().unwrap();
     let today = crate::clock::BusinessClock::default()
-        .at(chrono::Utc::now())
+        .at(Timestamp::now())
         .unwrap()
         .today;
-    let future = today.checked_add_days(chrono::Days::new(3)).unwrap();
+    let future = today.checked_add(jiff::Span::new().days(3)).unwrap();
     let (reviewer_id, reviewer) = workflow::reviewer(&service, admin);
     workflow::request(
         &service,
@@ -142,9 +144,7 @@ fn future_personnel_changes_and_reminders_survive_restart_without_duplicates() {
     service.workflow_scheduler.stop().unwrap();
     let session = login(&service);
     let admin = session["accessToken"].as_str().unwrap();
-    let due = chrono::DateTime::parse_from_rfc3339(&format!("{future}T23:00:00+08:00"))
-        .unwrap()
-        .with_timezone(&chrono::Utc);
+    let due = timestamp::parse(&format!("{future}T23:00:00+08:00")).unwrap();
     tick(&service, due).unwrap();
     let applied = workflow::call(
         &service,
@@ -231,13 +231,12 @@ fn future_personnel_changes_and_reminders_survive_restart_without_duplicates() {
     );
     let pending = command(&service, admin, SUBMIT_GENERAL_REQUEST, &pending).unwrap();
     let id = pending["id"].as_i64().unwrap();
-    let deadline = chrono::DateTime::parse_from_rfc3339(
+    let deadline = timestamp::parse(
         pending["approvalPlan"]["nodes"][0]["dueAt"]
             .as_str()
             .unwrap(),
     )
-    .unwrap()
-    .with_timezone(&chrono::Utc);
+    .unwrap();
     let count = |service: &NativeService| {
         service
             .store
@@ -260,9 +259,9 @@ fn future_personnel_changes_and_reminders_survive_restart_without_duplicates() {
     drop(service);
     let service = NativeService::open(paths).unwrap();
     service.workflow_scheduler.stop().unwrap();
-    tick(&service, deadline + chrono::Duration::hours(24)).unwrap();
+    tick(&service, deadline + SignedDuration::from_hours(24)).unwrap();
     assert_eq!(count(&service), 2);
-    tick(&service, deadline + chrono::Duration::hours(48)).unwrap();
+    tick(&service, deadline + SignedDuration::from_hours(48)).unwrap();
     assert_eq!(count(&service), 2);
     let session = login(&service);
     let admin = session["accessToken"].as_str().unwrap();
@@ -302,8 +301,8 @@ fn scheduled_publication_and_hierarchical_escalation_are_durable_and_never_sign(
         .unwrap()["stages"] = json!([stage]);
     settings["expectedVersion"] = settings["versionNumber"].clone();
     let settings = workflow::save_settings(&service, admin, settings).unwrap();
-    let at = chrono::Utc::now() + chrono::Duration::minutes(2);
-    let body = json!({"expectedVersion":settings["versionNumber"],"expectedRevision":settings["revisions"]["rule:general"],"definitionKey":"general","activateAt":at.to_rfc3339(),"commandKey":nonce().unwrap(),"samples":[{"employeeId":applicant["employee"]["id"],"appointmentId":applicant["organization"]["primaryAssignmentId"],"amount":"0","currency":"CNY","duration":"1","category":"Other","serviceId":"fixture-Other"}]});
+    let at = Timestamp::now() + SignedDuration::from_mins(2);
+    let body = json!({"expectedVersion":settings["versionNumber"],"expectedRevision":settings["revisions"]["rule:general"],"definitionKey":"general","activateAt":format_utc(at),"commandKey":nonce().unwrap(),"samples":[{"employeeId":applicant["employee"]["id"],"appointmentId":applicant["organization"]["primaryAssignmentId"],"amount":"0","currency":"CNY","duration":"1","category":"Other","serviceId":"fixture-Other"}]});
     let scheduled = workflow::request(&service, admin, SCHEDULE_OA_DEFINITION, Some(body.clone()));
     let replayed = workflow::request(&service, admin, SCHEDULE_OA_DEFINITION, Some(body));
     assert_eq!(replayed["versionNumber"], scheduled["versionNumber"]);
@@ -312,7 +311,7 @@ fn scheduled_publication_and_hierarchical_escalation_are_durable_and_never_sign(
     drop(service);
     let service = NativeService::open(paths).unwrap();
     service.workflow_scheduler.stop().unwrap();
-    tick(&service, at + chrono::Duration::seconds(1)).unwrap();
+    tick(&service, at + SignedDuration::from_secs(1)).unwrap();
     let session = login(&service);
     let admin = session["accessToken"].as_str().unwrap();
     let settings = workflow::request(&service, admin, GET_OA_APPROVAL_SETTINGS, None);
@@ -328,22 +327,21 @@ fn scheduled_publication_and_hierarchical_escalation_are_durable_and_never_sign(
     );
     let pending = command(&service, admin, SUBMIT_GENERAL_REQUEST, &draft).unwrap();
     let id = pending["id"].as_i64().unwrap();
-    let due = chrono::DateTime::parse_from_rfc3339(
+    let due = timestamp::parse(
         pending["approvalPlan"]["nodes"][0]["dueAt"]
             .as_str()
             .unwrap(),
     )
-    .unwrap()
-    .with_timezone(&chrono::Utc);
+    .unwrap();
     tick(&service, due).unwrap();
-    tick(&service, due + chrono::Duration::hours(1)).unwrap();
-    tick(&service, due + chrono::Duration::hours(2)).unwrap();
-    tick(&service, due + chrono::Duration::hours(3)).unwrap();
+    tick(&service, due + SignedDuration::from_hours(1)).unwrap();
+    tick(&service, due + SignedDuration::from_hours(2)).unwrap();
+    tick(&service, due + SignedDuration::from_hours(3)).unwrap();
     let moved = workflow::call(&service, admin, GET_GENERAL_REQUEST, id, None).unwrap();
     assert_eq!(moved["approvalPlan"]["steps"][0]["approverUserId"], next);
     assert!(moved["approvalPlan"]["steps"][0]["actedByUserId"].is_null());
-    tick(&service, due + chrono::Duration::hours(4)).unwrap();
-    tick(&service, due + chrono::Duration::hours(5)).unwrap();
+    tick(&service, due + SignedDuration::from_hours(4)).unwrap();
+    tick(&service, due + SignedDuration::from_hours(5)).unwrap();
     let blocked = workflow::call(&service, admin, GET_GENERAL_REQUEST, id, None).unwrap();
     assert_eq!(blocked["status"], "Pending");
     assert_eq!(
@@ -360,13 +358,13 @@ fn scheduled_publication_and_hierarchical_escalation_are_durable_and_never_sign(
             .any(|e| e["requestId"] == id)
     );
     let current = workflow::request(&service, admin, GET_OA_APPROVAL_SETTINGS, None);
-    let at = chrono::Utc::now() + chrono::Duration::minutes(3);
+    let at = Timestamp::now() + SignedDuration::from_mins(3);
     let scheduled = workflow::request(
         &service,
         admin,
         SCHEDULE_OA_DEFINITION,
         Some(
-            json!({"expectedVersion":current["versionNumber"],"definitionKey":"general","activateAt":at.to_rfc3339(),"commandKey":nonce().unwrap(),"samples":[{"employeeId":applicant["employee"]["id"],"appointmentId":applicant["organization"]["primaryAssignmentId"],"category":"Other","serviceId":"fixture-Other"}]}),
+            json!({"expectedVersion":current["versionNumber"],"definitionKey":"general","activateAt":format_utc(at),"commandKey":nonce().unwrap(),"samples":[{"employeeId":applicant["employee"]["id"],"appointmentId":applicant["organization"]["primaryAssignmentId"],"category":"Other","serviceId":"fixture-Other"}]}),
         ),
     );
     workflow::request(
@@ -375,7 +373,7 @@ fn scheduled_publication_and_hierarchical_escalation_are_durable_and_never_sign(
         DISABLE_OA_DEFINITION,
         Some(json!({"expectedVersion":scheduled["versionNumber"],"definitionKey":"general"})),
     );
-    tick(&service, at + chrono::Duration::seconds(1)).unwrap();
+    tick(&service, at + SignedDuration::from_secs(1)).unwrap();
     let blocked = workflow::request(&service, admin, GET_OA_APPROVAL_SETTINGS, None);
     assert_eq!(
         blocked["publications"][0]["enabled"], false,

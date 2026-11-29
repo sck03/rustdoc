@@ -7,6 +7,8 @@ use crate::{
     contracts,
     paths::{self, RuntimePaths},
 };
+use export_doc_contracts::timestamp::{self, format_utc};
+use jiff::Timestamp;
 use serde_json::{Value, json};
 use std::{fs, path::PathBuf};
 
@@ -91,7 +93,10 @@ pub fn list(store: &Store, paths: &RuntimePaths, actor: &Actor) -> Result<Value>
         if !metadata.is_file() {
             continue;
         }
-        let created = chrono::DateTime::<chrono::Utc>::from(metadata.modified()?).to_rfc3339();
+        let created = format_utc(
+            Timestamp::try_from(metadata.modified()?)
+                .map_err(|_| unavailable("文件修改时间超出有效范围。"))?,
+        );
         let mut item = contracts::initial(contracts::schema("ApiBackupItemDto"));
         for (key, value) in [
             ("fileName", json!(entry.file_name().to_string_lossy())),
@@ -121,7 +126,7 @@ fn create_verified(store: &Store, paths: &RuntimePaths) -> Result<PathBuf> {
     let root = root(paths)?;
     let name = format!(
         "ExportDoc-{}-{}.sqlite3",
-        chrono::Utc::now().format("%Y%m%d-%H%M%S"),
+        Timestamp::now().strftime("%Y%m%d-%H%M%S"),
         &paths::nonce().map_err(unavailable)?[..8]
     );
     let target = root.join(name);
@@ -157,7 +162,7 @@ pub fn cleanup(store: &Store, paths: &RuntimePaths, actor: &Actor, body: &Value)
         .as_i64()
         .filter(|days| (1..=3650).contains(days))
         .ok_or_else(|| invalid("保留天数须为 1–3650 的整数。"))?;
-    let cutoff = chrono::Utc::now() - chrono::Duration::days(days);
+    let cutoff = Timestamp::now() - jiff::SignedDuration::from_hours((days) * 24);
     let snapshot = list(store, paths, actor)?;
     let entries = snapshot["backups"]
         .as_array()
@@ -166,7 +171,7 @@ pub fn cleanup(store: &Store, paths: &RuntimePaths, actor: &Actor, body: &Value)
     // Always retain the newest backup, even when every backup predates retention.
     for entry in entries.iter().skip(1) {
         crate::operation::check()?;
-        let modified = chrono::DateTime::parse_from_rfc3339(
+        let modified = timestamp::parse(
             entry["lastWriteTime"]
                 .as_str()
                 .ok_or_else(|| unavailable("备份时间缺失。"))?,

@@ -1,5 +1,7 @@
 //! HS normalization, evidence validity and attribute-aware matching.
 use crate::generated_api::ApiHsCodeDto;
+use export_doc_contracts::timestamp;
+use jiff::Timestamp;
 use sha2::{Digest, Sha256};
 use unicode_normalization::UnicodeNormalization;
 
@@ -18,7 +20,7 @@ pub fn code(value: &str) -> Result<String, String> {
 #[cfg(test)]
 mod lifecycle_tests {
     use super::*;
-    use chrono::{DateTime, Duration, Utc};
+    use jiff::SignedDuration;
     #[test]
     fn annual_evidence_and_full_year_retention_are_independent() {
         let mut row = ApiHsCodeDto {
@@ -33,10 +35,8 @@ mod lifecycle_tests {
         };
         assert!(current(&row, 2025));
         assert!(!current(&row, 2026));
-        let anniversary = DateTime::parse_from_rfc3339("2025-02-28T23:30:00+08:00")
-            .unwrap()
-            .with_timezone(&Utc);
-        let before = anniversary - Duration::seconds(1);
+        let anniversary = timestamp::parse("2025-02-28T23:30:00+08:00").unwrap();
+        let before = anniversary - SignedDuration::from_secs(1);
         for status in ["Active", "ReferenceOnly", "SuspectedObsolete"] {
             row.status = status.into();
             assert!(!cleanup_eligible(&row, anniversary));
@@ -96,19 +96,15 @@ pub fn current(row: &ApiHsCodeDto, year: i32) -> bool {
 
 /// Only confirmed obsolete records are eligible. A full calendar year after
 /// their last change is a conservative transition period; unknown dates stay.
-pub fn cleanup_eligible(row: &ApiHsCodeDto, now: chrono::DateTime<chrono::Utc>) -> bool {
+pub fn cleanup_eligible(row: &ApiHsCodeDto, now: Timestamp) -> bool {
     cleanup_eligible_state(&row.status, row.update_time.as_deref(), now)
 }
-pub fn cleanup_eligible_state(
-    status: &str,
-    update_time: Option<&str>,
-    now: chrono::DateTime<chrono::Utc>,
-) -> bool {
+pub fn cleanup_eligible_state(status: &str, update_time: Option<&str>, now: Timestamp) -> bool {
     status == "Obsolete"
         && update_time
-            .and_then(|value| chrono::DateTime::parse_from_rfc3339(value).ok())
-            .and_then(|date| date.checked_add_months(chrono::Months::new(12)))
-            .is_some_and(|anniversary| anniversary <= now)
+            .and_then(|value| timestamp::with_offset(value).ok())
+            .and_then(|date| date.checked_add(jiff::Span::new().months(12)).ok())
+            .is_some_and(|anniversary| anniversary.timestamp() <= now)
 }
 pub fn normalize(row: &mut ApiHsCodeDto) -> Result<(), String> {
     row.code = code(&row.code)?;

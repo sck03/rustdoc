@@ -7,6 +7,7 @@ use super::{
     store::{self, Actor},
 };
 use crate::{contracts, operation, paths::valid_file_name};
+use export_doc_contracts::timestamp::{self, format_utc};
 use export_doc_domain::hs as rules;
 use serde_json::{Value, json};
 use sha2::Digest;
@@ -47,10 +48,7 @@ pub fn export(service: &NativeService, actor: &Actor, query: &[(&str, String)]) 
     let since = if since.is_empty() {
         None
     } else {
-        Some(
-            chrono::DateTime::parse_from_rfc3339(since)
-                .map_err(|_| invalid("增量导出起始时间无效。"))?,
-        )
+        Some(timestamp::parse(since).map_err(|_| invalid("增量导出起始时间无效。"))?)
     };
     let mut archive = ZipWriter::new_stream(crate::bounded_bytes::BoundedBytes {
         bytes: Vec::new(),
@@ -112,7 +110,7 @@ pub fn export(service: &NativeService, actor: &Actor, query: &[(&str, String)]) 
             Ok(())
         },
     )?;
-    let manifest = json!({"schemaVersion":"1.0","exportedAt":store::timestamp(),"since":since.map(|d|d.to_rfc3339()),"checksums":checksums});
+    let manifest = json!({"schemaVersion":"1.0","exportedAt":store::timestamp(),"since":since.map(|d|format_utc(d)),"checksums":checksums});
     archive
         .start_file("manifest.json", options)
         .map_err(|e| unavailable(e.to_string()))?;

@@ -154,7 +154,7 @@ fn party(
     source: Option<&Value>,
     invoice: &Value,
     images: &BTreeMap<&str, report_assets::ValidatedImage<'_>>,
-    date: chrono::NaiveDate,
+    date: jiff::civil::Date,
 ) -> Result<i64> {
     let resource = catalog::resource(kind).ok_or_else(|| invalid("往来单位类型无效。"))?;
     let mut value = source

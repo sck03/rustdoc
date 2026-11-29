@@ -189,7 +189,7 @@ impl Assignment {
         };
         Ok(!before(&self.ends_on, &other.starts_on)? && !before(&other.ends_on, &self.starts_on)?)
     }
-    fn date(value: &str) -> Result<Option<chrono::NaiveDate>, String> {
+    fn date(value: &str) -> Result<Option<jiff::civil::Date>, String> {
         if value.is_empty() {
             return Ok(None);
         }
@@ -204,7 +204,7 @@ impl Assignment {
         }
         Ok(())
     }
-    pub fn active_on(&self, today: chrono::NaiveDate) -> Result<bool, String> {
+    pub fn active_on(&self, today: jiff::civil::Date) -> Result<bool, String> {
         Ok(Self::date(&self.starts_on)?.is_none_or(|d| d <= today)
             && Self::date(&self.ends_on)?.is_none_or(|d| today <= d))
     }

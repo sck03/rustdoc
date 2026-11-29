@@ -7,6 +7,7 @@ use crate::engine::test_support::{
     ScratchDirectory as Workspace, TestService, administrator as admin,
 };
 use crate::paths::{RuntimePaths, nonce};
+use jiff::SignedDuration;
 use std::{fs, sync::Arc};
 
 const TEST_MACHINE: &str = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -30,9 +31,12 @@ impl SignatureVerifier for TestVerifier {
         if rest == "LIFETIME" {
             return Ok(None);
         }
-        let date = NaiveDate::parse_from_str(rest, "%Y-%m-%d").map_err(|_| "注册码有效期无效。")?;
+        let date = Date::strptime("%Y-%m-%d", rest).map_err(|_| "注册码有效期无效。")?;
         Ok(Some(
-            date.and_hms_opt(12, 0, 0).unwrap().and_utc().timestamp(),
+            jiff::tz::Offset::UTC
+                .to_timestamp(date.at(12, 0, 0, 0))
+                .unwrap()
+                .as_second(),
         ))
     }
 }
@@ -89,7 +93,7 @@ fn expired_trial_blocks_business_but_keeps_license_management_available() {
     let service = open(&workspace);
     let today = service.clock.now().unwrap().today;
     let mut anchor = ensure_anchor(&service.store, &service.protector, today).unwrap();
-    anchor.install_date = (today - chrono::Duration::days(TRIAL_DAYS)).to_string();
+    anchor.install_date = (today - SignedDuration::from_hours((TRIAL_DAYS) * 24)).to_string();
     write_anchor(&service.store, &service.protector, &anchor).unwrap();
     assert!(check_operation(&service, GET_LICENSE_STATUS).is_ok());
     assert!(
@@ -120,9 +124,9 @@ fn license_status_reports_explicit_validity_without_numeric_sentinels() {
     assert_eq!(registered["status"]["licenseState"], "Lifetime");
     assert!(registered["status"]["expireDate"].is_null());
     let today = service.clock.now().unwrap().today;
-    let one_year = today.checked_add_months(chrono::Months::new(12)).unwrap();
-    let three_years = today.checked_add_months(chrono::Months::new(36)).unwrap();
-    let yesterday = today - chrono::Duration::days(1);
+    let one_year = today.checked_add(jiff::Span::new().months(12)).unwrap();
+    let three_years = today.checked_add(jiff::Span::new().months(36)).unwrap();
+    let yesterday = today - SignedDuration::from_hours(24);
     let cases = [
         ("TEST-LIFETIME".to_owned(), "Lifetime", true, None, None),
         (
@@ -130,14 +134,14 @@ fn license_status_reports_explicit_validity_without_numeric_sentinels() {
             "FixedTerm",
             true,
             Some(one_year),
-            Some(one_year.signed_duration_since(today).num_days() + 1),
+            Some(i64::from((one_year - today).get_days()) + 1),
         ),
         (
             format!("TEST-{three_years}"),
             "FixedTerm",
             true,
             Some(three_years),
-            Some(three_years.signed_duration_since(today).num_days() + 1),
+            Some(i64::from((three_years - today).get_days()) + 1),
         ),
         (
             format!("TEST-{today}"),
@@ -159,7 +163,7 @@ fn license_status_reports_explicit_validity_without_numeric_sentinels() {
         let mut anchor = ensure_anchor(&service.store, &service.protector, today).unwrap();
         anchor.license_key = key;
         // A failed or expired registration must never restart the trial.
-        anchor.install_date = (today - chrono::Duration::days(30)).to_string();
+        anchor.install_date = (today - SignedDuration::from_hours(720)).to_string();
         write_anchor(&service.store, &service.protector, &anchor).unwrap();
         let status = super::status(
             &service.store,
@@ -187,7 +191,7 @@ fn trial_status_uses_inclusive_expiry_and_non_negative_days() {
     let service = open(&workspace);
     let today = service.clock.now().unwrap().today;
     for used in [0, TRIAL_DAYS - 1, TRIAL_DAYS, TRIAL_DAYS + 30] {
-        let install = today - chrono::Duration::days(used);
+        let install = today - SignedDuration::from_hours((used) * 24);
         let mut anchor = ensure_anchor(&service.store, &service.protector, today).unwrap();
         anchor.install_date = install.to_string();
         write_anchor(&service.store, &service.protector, &anchor).unwrap();
@@ -211,7 +215,7 @@ fn trial_status_uses_inclusive_expiry_and_non_negative_days() {
         assert_eq!(status["daysRemaining"], (TRIAL_DAYS - used).max(0));
         assert_eq!(
             status["expireDate"],
-            (install + chrono::Duration::days(TRIAL_DAYS - 1)).to_string()
+            (install + SignedDuration::from_hours((TRIAL_DAYS - 1) * 24)).to_string()
         );
     }
 }

@@ -1,9 +1,10 @@
 use super::*;
+use jiff::Timestamp;
 const RESOURCE: &str = "office.announcements";
 
 fn readable(actor: &Actor, row: &Value) -> Result<()> {
     auth::authorize(actor, RESOURCE, "view")?;
-    let now = chrono::Utc::now();
+    let now = Timestamp::now();
     let starts = store::instant(&text(row, "startsAt"))?;
     let expires = store::instant(&text(row, "expiresAt"))?;
     if row["companyScope"] != actor.company
@@ -293,7 +294,7 @@ pub(super) fn handle(
             .ok_or_else(|| conflict("当前公告状态不能执行此操作。"))?;
         if action == "publish" {
             fields(tx, actor, &row)?;
-            if store::instant(&text(&row, "expiresAt"))? <= chrono::Utc::now() {
+            if store::instant(&text(&row, "expiresAt"))? <= Timestamp::now() {
                 return Err(invalid("不能发布已经过期的公告，请调整有效期。"));
             }
             row["publishVersion"] = json!(row["publishVersion"].as_i64().unwrap_or(0) + 1);

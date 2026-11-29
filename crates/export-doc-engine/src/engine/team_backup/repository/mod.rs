@@ -5,6 +5,7 @@ use super::{
     sealed,
 };
 use crate::paths::{self, RuntimePaths};
+use export_doc_contracts::timestamp;
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 use std::{
@@ -205,7 +206,7 @@ impl Repository {
             || commit.pages == 0
             || commit.pages > 1_000_000
             || !matches!(commit.provider.as_str(), "SQLite" | "PostgreSQL")
-            || chrono::DateTime::parse_from_rfc3339(&commit.created_at).is_err()
+            || timestamp::parse(&commit.created_at).is_err()
         {
             return Err(invalid("恢复点身份、数据库基线或清单范围无效。"));
         }

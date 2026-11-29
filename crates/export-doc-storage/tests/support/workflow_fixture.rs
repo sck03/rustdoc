@@ -1,4 +1,5 @@
 //! Publish actual submitted material, instances, nodes and immutable decisions.
+use export_doc_contracts::timestamp::{self, format_utc};
 use export_doc_storage::{
     Connection, DataScope, GenericQuery, RecordWrite, Result, WorkflowProgress,
 };
@@ -53,7 +54,7 @@ impl WorkflowFixture for Connection {
             .expect("fixture OA request");
         let nodes:Vec<_>=tasks.iter().enumerate().map(|(i,t)|{
             let start=match t.elapsed_seconds {
-                Some(seconds)=>(chrono::DateTime::parse_from_rfc3339(&t.acted_at).expect("fixture timestamp")-chrono::Duration::seconds(seconds)).to_rfc3339(),
+                Some(seconds)=>format_utc(timestamp::parse(&t.acted_at).expect("fixture timestamp")-jiff::SignedDuration::from_secs(seconds)),
                 None=>t.started_at.clone(),
             };
             json!({"key":format!("{}-{i}",t.node),"name":"复核","kind":"Approval","phase":"Decision","state":match t.status.as_str(){"Approved"|"Rejected"|"Returned"|"Skipped"=>"Completed","Cancelled"=>"Cancelled",_ if t.active=>"Active",_=>"Pending"},"decision":"All","dependsOn":[],"approvalPercentage":100,"rejectionPolicy":"Immediate","skipped":false,"independentReview":t.independent,"dueHours":1,"reviewPoints":[],"startedAt":start,"dueAt":t.due_at})

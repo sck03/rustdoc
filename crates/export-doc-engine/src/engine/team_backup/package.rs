@@ -4,6 +4,7 @@ use super::{
     sealed,
 };
 use crate::paths::{self, RuntimePaths};
+use export_doc_contracts::timestamp::format_utc;
 use fs2::FileExt;
 use serde::{Deserialize, Serialize};
 use std::{
@@ -141,7 +142,7 @@ impl PreparedRestore {
     }
     pub(in crate::engine) fn marker_content(&self, job: Option<&str>) -> Result<Vec<u8>> {
         serde_json::to_vec(&serde_json::json!({"stagingDirectoryName":self.staging.file_name().unwrap().to_string_lossy(),
-            "scheduledAtUtc":chrono::Utc::now().to_rfc3339(),"jobId":job,"snapshot":self.snapshot})).map_err(Into::into)
+            "scheduledAtUtc":format_utc(jiff::Timestamp::now()),"jobId":job,"snapshot":self.snapshot})).map_err(Into::into)
     }
 }
 pub(super) fn prepare_snapshot(

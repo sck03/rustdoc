@@ -1,3 +1,5 @@
+use export_doc_contracts::timestamp::format_utc;
+use jiff::SignedDuration;
 #[path = "approval_fixture.rs"]
 mod workflow;
 use export_doc_engine::{api::ApiError, contracts, generated_api::*, paths::nonce};
@@ -94,9 +96,9 @@ pub fn exercise(admin: &Request<'_>, applicant: &Request<'_>, reviewer: &Request
         json!({"name":name,"location":"三层东侧","capacity":12,"maximumBookingHours":8,"advanceBookingDays":90,"requiresKey":true,"isActive":true}),
     );
     let room_id = room["id"].as_i64().unwrap();
-    let start = chrono::Utc::now() + chrono::Duration::minutes(20);
-    let end = start + chrono::Duration::hours(1);
-    let request = json!({"requestKey":nonce().unwrap(),"meetingRoomId":room_id,"title":"业务交接会议","attendeeCount":4,"startsAt":start.to_rfc3339(),"endsAt":end.to_rfc3339()});
+    let start = jiff::Timestamp::now() + SignedDuration::from_mins(20);
+    let end = start + SignedDuration::from_hours(1);
+    let request = json!({"requestKey":nonce().unwrap(),"meetingRoomId":room_id,"title":"业务交接会议","attendeeCount":4,"startsAt":format_utc(start),"endsAt":format_utc(end)});
     let mut spoofed = request.clone();
     spoofed["employeeId"] = json!(i64::MAX);
     assert_eq!(
@@ -151,7 +153,7 @@ pub fn exercise(admin: &Request<'_>, applicant: &Request<'_>, reviewer: &Request
         0
     );
     let mut query_empty = query.to_vec();
-    query_empty.push(("from", (end + chrono::Duration::hours(1)).to_rfc3339()));
+    query_empty.push(("from", format_utc(end + SignedDuration::from_hours(1))));
     assert_eq!(
         page(admin, LIST_MEETING_BOOKINGS, None, &query_empty)["totalCount"],
         0
@@ -205,12 +207,12 @@ pub fn exercise(admin: &Request<'_>, applicant: &Request<'_>, reviewer: &Request
     assert_eq!(history["items"][0]["action"], "Return");
     assert_eq!(history["items"][0]["note"], "钥匙已收回");
     assert_eq!(history["hasNextPage"], true);
-    let far_start = start + chrono::Duration::days(2);
+    let far_start = start + SignedDuration::from_hours(48);
     let future = save(
         applicant,
         CREATE_MEETING_BOOKING,
         None,
-        json!({"requestKey":nonce().unwrap(),"meetingRoomId":room_id,"title":"未来会议","attendeeCount":2,"startsAt":far_start.to_rfc3339(),"endsAt":(far_start+chrono::Duration::hours(1)).to_rfc3339()}),
+        json!({"requestKey":nonce().unwrap(),"meetingRoomId":room_id,"title":"未来会议","attendeeCount":2,"startsAt":format_utc(far_start),"endsAt":format_utc(far_start+SignedDuration::from_hours(1))}),
     );
     let future = save(
         reviewer,
@@ -293,7 +295,7 @@ pub fn exercise(admin: &Request<'_>, applicant: &Request<'_>, reviewer: &Request
     );
     for invalid_due in [
         Value::Null,
-        json!((today + chrono::Duration::days(366)).to_string()),
+        json!((today + SignedDuration::from_hours(8784)).to_string()),
     ] {
         let mut invalid_request = request.clone();
         invalid_request["returnDueDate"] = invalid_due;

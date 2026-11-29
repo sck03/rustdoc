@@ -1,5 +1,6 @@
 use super::*;
 use crate::engine::file_store::PreparedObject;
+use export_doc_contracts::timestamp::{self, format_utc};
 use export_doc_single_window::{Package, digest, package::describe};
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -12,16 +13,16 @@ pub fn parse(
     let (mut value, time) =
         export_doc_single_window::receipt::parse(business, bytes, name).map_err(invalid)?;
     if let Some(raw) = time {
-        let instant = if let Ok(time) = chrono::DateTime::parse_from_rfc3339(&raw) {
-            time.with_timezone(&chrono::Utc)
+        let instant = if let Ok(time) = timestamp::parse(&raw) {
+            time
         } else {
             let local = ["%Y%m%d%H%M%S", "%Y-%m-%d %H:%M:%S", "%Y-%m-%dT%H:%M:%S"]
                 .iter()
-                .find_map(|format| chrono::NaiveDateTime::parse_from_str(&raw, format).ok())
+                .find_map(|format| jiff::civil::DateTime::strptime(format, &raw).ok())
                 .ok_or_else(|| invalid("回执时间格式无效。"))?;
             service.clock.resolve_local(local).map_err(invalid)?
         };
-        value["occurredAt"] = json!(instant.to_rfc3339());
+        value["occurredAt"] = json!(format_utc(instant));
     }
     Ok(value)
 }
@@ -51,7 +52,7 @@ fn primary(receipts: &[Value]) -> Result<&Value> {
     let time = |value: &Value| {
         value["occurredAt"]
             .as_str()
-            .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
+            .and_then(|s| timestamp::parse(s).ok())
     };
     receipts
         .iter()
@@ -72,9 +73,7 @@ fn should_update(row: &Value, next: &Value) -> Result<bool> {
     if rank(previous) != rank(candidate) {
         return Ok(rank(candidate) > rank(previous));
     }
-    let time = |s: &str| {
-        chrono::DateTime::parse_from_rfc3339(s).map_err(|_| unavailable("已保存的回执时间损坏。"))
-    };
+    let time = |s: &str| timestamp::parse(s).map_err(|_| unavailable("已保存的回执时间损坏。"));
     match (row["lastReceiptAt"].as_str(), next["occurredAt"].as_str()) {
         (Some(old), Some(new)) => Ok(time(new)? >= time(old)?),
         _ => Ok(true),

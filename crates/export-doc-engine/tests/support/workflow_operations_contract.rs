@@ -1,4 +1,6 @@
 //! Real signed workflows exercise revisions, task authority and durable command retries.
+use export_doc_contracts::timestamp::format_utc;
+use jiff::SignedDuration;
 #[path = "approval_fixture.rs"]
 mod fixture;
 use export_doc_engine::{engine::NativeService, generated_api::*, paths::nonce};
@@ -433,13 +435,13 @@ fn resource_collected_rejection(
             .clone()
     };
     let stock = inventory();
-    let start = chrono::Utc::now() + chrono::Duration::hours(1);
+    let start = jiff::Timestamp::now() + SignedDuration::from_hours(1);
     for (create, reject, approve, body) in [
         (
             CREATE_MEETING_BOOKING,
             REJECT_MEETING_BOOKING,
             APPROVE_MEETING_BOOKING,
-            json!({"requestKey":nonce().unwrap(),"meetingRoomId":room["id"],"employeeId":applicant["employee"]["id"],"title":"继续收集拒绝票","attendeeCount":1,"startsAt":start.to_rfc3339(),"endsAt":(start+chrono::Duration::hours(1)).to_rfc3339()}),
+            json!({"requestKey":nonce().unwrap(),"meetingRoomId":room["id"],"employeeId":applicant["employee"]["id"],"title":"继续收集拒绝票","attendeeCount":1,"startsAt":format_utc(start),"endsAt":format_utc(start+SignedDuration::from_hours(1))}),
         ),
         (
             CREATE_OFFICE_SUPPLY_REQUEST,

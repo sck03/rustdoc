@@ -1,4 +1,6 @@
 //! One unit context for requests, transactions and background work.
+use export_doc_contracts::timestamp;
+use jiff::Timestamp;
 mod access;
 mod analytics;
 pub(super) use analytics::summary as workflow_summary;
@@ -38,7 +40,7 @@ pub(super) use role_permissions::validate_issuer;
 use serde_json::{Value, json};
 
 pub(super) const KIND: &str = "unit-access";
-pub(super) fn today(tx: &Connection) -> Result<chrono::NaiveDate> {
+pub(super) fn today(tx: &Connection) -> Result<jiff::civil::Date> {
     tx.clock.now().map(|t| t.today).map_err(unavailable)
 }
 pub(super) fn approval_actor(
@@ -79,14 +81,14 @@ pub(super) fn demand(actor: &Actor, company: &str, capability: &str) -> Result<(
     Ok(())
 }
 fn window(row: &Value) -> Result<bool> {
-    let now = chrono::Utc::now();
-    let parse = |key| -> Result<Option<chrono::DateTime<chrono::Utc>>> {
+    let now = Timestamp::now();
+    let parse = |key| -> Result<Option<Timestamp>> {
         let value = text(row, key);
         if value.is_empty() {
             return Ok(None);
         }
-        chrono::DateTime::parse_from_rfc3339(&value)
-            .map(|v| Some(v.with_timezone(&chrono::Utc)))
+        timestamp::parse(&value)
+            .map(|v| Some(v))
             .map_err(|_| unavailable("单位授权有效期损坏。"))
     };
     Ok(row["isActive"] == true

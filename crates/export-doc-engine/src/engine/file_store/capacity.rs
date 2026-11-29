@@ -8,6 +8,8 @@ use crate::{
     },
     generated_api::*,
 };
+use export_doc_contracts::timestamp::{self, format_utc};
+use jiff::SignedDuration;
 use serde_json::{Value, json};
 const POLICY: &str = "storage-capacity-policy";
 const STATE: &str = "storage-capacity-state";
@@ -64,16 +66,16 @@ fn observe_locked(service: &NativeService, force: bool) -> Result<()> {
         .settings("scheduled-recovery-plan")?
         .unwrap_or_else(|| json!({}));
     let targets = sampling_targets(&config, &plan);
-    let now = chrono::Utc::now();
+    let now = jiff::Timestamp::now();
     if !force
         && previous["policyRevision"] == saved["revision"]
         && previous["targets"] == targets
         && previous["updatedAt"]
             .as_str()
-            .and_then(|v| chrono::DateTime::parse_from_rfc3339(v).ok())
+            .and_then(|v| timestamp::parse(v).ok())
             .is_some_and(|v| {
-                let age = now - v.with_timezone(&chrono::Utc);
-                age >= chrono::Duration::zero() && age < chrono::Duration::minutes(15)
+                let age = now - v;
+                age >= SignedDuration::ZERO && age < SignedDuration::from_mins(15)
             })
     {
         return Ok(());
@@ -139,19 +141,19 @@ fn observe_locked(service: &NativeService, force: bool) -> Result<()> {
             return Err(conflict("文件库或备份目标在采样期间变化，请刷新容量状态。"));
         }
         let previous = tx.settings(STATE)?.unwrap_or_else(|| json!({}));
-        let today=crate::engine::units::today(tx)?;let oldest=(today-chrono::Duration::days(365)).to_string();
+        let today=crate::engine::units::today(tx)?;let oldest=(today-SignedDuration::from_hours(8760)).to_string();
         let mut alerts=previous["alerts"].as_array().cloned().unwrap_or_default();
         for area in &areas{
             if let Some(physical)=area["physicalBytes"].as_u64(){tx.sample_capacity(&today.to_string(),area["id"].as_str().unwrap(),physical,area["logicalBytes"].as_u64().unwrap_or(0),area["reclaimableBytes"].as_u64().unwrap_or(0),&oldest)?;}
             let old=previous["areas"].as_array().and_then(|a|a.iter().find(|a|a["id"]==area["id"]));
             if old.is_some_and(|a|a["state"]!=area["state"])||old.is_none()&&matches!(area["state"].as_str(),Some("Warning"|"Critical"|"Unavailable")){
-                let alert=json!({"area":area["id"],"state":area["state"],"message":area["message"],"at":now.to_rfc3339()});
+                let alert=json!({"area":area["id"],"state":area["state"],"message":area["message"],"at":format_utc(now)});
                 crate::engine::communication::capacity_alert(tx,service.store.edition,&alert)?;alerts.push(alert);
             }
         }
         if alerts.len()>100{alerts.drain(..alerts.len()-100);}
         let revision = previous["revision"].as_i64().unwrap_or(0) + 1;
-        tx.set_settings(STATE,revision,&json!({"revision":revision,"policyRevision":saved["revision"],"targets":targets,"updatedAt":now.to_rfc3339(),"areas":areas,"alerts":alerts}))?;Ok(())
+        tx.set_settings(STATE,revision,&json!({"revision":revision,"policyRevision":saved["revision"],"targets":targets,"updatedAt":format_utc(now),"areas":areas,"alerts":alerts}))?;Ok(())
     })
 }
 fn sampling_targets(config: &Configuration, plan: &Value) -> Value {
@@ -198,5 +200,5 @@ pub(in crate::engine) fn handle(
 fn status(store: &Store) -> Result<Value> {
     let saved = store.settings(POLICY)?.unwrap_or_else(default_settings);
     let state = store.settings(STATE)?.unwrap_or_else(|| json!({}));
-    store.read(|tx|{let since=(crate::engine::units::today(tx)?-chrono::Duration::days(saved["policy"]["growthDays"].as_i64().unwrap_or(14))).to_string();Ok(json!({"revision":saved["revision"],"policy":saved["policy"],"areas":state["areas"],"alerts":state["alerts"],"updatedAt":state["updatedAt"],"samples":tx.capacity_history(&since)?}))})
+    store.read(|tx|{let since=(crate::engine::units::today(tx)?-SignedDuration::from_hours((saved["policy"]["growthDays"].as_i64().unwrap_or(14)) * 24)).to_string();Ok(json!({"revision":saved["revision"],"policy":saved["policy"],"areas":state["areas"],"alerts":state["alerts"],"updatedAt":state["updatedAt"],"samples":tx.capacity_history(&since)?}))})
 }

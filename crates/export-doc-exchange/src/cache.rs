@@ -1,6 +1,6 @@
 use crate::{Check, Configuration, Error, ErrorKind, Fetch, Https, Result, Source, parser};
-use chrono::{DateTime, Utc};
 use export_doc_contracts::generated_api::ApiExchangeRateDto;
+use jiff::{SignedDuration, Timestamp};
 use std::{
     sync::{Mutex, TryLockError},
     time::{Duration, Instant},
@@ -10,21 +10,21 @@ pub struct Quotation {
     pub rates: Vec<ApiExchangeRateDto>,
     pub available: Vec<String>,
     pub missing: Vec<String>,
-    pub fetched_at: DateTime<Utc>,
-    pub last_attempt_at: Option<DateTime<Utc>>,
-    pub next_refresh_at: Option<DateTime<Utc>>,
+    pub fetched_at: Timestamp,
+    pub last_attempt_at: Option<Timestamp>,
+    pub next_refresh_at: Option<Timestamp>,
     pub is_stale: bool,
     pub last_error: String,
 }
 struct Cache {
     source: Source,
-    fetched_at: DateTime<Utc>,
+    fetched_at: Timestamp,
     rates: Vec<ApiExchangeRateDto>,
 }
 struct Attempt {
     source: Source,
-    at: DateTime<Utc>,
-    retry_at: DateTime<Utc>,
+    at: Timestamp,
+    retry_at: Timestamp,
     failures: u32,
     error: Option<Error>,
 }
@@ -34,7 +34,7 @@ struct State {
     attempt: Option<Attempt>,
 }
 impl State {
-    fn quote(&self, config: &Configuration, all: bool, now: DateTime<Utc>) -> Option<Quotation> {
+    fn quote(&self, config: &Configuration, all: bool, now: Timestamp) -> Option<Quotation> {
         let cache = self
             .cache
             .as_ref()
@@ -43,7 +43,7 @@ impl State {
             .attempt
             .as_ref()
             .filter(|attempt| attempt.source == config.source);
-        let due = cache.fetched_at + chrono::Duration::minutes(i64::from(config.minutes));
+        let due = cache.fetched_at + SignedDuration::from_mins(i64::from(config.minutes));
         let available: Vec<_> = cache
             .rates
             .iter()
@@ -92,7 +92,7 @@ impl State {
         config: &Configuration,
         force: bool,
         all: bool,
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> Option<Result<Quotation>> {
         let attempt = self.attempt.as_ref().filter(|a| a.source == config.source);
         let quote = self.quote(config, all, now);
@@ -124,7 +124,7 @@ impl<F: Fetch> ExchangeRates<F> {
             refresh: Mutex::new(()),
         }
     }
-    pub fn next_update(&self, config: &Configuration, now: DateTime<Utc>) -> Result<DateTime<Utc>> {
+    pub fn next_update(&self, config: &Configuration, now: Timestamp) -> Result<Timestamp> {
         let state = self.state.lock().map_err(state_error)?;
         if let Some(attempt) = state
             .attempt
@@ -138,7 +138,7 @@ impl<F: Fetch> ExchangeRates<F> {
             .as_ref()
             .filter(|c| c.source == config.source)
             .map_or(now, |c| {
-                (c.fetched_at + chrono::Duration::minutes(i64::from(config.minutes))).max(now)
+                (c.fetched_at + SignedDuration::from_mins(i64::from(config.minutes))).max(now)
             }))
     }
     pub fn get(
@@ -146,7 +146,7 @@ impl<F: Fetch> ExchangeRates<F> {
         config: &Configuration,
         force: bool,
         all: bool,
-        now: DateTime<Utc>,
+        now: Timestamp,
         check: Check<'_>,
     ) -> Result<Quotation> {
         check()?;
@@ -186,12 +186,12 @@ impl<F: Fetch> ExchangeRates<F> {
                 parser::parse_source(&body, config.source.format)
             });
         check()?;
-        let completed = now + chrono::Duration::from_std(started.elapsed()).unwrap_or_default();
+        let completed = now + SignedDuration::try_from(started.elapsed()).unwrap_or_default();
         let mut state = self.state.lock().map_err(state_error)?;
         let mut attempt = Attempt {
             source: config.source.clone(),
             at: completed,
-            retry_at: completed + chrono::Duration::seconds(60),
+            retry_at: completed + SignedDuration::from_secs(60),
             failures: 0,
             error: None,
         };
@@ -216,10 +216,8 @@ impl<F: Fetch> ExchangeRates<F> {
                     Duration::from_secs((300u64 << (attempt.failures - 1).min(4)).min(3600));
                 let delay = cause.retry_after.unwrap_or_default().max(backoff);
                 attempt.retry_at = completed
-                    .checked_add_signed(
-                        chrono::Duration::from_std(delay).unwrap_or(chrono::Duration::MAX),
-                    )
-                    .unwrap_or(DateTime::<Utc>::MAX_UTC);
+                    .checked_add(SignedDuration::try_from(delay).unwrap_or(SignedDuration::MAX))
+                    .unwrap_or(Timestamp::MAX);
                 attempt.error = Some(cause);
             }
         }

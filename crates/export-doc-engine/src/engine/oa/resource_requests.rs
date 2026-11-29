@@ -71,7 +71,7 @@ pub(super) fn change(
     meta: &Value,
     mut row: Value,
     body: &Value,
-    today: chrono::NaiveDate,
+    today: jiff::civil::Date,
 ) -> Result<Value> {
     mutable(&row)?;
     let submit = meta["action"] == "resource-submit";

@@ -40,7 +40,7 @@ pub(in crate::engine) fn employee(
     Ok(person)
 }
 
-pub(super) fn fields(meta: &Value, body: &Value, today: chrono::NaiveDate) -> Result<Value> {
+pub(super) fn fields(meta: &Value, body: &Value, today: jiff::civil::Date) -> Result<Value> {
     required(body, "title", "申请标题", 150)?;
     required(body, "reason", "申请说明", 2000)?;
     let mut row = json!({"title":text(body,"title"),"reason":text(body,"reason"),"totalAmount":"","durationDays":"","durationHours":""});
@@ -84,7 +84,7 @@ pub(super) fn fields(meta: &Value, body: &Value, today: chrono::NaiveDate) -> Re
             required(body, "travel.destination", "出差地点", 200)?;
             let start = rules::date(&text(body, "travel.startsOn")).map_err(invalid)?;
             let end = rules::date(&text(body, "travel.endsOn")).map_err(invalid)?;
-            let days = (end - start).num_days() + 1;
+            let days = (end - start).get_days() + 1;
             if !(1..=366).contains(&days) {
                 return Err(invalid("出差日期须为 1–366 个自然日。"));
             }
@@ -96,7 +96,7 @@ pub(super) fn fields(meta: &Value, body: &Value, today: chrono::NaiveDate) -> Re
             let (start, end) = rules::overtime_span(&body["overtime"]).map_err(invalid)?;
             row["overtime"] = body["overtime"].clone();
             row["durationHours"] = json!(
-                (Decimal::from((end - start).num_minutes()) / Decimal::from(60))
+                (Decimal::from((end - start).as_mins()) / Decimal::from(60))
                     .round_dp(2)
                     .to_string()
             );
@@ -199,7 +199,7 @@ pub(super) fn submission(tx: &Connection, row: &Value) -> Result<()> {
     Ok(())
 }
 
-pub(super) fn completion(row: &Value, today: chrono::NaiveDate) -> Result<()> {
+pub(super) fn completion(row: &Value, today: jiff::civil::Date) -> Result<()> {
     let end = match text(row, "kind").as_str() {
         "leave" => Some(text(row, "leave.endsOn")),
         "travel" => Some(text(row, "travel.endsOn")),
@@ -209,7 +209,7 @@ pub(super) fn completion(row: &Value, today: chrono::NaiveDate) -> Result<()> {
         return Err(conflict("申请时段尚未结束，不能登记完成。"));
     }
     if row["kind"] == "overtime"
-        && rules::overtime_span(&row["overtime"]).map_err(invalid)?.1 > chrono::Utc::now()
+        && rules::overtime_span(&row["overtime"]).map_err(invalid)?.1 > jiff::Timestamp::now()
     {
         return Err(conflict("加班时段尚未结束。"));
     }

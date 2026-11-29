@@ -119,13 +119,10 @@ impl Fetch for Https {
                     .and_then(|v| v.to_str().ok())
                     .and_then(|v| {
                         v.parse::<u64>().ok().map(Duration::from_secs).or_else(|| {
-                            chrono::DateTime::parse_from_rfc2822(v)
+                            jiff::fmt::rfc2822::DateTimeParser::new()
+                                .parse_timestamp(v)
                                 .ok()
-                                .and_then(|time| {
-                                    (time.with_timezone(&chrono::Utc) - chrono::Utc::now())
-                                        .to_std()
-                                        .ok()
-                                })
+                                .and_then(|time| (time - jiff::Timestamp::now()).try_into().ok())
                         })
                     })
                     .map(|delay| delay.min(Duration::from_secs(24 * 60 * 60)));

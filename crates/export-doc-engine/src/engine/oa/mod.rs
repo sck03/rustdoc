@@ -648,7 +648,7 @@ fn create(
     actor: &Actor,
     meta: &Value,
     body: &Value,
-    today: chrono::NaiveDate,
+    today: jiff::civil::Date,
 ) -> Result<Value> {
     required(body, "requestKey", "请求编号", 100)?;
     let identity = store::normalize(&serde_json::to_string(&json!([

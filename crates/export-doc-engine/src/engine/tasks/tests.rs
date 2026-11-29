@@ -1,6 +1,8 @@
 use super::*;
 use crate::contracts;
 use crate::paths::RuntimePaths;
+use export_doc_contracts::timestamp::format_utc;
+use jiff::Timestamp;
 use std::{fs, sync::mpsc, time::Instant};
 mod completion;
 mod downloads;
@@ -269,8 +271,9 @@ fn retention_keeps_running_work_and_removes_terminal_inputs_and_outputs_atomical
         .unwrap();
         let mut record =
             persistence::checked(&store.connection().unwrap(), &fixture.actor, id).unwrap();
-        record["completedAt"] =
-            json!((chrono::Utc::now() - chrono::Duration::days(day)).to_rfc3339());
+        record["completedAt"] = json!(format_utc(
+            (Timestamp::now() - jiff::SignedDuration::from_hours((day) * 24))
+        ));
         let record_id = record["id"].as_i64().unwrap();
         store
             .connection()
@@ -288,7 +291,7 @@ fn retention_keeps_running_work_and_removes_terminal_inputs_and_outputs_atomical
                 per_user_limit: 1,
                 ..Default::default()
             },
-            chrono::Utc::now()
+            Timestamp::now()
         )
         .unwrap(),
         4
@@ -314,7 +317,7 @@ fn retention_keeps_running_work_and_removes_terminal_inputs_and_outputs_atomical
                 per_user_limit: 1,
                 ..Default::default()
             },
-            chrono::Utc::now()
+            Timestamp::now()
         )
         .unwrap(),
         0
@@ -349,7 +352,7 @@ fn output_byte_retention_preserves_history_and_is_idempotent() {
         ..Default::default()
     };
     assert_eq!(
-        retention::prune(&store, policy, chrono::Utc::now()).unwrap(),
+        retention::prune(&store, policy, Timestamp::now()).unwrap(),
         0
     );
     for id in &ids[..2] {
@@ -368,7 +371,7 @@ fn output_byte_retention_preserves_history_and_is_idempotent() {
     );
     assert_eq!(jobs.metrics().unwrap()["retainedOutputBytes"], 6);
     assert_eq!(
-        retention::prune(&store, policy, chrono::Utc::now()).unwrap(),
+        retention::prune(&store, policy, Timestamp::now()).unwrap(),
         0
     );
     jobs.close().unwrap();
@@ -429,7 +432,7 @@ fn retry_inputs_are_released_on_success_and_bounded_after_failure_or_cancellatio
         per_user_output_bytes: 12,
         ..Default::default()
     };
-    retention::prune(&store, policy, chrono::Utc::now()).unwrap();
+    retention::prune(&store, policy, Timestamp::now()).unwrap();
     assert_eq!(store.connection().unwrap().job_input_bytes().unwrap(), 12);
     let expired =
         persistence::checked(&store.connection().unwrap(), &fixture.actor, &ids[1].0).unwrap();
@@ -456,7 +459,7 @@ fn retry_inputs_are_released_on_success_and_bounded_after_failure_or_cancellatio
             .unwrap()
             .is_some()
     );
-    retention::prune(&store, policy, chrono::Utc::now()).unwrap();
+    retention::prune(&store, policy, Timestamp::now()).unwrap();
     assert_eq!(store.connection().unwrap().job_input_bytes().unwrap(), 12);
     jobs.close().unwrap();
 }
@@ -539,7 +542,7 @@ fn reclaimed_retry_input_is_a_conflict_inside_the_read_snapshot() {
             per_user_output_bytes: 1,
             ..Default::default()
         },
-        chrono::Utc::now(),
+        Timestamp::now(),
     )
     .unwrap();
     assert_eq!(service.jobs.get(&actor, id).unwrap()["canRetry"], false);

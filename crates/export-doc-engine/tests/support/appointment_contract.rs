@@ -199,12 +199,12 @@ pub fn exercise(service: &NativeService, root: &str) {
     assert_eq!(blocked.status, Some(409));
     assert!(blocked.message.contains("单位授权"));
     let mut proposed = current["appointments"].clone();
-    let today: chrono::NaiveDate = admin_login["user"]["businessDate"]
+    let today: jiff::civil::Date = admin_login["user"]["businessDate"]
         .as_str()
         .unwrap()
         .parse()
         .unwrap();
-    proposed[1]["endsOn"] = json!(today.pred_opt().unwrap().to_string());
+    proposed[1]["endsOn"] = json!(today.yesterday().unwrap().to_string());
     let ended = save_member(service, admin, &company, &current, proposed).unwrap();
     assert_eq!(ended["appointments"][1]["id"], appointment);
     assert_eq!(ended["appointments"][1]["isEffective"], false);

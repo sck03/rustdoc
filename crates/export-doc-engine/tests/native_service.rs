@@ -189,16 +189,17 @@ fn personnel_directory_images_and_employment_events_use_the_public_contract() {
 
 #[test]
 fn dashboard_prefers_actual_data_and_keeps_previous_month_totals() {
-    use chrono::Datelike;
     let fixture = Fixture::new();
     let today = export_doc_engine::clock::BusinessClock::default()
         .now()
         .unwrap()
         .today;
     let previous = today
-        .with_day(1)
+        .with()
+        .day(1)
+        .build()
         .unwrap()
-        .checked_sub_months(chrono::Months::new(1))
+        .checked_sub(jiff::Span::new().months(1))
         .unwrap();
     let mut actual = InvoiceDraft::demo(&today.to_string(), "DASHBOARD-SAME-NUMBER")
         .build()
@@ -612,7 +613,7 @@ fn meeting_bookings_reject_overlaps_but_allow_adjacent_times() {
         .now()
         .unwrap()
         .today
-        + chrono::Duration::days(1))
+        + jiff::SignedDuration::from_hours(24))
     .to_string();
     let request = json!({"requestKey":nonce().unwrap(),"meetingRoomId":room["id"],"employeeId":person["id"],"title":"业务会议","attendeeCount":5,"startsAt":format!("{day}T10:00:00+08:00"),"endsAt":format!("{day}T11:00:00+08:00")});
     let booking = fixture.create(CREATE_MEETING_BOOKING, request.clone());

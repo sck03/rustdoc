@@ -1,4 +1,4 @@
-use chrono::{Datelike, NaiveDateTime, NaiveTime};
+use jiff::civil::{DateTime, Time};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -68,9 +68,8 @@ impl BackupPlan {
         {
             return Err("备份周期或保留策略无效；保留份数为 1–365，保留天数为 0–3650。".into());
         }
-        let time =
-            NaiveTime::parse_from_str(&self.time, "%H:%M").map_err(|_| "备份时间须为 HH:MM。")?;
-        if time.format("%H:%M").to_string() != self.time {
+        let time = Time::strptime("%H:%M", &self.time).map_err(|_| "备份时间须为 HH:MM。")?;
+        if time.strftime("%H:%M").to_string() != self.time {
             return Err("备份时间须为 HH:MM。".into());
         }
         if !matches!(
@@ -99,11 +98,11 @@ impl BackupPlan {
         }
         Ok(())
     }
-    pub fn due_slot(&self, local: NaiveDateTime) -> Option<String> {
+    pub fn due_slot(&self, local: DateTime) -> Option<String> {
         if !self.enabled
             || (self.frequency == "Weekly"
-                && local.weekday().num_days_from_sunday() != self.weekday)
-            || local.time() < NaiveTime::parse_from_str(&self.time, "%H:%M").ok()?
+                && u32::from(local.weekday().to_sunday_zero_offset() as u8) != self.weekday)
+            || local.time() < Time::strptime("%H:%M", &self.time).ok()?
         {
             return None;
         }
@@ -116,7 +115,7 @@ mod tests {
     use super::*;
     #[test]
     fn schedules_are_opt_in_and_use_the_business_day() {
-        let now = NaiveDateTime::parse_from_str("2026-10-14 03:00", "%Y-%m-%d %H:%M").unwrap();
+        let now = DateTime::strptime("%Y-%m-%d %H:%M", "2026-10-14 03:00").unwrap();
         let mut plan = BackupPlan::default();
         assert_eq!(plan.due_slot(now), None);
         plan.enabled = true;

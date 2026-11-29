@@ -134,7 +134,7 @@ pub fn exercise(db: &Connection) {
         .collect();
     scopes.push(scope("oa-general", 2, vec![], None));
     for scope in &mut scopes {
-        scope.workflow_date = Some(chrono::NaiveDate::from_ymd_opt(2026, 9, 30).unwrap());
+        scope.workflow_date = Some(jiff::civil::Date::new(2026, 9, 30).unwrap());
         scope.approval_principals = vec![RecordApprover {
             user_id: 200,
             context: String::new(),

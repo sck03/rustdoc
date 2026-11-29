@@ -1,5 +1,7 @@
 //! Bounded operational telemetry, independent of durable business audit.
+use export_doc_contracts::timestamp::format_utc;
 use export_doc_storage::metrics::{Metrics, Observation};
+use jiff::Timestamp;
 use serde_json::{Value, json};
 use std::{
     fs::{self, OpenOptions},
@@ -133,7 +135,7 @@ impl Telemetry {
             "downloads":self.downloads.snapshot(),"downloadCapacity":crate::MAX_DOWNLOADS,"downloadTimeouts":self.download_timeouts.load(Relaxed),"downloadDisconnects":self.download_disconnects.load(Relaxed),"downloadReadErrors":self.download_read_errors.load(Relaxed)})
     }
     pub fn download_finished(&self, id: &str, failure: Option<&str>, elapsed: Duration) {
-        self.record(json!({"timestamp":chrono::Utc::now().to_rfc3339(),"requestId":id,"stage":"download","failureCategory":failure,"durationMicroseconds":elapsed.as_micros().min(u128::from(u64::MAX)) as u64}));
+        self.record(json!({"timestamp":format_utc(Timestamp::now()),"requestId":id,"stage":"download","failureCategory":failure,"durationMicroseconds":elapsed.as_micros().min(u128::from(u64::MAX)) as u64}));
     }
     fn record(&self, value: Value) {
         let mut line = value.to_string().into_bytes();
@@ -163,7 +165,7 @@ impl Drop for RequestSpan<'_> {
         if let Some(observation) = self.observation.take() {
             observation.finish(self.status < 400);
         }
-        self.telemetry.record(json!({"timestamp":chrono::Utc::now().to_rfc3339(),"requestId":self.id,"operation":self.operation,"status":self.status,"failureCategory":self.failure,"stage":"request","durationMicroseconds":self.started.elapsed().as_micros().min(u128::from(u64::MAX)) as u64}));
+        self.telemetry.record(json!({"timestamp":format_utc(Timestamp::now()),"requestId":self.id,"operation":self.operation,"status":self.status,"failureCategory":self.failure,"stage":"request","durationMicroseconds":self.started.elapsed().as_micros().min(u128::from(u64::MAX)) as u64}));
     }
 }
 impl Drop for Telemetry {

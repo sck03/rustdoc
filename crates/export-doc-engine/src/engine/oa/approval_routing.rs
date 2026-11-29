@@ -52,14 +52,14 @@ pub(super) fn submit(tx: &Connection, actor: &Actor, row: &mut Value) -> Result<
         }
         "overtime" => {
             let (a, b) = export_doc_domain::oa::overtime_span(&row["overtime"]).map_err(invalid)?;
-            Some(Decimal::from((b - a).num_minutes()) / Decimal::from(60))
+            Some(Decimal::from((b - a).as_mins()) / Decimal::from(60))
         }
         "travel" => {
             let a =
                 export_doc_domain::oa::date(&text(&row["travel"], "startsOn")).map_err(invalid)?;
             let b =
                 export_doc_domain::oa::date(&text(&row["travel"], "endsOn")).map_err(invalid)?;
-            Some(Decimal::from((b - a).num_days() + 1))
+            Some(Decimal::from((b - a).get_days() + 1))
         }
         _ => None,
     };
@@ -335,7 +335,7 @@ pub(super) fn build_plan(
             }
         }
     }
-    plan.activate(chrono::Utc::now()).map_err(invalid)?;
+    plan.activate(jiff::Timestamp::now()).map_err(invalid)?;
     for (i, node) in rule.stages.iter().enumerate() {
         if !plan.nodes[i].skipped
             && node.kind == NodeKind::Approval

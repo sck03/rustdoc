@@ -163,7 +163,7 @@ pub fn handle(
             }
             Some(selected.join(format!(
                 "单据-{}-{}",
-                chrono::Utc::now().format("%Y%m%d-%H%M%S"),
+                jiff::Timestamp::now().strftime("%Y%m%d-%H%M%S"),
                 &paths::nonce().map_err(unavailable)?[..8]
             )))
         }

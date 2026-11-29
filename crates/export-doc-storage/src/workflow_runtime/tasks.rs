@@ -1,6 +1,7 @@
 //! Persist only changed assignments; signed facts are compared with the read snapshot.
 use super::snapshot::{Snapshot, signed_task};
 use super::{Adapter, Error, Result, Statement, Value, conflict, positive, required};
+use export_doc_contracts::timestamp;
 
 pub(super) fn persist(
     db: &(impl Adapter + ?Sized),
@@ -73,15 +74,14 @@ pub(super) fn persist(
         ];
         let elapsed = if signed {
             let parse = |v: &str| {
-                chrono::DateTime::parse_from_rfc3339(v)
-                    .map_err(|_| Error::unavailable("流程时间必须为 RFC 3339。"))
+                timestamp::parse(v).map_err(|_| Error::unavailable("流程时间必须为 RFC 3339。"))
             };
             let start = parse(required(node, "startedAt")?)?;
             let end = parse(required(task, "actedAt")?)?;
             if end < start {
                 return Err(Error::unavailable("签署时间早于激活时间。"));
             }
-            (end - start).num_seconds().to_string()
+            (end - start).as_secs().to_string()
         } else {
             String::new()
         };

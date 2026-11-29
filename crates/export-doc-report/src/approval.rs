@@ -1,5 +1,6 @@
 //! Pure projection of frozen OA facts to editable approval-sheet fields.
 use crate::{ReportData, Result};
+use export_doc_contracts::timestamp;
 use serde_json::{Value, json};
 fn text(value: &Value, key: &str) -> String {
     key.split('.')
@@ -9,8 +10,8 @@ fn text(value: &Value, key: &str) -> String {
         .to_owned()
 }
 fn time(value: &str) -> String {
-    chrono::DateTime::parse_from_rfc3339(value)
-        .map(|time| time.format("%Y-%m-%d %H:%M:%S %:z").to_string())
+    timestamp::parse(value)
+        .map(|time| time.strftime("%Y-%m-%d %H:%M:%S %:z").to_string())
         .unwrap_or_else(|_| value.to_owned())
 }
 pub fn data(snapshot: &Value, generated_at: &str) -> Result<ReportData> {

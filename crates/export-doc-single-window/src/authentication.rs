@@ -3,6 +3,7 @@ use base64::{
     Engine,
     prelude::{BASE64_STANDARD, BASE64_URL_SAFE_NO_PAD},
 };
+use export_doc_contracts::timestamp;
 use export_doc_domain::single_window::text;
 use hmac::{Hmac, KeyInit, Mac};
 use serde_json::Value;
@@ -110,13 +111,12 @@ pub fn content_digest(manifest: &Value) -> Result<String> {
             "authenticationAlgorithm",
         ],
     );
-    let time = chrono::DateTime::parse_from_rfc3339(text(manifest, "createdAt"))
-        .map_err(|_| "交接包创建时间缺少时区或格式无效。")?
-        .with_timezone(&chrono::Utc);
+    let time = timestamp::parse(text(manifest, "createdAt"))
+        .map_err(|_| "交接包创建时间缺少时区或格式无效。")?;
     let instant = format!(
         "{}.{:07}+00:00",
-        time.format("%Y-%m-%dT%H:%M:%S"),
-        time.timestamp_subsec_nanos() / 100
+        time.strftime("%Y-%m-%dT%H:%M:%S"),
+        time.as_nanosecond().rem_euclid(1_000_000_000) / 100
     );
     append(&mut out, &instant);
     append_fields(&mut out, manifest, &["createdOnMachine"]);

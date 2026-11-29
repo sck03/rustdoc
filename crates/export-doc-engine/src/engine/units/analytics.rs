@@ -1,5 +1,6 @@
 //! Summary access is independent from workflow maintenance and business data access.
 use super::*;
+use export_doc_contracts::timestamp::format_utc;
 
 pub(in crate::engine) fn summary(
     store: &store::Store,
@@ -63,9 +64,9 @@ pub(in crate::engine) fn summary(
             page("pageNumber", 1, 1_000_000)?,
             page("pageSize", 20, 100)?,
         );
-        let instant = chrono::Utc::now();
-        let now = instant.to_rfc3339();
-        let since = (instant - chrono::Duration::days(30)).to_rfc3339();
+        let instant = jiff::Timestamp::now();
+        let now = format_utc(instant);
+        let since = format_utc(instant - jiff::SignedDuration::from_hours(720));
         let (count, items) =
             tx.query_workflow_summary(&export_doc_storage::WorkflowSummaryQuery {
                 companies: &companies,

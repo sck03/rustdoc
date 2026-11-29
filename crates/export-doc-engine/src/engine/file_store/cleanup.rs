@@ -1,6 +1,8 @@
 //! Explicit orphan collection plans bind candidate objects to one library revision.
 use super::*;
 use crate::engine::{NativeService, auth, store::Actor};
+use export_doc_contracts::timestamp::{self, format_utc};
+use jiff::{SignedDuration, Timestamp};
 use serde_json::{Value, json};
 const PLAN: &str = "file-collection-plan";
 
@@ -56,19 +58,19 @@ pub(in crate::engine) fn preview(service: &NativeService, actor: &Actor) -> Resu
         let mark = root.join(format!("{}-{}.json", config.identity, object.digest));
         paths::ensure_safe_absolute(&mark).map_err(invalid)?;
         if !mark.try_exists()? {
-            paths::atomic_write(&mark,&serde_json::to_vec(&json!({"identity":config.identity,"digest":object.digest,"markedAt":chrono::Utc::now().to_rfc3339()}))?).map_err(unavailable)?;
+            paths::atomic_write(&mark,&serde_json::to_vec(&json!({"identity":config.identity,"digest":object.digest,"markedAt":format_utc(Timestamp::now())}))?).map_err(unavailable)?;
             waiting += 1;
             continue;
         }
         let record: Value = serde_json::from_reader(fs::File::open(mark)?.take(4096))?;
         let marked = record["markedAt"]
             .as_str()
-            .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
+            .and_then(|s| timestamp::parse(s).ok())
             .ok_or_else(|| invalid("无引用文件隔离标记损坏，请核对维护记录。"))?;
         if record["digest"] != object.digest || record["identity"] != config.identity {
             return Err(invalid("无引用文件隔离身份不匹配。"));
         }
-        if marked > chrono::Utc::now() - chrono::Duration::hours(24) {
+        if marked > Timestamp::now() - SignedDuration::from_hours(24) {
             waiting += 1;
             continue;
         }
@@ -82,7 +84,7 @@ pub(in crate::engine) fn preview(service: &NativeService, actor: &Actor) -> Resu
         .map(|(token, _)| token.clone())
         .collect();
     let archive_bytes = archive_cleanup.iter().map(|(_, bytes)| bytes).sum::<u64>();
-    let expires = (chrono::Utc::now() + chrono::Duration::minutes(15)).to_rfc3339();
+    let expires = format_utc(Timestamp::now() + SignedDuration::from_mins(15));
     service.store.transaction_as(actor,|tx,actor|{if !actor.admin{return Err(crate::engine::error::error(403,"无引用回收仅限管理员。"));}tx.set_settings("file-collection-cursor",1,&json!({"identity":config.identity,"after":cursor}))?;tx.set_settings(PLAN,1,&json!({"token":token,"expiresAt":expires,"identity":config.identity,"revision":config.revision,"objects":objects,"archiveCleanup":archive_tokens,"uploadIntents":discovered.uploads,"owner":actor.id}))?;Ok(())})?;
     Ok(
         json!({"token":token,"expiresAt":expires,"count":objects.len()+archive_tokens.len(),"bytes":bytes+archive_bytes,"archiveCleanupCount":archive_tokens.len(),"waitingObjects":waiting,"message":"无引用对象须隔离至少 24 小时；归档副本须重新核验正式副本后清理。每轮扫描最多 1000 条操作记录和 500 个目录对象。"}),
@@ -102,12 +104,12 @@ pub(super) fn execute(
         .ok_or_else(|| invalid("请先预览回收计划。"))?;
     let expires = plan["expiresAt"]
         .as_str()
-        .and_then(|s| chrono::DateTime::parse_from_rfc3339(s).ok())
+        .and_then(|s| timestamp::parse(s).ok())
         .ok_or_else(|| invalid("回收计划期限无效。"))?;
     let config = store.files.configuration()?;
     if plan["token"] != token
         || plan["owner"] != actor.id
-        || expires < chrono::Utc::now()
+        || expires < Timestamp::now()
         || plan["identity"] != config.identity
         || plan["revision"] != config.revision
     {

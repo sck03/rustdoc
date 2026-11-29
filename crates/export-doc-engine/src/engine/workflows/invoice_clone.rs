@@ -16,7 +16,7 @@ pub(super) fn save(
     operation: Operation,
     source: &Value,
     body: Value,
-    business_date: chrono::NaiveDate,
+    business_date: jiff::civil::Date,
 ) -> Result<Value> {
     let original: ApiInvoiceDetailDto = serde_json::from_value(source.clone())?;
     let as_type = operation == CLONE_INVOICE_AS_TYPE;

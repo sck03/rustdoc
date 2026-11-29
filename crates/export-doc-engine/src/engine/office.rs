@@ -5,8 +5,9 @@ use super::{
 };
 use crate::contracts;
 use crate::engine::store::Connection;
-use chrono::{DateTime, FixedOffset};
+use export_doc_contracts::timestamp::{self, format_utc};
 use export_doc_domain::business_date::is_valid as valid_date;
+use jiff::{SignedDuration, Timestamp};
 use serde_json::{Value, json};
 
 pub(super) fn integer(body: &Value, key: &str, min: i64, max: i64, label: &str) -> Result<i64> {
@@ -15,9 +16,8 @@ pub(super) fn integer(body: &Value, key: &str, min: i64, max: i64, label: &str) 
         .filter(|value| (*value >= min) && (*value <= max))
         .ok_or_else(|| invalid(format!("{label}须在 {min}–{max} 之间。")))
 }
-pub(super) fn instant(body: &Value, key: &str) -> Result<DateTime<FixedOffset>> {
-    DateTime::parse_from_rfc3339(&text(body, key))
-        .map_err(|_| invalid("预约时间须包含日期、时分和时区。"))
+pub(super) fn instant(body: &Value, key: &str) -> Result<Timestamp> {
+    timestamp::parse(&text(body, key)).map_err(|_| invalid("预约时间须包含日期、时分和时区。"))
 }
 fn person(connection: &Connection, actor: &Actor, value: &Value) -> Result<Value> {
     super::oa::request_employee(connection, actor, value, false)
@@ -29,7 +29,7 @@ pub fn validate(
     id: i64,
     previous: &Value,
     value: &mut Value,
-    business_date: chrono::NaiveDate,
+    business_date: jiff::civil::Date,
 ) -> Result<()> {
     let submit = value["submitImmediately"].as_bool().unwrap_or(true);
     match kind {
@@ -218,19 +218,21 @@ pub fn validate(
             )?;
             let start = instant(value, "startsAt")?;
             let end = instant(value, "endsAt")?;
-            if end - start < chrono::Duration::minutes(15)
+            if end - start < SignedDuration::from_mins(15)
                 || end - start
-                    > chrono::Duration::hours(room["maximumBookingHours"].as_i64().unwrap_or(8))
+                    > SignedDuration::from_hours(room["maximumBookingHours"].as_i64().unwrap_or(8))
             {
                 return Err(invalid(
                     "预约时长须至少 15 分钟，且不超过会议室的最长预约时长。",
                 ));
             }
-            let now = chrono::Utc::now();
+            let now = jiff::Timestamp::now();
             if start < now
                 || start
                     > now
-                        + chrono::Duration::days(room["advanceBookingDays"].as_i64().unwrap_or(90))
+                        + SignedDuration::from_hours(
+                            (room["advanceBookingDays"].as_i64().unwrap_or(90)) * 24,
+                        )
             {
                 return Err(invalid(
                     "请选择当前时间之后、会议室允许提前预约天数以内的时段。",
@@ -239,8 +241,8 @@ pub fn validate(
             if connection.booking_overlaps(
                 &actor.company,
                 positive(value, "meetingRoomId", "会议室")?,
-                &start.to_rfc3339(),
-                &end.to_rfc3339(),
+                &format_utc(start),
+                &format_utc(end),
                 export_doc_domain::oa::ROOM_OCCUPYING_STATES,
             )? {
                 return Err(conflict("该会议室在所选时间已被预约。"));
@@ -317,10 +319,10 @@ pub fn validate(
             let due = value["returnDueDate"]
                 .as_str()
                 .filter(|date| valid_date(date))
-                .and_then(|date| chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d").ok());
+                .and_then(|date| jiff::civil::Date::strptime("%Y-%m-%d", date).ok());
             if supply["isReturnable"] == true {
                 if due.is_none_or(|date| {
-                    date < business_date || date > business_date + chrono::Duration::days(365)
+                    date < business_date || date > business_date + SignedDuration::from_hours(8760)
                 }) {
                     return Err(invalid("借用物品须填写今天至未来一年内的预计归还日期。"));
                 }

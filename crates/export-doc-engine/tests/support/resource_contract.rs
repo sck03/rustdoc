@@ -1,4 +1,6 @@
 //! Resource files, assigned inboxes and archived PDFs share the two-store contract.
+use export_doc_contracts::timestamp::format_utc;
+use jiff::SignedDuration;
 #[path = "file_download.rs"]
 mod file_download;
 use file_download::DownloadFile;
@@ -65,8 +67,8 @@ pub(super) fn exercise(
     let room=call(service,admin,CREATE_MEETING_ROOM,0,Some(json!({"name":"资源档案验收会议室","capacity":10,"maximumBookingHours":8,"advanceBookingDays":90,"requiresKey":true,"isActive":true}))).unwrap();
     let supply=call(service,admin,CREATE_OFFICE_SUPPLY,0,Some(json!({"name":"资源档案验收物品","unit":"件","isReturnable":false,"minimumStock":0,"isActive":true}))).unwrap();
     call(service,admin,RESTOCK_OFFICE_SUPPLY,supply["id"].as_i64().unwrap(),Some(json!({"operationId":nonce().unwrap(),"expectedVersion":supply["versionNumber"],"quantity":10,"note":"准备受控测试库存"}))).unwrap();
-    let start = chrono::Utc::now() + chrono::Duration::minutes(30);
-    let room_body = json!({"requestKey":nonce().unwrap(),"meetingRoomId":room["id"],"title":"冻结会议资料","attendeeCount":2,"startsAt":start.to_rfc3339(),"endsAt":(start+chrono::Duration::hours(1)).to_rfc3339(),"submitImmediately":false});
+    let start = jiff::Timestamp::now() + SignedDuration::from_mins(30);
+    let room_body = json!({"requestKey":nonce().unwrap(),"meetingRoomId":room["id"],"title":"冻结会议资料","attendeeCount":2,"startsAt":format_utc(start),"endsAt":format_utc(start+SignedDuration::from_hours(1)),"submitImmediately":false});
     let supply_body = json!({"requestKey":nonce().unwrap(),"officeSupplyId":supply["id"],"quantity":2,"purpose":"冻结领用说明","returnDueDate":null,"submitImmediately":false});
     let mut rows = vec![
         call(
@@ -396,7 +398,7 @@ pub(super) fn exercise(
     )
     .unwrap();
     let token = selected["accessToken"].as_str().unwrap();
-    let draft=call(service,token,CREATE_MEETING_BOOKING,0,Some(json!({"requestKey":nonce().unwrap(),"meetingRoomId":room["id"],"title":"按兼任身份申请","attendeeCount":1,"startsAt":start.to_rfc3339(),"endsAt":(start+chrono::Duration::hours(1)).to_rfc3339(),"submitImmediately":false}))).unwrap();
+    let draft=call(service,token,CREATE_MEETING_BOOKING,0,Some(json!({"requestKey":nonce().unwrap(),"meetingRoomId":room["id"],"title":"按兼任身份申请","attendeeCount":1,"startsAt":format_utc(start),"endsAt":format_utc(start+SignedDuration::from_hours(1)),"submitImmediately":false}))).unwrap();
     assert_eq!(draft["companyScope"], sub);
     assert_eq!(draft["departmentId"], "RESOURCE");
     call(

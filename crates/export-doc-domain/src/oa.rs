@@ -1,5 +1,6 @@
 //! Office approval rules; no payment templates, database or host dependencies.
-use chrono::{Datelike, NaiveDate};
+use export_doc_contracts::timestamp;
+use jiff::{Timestamp, civil::Date};
 use rust_decimal::Decimal;
 use serde_json::Value;
 use std::str::FromStr;
@@ -35,16 +36,27 @@ pub fn leave_span(value: &Value) -> Result<(i64, i64), String> {
         "PM" => Ok(1),
         _ => Err("请选择上午或下午。".to_owned()),
     };
-    let start =
-        i64::from(date(string(value, "startsOn"))?.num_days_from_ce()) * 2 + half("startPeriod")?;
-    let end =
-        i64::from(date(string(value, "endsOn"))?.num_days_from_ce()) * 2 + half("endPeriod")? + 1;
+    let start = (date(string(value, "startsOn"))?
+        .duration_since(jiff::civil::date(1, 1, 1))
+        .as_hours()
+        / 24
+        + 1)
+        * 2
+        + half("startPeriod")?;
+    let end = (date(string(value, "endsOn"))?
+        .duration_since(jiff::civil::date(1, 1, 1))
+        .as_hours()
+        / 24
+        + 1)
+        * 2
+        + half("endPeriod")?
+        + 1;
     if end <= start || end - start > 732 {
         return Err("请假结束须晚于开始，单次不超过 366 个自然日。".into());
     }
     Ok((start, end))
 }
-pub fn expense_total(lines: &Value, currency: &str, today: NaiveDate) -> Result<Decimal, String> {
+pub fn expense_total(lines: &Value, currency: &str, today: Date) -> Result<Decimal, String> {
     if !["CNY", "USD", "EUR", "HKD", "JPY", "GBP"].contains(&currency) {
         return Err("请选择支持的币种。".into());
     }
@@ -153,23 +165,13 @@ pub fn purchase_total(lines: &Value, currency: &str) -> Result<Decimal, String> 
     Ok(total)
 }
 
-pub fn overtime_span(
-    value: &Value,
-) -> Result<
-    (
-        chrono::DateTime<chrono::FixedOffset>,
-        chrono::DateTime<chrono::FixedOffset>,
-    ),
-    String,
-> {
-    let parse = |key| {
-        chrono::DateTime::parse_from_rfc3339(string(value, key))
-            .map_err(|_| "加班时间须包含时区。".to_owned())
-    };
+pub fn overtime_span(value: &Value) -> Result<(Timestamp, Timestamp), String> {
+    let parse =
+        |key| timestamp::parse(string(value, key)).map_err(|_| "加班时间须包含时区。".to_owned());
     let start = parse("startsAt")?;
     let end = parse("endsAt")?;
-    let minutes = (end - start).num_minutes();
-    if minutes < 15 || minutes > 24 * 60 || (end - start).num_seconds() != minutes * 60 {
+    let minutes = (end - start).as_mins();
+    if minutes < 15 || minutes > 24 * 60 || (end - start).as_secs() != minutes * 60 {
         return Err("加班时段须为 15 分钟至 24 小时，精确到分钟。".into());
     }
     Ok((start, end))

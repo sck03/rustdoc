@@ -1,5 +1,6 @@
 use super::*;
 use crate::engine::error::conflict;
+use export_doc_contracts::timestamp::format_utc;
 const CACHE: &str = "recovery-repository-maintenance";
 pub(super) const ROTATION: &str = "recovery-repository-password-change";
 pub(in crate::engine) fn maintenance_status(
@@ -149,7 +150,7 @@ fn run_action(repository: &super::super::repository::Repository, body: &Value) -
                 }
             }
             Ok(
-                json!({"count":count,"verifiedAt":Utc::now().to_rfc3339(),"message":"所有当前有效恢复点已完整核验。"}),
+                json!({"count":count,"verifiedAt":format_utc(Timestamp::now()),"message":"所有当前有效恢复点已完整核验。"}),
             )
         }
         _ => Err(invalid("恢复仓库维护操作无效。")),

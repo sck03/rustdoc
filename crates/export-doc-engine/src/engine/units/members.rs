@@ -7,7 +7,7 @@ fn project(
     person: &Value,
     unit: &str,
     references: &[Value],
-    today: chrono::NaiveDate,
+    today: jiff::civil::Date,
 ) -> Result<Value> {
     let assignments = organization::assignments(person)?
         .into_iter()

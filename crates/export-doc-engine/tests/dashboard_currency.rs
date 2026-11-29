@@ -62,23 +62,24 @@ fn stored_invoice_query_matches_the_domain_search_rules() {
 }
 #[test]
 fn dashboard_keeps_original_currencies_separate_without_an_exchange_rate() {
-    use chrono::Datelike;
     let fixture = native_fixture::Fixture::new();
     let today = export_doc_engine::clock::BusinessClock::default()
         .now()
         .unwrap()
         .today;
     let previous = today
-        .with_day(1)
+        .with()
+        .day(1)
+        .build()
         .unwrap()
-        .checked_sub_months(chrono::Months::new(1))
+        .checked_sub(jiff::Span::new().months(1))
         .unwrap();
     for (date, currency, number) in [
         (today, "USD", "USD-NOW"),
         (today, "CNY", "CNY-NOW"),
         (previous, "USD", "USD-BEFORE"),
         (
-            previous.checked_sub_months(chrono::Months::new(1)).unwrap(),
+            previous.checked_sub(jiff::Span::new().months(1)).unwrap(),
             "EUR",
             "OLD-EUR",
         ),

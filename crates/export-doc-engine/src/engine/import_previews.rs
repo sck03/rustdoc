@@ -6,8 +6,9 @@ use super::{
 };
 use crate::engine::store::Connection;
 use crate::{clock::BusinessClock, paths::nonce};
-use chrono::{DateTime, Duration};
+use export_doc_contracts::timestamp::{self, format_utc};
 use export_doc_storage::RecordWrite;
+use jiff::SignedDuration;
 use serde_json::{Value, json};
 const KIND: &str = "import-previews";
 const GLOBAL_BYTES: u64 = 256 * 1024 * 1024;
@@ -87,7 +88,7 @@ pub fn save_prepared(
     let now = clock.now().map_err(unavailable)?.utc_now;
     loop {
         crate::operation::check()?;
-        let expired = tx.expired_import_previews(&now.to_rfc3339())?;
+        let expired = tx.expired_import_previews(&format_utc(now))?;
         if expired.is_empty() {
             break;
         }
@@ -113,7 +114,7 @@ pub fn save_prepared(
     }
     let identity = nonce().map_err(unavailable)?;
     let mut value = json!({"previewId":identity,"kind":kind,"ownerUserId":actor.id,"companyScope":actor.company,"departmentId":actor.department,
-        "versionNumber":1,"createdAt":now.to_rfc3339(),"expiresAt":(now+Duration::minutes(30)).to_rfc3339(),
+        "versionNumber":1,"createdAt":format_utc(now),"expiresAt":format_utc(now+SignedDuration::from_mins(30)),
         "consumed":false,"rowCount":row_count,"payloadSha256":digest});
     let id = tx.insert(&RecordWrite {
         kind: KIND,
@@ -152,7 +153,7 @@ fn authorized(
     {
         return Err(conflict("该导入预检已经提交，不能重复导入。"));
     }
-    let expires = DateTime::parse_from_rfc3339(preview["expiresAt"].as_str().unwrap_or(""))
+    let expires = timestamp::parse(preview["expiresAt"].as_str().unwrap_or(""))
         .map_err(|_| unavailable("导入预检到期时间无效。"))?;
     if expires <= clock.now().map_err(unavailable)?.utc_now {
         return Err(conflict("导入预检已过期，请重新选择文件。"));

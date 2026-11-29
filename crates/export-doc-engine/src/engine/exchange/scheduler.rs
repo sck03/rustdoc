@@ -186,8 +186,7 @@ fn run(service: &NativeService, signal: &(Mutex<Signal>, Condvar)) -> Result<Dur
         .exchange
         .next_update(&config, now)
         .map_err(map_error)?;
-    Ok((due - now)
-        .to_std()
+    Ok(Duration::try_from(due - now)
         .unwrap_or_default()
         .clamp(Duration::from_secs(1), Duration::from_secs(86400)))
 }

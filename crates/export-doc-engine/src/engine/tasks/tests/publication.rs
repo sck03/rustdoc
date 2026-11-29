@@ -356,7 +356,7 @@ fn saved_location_keeps_the_selected_name_and_survives_download_copy_expiry() {
             per_user_output_bytes: 1,
             ..Default::default()
         },
-        chrono::Utc::now(),
+        jiff::Timestamp::now(),
     )
     .unwrap();
     assert_eq!(

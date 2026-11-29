@@ -9,7 +9,8 @@ use crate::{
     contracts,
     paths::{RuntimePaths, atomic_write, ensure_safe_absolute, nonce},
 };
-use chrono::Utc;
+use export_doc_contracts::timestamp::format_utc;
+use jiff::Timestamp;
 use serde_json::{Value, json};
 use std::{
     fs,
@@ -75,7 +76,7 @@ pub(super) fn build(store: &Store, paths: &RuntimePaths) -> Result<(String, Vec<
         .into_inner();
     let name = format!(
         "{}_{}_support_package.zip",
-        Utc::now().format("%Y%m%d_%H%M%S"),
+        Timestamp::now().strftime("%Y%m%d_%H%M%S"),
         &nonce().map_err(unavailable)?[..8]
     );
     Ok((name, bytes))
@@ -89,7 +90,7 @@ fn runtime_diagnostics(store: &Store) -> Result<Value> {
         "databaseProviderKey": if provider == "SQLite" { "sqlite" } else { "postgresql" },
         "operatingSystem": std::env::consts::OS,
         "architecture": std::env::consts::ARCH,
-        "generatedAt": Utc::now().to_rfc3339(),
+        "generatedAt": format_utc(Timestamp::now()),
         "storagePolicy": SUPPORT_PACKAGE_POLICY
     }))
 }

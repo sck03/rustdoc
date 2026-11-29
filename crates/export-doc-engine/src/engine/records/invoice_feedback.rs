@@ -1,13 +1,13 @@
 //! Invoice selections are consumed by the invoice's transaction, never by preview or a second request.
 use super::*;
-use chrono::Datelike;
+
 use std::collections::BTreeSet;
 
 pub(super) fn apply(
     tx: &Connection,
     actor: &Actor,
     invoice: &mut Value,
-    business_date: chrono::NaiveDate,
+    business_date: jiff::civil::Date,
 ) -> Result<()> {
     let pending = invoice["pendingHsFeedback"].take();
     invoice["pendingHsFeedback"] = json!([]);
@@ -25,7 +25,7 @@ pub(super) fn apply(
             input["accepted"].clone(),
         ])?;
         if seen.insert(key) {
-            crate::engine::hs_learning::feedback(tx, actor, input, business_date.year())?;
+            crate::engine::hs_learning::feedback(tx, actor, input, business_date.year().into())?;
         }
     }
     Ok(())

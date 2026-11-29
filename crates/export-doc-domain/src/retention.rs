@@ -1,6 +1,6 @@
 //! Archival retention is based on a confirmed business date, never upload age.
-use chrono::{Days, NaiveDate};
-pub fn expires_on(basis: Option<&str>, days: u32) -> Result<Option<NaiveDate>, String> {
+use jiff::civil::Date;
+pub fn expires_on(basis: Option<&str>, days: u32) -> Result<Option<Date>, String> {
     if days > 36500 {
         return Err("档案保留期限不能超过一百年。".into());
     }
@@ -13,10 +13,10 @@ pub fn expires_on(basis: Option<&str>, days: u32) -> Result<Option<NaiveDate>, S
     if basis.len() != 10 {
         return Err("归档依据日期必须为 YYYY-MM-DD。".into());
     }
-    let day = NaiveDate::parse_from_str(basis, "%Y-%m-%d").map_err(|_| "归档依据日期无效。")?;
-    day.checked_add_days(Days::new(days as u64))
+    let day = crate::business_date::parse(basis).map_err(|_| "归档依据日期无效。")?;
+    day.checked_add(jiff::Span::new().days(i64::from(days)))
         .map(Some)
-        .ok_or_else(|| "保留期限超出日期范围。".into())
+        .map_err(|_| "保留期限超出日期范围。".into())
 }
 #[cfg(test)]
 mod tests {

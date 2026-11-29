@@ -46,7 +46,7 @@ pub struct OfficeQuery<'a> {
     pub assigned_only: bool,
     pub principals: &'a [crate::RecordApprover],
     pub node_access: Vec<crate::NodeAccess>,
-    pub workflow_date: Option<chrono::NaiveDate>,
+    pub workflow_date: Option<jiff::civil::Date>,
     pub kind: &'a str,
     pub company: &'a str,
     pub view: DataScope<'a>,

@@ -1,5 +1,6 @@
 //! Incremental JSON processing; no expanded package or parsed collection is retained.
 use super::*;
+use export_doc_contracts::timestamp;
 use serde::de::{DeserializeSeed, SeqAccess, Visitor};
 use sha2::{Digest, Sha256};
 
@@ -76,7 +77,7 @@ pub(super) fn open(bytes: &[u8]) -> Result<(ZipArchive<Cursor<&[u8]>>, Value)> {
     if manifest["schemaVersion"] != "1.0" {
         return Err(invalid("知识包版本无效。"));
     }
-    chrono::DateTime::parse_from_rfc3339(manifest["exportedAt"].as_str().unwrap_or(""))
+    timestamp::parse(manifest["exportedAt"].as_str().unwrap_or(""))
         .map_err(|_| invalid("知识包导出时间无效。"))?;
     Ok((archive, manifest))
 }

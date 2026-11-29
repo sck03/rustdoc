@@ -80,7 +80,6 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | cfg-if | 1.0.5 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
 | cargo | chacha20 | 0.10.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | chrono | 0.4.45 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | chrono-tz | 0.10.4 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | cipher | 0.5.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | cmov | 0.5.4 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | codepage | 0.1.3 | Apache-2.0 OR MIT | excel-analyzer, rust-workspace |
@@ -362,13 +361,11 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | pdfium-render | 0.9.6 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | pem-rfc7468 | 1.0.0 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | percent-encoding | 2.3.2 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | phf | 0.12.1 | MIT | rust-workspace |
 | cargo | phf | 0.13.1 | MIT | rust-workspace |
 | cargo | phf | 0.14.0 | MIT | rust-workspace |
 | cargo | phf_codegen | 0.14.0 | MIT | rust-workspace |
 | cargo | phf_generator | 0.14.0 | MIT | rust-workspace |
 | cargo | phf_macros | 0.14.0 | MIT | rust-workspace |
-| cargo | phf_shared | 0.12.1 | MIT | rust-workspace |
 | cargo | phf_shared | 0.13.1 | MIT | rust-workspace |
 | cargo | phf_shared | 0.14.0 | MIT | rust-workspace |
 | cargo | pico-args | 0.5.0 | MIT | rust-workspace |

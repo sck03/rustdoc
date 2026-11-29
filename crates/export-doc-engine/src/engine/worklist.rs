@@ -6,7 +6,8 @@ use super::{
 };
 use crate::clock::{BusinessClock, BusinessTime};
 use crate::engine::store::Connection;
-use chrono::{DateTime, Duration, NaiveDate};
+use export_doc_contracts::timestamp::{self, format_utc};
+use jiff::{SignedDuration, civil::Date};
 use serde_json::{Value, json};
 #[path = "worklist_oa.rs"]
 mod oa;
@@ -327,23 +328,20 @@ fn groups(tx: &Connection, actor: &Actor, selection: &Selection<'_>) -> Result<V
 }
 fn deadline(item: &Value, now: &BusinessTime) -> Result<Option<(bool, bool, String)>> {
     if let Some(date) = item["dueDate"].as_str() {
-        let date = NaiveDate::parse_from_str(date, "%Y-%m-%d")
-            .map_err(|_| unavailable("待办业务日期损坏。"))?;
+        let date =
+            Date::strptime("%Y-%m-%d", date).map_err(|_| unavailable("待办业务日期损坏。"))?;
         return Ok(Some((
             date < now.today,
-            date >= now.today && date <= now.today + Duration::days(30),
+            date >= now.today && date <= now.today + SignedDuration::from_hours(720),
             date.to_string(),
         )));
     }
     if let Some(instant) = item["dueAt"].as_str() {
-        let instant =
-            DateTime::parse_from_rfc3339(instant).map_err(|_| unavailable("待办业务时间损坏。"))?;
+        let instant = timestamp::parse(instant).map_err(|_| unavailable("待办业务时间损坏。"))?;
         return Ok(Some((
             instant < now.utc_now,
-            instant >= now.utc_now && instant <= now.utc_now + Duration::days(30),
-            instant
-                .to_utc()
-                .to_rfc3339_opts(chrono::SecondsFormat::Nanos, true),
+            instant >= now.utc_now && instant <= now.utc_now + SignedDuration::from_hours(720),
+            instant.strftime("%Y-%m-%dT%H:%M:%S.%9fZ").to_string(),
         )));
     }
     Ok(None)
@@ -424,6 +422,6 @@ pub fn query(
             let page=result.as_object_mut().ok_or_else(|| unavailable("待办分页结果无效。"))?;
             page.remove("totalCount"); page.remove("totalPages");
         }
-        Ok(json!({"page":result,"sources":sources,"businessDate":now.today.to_string(),"asOf":now.utc_now.to_rfc3339(),"nextCursor":next_cursor}))
+        Ok(json!({"page":result,"sources":sources,"businessDate":now.today.to_string(),"asOf":format_utc(now.utc_now),"nextCursor":next_cursor}))
     })
 }

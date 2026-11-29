@@ -1,4 +1,5 @@
 //! Audit maintenance leaves business history intact; invoice filters resolve current numbers.
+use export_doc_contracts::timestamp;
 #[cfg(test)]
 mod tests;
 #[allow(unused_imports)]
@@ -13,8 +14,8 @@ use super::{
 };
 use crate::engine::store::Connection;
 use crate::{contracts, generated_api::*};
-use chrono::{DateTime, SecondsFormat, Utc};
 use export_doc_storage::AuditWrite;
+use jiff::Timestamp;
 use serde_json::{Value, json};
 
 pub const OPERATIONS: &[Operation] = &[
@@ -91,8 +92,8 @@ struct Criteria {
     action: String,
     user: String,
     keyword: String,
-    start: Option<DateTime<Utc>>,
-    end: Option<DateTime<Utc>>,
+    start: Option<Timestamp>,
+    end: Option<Timestamp>,
 }
 impl Criteria {
     fn parse(body: &Value) -> Result<Self> {
@@ -109,8 +110,8 @@ impl Criteria {
             if value.is_empty() {
                 Ok(None)
             } else {
-                DateTime::parse_from_rfc3339(&value)
-                    .map(|time| Some(time.with_timezone(&Utc)))
+                timestamp::parse(&value)
+                    .map(|time| Some(time))
                     .map_err(|_| invalid("审计时间必须包含日期、时间和时区偏移。"))
             }
         };
@@ -337,7 +338,7 @@ pub fn handle(
             .as_i64()
             .filter(|days| (1..=365_000).contains(days))
             .ok_or_else(|| invalid("保留天数必须为有效的正整数。"))?;
-        criteria.end = Some(Utc::now() - chrono::Duration::days(days));
+        criteria.end = Some(Timestamp::now() - jiff::SignedDuration::from_hours((days) * 24));
         200_000
     } else if operation == DELETE_AUDIT_LOGS_BY_CRITERIA && criteria.has_filter() {
         50_000
@@ -377,7 +378,9 @@ pub fn handle(
                         version: 1,
                         action: operation.id,
                         actor_id: actor.id,
-                        occurred_at: &Utc::now().to_rfc3339_opts(SecondsFormat::Millis, true),
+                        occurred_at: &Timestamp::now()
+                            .strftime("%Y-%m-%dT%H:%M:%S.%3fZ")
+                            .to_string(),
                         note: "",
                     },
                     &json!({"newValues":{"affectedCount":count}}),

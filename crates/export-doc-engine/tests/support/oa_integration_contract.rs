@@ -1,7 +1,9 @@
 //! Regression scenarios shared unchanged by SQLite and PostgreSQL 18.
 use super::oa_contract::{call, operation, workflow};
 use super::organization_workflow_contract::{act, get, list, policy};
+use export_doc_contracts::timestamp::format_utc;
 use export_doc_engine::{contracts, engine::NativeService, generated_api::*, paths::nonce};
+use jiff::{SignedDuration, Timestamp};
 use serde_json::{Value, json};
 
 fn account(service: &NativeService, admin: &str, id: &Value) -> Value {
@@ -237,7 +239,7 @@ pub fn exercise(service: &NativeService, root: &str) {
     );
     let mut settings = get(service, admin, GET_OA_APPROVAL_SETTINGS, 0);
     settings["expectedVersion"] = settings["versionNumber"].clone();
-    settings["delegations"] = json!([{"key":"independent-proxy","principalUserId":users[3]["id"],"delegateUserId":users[2]["id"],"startsAt":(chrono::Utc::now()-chrono::Duration::hours(1)).to_rfc3339(),"endsAt":(chrono::Utc::now()+chrono::Duration::days(1)).to_rfc3339(),"isActive":true}]);
+    settings["delegations"] = json!([{"key":"independent-proxy","principalUserId":users[3]["id"],"delegateUserId":users[2]["id"],"startsAt":format_utc(Timestamp::now()-SignedDuration::from_hours(1)),"endsAt":format_utc(Timestamp::now()+SignedDuration::from_hours(24)),"isActive":true}]);
     super::oa_contract::workflow::save_settings(service, admin, settings).unwrap();
     let pending = act(service, applicant, "general", "submit", &create(&a));
     let next = act(service, first, "general", "approve", &pending);
@@ -273,7 +275,7 @@ pub fn exercise(service: &NativeService, root: &str) {
     // must reject this candidate before an unusable independent task is saved.
     let mut settings = get(service, admin, GET_OA_APPROVAL_SETTINGS, 0);
     settings["expectedVersion"] = settings["versionNumber"].clone();
-    settings["delegations"] = json!([{"key":"first-actual-delegate","principalUserId":users[2]["id"],"delegateUserId":users[4]["id"],"startsAt":(chrono::Utc::now()-chrono::Duration::hours(1)).to_rfc3339(),"endsAt":(chrono::Utc::now()+chrono::Duration::days(1)).to_rfc3339(),"isActive":true}]);
+    settings["delegations"] = json!([{"key":"first-actual-delegate","principalUserId":users[2]["id"],"delegateUserId":users[4]["id"],"startsAt":format_utc(Timestamp::now()-SignedDuration::from_hours(1)),"endsAt":format_utc(Timestamp::now()+SignedDuration::from_hours(24)),"isActive":true}]);
     super::oa_contract::workflow::save_settings(service, admin, settings).unwrap();
     let delegate_login = login(4);
     let delegate = delegate_login["accessToken"].as_str().unwrap();

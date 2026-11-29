@@ -1,5 +1,5 @@
 //! Stable personnel identifiers and effective periods, without storage or hosts.
-use chrono::NaiveDate;
+use jiff::civil::Date;
 use serde::{Deserialize, Deserializer, Serialize, de::Error};
 use std::collections::HashSet;
 
@@ -37,7 +37,7 @@ pub struct EffectivePeriod {
     pub ends_on: Option<String>,
 }
 impl EffectivePeriod {
-    pub fn bounds(&self) -> Result<(NaiveDate, Option<NaiveDate>), String> {
+    pub fn bounds(&self) -> Result<(Date, Option<Date>), String> {
         let start = crate::oa::date(&self.starts_on)?;
         let end = self.ends_on.as_deref().map(crate::oa::date).transpose()?;
         if end.is_some_and(|end| end <= start) {
@@ -45,7 +45,7 @@ impl EffectivePeriod {
         }
         Ok((start, end))
     }
-    pub fn contains(&self, day: NaiveDate) -> Result<bool, String> {
+    pub fn contains(&self, day: Date) -> Result<bool, String> {
         let (start, end) = self.bounds()?;
         Ok(start <= day && end.is_none_or(|end| day < end))
     }

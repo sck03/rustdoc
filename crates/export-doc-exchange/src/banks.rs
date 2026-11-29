@@ -77,13 +77,13 @@ pub fn parse(body: &str, format: Format) -> Result<Vec<ApiExchangeRateDto>> {
                 text(if icbc { "publishDate" } else { "ratDat" }),
                 text(if icbc { "publishTime" } else { "ratTim" })
             );
-            let date = chrono::NaiveDateTime::parse_from_str(
-                &stamp,
+            let date = jiff::civil::DateTime::strptime(
                 if icbc {
                     "%Y-%m-%d %H:%M:%S"
                 } else {
                     "%Y年%m月%d日 %H:%M:%S"
                 },
+                &stamp,
             )
             .map_err(|_| invalid())?;
             let price = |key: &str| -> Result<Option<Decimal>> {
@@ -108,11 +108,11 @@ pub fn parse(body: &str, format: Format) -> Result<Vec<ApiExchangeRateDto>> {
                 selling_rate: price(if icbc { "foreignSell" } else { "rthOfr" })?,
                 cash_selling_rate: price(if icbc { "cashSell" } else { "rtcOfr" })?,
                 middle_rate: None,
-                publish_time: date
-                    .and_local_timezone(chrono::FixedOffset::east_opt(8 * 3600).unwrap())
-                    .single()
-                    .ok_or_else(invalid)?
-                    .to_rfc3339(),
+                publish_time: jiff::tz::offset(8)
+                    .to_timestamp(date)
+                    .map_err(|_| invalid())?
+                    .display_with_offset(jiff::tz::offset(8))
+                    .to_string(),
                 extra: Default::default(),
             };
             if [

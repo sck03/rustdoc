@@ -209,7 +209,7 @@ pub struct RecordQuery<'a> {
     pub visible_principals: &'a [RecordApprover],
     pub node_access: Vec<NodeAccess>,
     /// Public participation queries use one business date; reference audits use None.
-    pub workflow_date: Option<chrono::NaiveDate>,
+    pub workflow_date: Option<jiff::civil::Date>,
     /// Explicit participation extends ordinary visibility, without changing its scope.
     pub include_participants: bool,
     pub handling_key: Option<&'a str>,

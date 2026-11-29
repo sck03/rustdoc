@@ -1,5 +1,6 @@
 //! Immutable published definitions and independent activation pointers.
 use super::*;
+use export_doc_contracts::timestamp;
 use export_doc_domain::approval_policy::ApprovalRule;
 
 fn identity(company: &str, key: &str, version: i64) -> String {
@@ -223,18 +224,17 @@ pub(super) fn change(
     )?;
     if action == "settings-schedule" {
         let requested = text(body, "activateAt");
-        let at = chrono::DateTime::parse_from_rfc3339(&requested)
-            .map_err(|_| invalid("定时启用须使用包含时区的时间。"))?
-            .with_timezone(&chrono::Utc);
-        let now = chrono::Utc::now();
-        if at <= now || at > now + chrono::Duration::days(366) {
+        let at =
+            timestamp::parse(&requested).map_err(|_| invalid("定时启用须使用包含时区的时间。"))?;
+        let now = jiff::Timestamp::now();
+        if at <= now || at > now + jiff::SignedDuration::from_hours(8784) {
             return Err(invalid("定时启用须在未来三百六十六天以内。"));
         }
         let command = text(body, "commandKey");
         super::super::command_receipts::validate_key(&command)?;
         let mut request = body.clone();
         request.sort_all_objects();
-        tx.workflow_activation_save(&json!({"company":actor.company,"definitionKey":key,"definitionRecordId":snapshot["id"],"definitionVersion":version,"expectedActiveVersion":existing.map(|i|publications[i]["version"].clone()).unwrap_or(json!(0)),"expectedActiveEnabled":existing.is_some_and(|i|publications[i]["enabled"]==true),"actorId":actor.id,"contextId":actor.context,"commandKey":command,"requestDigest":super::super::media::digest(&serde_json::to_vec(&request)?),"activateAt":at.to_rfc3339_opts(chrono::SecondsFormat::Nanos,true)}))?;
+        tx.workflow_activation_save(&json!({"company":actor.company,"definitionKey":key,"definitionRecordId":snapshot["id"],"definitionVersion":version,"expectedActiveVersion":existing.map(|i|publications[i]["version"].clone()).unwrap_or(json!(0)),"expectedActiveEnabled":existing.is_some_and(|i|publications[i]["enabled"]==true),"actorId":actor.id,"contextId":actor.context,"commandKey":command,"requestDigest":super::super::media::digest(&serde_json::to_vec(&request)?),"activateAt":at.strftime("%Y-%m-%dT%H:%M:%S.%9fZ").to_string()}))?;
         return Ok(());
     }
     let publication = json!({"key":key,"version":version,"enabled":true});

@@ -1,3 +1,5 @@
+use export_doc_contracts::timestamp::format_utc;
+use jiff::SignedDuration;
 #[path = "support/native_fixture.rs"]
 mod native_fixture;
 #[path = "support/office_contract.rs"]
@@ -69,8 +71,8 @@ fn administrator_cannot_register_other_company_resources_or_people() {
         .unwrap()
         .0;
     let room:Value=other.json(CREATE_MEETING_ROOM,&[],&[],Some(contracts::overlay(contracts::object(CREATE_MEETING_ROOM.id,true),&json!({"name":"另一公司会议室","capacity":10,"maximumBookingHours":8,"advanceBookingDays":90,"isActive":true})))).unwrap();
-    let start = chrono::Utc::now() + chrono::Duration::hours(1);
-    let body = json!({"requestKey":nonce().unwrap(),"meetingRoomId":room["id"],"employeeId":person["employee"]["id"],"title":"跨公司登记应被拒绝","attendeeCount":2,"startsAt":start.to_rfc3339(),"endsAt":(start+chrono::Duration::hours(1)).to_rfc3339()});
+    let start = jiff::Timestamp::now() + SignedDuration::from_hours(1);
+    let body = json!({"requestKey":nonce().unwrap(),"meetingRoomId":room["id"],"employeeId":person["employee"]["id"],"title":"跨公司登记应被拒绝","attendeeCount":2,"startsAt":format_utc(start),"endsAt":format_utc(start+SignedDuration::from_hours(1))});
     assert_eq!(
         fixture
             .client()

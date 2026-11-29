@@ -1,6 +1,8 @@
 //! Shared SQLite/PostgreSQL checks for multiple handlers and resource lifecycle.
 use super::{call, list, operation};
+use export_doc_contracts::timestamp::format_utc;
 use export_doc_engine::{engine::NativeService, generated_api::*, paths::nonce};
+use jiff::SignedDuration;
 use serde_json::{Value, json};
 
 pub(super) fn exercise(
@@ -132,8 +134,8 @@ pub(super) fn exercise(
             .iter()
             .any(|r| r["id"] == room_id)
     );
-    let start = chrono::Utc::now() + chrono::Duration::minutes(10);
-    let body = json!({"requestKey":nonce().unwrap(),"projectId":project["id"],"meetingRoomId":room_id,"title":"办理闭环","attendeeCount":2,"startsAt":start.to_rfc3339(),"endsAt":(start+chrono::Duration::hours(1)).to_rfc3339()});
+    let start = jiff::Timestamp::now() + SignedDuration::from_mins(10);
+    let body = json!({"requestKey":nonce().unwrap(),"projectId":project["id"],"meetingRoomId":room_id,"title":"办理闭环","attendeeCount":2,"startsAt":format_utc(start),"endsAt":format_utc(start+SignedDuration::from_hours(1))});
     let mut booking = call(
         service,
         applicant,
@@ -322,8 +324,8 @@ pub(super) fn exercise(
     assert!(notice(second).iter().any(|n| n["action"] == "reassign"));
     let mut fresh = body.clone();
     fresh["requestKey"] = json!(nonce().unwrap());
-    fresh["startsAt"] = json!((start + chrono::Duration::hours(2)).to_rfc3339());
-    fresh["endsAt"] = json!((start + chrono::Duration::hours(3)).to_rfc3339());
+    fresh["startsAt"] = json!(format_utc(start + SignedDuration::from_hours(2)));
+    fresh["endsAt"] = json!(format_utc(start + SignedDuration::from_hours(3)));
     assert_eq!(
         call(service, applicant, CREATE_MEETING_BOOKING, 0, Some(fresh))
             .unwrap_err()

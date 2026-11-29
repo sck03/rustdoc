@@ -1,6 +1,6 @@
 //! Audit filtering stays in storage; only the selected events leave the database.
 use crate::{QuerySql, sql};
-use chrono::{DateTime, Utc};
+use jiff::Timestamp;
 #[derive(Debug, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AuditStatistics {
@@ -23,8 +23,8 @@ pub struct AuditQuery<'a> {
     pub action: &'a str,
     pub user: &'a str,
     pub keyword: &'a str,
-    pub start: Option<DateTime<Utc>>,
-    pub end: Option<DateTime<Utc>>,
+    pub start: Option<Timestamp>,
+    pub end: Option<Timestamp>,
     pub entities: &'a [(&'a str, &'a str, &'a str)],
     pub offset: i64,
     pub limit: i64,
@@ -104,8 +104,16 @@ pub(crate) fn build(query: &AuditQuery<'_>, pg: bool) -> (QuerySql, String) {
     filters.push(format!("({seconds}) IS NOT NULL AND ({nanos}) IS NOT NULL"));
     for (time, comparison) in [(query.start, ">="), (query.end, "<=")] {
         if let Some(time) = time {
-            let second = sql::bind(&mut values, time.timestamp(), pg);
-            let nano = sql::bind(&mut values, time.timestamp_subsec_nanos(), pg);
+            let second = sql::bind(
+                &mut values,
+                time.as_nanosecond().div_euclid(1_000_000_000) as i64,
+                pg,
+            );
+            let nano = sql::bind(
+                &mut values,
+                time.as_nanosecond().rem_euclid(1_000_000_000) as i64,
+                pg,
+            );
             filters.push(format!("(({seconds}),({nanos})){comparison}(CAST({second} AS BIGINT),CAST({nano} AS BIGINT))"));
         }
     }

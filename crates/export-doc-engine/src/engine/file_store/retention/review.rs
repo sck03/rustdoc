@@ -1,11 +1,13 @@
 //! A bounded review snapshot binds the reason and exact file versions to its token.
 use super::*;
+use export_doc_contracts::timestamp::{self, format_utc};
+use jiff::Timestamp;
 
 pub(super) fn preview(
     tx: &Connection,
     actor: &Actor,
     body: &Value,
-    today: chrono::NaiveDate,
+    today: jiff::civil::Date,
 ) -> Result<Value> {
     let ids = body["ids"]
         .as_array()
@@ -38,7 +40,7 @@ pub(super) fn preview(
         rows.push(row);
     }
     let summary = json!({"token":paths::nonce().map_err(unavailable)?,"count":rows.len(),"bytes":bytes,
-        "expiresAt":(chrono::Utc::now()+chrono::Duration::minutes(15)).to_rfc3339(),"requestedBy":actor.id});
+        "expiresAt":format_utc(Timestamp::now()+jiff::SignedDuration::from_mins(15)),"requestedBy":actor.id});
     let plan = json!({"state":"Ready","summary":summary,"rows":rows,"reason":reason});
     tx.set_settings(PLAN, 1, &plan)?;
     public_plan(&plan, actor)
@@ -48,7 +50,7 @@ pub(super) fn approve(
     tx: &Connection,
     actor: &Actor,
     body: &Value,
-    today: chrono::NaiveDate,
+    today: jiff::civil::Date,
 ) -> Result<Value> {
     let mut plan = tx
         .settings(PLAN)?
@@ -67,9 +69,9 @@ pub(super) fn approve(
             json!({"message":"该处置计划已完成。","count":plan["summary"]["count"],"bytes":plan["summary"]["bytes"]}),
         );
     }
-    let expires = chrono::DateTime::parse_from_rfc3339(text(&plan["summary"], "expiresAt"))
+    let expires = timestamp::parse(text(&plan["summary"], "expiresAt"))
         .map_err(|_| invalid("处置计划期限无效。"))?;
-    if expires < chrono::Utc::now() {
+    if expires < Timestamp::now() {
         return Err(conflict("处置预检已过期，请重新预览。"));
     }
     let rows = plan["rows"]

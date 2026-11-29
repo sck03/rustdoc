@@ -7,6 +7,7 @@ use crate::{
     },
     generated_api::*,
 };
+use export_doc_contracts::timestamp;
 use export_doc_storage::AuditWrite;
 use serde_json::{Value, json};
 mod review;
@@ -23,7 +24,7 @@ pub(super) fn archive_blocker(row: &Value) -> Option<&'static str> {
         None
     }
 }
-fn project(today: chrono::NaiveDate, mut row: Value) -> Result<Value> {
+fn project(today: jiff::civil::Date, mut row: Value) -> Result<Value> {
     let expiry = export_doc_domain::retention::expires_on(
         row["basisDate"].as_str(),
         row["days"].as_u64().unwrap_or(0) as u32,
@@ -67,7 +68,7 @@ pub(in crate::engine) fn handle(
             }
             CLASSIFY_RETAINED_FILE => {
                 let basis = text(body, "basisDate");
-                let date = chrono::NaiveDate::parse_from_str(basis, "%Y-%m-%d")
+                let date = jiff::civil::Date::strptime("%Y-%m-%d", basis)
                     .map_err(|_| invalid("请填写有效的归档或结案日期。"))?;
                 if basis.len() != 10 || date > today { return Err(invalid("归档依据须为已发生的业务日期。")); }
                 tx.classify_retained_file(text(body, "id"), text(body, "archiveClass"), basis, revision)?;
@@ -101,11 +102,11 @@ fn public_plan(plan: &Value, actor: &Actor) -> Result<Value> {
     let mut result = plan["summary"].clone();
     result["reason"] = plan["reason"].clone();
     result["items"] = plan["rows"].clone();
-    let expires = chrono::DateTime::parse_from_rfc3339(text(&result, "expiresAt"))
+    let expires = timestamp::parse(text(&result, "expiresAt"))
         .map_err(|_| invalid("处置计划期限无效，请重新预检。"))?;
     let blocker = if result["requestedBy"] == actor.id {
         "申请人不能自行批准，请由另一名系统管理员复核。"
-    } else if expires < chrono::Utc::now() {
+    } else if expires < jiff::Timestamp::now() {
         "处置预检已过期，请重新预检。"
     } else {
         ""

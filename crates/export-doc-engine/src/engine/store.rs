@@ -1,7 +1,7 @@
 use super::error::{Result, concurrency, conflict, error, unavailable};
 use super::operation_lock::{OperationLock, WriteGuard};
 use crate::{contracts, paths::RuntimePaths};
-use chrono::Utc;
+use export_doc_contracts::timestamp;
 #[cfg(feature = "postgres")]
 use export_doc_storage::pool::PoolOptions;
 use export_doc_storage::{
@@ -9,6 +9,7 @@ use export_doc_storage::{
     metrics::Metrics,
     pool::{Lease, Pool},
 };
+use jiff::Timestamp;
 use serde_json::{Value, json};
 use std::{fs::File, time::Duration};
 use unicode_normalization::UnicodeNormalization;
@@ -434,7 +435,9 @@ pub fn normalize(text: &str) -> String {
     text.nfc().collect::<String>().trim().to_lowercase()
 }
 pub fn timestamp() -> String {
-    Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Nanos, true)
+    Timestamp::now()
+        .strftime("%Y-%m-%dT%H:%M:%S.%9fZ")
+        .to_string()
 }
 pub fn check_version(previous: &Value, expected: i64) -> Result<()> {
     if expected <= 0 || previous["versionNumber"].as_i64() != Some(expected) {
@@ -599,7 +602,6 @@ pub fn page_parameters(query: &[(&str, String)]) -> (usize, usize, i64) {
     (page, size, start)
 }
 /// Persisted instants retain their offset and precision; corrupt data is unavailable.
-pub(super) fn instant(value: &str) -> Result<chrono::DateTime<chrono::FixedOffset>> {
-    chrono::DateTime::parse_from_rfc3339(value)
-        .map_err(|_| unavailable("保存的时间缺少有效日期、时间或时区偏移。"))
+pub(super) fn instant(value: &str) -> Result<jiff::Timestamp> {
+    timestamp::parse(value).map_err(|_| unavailable("保存的时间缺少有效日期、时间或时区偏移。"))
 }

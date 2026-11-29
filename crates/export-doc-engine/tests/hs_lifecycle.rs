@@ -153,10 +153,11 @@ fn missing_annual_update_never_makes_active_reference_or_suspected_codes_cleanup
 #[cfg(feature = "excel")]
 #[test]
 fn annual_import_rejects_regressions_and_incomplete_snapshots() {
-    use chrono::Datelike;
     let fixture = native_fixture::Fixture::new();
     let client = fixture.client();
-    let year = chrono::Utc::now().year();
+    let year = jiff::Timestamp::now()
+        .to_zoned_datetime(jiff::tz::TimeZone::UTC)
+        .year();
     let csv = "HS编码,商品名称\n6109100000,棉制针织T恤衫\n";
     let preview = |year, mode, csv: &str| {
         client.upload(

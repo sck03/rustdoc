@@ -1,6 +1,7 @@
 //! Versioned catalog mutations; annual reconciliation and retention stay separate.
 use super::*;
 use crate::engine::{error::unavailable, records::required};
+use export_doc_contracts::timestamp::format_utc;
 
 pub(super) fn clear_codes(tx: &Connection, actor: &Actor, body: &Value) -> Result<Value> {
     if text(body, "confirmation") != "CLEAR" {
@@ -122,12 +123,7 @@ pub(super) fn confirm_obsolete(
 ) -> Result<Value> {
     required(body, "reason", "确认作废原因", 1000)?;
     let expected = versions(&body["items"])?;
-    let now = service
-        .clock
-        .now()
-        .map_err(unavailable)?
-        .utc_now
-        .to_rfc3339();
+    let now = format_utc(service.clock.now().map_err(unavailable)?.utc_now);
     let mut count = 0;
     for (id, version) in expected {
         operation::check()?;

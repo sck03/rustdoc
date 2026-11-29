@@ -1,7 +1,9 @@
+use export_doc_contracts::timestamp;
 use export_doc_domain::{
     approval::ApprovalPlan,
     approval_policy::{ApprovalRule, ConditionContext},
 };
+use jiff::SignedDuration;
 use serde_json::{Value, json};
 fn node(key: &str, deps: Value) -> Value {
     json!({"key":key,"name":key,"dependsOn":deps,"decision":"All","dueHours":48,"skipped":false,"independentReview":false,"startedAt":"","dueAt":""})
@@ -74,17 +76,15 @@ fn cycles_missing_dependencies_and_self_signatures_fail_closed() {
 #[test]
 fn due_dates_start_once_on_activation_and_survive_round_trip() {
     let mut p = graph();
-    let now = chrono::DateTime::parse_from_rfc3339("2026-10-29T01:00:00Z")
-        .unwrap()
-        .to_utc();
+    let now = timestamp::parse("2026-10-29T01:00:00Z").unwrap();
     p.activate(now).unwrap();
     assert!(p.nodes[2].due_at.is_empty());
     let first = p.nodes[0].due_at.clone();
-    p.activate(now + chrono::Duration::hours(1)).unwrap();
+    p.activate(now + SignedDuration::from_hours(1)).unwrap();
     assert_eq!(p.nodes[0].due_at, first);
     sign(&mut p, 0);
     sign(&mut p, 1);
-    p.activate(now + chrono::Duration::hours(2)).unwrap();
+    p.activate(now + SignedDuration::from_hours(2)).unwrap();
     let restored: ApprovalPlan = serde_json::from_value(serde_json::to_value(&p).unwrap()).unwrap();
     restored.validate(1).unwrap();
     assert_ne!(restored.nodes[2].due_at, first);

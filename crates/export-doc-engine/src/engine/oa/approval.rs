@@ -1,6 +1,8 @@
 //! Assignment-scoped authorization and graph task decisions.
 use super::*;
+use export_doc_contracts::timestamp;
 use export_doc_domain::approval::ApprovalPlan;
+use jiff::Timestamp;
 mod snapshot;
 pub(in crate::engine) use snapshot::ReviewSnapshot;
 pub(in crate::engine) fn resource(kind: &str) -> Option<&'static str> {
@@ -228,7 +230,7 @@ pub(in crate::engine) fn review(
         .map_err(invalid)?;
     plan.settle(index);
     plan.refresh_subflows().map_err(invalid)?;
-    plan.activate(chrono::Utc::now()).map_err(invalid)?;
+    plan.activate(Timestamp::now()).map_err(invalid)?;
     super::live_assignments::check(tx, actor, row, &mut plan)?;
     plan.validate(row["ownerUserId"].as_i64().unwrap_or(0))
         .map_err(invalid)?;
@@ -242,9 +244,9 @@ pub(super) fn remind(actor: &Actor, row: &mut Value) -> Result<()> {
     }
     let previous = text(row, "lastRemindedAt");
     if !previous.is_empty() {
-        let time = chrono::DateTime::parse_from_rfc3339(&previous)
+        let time = timestamp::parse(&previous)
             .map_err(|_| super::super::error::unavailable("催办时间损坏。"))?;
-        if chrono::Utc::now() - time.with_timezone(&chrono::Utc) < chrono::Duration::hours(1) {
+        if Timestamp::now() - time < jiff::SignedDuration::from_hours(1) {
             return Err(error(429, "同一申请每小时最多催办一次。"));
         }
     }

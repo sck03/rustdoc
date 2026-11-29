@@ -43,7 +43,7 @@ pub(crate) fn bind(values: &mut Vec<String>, value: impl ToString, postgres: boo
 pub(crate) fn timestamp(value: &str, postgres: bool) -> String {
     if postgres {
         format!(
-            "CASE WHEN {value} ~ '^[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}[Tt][0-9]{{2}}:[0-9]{{2}}:[0-9]{{2}}(\\.[0-9]+)?([Zz]|[+-][0-9]{{2}}:[0-9]{{2}})$' THEN (EXTRACT(EPOCH FROM ({value})::timestamptz)*1000)::bigint ELSE ('invalid timestamp: '||COALESCE({value},''))::bigint END"
+            "CASE WHEN {value} ~ '^[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}[Tt][0-9]{{2}}:[0-9]{{2}}:[0-9]{{2}}(\\.[0-9]{{1,9}})?([Zz]|[+-][0-9]{{2}}:[0-9]{{2}})$' THEN (EXTRACT(EPOCH FROM regexp_replace({value},'\\.[0-9]+','')::timestamptz)*1000)::bigint + rpad(COALESCE(substring({value} from '\\.([0-9]{{1,3}})'),'0'),3,'0')::bigint ELSE ('invalid timestamp: '||COALESCE({value},''))::bigint END"
         )
     } else {
         format!("job_time({value})")

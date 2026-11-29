@@ -1,4 +1,5 @@
 use super::*;
+use export_doc_contracts::timestamp::format_utc;
 use std::{fs, io::Write};
 #[path = "tests/catalog.rs"]
 mod catalog_tests;
@@ -203,7 +204,7 @@ fn garbage_collection_rechecks_roots_holds_and_readers_and_rotation_keeps_object
     assert_eq!(first["waitingObjects"], 1);
     let mark = format!("mark-{orphan}");
     repo.io.delete(&mark).unwrap();
-    repo.put(&mark,&serde_json::to_vec(&json!({"name":orphan,"markedAt":(chrono::Utc::now()-chrono::Duration::hours(25)).to_rfc3339()})).unwrap()).unwrap();
+    repo.put(&mark,&serde_json::to_vec(&json!({"name":orphan,"markedAt":format_utc(jiff::Timestamp::now()-jiff::SignedDuration::from_hours(25))})).unwrap()).unwrap();
     let ready = repo.preview_gc().unwrap();
     assert_eq!(ready["count"], 1);
     repo.hold(point, "release", false).unwrap();

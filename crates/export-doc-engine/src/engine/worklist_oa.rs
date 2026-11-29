@@ -4,6 +4,7 @@ use crate::engine::{
     handling,
     oa::{self, approval},
 };
+use export_doc_contracts::timestamp::{self, format_utc};
 
 pub(super) fn append_groups(
     tx: &Connection,
@@ -114,15 +115,14 @@ pub(super) fn append_groups(
                                 .map(|i| &p.nodes[p.steps[i].stage].due_at)
                                 .filter(|d| !d.is_empty())
                                 .map(|d| {
-                                    DateTime::parse_from_rfc3339(d)
-                                        .map(|d| d.to_utc())
+                                    timestamp::parse(d)
                                         .map_err(|_| unavailable("审批截止时间损坏。"))
                                 })
                                 .collect::<Result<Vec<_>>>()
                         })
                         .transpose()?
                         .unwrap_or_default();
-                    json!(deadlines.into_iter().min().map(|d| d.to_rfc3339()))
+                    json!(deadlines.into_iter().min().map(|d| format_utc(d)))
                 } else if status == "Approved" && kind == "oa-overtime" {
                     row["overtime"]["endsAt"].clone()
                 } else {

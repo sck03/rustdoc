@@ -16,7 +16,7 @@ pub(super) fn prepare(
     tx: &Connection,
     actor: &Actor,
     row: &Value,
-    today: chrono::NaiveDate,
+    today: jiff::civil::Date,
     clearance: bool,
 ) -> Result<Value> {
     let change = &row["personnelChange"];
@@ -198,8 +198,8 @@ pub(super) fn prepare(
                     effective
                 } else {
                     effective
-                        .pred_opt()
-                        .ok_or_else(|| invalid("调岗日期超出范围。"))?
+                        .yesterday()
+                        .map_err(|_| invalid("调岗日期超出范围。"))?
                 }
                 .to_string();
                 let mut history = previous["organization"]["assignmentHistory"]
@@ -273,7 +273,7 @@ pub(super) fn prepare(
     Ok(value)
 }
 
-pub(super) fn effective_date(row: &Value) -> Result<chrono::NaiveDate> {
+pub(super) fn effective_date(row: &Value) -> Result<jiff::civil::Date> {
     let change = &row["personnelChange"];
     let value = if change["action"] == "Hire" {
         text(&change["registration"], "hireDate")
@@ -287,7 +287,7 @@ pub(super) fn identity(
     tx: &Connection,
     actor: &Actor,
     body: &Value,
-    today: chrono::NaiveDate,
+    today: jiff::civil::Date,
 ) -> Result<Value> {
     let value = prepare(tx, actor, body, today, false)?;
     let source_company = if body["personnelChange"]["action"] == "Hire" {
@@ -330,7 +330,7 @@ pub(super) fn validate(
     tx: &Connection,
     actor: &Actor,
     row: &Value,
-    today: chrono::NaiveDate,
+    today: jiff::civil::Date,
 ) -> Result<()> {
     let requester = super::super::units::resolve(
         tx,
@@ -349,7 +349,7 @@ pub(super) fn apply(
     tx: &Connection,
     actor: &Actor,
     row: &Value,
-    today: chrono::NaiveDate,
+    today: jiff::civil::Date,
 ) -> Result<i64> {
     let requester = super::super::units::resolve(
         tx,
@@ -379,7 +379,7 @@ pub(super) fn commit(
     actor: &Actor,
     meta: &Value,
     mut row: Value,
-    today: chrono::NaiveDate,
+    today: jiff::civil::Date,
     event: &str,
     note: &str,
 ) -> Result<Value> {

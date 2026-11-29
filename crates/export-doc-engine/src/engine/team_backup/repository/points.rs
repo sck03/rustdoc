@@ -1,4 +1,5 @@
 use super::*;
+use export_doc_contracts::timestamp::format_utc;
 use std::io::Write;
 
 #[derive(Serialize, Deserialize)]
@@ -55,7 +56,7 @@ impl<'a> PointWriter<'a> {
             commit: Commit {
                 id: id.into(),
                 repository: repository.id.clone(),
-                created_at: chrono::Utc::now().to_rfc3339(),
+                created_at: format_utc(jiff::Timestamp::now()),
                 provider: provider.into(),
                 database_schema: export_doc_storage::SCHEMA_VERSION,
                 pages: 0,

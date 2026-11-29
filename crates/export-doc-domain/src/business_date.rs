@@ -1,7 +1,7 @@
 //! Strict natural days shared by business validation and report conditions.
-use chrono::{Datelike, NaiveDate};
+use jiff::civil::Date;
 
-pub fn parse(value: &str) -> Result<NaiveDate, String> {
+pub fn parse(value: &str) -> Result<Date, String> {
     if value.len() != 10
         || !value.bytes().enumerate().all(|(index, byte)| {
             if index == 4 || index == 7 {
@@ -13,7 +13,7 @@ pub fn parse(value: &str) -> Result<NaiveDate, String> {
     {
         return Err("日期须为有效的 YYYY-MM-DD。".into());
     }
-    NaiveDate::parse_from_str(value, "%Y-%m-%d")
+    Date::strptime("%Y-%m-%d", value)
         .ok()
         .filter(|date| date.year() > 0)
         .ok_or_else(|| "日期须为有效的 YYYY-MM-DD。".into())
@@ -41,7 +41,10 @@ mod tests {
             assert!(!is_valid(value), "{value}");
         }
         for value in ["0001-01-01", "2024-02-29", "2026-10-27", "9999-12-31"] {
-            assert_eq!(parse(value).unwrap().format("%Y-%m-%d").to_string(), value);
+            assert_eq!(
+                parse(value).unwrap().strftime("%Y-%m-%d").to_string(),
+                value
+            );
         }
     }
 }

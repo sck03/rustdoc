@@ -6,6 +6,7 @@ use export_doc_contracts::generated_api::{
     DOWNLOAD_JOB_RESULT_WITH_TICKET, DOWNLOAD_POSTGRE_SQL_PHYSICAL_BACKUP_WITH_TICKET,
     DOWNLOAD_RETAINED_FILE, DOWNLOAD_RETAINED_FILE_WITH_TICKET, Operation,
 };
+use export_doc_contracts::timestamp::format_utc;
 use export_doc_engine::{api::ApiError, engine::NativeService, paths::nonce};
 use serde_json::{Value, json};
 use std::{
@@ -231,7 +232,7 @@ impl Tickets {
                 expires: now + LIFETIME,
             },
         );
-        let expiry = (chrono::Utc::now() + chrono::Duration::seconds(300)).to_rfc3339();
+        let expiry = format_utc(jiff::Timestamp::now() + jiff::SignedDuration::from_secs(300));
         Ok((
             json!({"token":token,"downloadUrl":url,"expiresAtUtc":expiry}),
             format!(

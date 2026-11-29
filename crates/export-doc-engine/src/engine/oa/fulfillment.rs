@@ -7,6 +7,7 @@ use export_doc_domain::{
         SystemAction,
     },
 };
+use jiff::Timestamp;
 fn business_action(action: HandlingAction) -> &'static str {
     match action {
         HandlingAction::Issue => "issue",
@@ -289,7 +290,7 @@ pub(in crate::engine) fn progress(
     plan.record_participant(index, actor.id, identity, None, &actor.context)
         .map_err(invalid)?;
     plan.refresh_subflows().map_err(invalid)?;
-    plan.activate(chrono::Utc::now()).map_err(invalid)?;
+    plan.activate(Timestamp::now()).map_err(invalid)?;
     super::live_assignments::check(tx, actor, row, &mut plan)?;
     let completed = business_complete(&plan);
     row["approvalPlan"] = serde_json::to_value(plan)?;
@@ -353,7 +354,7 @@ pub(super) fn execute(
     meta: &Value,
     mut row: Value,
     body: &Value,
-    today: chrono::NaiveDate,
+    today: jiff::civil::Date,
 ) -> Result<Value> {
     required(body, "note", "办理说明", 500)?;
     super::validation::completion(&row, today)?;
@@ -373,7 +374,7 @@ pub(super) fn advance(
     actor: &Actor,
     meta: &Value,
     mut row: Value,
-    today: chrono::NaiveDate,
+    today: jiff::civil::Date,
     mut event: &str,
     note: &str,
 ) -> Result<Value> {
@@ -441,7 +442,7 @@ pub(in crate::engine) fn system_result(
         node.error_code = error_code.into();
     }
     plan.refresh_subflows().map_err(invalid)?;
-    plan.activate(chrono::Utc::now()).map_err(invalid)?;
+    plan.activate(Timestamp::now()).map_err(invalid)?;
     row["approvalPlan"] = serde_json::to_value(plan)?;
     Ok(())
 }

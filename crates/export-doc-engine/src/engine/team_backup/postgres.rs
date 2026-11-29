@@ -14,6 +14,8 @@ use crate::{
     generated_api::*,
     paths::RuntimePaths,
 };
+use export_doc_contracts::timestamp::format_utc;
+use jiff::Timestamp;
 use serde_json::{Value, json};
 use std::{
     fs,
@@ -174,7 +176,7 @@ pub(super) fn team_tools(paths: &RuntimePaths) -> Tools {
 fn backup_name(prefix: &str) -> Result<String> {
     Ok(format!(
         "{prefix}-{}-{}{BACKUP_SUFFIX}",
-        chrono::Utc::now().format("%Y%m%d-%H%M%S"),
+        Timestamp::now().strftime("%Y%m%d-%H%M%S"),
         crate::paths::nonce().map_err(unavailable)?
     ))
 }
@@ -222,7 +224,10 @@ fn list_backups(paths: &RuntimePaths) -> Result<Vec<Value>> {
             continue;
         }
         let metadata = entry.metadata()?;
-        let stamp = chrono::DateTime::<chrono::Utc>::from(metadata.modified()?).to_rfc3339();
+        let stamp = format_utc(
+            Timestamp::try_from(metadata.modified()?)
+                .map_err(|_| unavailable("文件修改时间超出有效范围。"))?,
+        );
         let mut item = contracts::initial(contracts::schema("ApiSharedDatabaseBackupItemDto"));
         item["fileName"] = json!(name);
         item["fullPath"] = json!(path);
@@ -382,7 +387,7 @@ pub(super) fn create_restore_plan(
     }
     let plan_root = super::restore_plan_root(&service.paths)?.join(format!(
         "plan-{}",
-        chrono::Utc::now().format("%Y%m%d-%H%M%S")
+        Timestamp::now().strftime("%Y%m%d-%H%M%S")
     ));
     crate::paths::ensure_safe_absolute(&plan_root).map_err(invalid)?;
     fs::create_dir_all(&plan_root)?;

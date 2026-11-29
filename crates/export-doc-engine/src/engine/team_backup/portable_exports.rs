@@ -1,6 +1,7 @@
 //! Local portable copies have an explicit administrator-managed lifecycle. Job
 //! expiry never deletes a complete backup, and external saved files are excluded.
 use super::*;
+use export_doc_contracts::timestamp::format_utc;
 use serde::{Deserialize, Serialize};
 use sha2::Digest;
 use std::{collections::BTreeMap, fs, time::UNIX_EPOCH};
@@ -61,7 +62,10 @@ fn inspect(root: &Path, path: PathBuf) -> Result<Export> {
         id,
         revision,
         file_name: path.file_name().unwrap().to_string_lossy().into_owned(),
-        created_at: chrono::DateTime::<chrono::Utc>::from(modified).to_rfc3339(),
+        created_at: format_utc(
+            jiff::Timestamp::try_from(modified)
+                .map_err(|_| unavailable("文件修改时间超出有效范围。"))?,
+        ),
         size_bytes,
         path,
     })

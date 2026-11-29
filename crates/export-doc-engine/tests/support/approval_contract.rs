@@ -1,6 +1,8 @@
 //! The same configured workflow is exercised on SQLite and PostgreSQL.
 use super::oa_contract::{call, fulfillment_node, operation, workflow};
+use export_doc_contracts::timestamp::format_utc;
 use export_doc_engine::{engine::NativeService, generated_api::*, paths::nonce};
+use jiff::{SignedDuration, Timestamp};
 use serde_json::{Value, json};
 
 fn act(service: &NativeService, token: &str, action: &str, row: &Value) -> Value {
@@ -154,7 +156,7 @@ pub fn exercise(service: &NativeService, root_admin: &str) {
         workflow::node("review", &["department"], "Named", json!([users[3]["id"]]))
     ]);
     policy["delegations"] = json!([{"key":"leave-agent","principalUserId":users[2]["id"],"delegateUserId":users[4]["id"],
-        "startsAt":(chrono::Utc::now()-chrono::Duration::hours(1)).to_rfc3339(),"endsAt":(chrono::Utc::now()+chrono::Duration::days(1)).to_rfc3339(),"isActive":true}]);
+        "startsAt":format_utc(Timestamp::now()-SignedDuration::from_hours(1)),"endsAt":format_utc(Timestamp::now()+SignedDuration::from_hours(24)),"isActive":true}]);
     policy = settings(service, admin, policy);
     let create = || {
         let row=call(service,applicant,operation("expense","create"),0,Some(json!({"requestKey":nonce().unwrap(),"title":"报销流程验收","reason":"凭证核对","currency":"CNY",

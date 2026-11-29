@@ -1,5 +1,7 @@
 use super::*;
 use crate::engine::team_backup::tests::{TestService, Workspace, admin, open_service};
+use export_doc_contracts::timestamp;
+use jiff::SignedDuration;
 use std::time::Instant;
 fn request(service: &NativeService) -> Value {
     let state = status(service, &admin()).unwrap();
@@ -219,9 +221,7 @@ fn scheduled_backups_deduplicate_slots_and_defer_busy_packages() {
             Ok(())
         })
         .unwrap();
-    let now = DateTime::parse_from_rfc3339("2026-10-14T03:00:00Z")
-        .unwrap()
-        .with_timezone(&Utc);
+    let now = timestamp::parse("2026-10-14T03:00:00Z").unwrap();
     let lock = package::lock(&service.paths).unwrap();
     assert!(
         service
@@ -235,7 +235,7 @@ fn scheduled_backups_deduplicate_slots_and_defer_busy_packages() {
     assert!(
         service
             .backup_scheduler
-            .run(&service, None, now + chrono::Duration::minutes(1))
+            .run(&service, None, now + SignedDuration::from_mins(1))
             .unwrap()
             .is_none()
     );
@@ -244,7 +244,7 @@ fn scheduled_backups_deduplicate_slots_and_defer_busy_packages() {
         .write(Duration::from_secs(5))
         .unwrap();
     let (scheduled, capacity) = crate::operation::OperationScope::new(Duration::from_secs(5))
-        .run(|| scheduler::tick(&service, now + chrono::Duration::minutes(6)));
+        .run(|| scheduler::tick(&service, now + SignedDuration::from_mins(6)));
     assert_eq!(
         capacity.unwrap_err().status,
         Some(504),
@@ -256,7 +256,7 @@ fn scheduled_backups_deduplicate_slots_and_defer_busy_packages() {
     assert!(
         service
             .backup_scheduler
-            .run(&service, None, now + chrono::Duration::hours(1))
+            .run(&service, None, now + SignedDuration::from_hours(1))
             .unwrap()
             .is_none()
     );

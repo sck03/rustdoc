@@ -1,6 +1,6 @@
 //! Bounded, typed conditions shared by template validation and native reports.
 use super::ReportConditionalBlock;
-use chrono::NaiveDate;
+use jiff::civil::Date;
 use rust_decimal::Decimal;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -218,7 +218,7 @@ fn number(value: &str) -> Result<Decimal, String> {
     Decimal::from_str_exact(value).map_err(|_| "数字超出精确小数支持范围。".into())
 }
 
-fn date(value: &str) -> Result<NaiveDate, String> {
+fn date(value: &str) -> Result<Date, String> {
     crate::business_date::parse(value)
 }
 fn is_false(value: &bool) -> bool {

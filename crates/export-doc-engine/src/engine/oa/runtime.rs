@@ -1,17 +1,15 @@
 //! Durable personnel execution and workflow reminders share task scheduling.
 use super::*;
+use export_doc_contracts::timestamp::format_utc;
 #[cfg(test)]
 #[path = "runtime_tests.rs"]
 mod tests;
-pub(in crate::engine) fn tick(
-    service: &NativeService,
-    now: chrono::DateTime<chrono::Utc>,
-) -> Result<()> {
+pub(in crate::engine) fn tick(service: &NativeService, now: jiff::Timestamp) -> Result<()> {
     super::publication_schedule::tick(service, now)?;
     super::reservation_schedule::tick(service)?;
     let orders = service
         .store
-        .read(|tx| Ok(tx.due_personnel_orders(&now.to_rfc3339())?))?;
+        .read(|tx| Ok(tx.due_personnel_orders(&format_utc(now))?))?;
     for order in orders {
         crate::operation::check()?;
         let id = records::positive(&order, "requestId", "定时变动")?;
@@ -100,7 +98,7 @@ pub(super) fn execute(
     meta: &Value,
     mut row: Value,
     body: &Value,
-    today: chrono::NaiveDate,
+    today: jiff::civil::Date,
     cancel: bool,
 ) -> Result<Value> {
     required(body, "note", "处理说明", 500)?;

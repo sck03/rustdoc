@@ -6,7 +6,7 @@ use super::{
     store::{self, Actor},
 };
 use crate::{generated_api::*, operation};
-use chrono::Datelike;
+
 use export_doc_domain::hs as rules;
 use export_doc_hs::parser::{RemoteRecord, RemoteRecordKind, SearchBundle};
 use serde_json::{Value, json};
@@ -258,8 +258,16 @@ fn capture(
     service
         .store
         .transaction_for(actor, operation, &[], |tx, actor| {
-            let codes =
-                hs::codes_for_year(tx, service.clock.now().map_err(unavailable)?.today.year())?;
+            let codes = hs::codes_for_year(
+                tx,
+                service
+                    .clock
+                    .now()
+                    .map_err(unavailable)?
+                    .today
+                    .year()
+                    .into(),
+            )?;
             let relations = store::all(tx, hs::REPLACEMENTS)?;
             for record in bundle
                 .records

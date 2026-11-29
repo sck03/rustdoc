@@ -149,8 +149,8 @@ impl ReportData {
             payment
                 .payment_date
                 .as_deref()
-                .map(|date| chrono::NaiveDate::parse_from_str(date, "%Y-%m-%d")
-                    .map(|date| date.format("%Y 年 %-m 月 %-d 日").to_string()))
+                .map(|date| jiff::civil::Date::strptime("%Y-%m-%d", date)
+                    .map(|date| date.strftime("%Y 年 %-m 月 %-d 日").to_string()))
                 .transpose()
                 .map_err(|_| invalid("付款日期无效。"))?
                 .unwrap_or_default()

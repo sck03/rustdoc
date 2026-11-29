@@ -1,5 +1,6 @@
 use super::*;
 use crate::paths::{ensure_safe_absolute, nonce};
+use export_doc_contracts::timestamp::format_utc;
 use std::{collections::BTreeMap, fs, io::Write, path::Path};
 
 pub const OPERATIONS: &[Operation] = &[
@@ -143,8 +144,9 @@ pub fn handle(
             row["status"] = json!("ClientDispatching");
             row["clientDispatchOperationId"] = json!(nonce().map_err(unavailable)?);
             row["clientDispatchAttemptCount"] = json!(1);
-            row["clientDispatchLeaseUntil"] =
-                json!((chrono::Utc::now() + chrono::Duration::seconds(60)).to_rfc3339());
+            row["clientDispatchLeaseUntil"] = json!(format_utc(
+                (jiff::Timestamp::now() + jiff::SignedDuration::from_secs(60))
+            ));
             let row = tracking::save(tx, actor, row, None)?;
             Ok(row)
         })?;

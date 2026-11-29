@@ -6,13 +6,13 @@ pub(crate) fn condition(
     record: &str,
     origin: &str,
     person: &str,
-    date: Option<chrono::NaiveDate>,
+    date: Option<jiff::civil::Date>,
 ) -> String {
     // Reference/handover audits deliberately include expired assignments.
     let Some(date) = date else {
         return "TRUE".into();
     };
-    // NaiveDate supplies a canonical date, never caller-provided SQL text.
+    // Date supplies a canonical date, never caller-provided SQL text.
     let day = format!("'{date}'");
     let field = |name| format!("{origin}->>'{name}'");
     let source = field("source");

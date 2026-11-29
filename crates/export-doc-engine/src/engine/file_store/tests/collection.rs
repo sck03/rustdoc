@@ -1,5 +1,6 @@
 use super::*;
 use crate::engine::test_support::{TestService, administrator};
+use export_doc_contracts::timestamp::format_utc;
 
 #[test]
 fn collection_failure_keeps_deleted_counts_and_retryable_journal() {
@@ -20,7 +21,7 @@ fn collection_failure_keeps_deleted_counts_and_retryable_journal() {
                 1,
                 &json!({
                     "token":"test-plan", "owner":administrator().id,
-                    "expiresAt":(chrono::Utc::now()+chrono::Duration::minutes(15)).to_rfc3339(),
+                    "expiresAt":format_utc(jiff::Timestamp::now()+jiff::SignedDuration::from_mins(15)),
                     "identity":config.identity, "revision":config.revision,
                     "objects":[first,second],"archiveCleanup":[],"uploadIntents":[],
                 }),

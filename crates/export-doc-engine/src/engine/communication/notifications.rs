@@ -1,5 +1,6 @@
 use super::super::{handling, oa::approval::authority};
 use super::*;
+use export_doc_contracts::timestamp;
 use export_doc_storage::NotificationScope;
 pub(in crate::engine) fn capacity_alert(
     tx: &Connection,
@@ -223,7 +224,7 @@ fn review_required(
     if keys.is_empty() {
         return Ok(false);
     }
-    let notified = chrono::DateTime::parse_from_rfc3339(&text(notification, "createdAt"))
+    let notified = timestamp::parse(&text(notification, "createdAt"))
         .map_err(|_| super::super::error::unavailable("通知时间损坏。"))?;
     let Some(plan) = review.plan else {
         return Ok(false);
@@ -233,7 +234,7 @@ fn review_required(
         .iter()
         .filter(|step| keys.contains(&step.task_key))
     {
-        let started = chrono::DateTime::parse_from_rfc3339(&plan.nodes[step.stage].started_at)
+        let started = timestamp::parse(&plan.nodes[step.stage].started_at)
             .map_err(|_| super::super::error::unavailable("审批任务开始时间损坏。"))?;
         if started <= notified {
             return Ok(true);

@@ -144,7 +144,7 @@ pub(super) fn validate(tx: &Connection, proposed: &Value) -> Result<()> {
 fn add_appointments(
     available: &mut HashMap<String, (i64, Assignment)>,
     person: &Value,
-    today: chrono::NaiveDate,
+    today: jiff::civil::Date,
     proposed: bool,
 ) -> Result<()> {
     if !matches!(person["status"].as_str(), Some("Active" | "Probation")) {

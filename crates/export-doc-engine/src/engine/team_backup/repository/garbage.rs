@@ -1,7 +1,8 @@
 //! Bounded, authenticated mark/recheck/sweep. COMMIT and explicit holds are roots;
 //! object timestamps never decide whether business data remains recoverable.
 use super::*;
-use chrono::{DateTime, Utc};
+use export_doc_contracts::timestamp::{self, format_utc};
+use jiff::{SignedDuration, Timestamp};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 const MAX_MARKS: usize = 1_000_000;
@@ -194,7 +195,7 @@ impl Repository {
                 let result = self.put_observed(
                     &name,
                     &serde_json::to_vec(
-                        &json!({"pointId":id,"reason":reason,"at":Utc::now().to_rfc3339()}),
+                        &json!({"pointId":id,"reason":reason,"at":format_utc(Timestamp::now())}),
                     )?,
                     || attempted = true,
                 );
@@ -212,7 +213,7 @@ impl Repository {
             self.put(
                 &audit,
                 &serde_json::to_vec(
-                    &json!({"pointId":id,"reason":reason,"at":Utc::now().to_rfc3339()}),
+                    &json!({"pointId":id,"reason":reason,"at":format_utc(Timestamp::now())}),
                 )?,
             )?;
             self.io
@@ -250,7 +251,7 @@ impl Repository {
                         self.put(
                             &mark,
                             &serde_json::to_vec(
-                                &json!({"name":name,"markedAt":Utc::now().to_rfc3339()}),
+                                &json!({"name":name,"markedAt":format_utc(Timestamp::now())}),
                             )?,
                         )?;
                         waiting += 1;
@@ -259,12 +260,12 @@ impl Repository {
                     let record: Value = serde_json::from_slice(&self.read(&mark)?)?;
                     let at = record["markedAt"]
                         .as_str()
-                        .and_then(|v| DateTime::parse_from_rfc3339(v).ok())
+                        .and_then(|v| timestamp::parse(v).ok())
                         .ok_or_else(|| invalid("仓库回收标记损坏，已停止清理。"))?;
                     if record["name"] != name {
                         return Err(invalid("仓库回收标记身份不符。"));
                     }
-                    if at > Utc::now() - chrono::Duration::hours(GRACE_HOURS) {
+                    if at > Timestamp::now() - SignedDuration::from_hours(GRACE_HOURS) {
                         waiting += 1;
                         continue;
                     }
@@ -281,12 +282,12 @@ impl Repository {
             }
         }
         let token = paths::nonce().map_err(unavailable)?;
-        let expires = Utc::now() + chrono::Duration::minutes(15);
+        let expires = Timestamp::now() + SignedDuration::from_mins(15);
         let bytes = candidates.iter().map(|c| c.1).sum::<u64>();
-        let plan = json!({"token":token,"fingerprint":fingerprint,"expiresAt":expires.to_rfc3339(),"candidates":candidates});
+        let plan = json!({"token":token,"fingerprint":fingerprint,"expiresAt":format_utc(expires),"candidates":candidates});
         self.put(&format!("gc-plan-{token}"), &serde_json::to_vec(&plan)?)?;
         Ok(
-            json!({"token":token,"expiresAt":expires.to_rfc3339(),"count":candidates.len(),"bytes":bytes,"protectedObjects":roots.len(),"waitingObjects":waiting}),
+            json!({"token":token,"expiresAt":format_utc(expires),"count":candidates.len(),"bytes":bytes,"protectedObjects":roots.len(),"waitingObjects":waiting}),
         )
     }
     pub fn execute_gc(&self, token: &str) -> Result<Value> {
@@ -299,9 +300,9 @@ impl Repository {
         let plan: Value = serde_json::from_slice(&self.read(&format!("gc-plan-{token}"))?)?;
         let expires = plan["expiresAt"]
             .as_str()
-            .and_then(|v| DateTime::parse_from_rfc3339(v).ok())
+            .and_then(|v| timestamp::parse(v).ok())
             .ok_or_else(|| invalid("回收计划期限无效。"))?;
-        if expires < Utc::now() {
+        if expires < Timestamp::now() {
             return Err(invalid("回收预检已过期，请重新预览。"));
         }
         let (roots, fingerprint) = self.roots()?;
@@ -346,7 +347,7 @@ impl Repository {
                 cause
             });
         }
-        let result = json!({"token":token,"count":candidates.len(),"bytes":bytes,"completedAt":Utc::now().to_rfc3339()});
+        let result = json!({"token":token,"count":candidates.len(),"bytes":bytes,"completedAt":format_utc(Timestamp::now())});
         crate::operation::finish_committed(
             &format!("已回收 {count} 个对象、{bytes} 字节，完成回执未保存时请重新预览仓库"),
             || {

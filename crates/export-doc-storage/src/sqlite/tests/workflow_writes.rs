@@ -190,7 +190,7 @@ fn expiring_responsibility_revokes_list_count_and_approval_inbox_together() {
         visible_user: Some(2),
         visible_context: Some(""),
         include_participants: true,
-        workflow_date: Some(chrono::NaiveDate::from_ymd_opt(2026, 11, 1).unwrap()),
+        workflow_date: Some(jiff::civil::Date::new(2026, 11, 1).unwrap()),
         limit: 20,
         ..Default::default()
     };
@@ -198,7 +198,7 @@ fn expiring_responsibility_revokes_list_count_and_approval_inbox_together() {
     query.approvers = Some(&principals);
     query.approval_actor = Some(2);
     assert_eq!(sqlite.query_records(&query).unwrap().0, 1);
-    query.workflow_date = Some(chrono::NaiveDate::from_ymd_opt(2026, 11, 2).unwrap());
+    query.workflow_date = Some(jiff::civil::Date::new(2026, 11, 2).unwrap());
     assert_eq!(
         sqlite.query_records(&query).unwrap().0,
         0,

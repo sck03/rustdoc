@@ -387,7 +387,7 @@ pub(super) fn save_in_transaction(
     resource: &Resource,
     record_id: i64,
     request: &Value,
-    business_date: chrono::NaiveDate,
+    business_date: jiff::civil::Date,
     scope: Option<&Value>,
 ) -> Result<Value> {
     let current = auth::refresh_actor_in(transaction, actor)?;
@@ -546,7 +546,7 @@ fn validate(
     id: i64,
     previous: &Value,
     value: &mut Value,
-    business_date: chrono::NaiveDate,
+    business_date: jiff::civil::Date,
 ) -> Result<()> {
     match resource.key {
         "invoices" => {

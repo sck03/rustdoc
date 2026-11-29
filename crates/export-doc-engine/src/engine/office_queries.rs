@@ -5,7 +5,8 @@ use super::{
     store::{self, Actor, Store},
 };
 use crate::engine::store::Connection;
-use chrono::{DateTime, Duration, Utc};
+use export_doc_contracts::timestamp::{self, format_utc};
+use jiff::{SignedDuration, Timestamp};
 use serde_json::{Value, json};
 
 pub fn list(store: &Store, actor: &Actor, kind: &str, query: &[(&str, String)]) -> Result<Value> {
@@ -80,7 +81,7 @@ pub(super) fn list_with(
         if get(name).is_empty() {
             Ok(None)
         } else {
-            DateTime::parse_from_rfc3339(get(name))
+            timestamp::parse(get(name))
                 .map(Some)
                 .map_err(|_| invalid("筛选日期必须包含时区。"))
         }
@@ -149,10 +150,10 @@ pub(super) fn list_with(
         }
         let (page, size, offset) = store::page_parameters(query);
         let from = (!directory)
-            .then(|| from.map(|date| date.to_rfc3339()))
+            .then(|| from.map(|date| format_utc(date)))
             .flatten();
         let to = (!directory)
-            .then(|| to.map(|date| date.to_rfc3339()))
+            .then(|| to.map(|date| format_utc(date)))
             .flatten();
         let principals = if directory {
             vec![]
@@ -227,12 +228,12 @@ pub fn availability(
         query
             .iter()
             .find(|(name, _)| *name == key)
-            .and_then(|(_, value)| DateTime::parse_from_rfc3339(value).ok())
+            .and_then(|(_, value)| timestamp::parse(value).ok())
             .ok_or_else(|| invalid("预约查询需要带时区的起止时间。"))
     };
     let from = instant("from")?;
     let to = instant("to")?;
-    if to <= from || to - from > Duration::days(7) + Duration::hours(1) {
+    if to <= from || to - from > SignedDuration::from_hours(168) + SignedDuration::from_hours(1) {
         return Err(invalid("可用时段查询须在一周以内。"));
     }
     store.read(|tx|{
@@ -240,15 +241,15 @@ pub fn availability(
         auth::authorize(&actor,"office.rooms","view")?;
         let room=records::parent(tx,&actor,"rooms",id)?;
         if room["companyScope"]!=actor.company{return Err(error(403,"不能查看其他公司的会议室。"));}
-        let now=Utc::now();let mut slots=vec![];
-        let first=from.to_rfc3339();let last=to.to_rfc3339();let mut offset=0;
+        let now=Timestamp::now();let mut slots=vec![];
+        let first=format_utc(from);let last=format_utc(to);let mut offset=0;
         loop {
         let (count,bookings)=tx.query_records(&export_doc_storage::RecordQuery{kind:"bookings",company:&actor.company,resource_id:Some(id),statuses:export_doc_domain::oa::ROOM_OCCUPYING_STATES,period:Some((&first,&last)),fields:&[("startsAt","startsAt"),("endsAt","endsAt"),("status","status")],offset,limit:100,..Default::default()})?;
         for booking in &bookings {
-            let start=DateTime::parse_from_rfc3339(&text(booking,"startsAt")).map_err(|_|super::error::unavailable("预约开始时间损坏。"))?;
-            let end=DateTime::parse_from_rfc3339(&text(booking,"endsAt")).map_err(|_|super::error::unavailable("预约结束时间损坏。"))?;
+            let start=timestamp::parse(&text(booking,"startsAt")).map_err(|_|super::error::unavailable("预约开始时间损坏。"))?;
+            let end=timestamp::parse(&text(booking,"endsAt")).map_err(|_|super::error::unavailable("预约结束时间损坏。"))?;
             if start<to&&(end>from||booking["status"]=="InUse") {
-                slots.push((start,json!({"startsAt":start.to_rfc3339(),"endsAt":if booking["status"]=="InUse"&&end<now{to.to_rfc3339()}else{end.to_rfc3339()},"status":booking["status"]})));
+                slots.push((start,json!({"startsAt":format_utc(start),"endsAt":if booking["status"]=="InUse"&&end<now{format_utc(to)}else{format_utc(end)},"status":booking["status"]})));
             }
         }
         offset+=100;if offset>=count {break;}

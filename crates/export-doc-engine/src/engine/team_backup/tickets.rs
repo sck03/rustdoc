@@ -1,6 +1,7 @@
 //! Bounded, single-use backup authorizations owned by one application instance.
 use super::{Actor, Result, TICKET_HEADER, contracts, error, header, nonce, unavailable};
 use crate::generated_api::DOWNLOAD_POSTGRE_SQL_PHYSICAL_BACKUP_WITH_TICKET;
+use export_doc_contracts::timestamp::format_utc;
 use serde_json::{Value, json};
 use std::{
     collections::HashMap,
@@ -43,7 +44,7 @@ impl<T> Pool<T> {
         );
         Ok((
             token,
-            (chrono::Utc::now() + chrono::Duration::seconds(LIFETIME as i64)).to_rfc3339(),
+            format_utc(jiff::Timestamp::now() + jiff::SignedDuration::from_secs(LIFETIME as i64)),
         ))
     }
     fn take(&self, token: &str) -> Result<Option<T>> {

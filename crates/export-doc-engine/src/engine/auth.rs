@@ -4,8 +4,9 @@ use super::{
     store::{self, Actor, Store},
 };
 use crate::{contracts, paths::nonce};
-use chrono::{Duration, Utc};
+use export_doc_contracts::timestamp::format_utc;
 use export_doc_domain::permissions;
+use jiff::{SignedDuration, Timestamp};
 use serde_json::{Value, json};
 use sha2::Sha256;
 use std::{collections::HashMap, sync::Mutex};
@@ -28,7 +29,7 @@ const MAX_SESSIONS: usize = 4096;
 #[derive(Clone, Debug)]
 struct Session {
     user_id: i64,
-    expires: chrono::DateTime<Utc>,
+    expires: jiff::Timestamp,
     version: (i64, i64),
     context: String,
 }
@@ -160,25 +161,20 @@ impl Sessions {
             }
             session_version_in(tx, &current)
         })?;
-        let expires = Utc::now() + Duration::hours(12);
+        let expires = Timestamp::now() + SignedDuration::from_hours(12);
         let user = user_dto(store, &record, clock)?;
         let token = self.issue(record["id"].as_i64().unwrap_or(0), expires, version)?;
         Ok(
-            json!({"accessToken":token,"tokenType":"Bearer","expiresAt":expires.to_rfc3339(),"expiresAtUtc":expires.to_rfc3339(),"user":user}),
+            json!({"accessToken":token,"tokenType":"Bearer","expiresAt":format_utc(expires),"expiresAtUtc":format_utc(expires),"user":user}),
         )
     }
-    fn issue(
-        &self,
-        user_id: i64,
-        expires: chrono::DateTime<Utc>,
-        version: (i64, i64),
-    ) -> Result<String> {
+    fn issue(&self, user_id: i64, expires: jiff::Timestamp, version: (i64, i64)) -> Result<String> {
         let token = nonce().map_err(unavailable)? + &nonce().map_err(unavailable)?;
         let mut values = self
             .values
             .lock()
             .map_err(|_| unavailable("会话状态异常。"))?;
-        values.retain(|_, session| session.expires > Utc::now());
+        values.retain(|_, session| session.expires > Timestamp::now());
         if values.len() >= MAX_SESSIONS
             || values
                 .values()
@@ -230,7 +226,7 @@ impl Sessions {
             .map_err(|_| unavailable("会话状态异常。"))?;
         if values
             .get(token)
-            .is_some_and(|session| session.expires <= Utc::now())
+            .is_some_and(|session| session.expires <= Timestamp::now())
         {
             values.remove(token);
         }
@@ -272,7 +268,7 @@ impl Sessions {
             return Err(error(401, "账号或权限已变化，请重新登录。"));
         }
         let replacement = nonce().map_err(unavailable)? + &nonce().map_err(unavailable)?;
-        let expires = Utc::now() + Duration::hours(12);
+        let expires = Timestamp::now() + SignedDuration::from_hours(12);
         let user = user_dto_for(store, &record, clock, &actor)?;
         let mut values = self
             .values
@@ -291,7 +287,7 @@ impl Sessions {
             },
         );
         Ok(
-            json!({"accessToken":replacement,"tokenType":"Bearer","expiresAt":expires.to_rfc3339(),"user":user}),
+            json!({"accessToken":replacement,"tokenType":"Bearer","expiresAt":format_utc(expires),"user":user}),
         )
     }
 }
@@ -408,7 +404,7 @@ pub(super) fn user_dto_for(
     user["businessDate"] = json!(now.today.to_string());
     user["effectiveDepartmentIds"] = json!(actor.departments);
     user["businessTimeZone"] = json!(now.time_zone);
-    user["businessDateValidUntilUtc"] = json!(now.valid_until.to_rfc3339());
+    user["businessDateValidUntilUtc"] = json!(format_utc(now.valid_until));
     let grants = &actor.grants;
     let modules = permissions::module_access(grants);
     let enabled: Vec<_> = modules.keys().cloned().collect();

@@ -7,9 +7,10 @@ use super::{
     store::{Actor, Store},
 };
 use crate::{clock::BusinessClock, contracts, generated_api::GET_CRM_DASHBOARD};
-use chrono::Duration;
+use export_doc_contracts::timestamp::format_utc;
 use export_doc_domain::sales as rules;
 use export_doc_storage::{CrmList, GenericQuery};
+use jiff::SignedDuration;
 use rust_decimal::Decimal;
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
@@ -20,8 +21,8 @@ pub fn query(store: &Store, actor: &Actor, clock: &BusinessClock) -> Result<Valu
     let start = time.today.to_string();
     let end = time
         .today
-        .checked_add_days(chrono::Days::new(30))
-        .ok_or_else(|| unavailable("业务日期超出范围。"))?
+        .checked_add(jiff::Span::new().days(30))
+        .map_err(|_| unavailable("业务日期超出范围。"))?
         .to_string();
     store.read_for(actor, GET_CRM_DASHBOARD, &[], |tx, actor| {
         let customer_count = tx.count_generic(&GenericQuery {
@@ -31,7 +32,7 @@ pub fn query(store: &Store, actor: &Actor, clock: &BusinessClock) -> Result<Valu
             offset: 0, limit: 1,
         })?;
         let contacts = crm_queries::count(tx, actor, CrmList::Contacts)?;
-        let (reminders, follow_ups) = crm_queries::reminders(tx, actor, &now.to_rfc3339(), &(now + Duration::days(7)).to_rfc3339())?;
+        let (reminders, follow_ups) = crm_queries::reminders(tx, actor, &format_utc(now), &format_utc(now + SignedDuration::from_hours(168)))?;
         let opportunities = CrmList::Opportunities { customer_id: None, stage: "", keyword: "", include_archived: false, closing_window: None };
         let mut stages: BTreeMap<String, usize> = BTreeMap::new();
         let mut currencies: BTreeMap<String, (usize, Decimal, Decimal)> = BTreeMap::new();

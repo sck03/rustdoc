@@ -1,52 +1,35 @@
 use super::*;
 use crate::operation::{self, OperationScope};
-use chrono::{Datelike, NaiveTime, TimeZone};
+use export_doc_contracts::timestamp::{self, format_utc};
+use jiff::{SignedDuration, civil::Time};
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, TryLockError, Weak};
 use std::thread::JoinHandle;
 
-fn zone(service: &NativeService, now: DateTime<Utc>) -> Result<chrono_tz::Tz> {
-    service
-        .clock
-        .at(now)
-        .map_err(invalid)?
-        .time_zone
-        .parse()
-        .map_err(|_| invalid("业务时区无效。"))
-}
 pub(super) fn next_run(service: &NativeService, plan: &BackupPlan) -> Result<Option<String>> {
     if !plan.enabled {
         return Ok(None);
     }
-    let now = Utc::now();
-    let zone = zone(service, now)?;
-    let today = now.with_timezone(&zone).date_naive();
-    let time =
-        NaiveTime::parse_from_str(&plan.time, "%H:%M").map_err(|_| invalid("备份时间无效。"))?;
+    let now = Timestamp::now();
+    let today = service.clock.time_zone().to_datetime(now).date();
+    let time = Time::strptime("%H:%M", &plan.time).map_err(|_| invalid("备份时间无效。"))?;
     for offset in 0..8 {
-        let date = today + chrono::Duration::days(offset);
-        if plan.frequency == "Weekly" && date.weekday().num_days_from_sunday() != plan.weekday {
+        let date = today + SignedDuration::from_hours((offset) * 24);
+        if plan.frequency == "Weekly"
+            && u32::from(date.weekday().to_sunday_zero_offset() as u8) != plan.weekday
+        {
             continue;
         }
-        // A missing DST wall time advances to the first valid minute. A repeated
-        // wall time has one local slot and therefore produces at most one backup.
-        for delay in 0..=180 {
-            if let Some(candidate) = zone
-                .from_local_datetime(&(date.and_time(time) + chrono::Duration::minutes(delay)))
-                .earliest()
-            {
-                if candidate.with_timezone(&Utc) > now {
-                    return Ok(Some(candidate.to_rfc3339()));
-                }
-                break;
-            }
+        let candidate = service
+            .clock
+            .first_valid_at(date.to_datetime(time))
+            .map_err(invalid)?;
+        if candidate > now {
+            return Ok(Some(format_utc(candidate)));
         }
     }
     Ok(None)
 }
-pub(super) fn tick(
-    service: &NativeService,
-    now: DateTime<Utc>,
-) -> (Result<Option<Value>>, Result<()>) {
+pub(super) fn tick(service: &NativeService, now: Timestamp) -> (Result<Option<Value>>, Result<()>) {
     let scheduled = OperationScope::new(Duration::from_secs(30))
         .run(|| service.backup_scheduler.run(service, None, now));
     let capacity = OperationScope::new(Duration::from_secs(10))
@@ -178,7 +161,7 @@ impl Scheduler {
                             control.active = Some(scope.clone());
                         }
                         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                            scope.run(|| tick(&service, Utc::now()))
+                            scope.run(|| tick(&service, Timestamp::now()))
                         }));
                         let stopping = {
                             let mut control = signal.0.lock().unwrap_or_else(|p| p.into_inner());
@@ -263,14 +246,14 @@ impl Scheduler {
         &self,
         service: &NativeService,
         manual: Option<&Actor>,
-        now: DateTime<Utc>,
+        now: Timestamp,
     ) -> Result<Option<Value>> {
         let _gate = self.lock()?;
         let saved = load(&service.store)?;
         let previous = state(&service.store)?;
         let slot = saved
             .plan
-            .due_slot(now.with_timezone(&zone(service, now)?).naive_local());
+            .due_slot(service.clock.time_zone().to_datetime(now));
         if manual.is_none() {
             if slot.is_none() {
                 return Ok(None);
@@ -279,7 +262,7 @@ impl Scheduler {
                 && (previous["lastResult"] != "Deferred"
                     || previous["retryAt"]
                         .as_str()
-                        .and_then(|value| DateTime::parse_from_rfc3339(value).ok())
+                        .and_then(|value| timestamp::parse(value).ok())
                         .is_none_or(|at| at > now))
             {
                 return Ok(None);
@@ -354,7 +337,7 @@ impl Scheduler {
                     &service.store,
                     None,
                     json!({"slot":slot, "lastResult":if cause.status == Some(429) {"Deferred"} else {"Failed"},
-                    "lastError":cause.message, "retryAt":now + chrono::Duration::minutes(5)}),
+                    "lastError":cause.message, "retryAt":now + SignedDuration::from_mins(5)}),
                 )?;
             }
             if manual.is_none() {

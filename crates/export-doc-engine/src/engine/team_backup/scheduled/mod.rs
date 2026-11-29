@@ -1,7 +1,7 @@
 //! Opt-in complete recovery packages, using the same format as one-time migration.
 use super::*;
-use chrono::{DateTime, Utc};
 use export_doc_domain::backup_plan::BackupPlan;
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 use std::fs;
 mod configuration;
@@ -94,7 +94,7 @@ pub(in crate::engine) fn run_now(service: &NativeService, actor: &Actor) -> Resu
     administrator(actor)?;
     service
         .backup_scheduler
-        .run(service, Some(actor), Utc::now())?
+        .run(service, Some(actor), Timestamp::now())?
         .ok_or_else(|| {
             unavailable("灾备任务未启动。").coded(crate::api::ErrorCode::DependencyUnavailable)
         })

@@ -8,7 +8,7 @@ use crate::{
     contracts,
     paths::{RuntimePaths, ensure_safe_absolute},
 };
-use chrono::Utc;
+use jiff::Timestamp;
 use serde_json::{Value, json};
 use std::{fs, path::PathBuf, time::SystemTime};
 
@@ -40,7 +40,10 @@ fn cleanup_text_logs(paths: &RuntimePaths, days: i64, retained: i64) -> Result<(
     if days <= 0 && retained <= 0 {
         return Ok((0, 0));
     }
-    let cutoff: SystemTime = (Utc::now() - chrono::Duration::days(days.max(0))).into();
+    let cutoff: SystemTime = (Timestamp::now()
+        - jiff::SignedDuration::from_hours((days.max(0)) * 24))
+    .try_into()
+    .map_err(|_| invalid("日志保留期限超出系统时间范围。"))?;
     let mut files: Vec<(PathBuf, SystemTime)> = Vec::new();
     for item in fs::read_dir(&paths.log_root)? {
         crate::operation::check()?;

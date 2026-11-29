@@ -3,13 +3,13 @@ use super::*;
 #[test]
 fn expired_sessions_never_resolve_and_do_not_disturb_other_logins() {
     let sessions = Sessions::default();
-    let now = Utc::now();
+    let now = Timestamp::now();
     sessions.values.lock().unwrap().extend([
         (
             "expired".into(),
             Session {
                 user_id: 1,
-                expires: now - Duration::seconds(1),
+                expires: now - SignedDuration::from_secs(1),
                 version: (2, 3),
                 context: String::new(),
             },
@@ -18,7 +18,7 @@ fn expired_sessions_never_resolve_and_do_not_disturb_other_logins() {
             "active".into(),
             Session {
                 user_id: 4,
-                expires: now + Duration::hours(1),
+                expires: now + SignedDuration::from_hours(1),
                 version: (5, 6),
                 context: String::new(),
             },
@@ -36,7 +36,7 @@ fn expired_sessions_never_resolve_and_do_not_disturb_other_logins() {
 #[test]
 fn session_capacity_preserves_existing_logins_and_recovers_after_logout_or_expiry() {
     let sessions = Sessions::default();
-    let expires = Utc::now() + Duration::hours(12);
+    let expires = Timestamp::now() + SignedDuration::from_hours(12);
     let tokens: Vec<_> = (0..MAX_USER_SESSIONS)
         .map(|_| sessions.issue(7, expires, (1, 2)).unwrap())
         .collect();
@@ -55,7 +55,7 @@ fn session_capacity_preserves_existing_logins_and_recovers_after_logout_or_expir
         .unwrap()
         .get_mut(&tokens[1])
         .unwrap()
-        .expires = Utc::now() - Duration::seconds(1);
+        .expires = Timestamp::now() - SignedDuration::from_secs(1);
     sessions.issue(7, expires, (1, 2)).unwrap();
     let mut values = sessions.values.lock().unwrap();
     while values.len() < MAX_SESSIONS {

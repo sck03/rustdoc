@@ -1,5 +1,6 @@
 //! Durable file tasks. Only running workers live in memory; snapshots and output
 //! bytes commit together in the same application database as the business data.
+use jiff::Timestamp;
 mod admission;
 mod completion;
 mod output;
@@ -174,7 +175,7 @@ impl Jobs {
         let retention = retention.validate()?;
         output::recover(&store)?;
         persistence::recover(&store)?;
-        retention::prune(&store, retention, chrono::Utc::now())?;
+        retention::prune(&store, retention, Timestamp::now())?;
         Ok(Self {
             store,
             runtime: Arc::default(),
@@ -356,7 +357,7 @@ impl Jobs {
                 // short transactions; it must not hold the output completion gate.
                 let maintenance = if finished.is_ok() {
                     OperationScope::detached(Duration::from_secs(30))
-                        .run_result(|| retention::prune(&store, retention, chrono::Utc::now()))
+                        .run_result(|| retention::prune(&store, retention, Timestamp::now()))
                         .err()
                         .map(|cause| cause.to_string())
                 } else {
@@ -515,7 +516,7 @@ impl Jobs {
             self.store.health()?;
             output::recover(&self.store)?;
             persistence::recover(&self.store)?;
-            retention::prune(&self.store, self.retention, chrono::Utc::now())?;
+            retention::prune(&self.store, self.retention, Timestamp::now())?;
             self.runtime
                 .lock()
                 .map_err(|_| unavailable("文件任务状态异常。"))?

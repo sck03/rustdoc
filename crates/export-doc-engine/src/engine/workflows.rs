@@ -53,7 +53,7 @@ pub fn action(
     operation: Operation,
     id: i64,
     body: Value,
-    business_date: chrono::NaiveDate,
+    business_date: jiff::civil::Date,
 ) -> Result<Value> {
     let (kind, action) = match operation.id {
         "TransitionInvoiceStatus" => ("invoices", "transition"),

@@ -1,19 +1,15 @@
-use chrono::{DateTime, SecondsFormat, Utc};
-
+use export_doc_contracts::timestamp;
 pub fn validity(starts_at: &str, expires_at: &str) -> Result<(String, String), String> {
-    let parse = |s| {
-        DateTime::parse_from_rfc3339(s)
-            .map(|t| t.with_timezone(&Utc))
-            .map_err(|_| "公告有效期必须包含日期、时间和时区。".to_owned())
-    };
+    let parse =
+        |s| timestamp::parse(s).map_err(|_| "公告有效期必须包含日期、时间和时区。".to_owned());
     let start = parse(starts_at)?;
     let end = parse(expires_at)?;
     if end <= start {
         return Err("失效时间必须晚于生效时间。".into());
     }
     Ok((
-        start.to_rfc3339_opts(SecondsFormat::Nanos, true),
-        end.to_rfc3339_opts(SecondsFormat::Nanos, true),
+        start.strftime("%Y-%m-%dT%H:%M:%S.%9fZ").to_string(),
+        end.strftime("%Y-%m-%dT%H:%M:%S.%9fZ").to_string(),
     ))
 }
 pub fn next_status(status: &str, action: &str) -> Option<&'static str> {

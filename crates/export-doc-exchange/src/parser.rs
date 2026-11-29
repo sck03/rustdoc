@@ -1,5 +1,6 @@
 use crate::{Error, ErrorKind, Format, Result};
 use export_doc_contracts::generated_api::ApiExchangeRateDto;
+use export_doc_contracts::timestamp;
 use rust_decimal::Decimal;
 use scraper::{Html, Selector};
 use std::{collections::BTreeSet, str::FromStr};
@@ -39,7 +40,7 @@ pub(crate) fn parse_source(body: &str, format: Format) -> Result<Vec<ApiExchange
             if rate.currency_name.is_empty()
                 || rate.currency_name.chars().count() > 80
                 || !names.insert(rate.currency_name.clone())
-                || chrono::DateTime::parse_from_rfc3339(&rate.publish_time).is_err()
+                || timestamp::parse(&rate.publish_time).is_err()
             {
                 return Err(invalid());
             }
@@ -144,16 +145,15 @@ fn parse_html(html: &str, require_unit: bool) -> Result<Vec<ApiExchangeRateDto>>
                     "%Y/%m/%d %H:%M:%S",
                 ]
                 .iter()
-                .find_map(|format| chrono::NaiveDateTime::parse_from_str(text, format).ok())
+                .find_map(|format| jiff::civil::DateTime::strptime(format, text).ok())
             });
             let Some(published) = published else {
                 continue;
             };
-            let publish_time = published
-                .and_local_timezone(chrono::FixedOffset::east_opt(8 * 3600).unwrap())
-                .single()
-                .unwrap()
-                .to_rfc3339();
+            let Ok(instant) = jiff::tz::offset(8).to_timestamp(published) else {
+                continue;
+            };
+            let publish_time = instant.display_with_offset(jiff::tz::offset(8)).to_string();
             let rate = ApiExchangeRateDto {
                 currency_name: name.to_owned(),
                 buying_rate: number("现汇买入价"),

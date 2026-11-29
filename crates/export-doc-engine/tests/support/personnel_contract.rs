@@ -574,8 +574,8 @@ pub fn exercise(service: &NativeService, admin: &str) {
         .unwrap();
     person = call(service, admin, LINK_PERSONNEL_ACCOUNT, id, Some(json!({"expectedVersion":person["versionNumber"],"userId":account["id"],"expectedAccountVersion":original_account["versionNumber"]}))).unwrap();
     let today = login()["user"]["businessDate"].as_str().unwrap().to_owned();
-    let future =
-        chrono::NaiveDate::parse_from_str(&today, "%Y-%m-%d").unwrap() + chrono::Duration::days(1);
+    let future = jiff::civil::Date::strptime("%Y-%m-%d", &today).unwrap()
+        + jiff::SignedDuration::from_hours(24);
     let scheduled = call(service, admin, CREATE_PERSONNEL_CHANGE_REQUEST, 0, Some(json!({
         "requestKey":nonce().unwrap(),"employeeId":id,"title":"未来调岗申请","reason":"生效日前保留当前任职",
         "personnelChange":{"action":"Transfer","expectedPersonnelVersion":person["versionNumber"],"departmentId":"GENERAL","jobTitle":"新岗位","effectiveDate":future.to_string()}

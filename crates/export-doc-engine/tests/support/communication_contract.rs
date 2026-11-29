@@ -1,3 +1,5 @@
+use export_doc_contracts::timestamp::{self, format_utc};
+use jiff::SignedDuration;
 #[path = "file_download.rs"]
 mod file_download;
 use file_download::DownloadFile;
@@ -86,13 +88,13 @@ pub fn exercise(service: &NativeService, admin: &str) -> i64 {
     let reader = &tokens[0];
     let manager = &tokens[1];
     let other = &tokens[2];
-    let now = chrono::Utc::now();
-    let body = json!({"requestKey":nonce().unwrap(),"title":"制度更新与放假安排","body":"第一行\n第二行 <script>保持纯文字</script>","audienceDepartment":"GENERAL","isPinned":true,"startsAt":(now-chrono::Duration::hours(1)).to_rfc3339(),"expiresAt":(now+chrono::Duration::days(30)).to_rfc3339()});
+    let now = jiff::Timestamp::now();
+    let body = json!({"requestKey":nonce().unwrap(),"title":"制度更新与放假安排","body":"第一行\n第二行 <script>保持纯文字</script>","audienceDepartment":"GENERAL","isPinned":true,"startsAt":format_utc(now-SignedDuration::from_hours(1)),"expiresAt":format_utc(now+SignedDuration::from_hours(720))});
     let mut row = create(CREATE_ANNOUNCEMENT, body.clone());
     for key in ["startsAt", "expiresAt"] {
         assert_eq!(
-            chrono::DateTime::parse_from_rfc3339(row[key].as_str().unwrap()).unwrap(),
-            chrono::DateTime::parse_from_rfc3339(body[key].as_str().unwrap()).unwrap(),
+            timestamp::parse(row[key].as_str().unwrap()).unwrap(),
+            timestamp::parse(body[key].as_str().unwrap()).unwrap(),
             "saved announcement must preserve {key}"
         );
     }
@@ -356,7 +358,7 @@ pub fn exercise(service: &NativeService, admin: &str) -> i64 {
     // Scheduled and expired announcements are excluded before paging/counting.
     let mut future = body.clone();
     future["requestKey"] = json!(nonce().unwrap());
-    future["startsAt"] = json!((now + chrono::Duration::days(1)).to_rfc3339());
+    future["startsAt"] = json!(format_utc(now + SignedDuration::from_hours(24)));
     let future = action(
         service,
         admin,
@@ -378,8 +380,8 @@ pub fn exercise(service: &NativeService, admin: &str) -> i64 {
     );
     let mut expired = body.clone();
     expired["requestKey"] = json!(nonce().unwrap());
-    expired["startsAt"] = json!((now - chrono::Duration::days(2)).to_rfc3339());
-    expired["expiresAt"] = json!((now - chrono::Duration::days(1)).to_rfc3339());
+    expired["startsAt"] = json!(format_utc(now - SignedDuration::from_hours(48)));
+    expired["expiresAt"] = json!(format_utc(now - SignedDuration::from_hours(24)));
     let expired = create(CREATE_ANNOUNCEMENT, expired);
     assert_eq!(
         call(

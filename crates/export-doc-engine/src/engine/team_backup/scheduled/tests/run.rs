@@ -1,5 +1,6 @@
 use super::*;
 use crate::engine::team_backup::tests::{TestService, Workspace};
+use export_doc_contracts::timestamp::format_utc;
 #[test]
 fn unknown_commit_keeps_the_attempted_point_id() {
     let mut cause = unavailable("提交回执丢失。");
@@ -17,7 +18,7 @@ fn cleanup_failure_keeps_the_committed_point_and_partial_status() {
     let commit = Commit {
         id: id.into(),
         repository: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb".into(),
-        created_at: chrono::Utc::now().to_rfc3339(),
+        created_at: format_utc(jiff::Timestamp::now()),
         provider: "SQLite".into(),
         database_schema: 19,
         pages: 1,

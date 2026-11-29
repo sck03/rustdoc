@@ -284,11 +284,11 @@ pub(crate) fn sync_person(db: &(impl Adapter + ?Sized), person: i64, body: &Valu
     let previous = rows.as_array().and_then(|v| v.first());
     let date = text(body, "hireDate");
     let end = if body["status"] == "Departed" {
-        let day = chrono::NaiveDate::parse_from_str(text(body, "departedOn"), "%Y-%m-%d")
+        let day = jiff::civil::Date::strptime("%Y-%m-%d", text(body, "departedOn"))
             .map_err(|_| Error::unavailable("离职日期缺失。"))?;
         Some(
-            day.checked_add_days(chrono::Days::new(1))
-                .ok_or_else(|| Error::unavailable("离职日期溢出。"))?
+            day.checked_add(jiff::Span::new().days(1))
+                .map_err(|_| Error::unavailable("离职日期溢出。"))?
                 .to_string(),
         )
     } else {

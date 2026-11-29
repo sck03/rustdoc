@@ -4,7 +4,8 @@ use crate::engine::{
     error::{Result, invalid},
     store::Store,
 };
-use chrono::{DateTime, Duration, Utc};
+use export_doc_contracts::timestamp::format_utc;
+use jiff::{SignedDuration, Timestamp};
 
 #[derive(Clone, Copy, Debug)]
 pub struct Retention {
@@ -71,8 +72,8 @@ impl Retention {
     }
 }
 
-pub(super) fn prune(store: &Store, policy: Retention, now: DateTime<Utc>) -> Result<usize> {
-    let cutoff = (now - Duration::days(i64::from(policy.days))).to_rfc3339();
+pub(super) fn prune(store: &Store, policy: Retention, now: Timestamp) -> Result<usize> {
+    let cutoff = format_utc(now - SignedDuration::from_hours((i64::from(policy.days)) * 24));
     let fields = super::queries::metadata_fields();
     let mut removed = 0;
     loop {

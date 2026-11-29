@@ -8,6 +8,7 @@ use super::{
     store::{self, Actor},
 };
 use crate::engine::store::Connection;
+use export_doc_contracts::timestamp::format_utc;
 use serde_json::{Value, json};
 
 pub fn action(
@@ -16,7 +17,7 @@ pub fn action(
     operation: &str,
     id: i64,
     body: Value,
-    business_date: chrono::NaiveDate,
+    business_date: jiff::civil::Date,
 ) -> Result<Value> {
     let (kind, permission, action) = match operation {
         "RestockOfficeSupply" => ("supplies", "office.supplies", "restock"),
@@ -280,7 +281,7 @@ fn meeting(tx: &Connection, actor: &Actor, operation: &str, value: &mut Value) -
         "rooms",
         positive(value, "meetingRoomId", "会议室")?,
     )?;
-    let now = chrono::Utc::now();
+    let now = jiff::Timestamp::now();
     if next == "Approved"
         && (room["isActive"] != true
             || instant(value, "endsAt")? <= now
@@ -292,7 +293,7 @@ fn meeting(tx: &Connection, actor: &Actor, operation: &str, value: &mut Value) -
     }
     if next == "InUse" {
         if room["isActive"] != true
-            || now < instant(value, "startsAt")? - chrono::Duration::minutes(30)
+            || now < instant(value, "startsAt")? - jiff::SignedDuration::from_mins(30)
             || now >= instant(value, "endsAt")?
         {
             return Err(conflict("请在预约开始前 30 分钟至结束前办理交接。"));
@@ -306,10 +307,10 @@ fn meeting(tx: &Connection, actor: &Actor, operation: &str, value: &mut Value) -
         )? {
             return Err(conflict("上一场使用尚未结束或钥匙尚未归还，请先核实归还。"));
         }
-        value["issuedAt"] = json!(now.to_rfc3339());
+        value["issuedAt"] = json!(format_utc(now));
     }
     if next == "Completed" {
-        value["returnedAt"] = json!(now.to_rfc3339());
+        value["returnedAt"] = json!(format_utc(now));
     }
     value["status"] = json!(next);
     Ok(())
@@ -319,7 +320,7 @@ pub(super) fn reserve(
     tx: &Connection,
     actor: &Actor,
     value: &mut Value,
-    business_date: chrono::NaiveDate,
+    business_date: jiff::civil::Date,
 ) -> Result<()> {
     let id = positive(value, "officeSupplyId", "物品")?;
     let mut supply = super::records::parent(tx, actor, "supplies", id)?;
@@ -412,7 +413,7 @@ fn supply(
     operation: &str,
     value: &mut Value,
     body: &Value,
-    business_date: chrono::NaiveDate,
+    business_date: jiff::civil::Date,
 ) -> Result<()> {
     let supply_id = positive(value, "officeSupplyId", "物品")?;
     let mut supply = super::records::parent(tx, actor, "supplies", supply_id)?;

@@ -1,3 +1,4 @@
+use export_doc_contracts::timestamp;
 #[path = "support/business_consistency_contract.rs"]
 mod consistency;
 #[path = "support/native_fixture.rs"]
@@ -139,8 +140,11 @@ fn quotes_transitions_nullable_fields_and_archive_keep_versioned_business_histor
         history.last().unwrap().estimated_amount.to_string(),
         "123456789.1234"
     );
-    assert!(history.iter().all(|event| !event.changed_by.is_empty()
-        && chrono::DateTime::parse_from_rfc3339(&event.created_at).is_ok()));
+    assert!(
+        history.iter().all(
+            |event| !event.changed_by.is_empty() && timestamp::parse(&event.created_at).is_ok()
+        )
+    );
 }
 
 #[test]

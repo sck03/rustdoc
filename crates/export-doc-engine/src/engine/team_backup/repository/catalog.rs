@@ -2,7 +2,8 @@
 //! committed-name set; restore/export always authenticate the full point again.
 use super::*;
 use crate::engine::operation_lock::OperationLock;
-use chrono::{DateTime, FixedOffset};
+use export_doc_contracts::timestamp;
+use jiff::Timestamp;
 use serde_json::{Value, json};
 use std::time::{Duration, Instant};
 
@@ -12,7 +13,7 @@ struct Snapshot {
     identity: Vec<u8>,
     names: Vec<String>,
     loaded: Instant,
-    rows: Vec<(Option<DateTime<FixedOffset>>, Value)>,
+    rows: Vec<(Option<Timestamp>, Value)>,
 }
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -141,7 +142,7 @@ impl Catalog {
                 let at = point
                     .created_at
                     .as_deref()
-                    .and_then(|at| DateTime::parse_from_rfc3339(at).ok());
+                    .and_then(|at| timestamp::parse(at).ok());
                 rows.push((at, json!({"available":point.available,"integrityMessage":point.integrity_message,"id":point.id,"fileName":format!("{}.edmpoint",point.id),"createdAt":point.created_at,"sizeBytes":point.size_bytes,"replicaStatus":if point.available { "Committed" } else { "Unavailable" },"message":if point.available { format!("新增 {} 字节",point.new_bytes) } else { String::new() }})));
             }
             rows.sort_by(|a, b| {

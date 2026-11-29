@@ -1,3 +1,4 @@
+use export_doc_contracts::timestamp;
 use export_doc_storage::{
     AuditQuery, AuditWrite, Connection, DataScope, ErrorKind, GenericQuery, RecordOrder,
     RecordWrite,
@@ -181,11 +182,7 @@ pub fn exercise(connection: &Connection) {
         "invoice filter must not search audit body text"
     );
     query.invoice = "needle";
-    query.start = Some(
-        chrono::DateTime::parse_from_rfc3339("2026-10-26T01:00:00.000000250Z")
-            .unwrap()
-            .to_utc(),
-    );
+    query.start = Some(timestamp::parse("2026-10-26T01:00:00.000000250Z").unwrap());
     query.offset = 0;
     assert_eq!(connection.query_audits(&query).unwrap().0, 25);
     query.end = query.start;
@@ -236,5 +233,35 @@ pub fn exercise(connection: &Connection) {
         connection.query_audit_ids(&query).unwrap_err().kind,
         ErrorKind::Unavailable
     );
+    connection.rollback().unwrap();
+    // Seconds and nanoseconds must use floor decomposition before the Unix epoch.
+    connection.begin().unwrap();
+    for (index, time) in [
+        "1969-12-31T23:59:59.999999998Z",
+        "1970-01-01T07:59:59.999999999+08:00",
+        "1970-01-01T00:00:00Z",
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        connection
+            .append_audit(&AuditWrite {
+                kind: "invoices",
+                record_id: 991,
+                version: index as i64 + 1,
+                action: "edit",
+                actor_id: 7,
+                occurred_at: time,
+                note: "",
+            })
+            .unwrap();
+    }
+    query.count_all = true;
+    query.offset = 0;
+    query.start = Some(timestamp::parse("1969-12-31T23:59:59.999999999Z").unwrap());
+    query.end = query.start;
+    let (count, rows) = connection.query_audits(&query).unwrap();
+    assert_eq!(count, 1);
+    assert_eq!(rows[0]["versionNumber"], 2);
     connection.rollback().unwrap();
 }

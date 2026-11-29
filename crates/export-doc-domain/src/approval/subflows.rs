@@ -262,7 +262,7 @@ impl ApprovalPlan {
         progress.compensation_completed = true;
         Ok(())
     }
-    pub fn retry_child(&mut self, key: &str, owner: i64, now: DateTime<Utc>) -> Result<(), String> {
+    pub fn retry_child(&mut self, key: &str, owner: i64, now: Timestamp) -> Result<(), String> {
         let child = self
             .subflows
             .iter()

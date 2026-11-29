@@ -33,7 +33,7 @@ pub fn download(
     Ok(FileOutput {
         file_name: format!(
             "templates_{}{}.edtpl",
-            chrono::Utc::now().format("%Y%m%d%H%M%S"),
+            jiff::Timestamp::now().strftime("%Y%m%d%H%M%S"),
             &paths::nonce().map_err(unavailable)?[..8]
         ),
         media_type: "application/octet-stream".into(),

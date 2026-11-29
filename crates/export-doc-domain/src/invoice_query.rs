@@ -22,7 +22,7 @@ fn normalized(value: &str) -> String {
     value.nfc().collect::<String>().trim().to_lowercase()
 }
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
-struct CalendarDate(chrono::NaiveDate);
+struct CalendarDate(jiff::civil::Date);
 fn date(value: Option<&str>) -> Result<Option<CalendarDate>, String> {
     value
         .filter(|v| !v.is_empty())

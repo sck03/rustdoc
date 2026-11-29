@@ -9,6 +9,7 @@ use super::{
 };
 use crate::engine::store::Connection;
 use crate::{contracts, generated_api::*, operation};
+use export_doc_contracts::timestamp;
 use export_doc_domain::hs;
 use export_doc_storage::AuditWrite;
 use serde_json::{Value, json};
@@ -130,7 +131,7 @@ pub fn handle(
         .now()
         .map_err(super::error::unavailable)?
         .today;
-    let year = today.year();
+    let year = today.year().into();
     let execute = |tx: &Connection, actor: &Actor| match operation {
         COMMIT_HS_CODE_CLEANUP => lifecycle::commit(service, tx, actor, body),
         CONFIRM_HS_CODES_OBSOLETE => mutations::confirm_obsolete(service, tx, actor, body),
@@ -273,8 +274,7 @@ pub(super) fn save_code(
         .into_iter()
         .flatten()
     {
-        chrono::DateTime::parse_from_rfc3339(date)
-            .map_err(|_| invalid("HS 验证时间须为包含时区的有效时间。"))?;
+        timestamp::parse(date).map_err(|_| invalid("HS 验证时间须为包含时区的有效时间。"))?;
     }
     let previous = tx.find_identity(CODES, &dto.code)?;
     let record_id = previous
@@ -383,4 +383,3 @@ pub fn delete(tx: &Connection, actor: &Actor, kind: &str, ids: &BTreeSet<i64>) -
     }
     Ok(count)
 }
-use chrono::Datelike;

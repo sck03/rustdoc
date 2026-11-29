@@ -1,10 +1,11 @@
 //! Published escalation candidates are frozen; every transfer rechecks live authority.
 use super::*;
+use export_doc_contracts::timestamp::{self, format_utc};
 use export_doc_domain::approval_graph::{ActorBinding, EscalationAction, NodeKind, NodeState};
-pub(super) fn tick(service: &NativeService, now: chrono::DateTime<chrono::Utc>) -> Result<()> {
+pub(super) fn tick(service: &NativeService, now: jiff::Timestamp) -> Result<()> {
     let nodes = service
         .store
-        .read(|tx| Ok(tx.due_workflow_nodes(&now.to_rfc3339())?))?;
+        .read(|tx| Ok(tx.due_workflow_nodes(&format_utc(now))?))?;
     for entry in nodes {
         crate::operation::check()?;
         service.store.transaction(|tx| {
@@ -22,7 +23,7 @@ pub(super) fn tick(service: &NativeService, now: chrono::DateTime<chrono::Utc>) 
             }else{
                 let node=&plan.nodes[index];let cursor=usize::from(node.escalation_cursor);
                 let Some(escalation)=node.escalations.get(cursor)else{return Ok(());};
-                let at=chrono::DateTime::parse_from_rfc3339(&node.next_escalation_at).map_err(|_|super::super::error::unavailable("升级期限损坏。"))?;
+                let at=timestamp::parse(&node.next_escalation_at).map_err(|_|super::super::error::unavailable("升级期限损坏。"))?;
                 if at>now{return Ok(());}
                 let targets=node.escalation_targets.get(cursor).cloned().unwrap_or_default();
                 let command=escalation.action;
@@ -41,8 +42,8 @@ pub(super) fn tick(service: &NativeService, now: chrono::DateTime<chrono::Utc>) 
             plan.refresh_subflows().map_err(invalid)?;
             row["approvalPlan"]=serde_json::to_value(&plan)?;
             let saved=store::save_in_scope(tx,&kind,id,row,None,&actor,action,None)?;
-            let event=store::save_in_scope(tx,"oa-event",0,json!({"requestId":id,"requestVersion":saved["versionNumber"],"action":action,"actorName":actor.name,"occurredAt":now.to_rfc3339(),"note":note,"executionIdentity":"System","nodeKey":entry["nodeKey"]}),None,&actor,action,Some(&saved))?;
-            tx.append_workflow_operation(&json!({"requestId":id,"submissionNumber":entry["revision"],"generation":plan.generation,"actorId":null,"contextId":"","command":action,"reason":note,"occurredAt":now.to_rfc3339(),"executionIdentity":"System","details":{"nodeKey":entry["nodeKey"],"escalationCursor":plan.nodes[index].escalation_cursor}}))?;
+            let event=store::save_in_scope(tx,"oa-event",0,json!({"requestId":id,"requestVersion":saved["versionNumber"],"action":action,"actorName":actor.name,"occurredAt":format_utc(now),"note":note,"executionIdentity":"System","nodeKey":entry["nodeKey"]}),None,&actor,action,Some(&saved))?;
+            tx.append_workflow_operation(&json!({"requestId":id,"submissionNumber":entry["revision"],"generation":plan.generation,"actorId":null,"contextId":"","command":action,"reason":note,"occurredAt":format_utc(now),"executionIdentity":"System","details":{"nodeKey":entry["nodeKey"],"escalationCursor":plan.nodes[index].escalation_cursor}}))?;
             super::super::communication::to_bindings(tx,&actor,&saved,&event,&bindings)?;
             Ok(())
         })?;

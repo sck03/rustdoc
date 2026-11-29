@@ -1,6 +1,8 @@
+use export_doc_contracts::timestamp::{self, format_utc};
 use export_doc_storage::{
     Connection, DataScope, ErrorKind, GenericQuery, JobQuery, JobRetention, RecordWrite,
 };
+use jiff::SignedDuration;
 use serde_json::{Value, json};
 fn insert(c: &Connection, kind: &str, mut row: Value) -> i64 {
     let identity = row["jobId"].as_str();
@@ -154,10 +156,10 @@ fn keyset(c: &Connection) {
 }
 fn jobs(c: &Connection) {
     c.begin().unwrap();
-    let base = chrono::DateTime::parse_from_rfc3339("2026-09-30T00:00:00Z").unwrap();
+    let base = timestamp::parse("2026-09-30T00:00:00Z").unwrap();
     for n in 0..230 {
         let owner = 1 + n % 3;
-        let time = (base + chrono::Duration::seconds(n)).to_rfc3339();
+        let time = format_utc(base + SignedDuration::from_secs(n));
         insert(
             c,
             "background-jobs",
@@ -168,7 +170,7 @@ fn jobs(c: &Connection) {
         insert(
             c,
             "background-jobs",
-            json!({"jobId":format!("running-{owner}"),"versionNumber":1,"ownerUserId":owner,"requestedByUserId":owner,"companyScope":"A","departmentId":"D","status":"Running","createdAt":base.to_rfc3339(),"cancelRequested":cancel}),
+            json!({"jobId":format!("running-{owner}"),"versionNumber":1,"ownerUserId":owner,"requestedByUserId":owner,"companyScope":"A","departmentId":"D","status":"Running","createdAt":format_utc(base),"cancelRequested":cancel}),
         );
     }
     let fields = [
@@ -213,7 +215,7 @@ fn jobs(c: &Connection) {
     q.status = "";
     q.keyword = "";
     q.active = Some(false);
-    let cutoff = (base + chrono::Duration::seconds(100)).to_rfc3339();
+    let cutoff = format_utc(base + SignedDuration::from_secs(100));
     q.retention = Some(JobRetention {
         cutoff: &cutoff,
         per_user: 2,

@@ -10,13 +10,13 @@ description = "Native Excel import and template-preserving workbook output"
 export-doc-contracts = { path = "../export-doc-contracts" }
 export-doc-domain = { path = "../export-doc-domain" }
 exportdoc-excel-analyzer = { path = "../../tools/excel-analyzer-rs" }
-calamine = { version = "=0.38.0", features = ["dates"] }
+calamine = "=0.38.0"
 quick-xml = "=0.42.0"
 zip.workspace = true
 serde_json.workspace = true
 serde.workspace = true
 rust_decimal.workspace = true
-chrono.workspace = true
+jiff.workspace = true
 unicode-normalization.workspace = true
 
 [lints]

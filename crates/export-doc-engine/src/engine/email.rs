@@ -427,7 +427,7 @@ fn document_email(
                 .now()
                 .map_err(unavailable)?
                 .today
-                .format("%Y%m%d")
+                .strftime("%Y%m%d")
                 .to_string();
             let (email, config) = config(&store, &protector)?;
             let subject = if subject.is_empty() {
