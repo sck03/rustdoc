@@ -1,4 +1,5 @@
-# Inspect Cargo's test fingerprints, never guess from a crate or executable name.
+# Inspect the pinned Cargo layout's test fingerprints, never infer from an executable name.
+# Rust 1.100 stores each unit under build/<package>/<hash>/{fingerprint,out}.
 # The caller applies the shared workspace, data, link and Git protections.
 function Get-ExportDocRustTestArtifactPaths {
     param([Parameter(Mandatory = $true)][string]$TargetRoot)
@@ -10,27 +11,32 @@ function Get-ExportDocRustTestArtifactPaths {
     foreach ($root in $roots) {
         foreach ($profileName in @('debug', 'release')) {
             $profile = Join-Path $root.FullName $profileName
-            $fingerprints = Join-Path $profile '.fingerprint'
-            if (-not (Test-Path -LiteralPath $fingerprints -PathType Container)) { continue }
+            $build = Join-Path $profile 'build'
+            if (-not (Test-Path -LiteralPath $build -PathType Container)) { continue }
             if (((Get-Item -LiteralPath $profile -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) -or
-                ((Get-Item -LiteralPath $fingerprints -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
-            foreach ($fingerprint in Get-ChildItem -LiteralPath $fingerprints -Directory -Force) {
-                if ($fingerprint.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
-                if ($fingerprint.Name -cnotmatch '-([a-f0-9]{16})$') { continue }
-                $digest = $Matches[1]
-                foreach ($marker in Get-ChildItem -LiteralPath $fingerprint.FullName -File -Filter 'test-*.json' -Force) {
-                    if ($marker.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
-                    if ($marker.Name -cnotmatch '^test-(lib|bin|integration-test|example)-(.+)\.json$') { continue }
-                    $folder = if ($Matches[1] -eq 'example') { 'examples' } else { 'deps' }
-                    $stem = $Matches[2].Replace('-', '_') + '-' + $digest
-                    $base = Join-Path $profile "$folder/$stem"
-                    # Native Windows EXEs and Unix executables are both recognized.
-                    foreach ($extension in @('.exe', '')) {
-                        $executable = "$base$extension"
-                        if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) { continue }
-                        $executable
-                        foreach ($sidecar in @('.d', '.pdb')) {
-                            if (Test-Path -LiteralPath "$base$sidecar" -PathType Leaf) { "$base$sidecar" }
+                ((Get-Item -LiteralPath $build -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
+            foreach ($package in Get-ChildItem -LiteralPath $build -Directory -Force) {
+                if ($package.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+                foreach ($unit in Get-ChildItem -LiteralPath $package.FullName -Directory -Force) {
+                    if (($unit.Attributes -band [IO.FileAttributes]::ReparsePoint) -or $unit.Name -cnotmatch '^[a-f0-9]{16}$') { continue }
+                    $fingerprint = Join-Path $unit.FullName 'fingerprint'
+                    $output = Join-Path $unit.FullName 'out'
+                    if (-not (Test-Path -LiteralPath $fingerprint -PathType Container) -or
+                        -not (Test-Path -LiteralPath $output -PathType Container)) { continue }
+                    if (((Get-Item -LiteralPath $fingerprint -Force).Attributes -band [IO.FileAttributes]::ReparsePoint) -or
+                        ((Get-Item -LiteralPath $output -Force).Attributes -band [IO.FileAttributes]::ReparsePoint)) { continue }
+                    foreach ($marker in Get-ChildItem -LiteralPath $fingerprint -File -Filter 'test-*.json' -Force) {
+                        if ($marker.Attributes -band [IO.FileAttributes]::ReparsePoint) { continue }
+                        if ($marker.Name -cnotmatch '^test-(lib|bin|integration-test|example)-(.+)\.json$') { continue }
+                        $stem = $Matches[2].Replace('-', '_') + '-' + $unit.Name
+                        $base = Join-Path $output $stem
+                        foreach ($extension in @('.exe', '')) {
+                            $executable = "$base$extension"
+                            if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) { continue }
+                            $executable
+                            foreach ($sidecar in @('.d', '.pdb')) {
+                                if (Test-Path -LiteralPath "$base$sidecar" -PathType Leaf) { "$base$sidecar" }
+                            }
                         }
                     }
                 }

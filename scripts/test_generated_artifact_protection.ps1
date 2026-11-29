@@ -76,8 +76,8 @@ function Test-ExportDocProtectedArtifact {
     [IO.File]::WriteAllText((Join-Path $uninspectable 'keep.txt'), 'unverified content')
     [IO.File]::WriteAllText((Join-Path $planRoot 'target/CACHEDIR.TAG'), "Signature: 8a477f597d28d172789f06886806bc55`n")
     $testTarget = Join-Path $planRoot 'target'
-    $testOutputs = @('debug/deps/sample_test-0123456789abcdef.exe', 'debug/deps/sample_test-0123456789abcdef.d', 'debug/deps/sample_test-0123456789abcdef.pdb')
-    foreach ($relative in @('debug/.fingerprint/sample-0123456789abcdef/test-integration-test-sample_test.json', 'debug/.fingerprint/sample-fedcba9876543210/bin-sample.json', 'debug/deps/sample-fedcba9876543210.exe') + $testOutputs) {
+    $testOutputs = @('debug/build/sample/0123456789abcdef/out/sample_test-0123456789abcdef.exe', 'debug/build/sample/0123456789abcdef/out/sample_test-0123456789abcdef.d', 'debug/build/sample/0123456789abcdef/out/sample_test-0123456789abcdef.pdb')
+    foreach ($relative in @('debug/build/sample/0123456789abcdef/fingerprint/test-integration-test-sample_test.json', 'debug/build/sample/fedcba9876543210/fingerprint/bin-sample.json', 'debug/build/sample/fedcba9876543210/out/sample-fedcba9876543210.exe') + $testOutputs) {
         $file = Join-Path $testTarget $relative
         New-Item -ItemType Directory -Path (Split-Path $file -Parent) -Force | Out-Null
         [IO.File]::WriteAllText($file, '{}')
