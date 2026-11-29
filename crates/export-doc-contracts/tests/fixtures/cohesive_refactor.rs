@@ -2,6 +2,7 @@
 use serde_json::{Value, json};
 
 pub fn apply(baseline: &mut Value) {
+    permission_targets(baseline);
     let codes = baseline["components"]["schemas"]["ApiErrorCode"]["enum"]
         .as_array_mut()
         .unwrap();
@@ -70,4 +71,29 @@ pub fn apply(baseline: &mut Value) {
         json!({"$ref":"#/components/schemas/PagedResultOfUnitUserOption"});
     options["parameters"].as_array_mut().unwrap().push(json!({"name":"selectedUserId","in":"query","schema":{"type":"integer","format":"int64","minimum":1}}));
     baseline["paths"]["/api/organization/unit-access/users"] = json!({"get":options});
+}
+
+fn permission_targets(baseline: &mut Value) {
+    let schemas = &mut baseline["components"]["schemas"];
+    let mut target = schemas["PermissionBindingTarget"].clone();
+    target["properties"]["label"] = json!({"type":"string"});
+    target["required"]
+        .as_array_mut()
+        .unwrap()
+        .push(json!("label"));
+    schemas["PermissionSchemeTarget"] = target;
+    let mut page = schemas["PermissionSchemeVersions"].clone();
+    page["properties"]["items"]["items"] =
+        json!({"$ref":"#/components/schemas/PermissionSchemeTarget"});
+    schemas["PermissionSchemeTargets"] = page;
+    let mut operation = baseline["paths"]["/api/organization/permission-versions"]["get"].clone();
+    operation["operationId"] = json!("GetPermissionSchemeTargets");
+    operation["x-exportdoc-foundation"]["action"] = json!("targets");
+    operation["responses"]["200"]["content"]["application/json"]["schema"] =
+        json!({"$ref":"#/components/schemas/PermissionSchemeTargets"});
+    operation["parameters"].as_array_mut().unwrap().splice(0..0, [
+        json!({"name":"kind","in":"query","required":true,"schema":{"type":"string","enum":["Account","Unit"]}}),
+        json!({"name":"keyword","in":"query","schema":{"type":"string","maxLength":100}}),
+    ]);
+    baseline["paths"]["/api/organization/permission-versions/targets"] = json!({"get":operation});
 }

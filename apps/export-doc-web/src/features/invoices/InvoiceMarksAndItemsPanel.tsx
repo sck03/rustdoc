@@ -94,7 +94,7 @@ export function InvoiceMarksAndItemsPanel({
   onSaveItemToProductLibrary: (index: number) => void;
   onSearchProductLibrary: (keyword: string) => void;
   onUndoItemEdit: () => void;
-  onHsKnowledgeFeedback: (feedback: HsCodeKnowledgeFeedbackInput) => void;
+  onHsKnowledgeFeedback: (index: number, patch: Partial<ApiInvoiceItemDto>, feedback: HsCodeKnowledgeFeedbackInput) => void;
   productLibraryMessage: string | null;
   productLibraryProducts: ApiProductDto[];
   productLibraryPageNumber: number;

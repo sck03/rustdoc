@@ -276,24 +276,7 @@ pub fn search(tx: &Connection, query: &[(&str, String)], year: i32) -> Result<Va
             },
         );
     }
-    // Rank only compact identities/counters. Hydrate at most the final result limit.
-    let mut rows: Vec<_> = results.into_iter().collect();
-    rows.sort_by(|a, b| {
-        (!a.1.usable)
-            .cmp(&(!b.1.usable))
-            .then_with(|| b.1.score.cmp(&a.1.score))
-            .then_with(|| {
-                fn code(key: &str) -> &str {
-                    if key.starts_with("obsolete:") {
-                        ""
-                    } else {
-                        key
-                    }
-                }
-                code(&a.0).cmp(code(&b.0))
-            })
-    });
-    rows.truncate(limit);
+    let rows = top_candidates(results, limit);
     let ids: Vec<_> = rows
         .iter()
         .filter_map(|(_, candidate)| candidate.sample)
@@ -325,6 +308,32 @@ pub fn search(tx: &Connection, query: &[(&str, String)], year: i32) -> Result<Va
         "候选按属性及本地证据排序，请结合申报要素确认。"
     };
     Ok(json!({"query":raw,"items":rows,"localExampleCount":example_count,"message":message}))
+}
+fn top_candidates(results: BTreeMap<String, Candidate>, limit: usize) -> Vec<(String, Candidate)> {
+    // Rank only compact identities/counters. Hydrate at most the final result limit.
+    let mut rows: Vec<_> = results.into_iter().collect();
+    let compare = |a: &(String, Candidate), b: &(String, Candidate)| {
+        (!a.1.usable)
+            .cmp(&(!b.1.usable))
+            .then_with(|| b.1.score.cmp(&a.1.score))
+            .then_with(|| {
+                fn code(key: &str) -> &str {
+                    if key.starts_with("obsolete:") {
+                        ""
+                    } else {
+                        key
+                    }
+                }
+                code(&a.0).cmp(code(&b.0)).then_with(|| a.0.cmp(&b.0))
+            })
+    };
+    // Select the exact top-k before sorting; the key tie-break preserves prior stable order.
+    if rows.len() > limit {
+        rows.select_nth_unstable_by(limit, compare);
+        rows.truncate(limit);
+    }
+    rows.sort_by(compare);
+    rows
 }
 fn render_candidate(
     code: &str,
@@ -425,6 +434,55 @@ fn result(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn bounded_ranking_preserves_full_sort_order_including_obsolete_ties() {
+        let input = || {
+            (0..5000)
+                .map(|i| {
+                    (
+                        format!("{}{:010}", if i % 3 == 0 { "obsolete:" } else { "" }, i),
+                        Candidate {
+                            sample: None,
+                            standard: false,
+                            score: i % 31,
+                            usable: i % 5 != 0,
+                            count: 1,
+                            used: 0,
+                        },
+                    )
+                })
+                .collect::<BTreeMap<_, _>>()
+        };
+        let mut expected: Vec<_> = input().into_iter().collect();
+        expected.sort_by(|a, b| {
+            (!a.1.usable)
+                .cmp(&(!b.1.usable))
+                .then_with(|| b.1.score.cmp(&a.1.score))
+                .then_with(|| {
+                    let code = |key: &String| {
+                        if key.starts_with("obsolete:") {
+                            String::new()
+                        } else {
+                            key.clone()
+                        }
+                    };
+                    code(&a.0).cmp(&code(&b.0))
+                })
+        });
+        for limit in [1, 20, 50, 5000, 6000] {
+            assert_eq!(
+                top_candidates(input(), limit)
+                    .into_iter()
+                    .map(|r| r.0)
+                    .collect::<Vec<_>>(),
+                expected
+                    .iter()
+                    .take(limit)
+                    .map(|r| r.0.clone())
+                    .collect::<Vec<_>>()
+            );
+        }
+    }
     #[test]
     fn low_usage_examples_beyond_the_old_prefix_participate_in_matching() {
         let scratch = crate::engine::test_support::ScratchDirectory::new();

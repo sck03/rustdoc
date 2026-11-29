@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import type { ApiInvoiceDetailDto, ApiInvoiceItemDto, ApiProductDto, ExportDocManagerApiClient } from "../../api/index.ts";
+import type { ApiInvoiceDetailDto, ApiInvoiceItemDto, ApiProductDto, ExportDocManagerApiClient, HsCodeKnowledgeFeedbackInput } from "../../api/index.ts";
+import { acknowledgeInvoiceHsFeedback, attachInvoiceHsFeedback } from "./invoiceHsFeedbackDraft.ts";
 import { queryKeys } from "../../api/queryKeys.ts";
 import { useConfirmation } from "../../ui/confirmationContext.ts";
 import { useScopedMutation } from "../../ui/useScopedMutation.ts";
@@ -352,15 +353,17 @@ export function useInvoiceItemsWorkspace({
     });
   }
 
-  function patchItem(index: number, next: Partial<ApiInvoiceItemDto>) {
+  function patchItem(index: number, next: Partial<ApiInvoiceItemDto>, feedback?: HsCodeKnowledgeFeedbackInput) {
     const changedFields = Object.keys(next);
     setInvoiceItems((items, invoiceId) => {
       if (index < 0) return items;
       const nextItems = [...items];
       while (nextItems.length <= index) nextItems.push(createEmptyInvoiceItem(invoiceId));
-      return nextItems.map((item, itemIndex) => itemIndex === index
-        ? recalculateInvoiceItem({ ...createEmptyInvoiceItem(invoiceId), ...item, ...next }, changedFields)
-        : item);
+      return nextItems.map((item, itemIndex) => {
+        if (itemIndex !== index) return item;
+        const updated = recalculateInvoiceItem({ ...createEmptyInvoiceItem(invoiceId), ...item, ...next }, changedFields);
+        return feedback ? attachInvoiceHsFeedback(updated, feedback) : updated;
+      });
     });
   }
 
@@ -392,6 +395,13 @@ export function useInvoiceItemsWorkspace({
 
   function removeItem(index: number) {
     setInvoiceItems((items) => items.filter((_, itemIndex) => itemIndex !== index));
+  }
+  function acknowledgeHsFeedback(submitted: HsCodeKnowledgeFeedbackInput[]) {
+    if (!submitted.length) return;
+    updateEditHistory(history => ({
+      undo: history.undo.map(items => acknowledgeInvoiceHsFeedback(items, submitted)),
+      redo: history.redo.map(items => acknowledgeInvoiceHsFeedback(items, submitted)),
+    }));
   }
   function applyItemsSnapshot(items: ApiInvoiceItemDto[]) {
     setInvoiceItems(() => items, { trackHistory: false });
@@ -435,6 +445,7 @@ export function useInvoiceItemsWorkspace({
     productLibraryTotalPages: productsQuery.data?.totalPages ?? 1,
     productLibraryMessage: productsQuery.isError ? readApiError(productsQuery.error) : productLibraryMessage,
     isProductLibraryBusy: productsQuery.isFetching || saveProductMutation.isPending,
+    acknowledgeHsFeedback,
     canUndoItemEdit: editHistory.undo.length > 0,
     canRedoItemEdit: editHistory.redo.length > 0,
     reset,

@@ -1,10 +1,10 @@
-import type { ApiInvoiceDetailDto, ApiInvoiceItemDto, HsCodeKnowledgeFeedbackInput } from "../../api/index.ts";
+import type { ApiInvoiceDetailDto, ApiInvoiceItemDto } from "../../api/index.ts";
 import { decimalText } from "../../ui/decimalSum.ts";
 import { normalizeInvoiceForSave } from "./invoiceModel.ts";
 import { normalizeInvoiceItemSpareColumnCount } from "./invoiceItemColumnVisibility.ts";
 
-export function buildInvoiceSnapshot(invoice: ApiInvoiceDetailDto, id: number, pendingHsFeedback: HsCodeKnowledgeFeedbackInput[] = []) {
-  return JSON.stringify(normalizeInvoiceForSave(invoice, id, pendingHsFeedback));
+export function buildInvoiceSnapshot(invoice: ApiInvoiceDetailDto, id: number) {
+  return JSON.stringify(normalizeInvoiceForSave(invoice, id));
 }
 
 function readInvoiceSystemSetting(settings: object | undefined, key: string) {

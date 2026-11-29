@@ -13,6 +13,6 @@ export type InvoiceItemsEditorProps = {
   onSearchProductLibrary(keyword: string): void; onOpenProductLibrary(): void; onUndoItemEdit(): void; productLibraryMessage: string | null; productLibraryProducts: ApiProductDto[];
   productLibraryPageNumber: number; productLibraryPageSize: number; productLibraryTotalCount: number; productLibraryTotalPages: number;
   onProductLibraryPageChange(pageNumber: number): void; onProductLibraryPageSizeChange(pageSize: number): void;
-  onHsKnowledgeFeedback(feedback: HsCodeKnowledgeFeedbackInput): void;
+  onHsKnowledgeFeedback(index: number, patch: Partial<ApiInvoiceItemDto>, feedback: HsCodeKnowledgeFeedbackInput): void;
   unitLookupMessage?: string | null; unitOptions?: ApiUnitDto[];
 };

@@ -386,6 +386,7 @@ const operationDomains: Record<string, Domain> = {
   getOvertimeRequestCommandResult: "office",
   getPayee: "masterData",
   getPayment: "payments",
+  getPermissionSchemeTargets: "organization",
   getPermissionSchemeVersion: "organization",
   getPermissionSchemeVersions: "organization",
   getPersonnel: "personnel",

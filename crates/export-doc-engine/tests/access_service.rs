@@ -94,3 +94,36 @@ fn permission_catalog_preserves_builtin_rules_and_explains_effective_scopes() {
     );
     assert_eq!(result.unwrap_err().status, Some(409));
 }
+
+#[test]
+fn permission_target_endpoint_matches_persisted_bindings_and_denies_unprivileged_accounts() {
+    let fixture = native_fixture::Fixture::new();
+    let scheme = fixture.create(
+        CREATE_PERMISSION_TEMPLATE,
+        json!({"code":"TARGETS","name":"Targets","isActive":true,"grants":[]}),
+    );
+    fixture.request(PUBLISH_PERMISSION_SCHEME,None,Some(json!({"schemeId":scheme["id"].to_string(),"expectedVersion":scheme["versionNumber"],"note":"target regression","commandKey":"targets-publish-20261129"})));
+    let saved = fixture.create(CREATE_USER_ACCOUNT,json!({"username":"target-reader","fullName":"Target reader","role":"User","companyScope":"DEFAULT","departmentId":"GENERAL","isActive":true,"resetPassword":"Target-Reader-2026","permissionTemplateId":scheme["id"],"permissionSchemeVersion":1}));
+    let query = [
+        ("schemeId", scheme["id"].to_string()),
+        ("kind", "Account".into()),
+        ("pageSize", "1".into()),
+    ];
+    let page: Value = fixture
+        .client()
+        .json(GET_PERMISSION_SCHEME_TARGETS, &[], &query, None)
+        .unwrap();
+    export_doc_contracts::validation::response(GET_PERMISSION_SCHEME_TARGETS.id, &page).unwrap();
+    assert_eq!(page["totalCount"], 1);
+    assert_eq!(page["items"][0]["id"], saved["user"]["id"].to_string());
+    assert_eq!(
+        page["items"][0]["expectedVersion"],
+        saved["user"]["versionNumber"]
+    );
+    let (worker, _) = fixture
+        .client()
+        .login("target-reader".into(), "Target-Reader-2026".into())
+        .unwrap();
+    let denied = worker.json::<Value>(GET_PERMISSION_SCHEME_TARGETS, &[], &query, None);
+    assert_eq!(denied.unwrap_err().status, Some(403));
+}

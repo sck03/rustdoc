@@ -106,7 +106,7 @@ pub(super) fn append_groups(
                     Value::Null
                 };
                 let instant = if status == "Pending" {
-                    let deadlines = review
+                    let deadline = review
                         .as_ref()
                         .and_then(|review| review.plan.as_ref())
                         .map(|p| {
@@ -114,15 +114,17 @@ pub(super) fn append_groups(
                                 .into_iter()
                                 .map(|i| &p.nodes[p.steps[i].stage].due_at)
                                 .filter(|d| !d.is_empty())
-                                .map(|d| {
-                                    timestamp::parse(d)
-                                        .map_err(|_| unavailable("审批截止时间损坏。"))
+                                .try_fold(None, |earliest, d| {
+                                    let date = timestamp::parse(d)
+                                        .map_err(|_| unavailable("审批截止时间损坏。"))?;
+                                    Result::Ok(Some(
+                                        earliest.map_or(date, |old: jiff::Timestamp| old.min(date)),
+                                    ))
                                 })
-                                .collect::<Result<Vec<_>>>()
                         })
                         .transpose()?
                         .unwrap_or_default();
-                    json!(deadlines.into_iter().min().map(|d| format_utc(d)))
+                    json!(deadline.map(format_utc))
                 } else if status == "Approved" && kind == "oa-overtime" {
                     row["overtime"]["endsAt"].clone()
                 } else {

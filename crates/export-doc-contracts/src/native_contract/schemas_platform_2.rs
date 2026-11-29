@@ -193,6 +193,13 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
         ("pageSize",i())
     ]).required(vec!["items","totalCount","pageNumber","pageSize"]).additional(Additional::Allowed(false))),
     ("PermissionBindingTarget",o(vec![("kind",s().enumeration(Enumeration::Values(vec![serde_json::json!("Account"),serde_json::json!("Unit")]))),("id",s().pattern("^[1-9][0-9]{0,18}$")),("expectedVersion",i().minimum(num("1")).format("int64"))]).required(vec!["kind","id","expectedVersion"]).additional(Additional::Allowed(false))),
+    ("PermissionSchemeTarget",o(vec![
+        ("kind",s().enumeration(Enumeration::Values(vec![serde_json::json!("Account"),serde_json::json!("Unit")]))),
+        ("id",s().pattern("^[1-9][0-9]{0,18}$")),("expectedVersion",i().minimum(num("1")).format("int64")),("label",s())
+    ]).required(vec!["kind","id","expectedVersion","label"]).additional(Additional::Allowed(false))),
+    ("PermissionSchemeTargets",o(vec![
+        ("items",a(r("PermissionSchemeTarget"))),("totalCount",i()),("pageNumber",i()),("pageSize",i())
+    ]).required(vec!["items","totalCount","pageNumber","pageSize"]).additional(Additional::Allowed(false))),
     ("PermissionSchemePublish",o(vec![
         ("schemeId",s().pattern("^[1-9][0-9]{0,18}$")),("expectedVersion",i().minimum(num("1")).format("int64")),("note",s().min_length(1).max_length(500)),
         ("commandKey",s().min_length(8).max_length(128))

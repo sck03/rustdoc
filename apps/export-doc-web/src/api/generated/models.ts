@@ -6605,6 +6605,20 @@ export interface PermissionSchemePublish {
   schemeId: string;
 }
 
+export interface PermissionSchemeTarget {
+  expectedVersion: number;
+  id: string;
+  kind: "Account" | "Unit";
+  label: string;
+}
+
+export interface PermissionSchemeTargets {
+  items: PermissionSchemeTarget[];
+  pageNumber: number;
+  pageSize: number;
+  totalCount: number;
+}
+
 export interface PermissionSchemeVersion {
   publishedAt: string;
   schemeId: string;
@@ -9567,6 +9581,14 @@ export interface GetPayeeRequest {
 
 export interface GetPaymentRequest {
   id: number;
+}
+
+export interface GetPermissionSchemeTargetsRequest {
+  kind: "Account" | "Unit";
+  keyword?: string;
+  schemeId: string;
+  pageNumber?: number;
+  pageSize?: number;
 }
 
 export interface GetPermissionSchemeVersionRequest {

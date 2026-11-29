@@ -199,7 +199,7 @@ fn independent_fields_collapse_empty_bands_and_keep_explicit_spacers() {
             .abs()
             < 0.02
     );
-    design.element_mut("style").unwrap().product=Some(serde_json::from_value(json!({"collapseEmpty":true,"condition":{"fieldPath":"item.Quantity","comparisonType":"Number","operator":"GreaterThan","value":"100"}})).unwrap());
+    design.layers.iter_mut().flat_map(|layer| &mut layer.elements).find(|element| element.id == "style").unwrap().product=Some(serde_json::from_value(json!({"collapseEmpty":true,"condition":{"fieldPath":"item.Quantity","comparisonType":"Number","operator":"GreaterThan","value":"100"}})).unwrap());
     let conditional = render_design(&data, &design, &AtomicBool::new(false)).unwrap();
     assert!(!conditional.pages[0].svg.contains("STYLE-2"));
 }

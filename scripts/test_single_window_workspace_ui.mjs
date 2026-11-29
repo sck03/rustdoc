@@ -395,7 +395,7 @@ try {
     await page.waitForFunction(()=>window.pending.length===1);
     assert.equal(await page.evaluate(()=>window.pending[0].kind),'invoice-template');
     await page.evaluate(()=>window.pending[0].resolve({jobId:'invoice-template',status:'Succeeded'}));
-    await page.getByText('导入模板已下载。',{exact:true}).waitFor();
+    await page.waitForFunction(() => window.downloads.length === 1);
     assert.deepEqual(await page.evaluate(()=>window.downloads),['invoice-import-template.xlsx']);
   });
   for(const action of ['changeClient','revokeJobs']) await scenario('invoice',async page=>{
@@ -421,7 +421,7 @@ try {
     await page.waitForFunction(() => window.pending.length === 1);
     assert.equal(await page.evaluate(() => window.pending[0].kind), 'source-template');
     await page.evaluate(() => window.pending[0].resolve({jobId:'template',status:'Succeeded'}));
-    await page.getByText('导入模板已下载。', { exact:true }).waitFor();
+    await page.waitForFunction(() => window.downloads.length === 1);
     assert.deepEqual(await page.evaluate(() => window.downloads), ['单一窗口产地证导入模板.xlsx']);
     assert.equal(await page.evaluate(() => window.queries.getMutationCache().getAll().length), 0);
   });

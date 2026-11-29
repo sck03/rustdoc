@@ -80,6 +80,7 @@ pub(crate) trait Adapter: Send {
         scan_hs(query: &HsQuery<'_>, after: Option<&Value>) -> (Option<Value>, Vec<Value>) => hs_query::scan;
         access_restrictions(kind: &str, id: i64, resolved: bool) -> Vec<Value> => access_scope::list;
         save_access_restriction(kind: &str, id: i64, body: &Value) -> Value => access_scope::save;
+        permission_scheme_targets(scheme:i64,kind:&str,unit:Option<i64>,keyword:&str,offset:i64,limit:i64)->Value => permission_targets::page;
         permission_scheme_versions(scheme: i64, offset: i64, limit: i64) -> Value => permission_versions::versions;
         unit_permission_publications(unit: i64, scheme: Option<i64>) -> Vec<Value> => permission_versions::unit_publications;
         permission_scheme_usage(ids: &[i64]) -> std::collections::BTreeMap<i64,PermissionSchemeUsage> => permission_usage::summaries;

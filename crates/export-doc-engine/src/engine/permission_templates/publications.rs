@@ -16,7 +16,7 @@ pub(in crate::engine) fn handle(
     body: &Value,
 ) -> Result<Value> {
     let action = text(meta, "action");
-    let scheme = if matches!(action.as_str(), "versions" | "version") {
+    let scheme = if matches!(action.as_str(), "versions" | "version" | "targets") {
         crate::engine::request_values::find(query, "schemeId").unwrap_or("")
     } else {
         body["schemeId"].as_str().unwrap_or("")
@@ -44,10 +44,31 @@ pub(in crate::engine) fn handle(
             Ok(result)
         });
     }
-    if matches!(action.as_str(), "versions" | "version") {
+    if matches!(action.as_str(), "versions" | "version" | "targets") {
         return store.read(|tx| {
             let actor = auth::refresh_actor_in(tx, actor)?;
             let draft = store::get(tx, "permission-templates", id)?;
+            if action == "targets" {
+                demand(tx, &actor, &draft)?;
+                let kind = crate::engine::request_values::find(query, "kind").unwrap_or("");
+                if !matches!(kind, "Account" | "Unit") {
+                    return Err(invalid("请选择账号或单位身份。"));
+                }
+                if kind == "Account" && !actor.admin {
+                    return Err(error(403, "主账号方案由平台权限管理员维护。"));
+                }
+                let (_, size, offset) = store::page_parameters(query);
+                return tx
+                    .permission_scheme_targets(
+                        id,
+                        kind,
+                        draft["ownerUnitId"].as_i64(),
+                        crate::engine::request_values::find(query, "keyword").unwrap_or(""),
+                        offset as i64,
+                        size as i64,
+                    )
+                    .map_err(Into::into);
+            }
             if action == "version" {
                 let version = query
                     .iter()

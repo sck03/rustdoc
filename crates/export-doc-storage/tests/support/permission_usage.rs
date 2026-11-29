@@ -43,6 +43,26 @@ pub fn exercise(c: &Connection) {
     let role = json!({"userId":first,"companyCode":"USAGE","mode":"Administration","isActive":true,
         "versionNumber":1,"permissionTemplateId":scheme,"permissionSchemeVersion":2});
     let role_id = insert(c, "unit-access", &role);
+    let page = c
+        .permission_scheme_targets(scheme, "Account", None, "", 0, 1)
+        .unwrap();
+    assert_eq!(page["totalCount"], 2);
+    assert_eq!(page["items"][0]["id"], first.to_string());
+    assert_eq!(page["items"][0]["expectedVersion"], 1);
+    let second_page = c
+        .permission_scheme_targets(scheme, "Account", None, "", 1, 1)
+        .unwrap();
+    assert_eq!(second_page["items"][0]["label"], "Usage · usage-b");
+    assert_eq!(
+        c.permission_scheme_targets(scheme, "Unit", None, "", 0, 30)
+            .unwrap()["totalCount"],
+        0
+    );
+    assert_eq!(
+        c.permission_scheme_targets(unpublished, "Account", None, "", 0, 30)
+            .unwrap()["totalCount"],
+        0
+    );
     assert!(c.permission_scheme_usage(&[]).unwrap().is_empty());
     let mut ids = vec![scheme, unpublished, scheme];
     ids.extend(1_000_000..1_000_211); // Cross the bound-parameter batch boundary.
@@ -67,6 +87,33 @@ pub fn exercise(c: &Connection) {
     let usage = c.permission_scheme_usage(&[scheme]).unwrap();
     assert_eq!(usage[&scheme].account_reference_count, 1);
     assert_eq!(usage[&scheme].unit_role_reference_count, 0);
+    let mut role = role;
+    role["mode"] = json!("Collaboration");
+    for index in 0..31 {
+        role["name"] = json!(format!("Target {index:02}"));
+        insert(c, "unit-access", &role);
+    }
+    let page = c
+        .permission_scheme_targets(scheme, "Unit", None, "", 30, 30)
+        .unwrap();
+    assert_eq!(page["totalCount"], 31);
+    assert_eq!(page["items"].as_array().unwrap().len(), 1);
+    assert_eq!(page["items"][0]["label"], "Target 30");
+    assert_eq!(
+        c.permission_scheme_targets(scheme, "Unit", None, "target 30", 0, 30)
+            .unwrap()["totalCount"],
+        1
+    );
+    assert_eq!(
+        c.permission_scheme_targets(scheme, "Unit", Some(-1), "", 0, 30)
+            .unwrap()["totalCount"],
+        0
+    );
+    assert_eq!(
+        c.permission_scheme_targets(scheme, "Unit", None, "%_'", 0, 30)
+            .unwrap()["totalCount"],
+        0
+    );
     c.rollback().unwrap();
     assert_eq!(
         c.permission_scheme_usage(&[scheme]).unwrap()[&scheme].published_version,

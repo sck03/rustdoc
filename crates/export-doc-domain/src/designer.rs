@@ -447,12 +447,6 @@ pub fn field_catalog(response: &ApiReportTemplateFieldCatalogResponse) -> Vec<Fi
 }
 
 impl Design {
-    pub fn element_mut(&mut self, id: &str) -> Option<&mut Element> {
-        self.layers
-            .iter_mut()
-            .flat_map(|layer| &mut layer.elements)
-            .find(|element| element.id == id)
-    }
     pub fn from_source(source: &str) -> Result<Self, String> {
         let design: Self = serde_json::from_str(source.trim())
             .map_err(|error| format!("模板含验证版不支持的结构,已保留原内容:{error}"))?;

@@ -600,7 +600,7 @@ export function InvoiceItemsEditor({
         products={productLibraryProducts} productLibraryPageNumber={productLibraryPageNumber} productLibraryPageSize={productLibraryPageSize} productLibraryTotalCount={productLibraryTotalCount} productLibraryTotalPages={productLibraryTotalPages} readOnly={readOnly} unitCandidateDialog={unitCandidateDialog} onApplyProduct={applyPickedProduct}
         onApplyUnitCandidate={applyUnitCandidate} onCloseProductPicker={() => setIsProductPickerOpen(false)} onCloseUnitCandidates={() => setUnitCandidateDialog(null)}
         onRefresh={onRefreshProductLibrary} onSearch={(keyword) => { setProductKeyword(keyword); onSearchProductLibrary(keyword); }} onProductLibraryPageChange={onProductLibraryPageChange} onProductLibraryPageSizeChange={onProductLibraryPageSizeChange}
-        onCloseHsKnowledge={() => setIsHsKnowledgeOpen(false)} onApplyHs={(patch, result, pendingFeedback) => { if (focusedRowIndex == null || readOnly) return; markInvoiceItemMutationFrom(focusedRowIndex); onChangeItem(focusedRowIndex, patch); onHsKnowledgeFeedback(pendingFeedback); setEditorMessage(`已回填 HS 编码 ${result.currentCode}；确认记录将在发票保存时一并提交。`); }} />
+        onCloseHsKnowledge={() => setIsHsKnowledgeOpen(false)} onApplyHs={(patch, result, pendingFeedback) => { if (focusedRowIndex == null || readOnly) return; markInvoiceItemMutationFrom(focusedRowIndex); onHsKnowledgeFeedback(focusedRowIndex, patch, pendingFeedback); setEditorMessage(`已回填 HS 编码 ${result.currentCode}；确认记录将在发票保存时一并提交。`); }} />
       <InvoiceItemsTable
         activeFocusedCell={activeFocusedCell} activeFocusedCellOptions={activeFocusedCellOptions} currency={currency}
         displayItems={displayItems} invoiceItemTableMinWidth={invoiceItemTableMinWidth} itemsCount={items.length}

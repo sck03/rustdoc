@@ -26,7 +26,7 @@ export function useInvoiceHsKnowledge(client: ExportDocManagerApiClient, item: A
         throw new Error("匹配条件已变化，请重新查询。");
       }
       const standard = await client.getInvoiceHsCode({ code: result.currentCode }, { signal });
-      if (standard.status !== "Active" || !standard.sourceName?.trim() || !standard.lastVerifiedAt ||
+      if (standard.status !== "Active" || standard.requiresAnnualReview || !standard.sourceName?.trim() || !standard.lastVerifiedAt ||
         (standard.effectiveYear ?? 0) < 2000 || (standard.effectiveYear ?? 0) > 2100) {
         throw new Error("该编码已不再是经过年度验证的当前有效编码，请重新查询。");
       }

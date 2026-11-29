@@ -341,6 +341,24 @@ fn sqlite_transactions_blobs_and_backup_use_one_database() {
 }
 
 #[test]
+fn sqlite_permission_targets() {
+    let root = test_workspace::create("permission-target-tests");
+    {
+        permission_usage::exercise(&Connection::sqlite(&root.join("data.db")).unwrap());
+    }
+    test_workspace::remove(&root).unwrap();
+}
+#[cfg(feature = "postgres")]
+#[test]
+#[ignore = "requires isolated PostgreSQL 18 roles"]
+fn postgres_permission_targets() {
+    let maintenance = std::env::var("EXPORTDOC_TEST_POSTGRES_MAINTENANCE").unwrap();
+    let app = std::env::var("EXPORTDOC_TEST_POSTGRES_APP").unwrap();
+    Connection::initialize_postgres(&maintenance, "native_owner").unwrap();
+    permission_usage::exercise(&Connection::postgres(&app).unwrap());
+}
+
+#[test]
 fn sqlite_business_query_projections_and_counts() {
     let root = test_workspace::create("storage-query-tests");
     {

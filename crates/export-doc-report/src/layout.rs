@@ -805,7 +805,12 @@ mod tests {
     #[test]
     fn dashed_styles_and_explicit_page_numbers_are_not_silently_replaced_or_appended() {
         let mut design = fixture::invoice();
-        let title = design.element_mut("title").unwrap();
+        let title = design
+            .layers
+            .iter_mut()
+            .flat_map(|layer| &mut layer.elements)
+            .find(|element| element.id == "title")
+            .unwrap();
         title.style.border_width_px = 1.;
         title.style.border_style = "Dashed".into();
         let output = pages(
@@ -819,12 +824,17 @@ mod tests {
         assert!(!output[0].contains(" / 1</text>"));
 
         let mut explicit = design.clone();
-        explicit.element_mut("title").unwrap().kind =
-            export_doc_domain::designer::Kind::PageNumber {
-                format: "CurrentOfTotal".into(),
-                prefix: "P".into(),
-                suffix: String::new(),
-            };
+        explicit
+            .layers
+            .iter_mut()
+            .flat_map(|layer| &mut layer.elements)
+            .find(|element| element.id == "title")
+            .unwrap()
+            .kind = export_doc_domain::designer::Kind::PageNumber {
+            format: "CurrentOfTotal".into(),
+            prefix: "P".into(),
+            suffix: String::new(),
+        };
         let output = pages(
             &export_doc_domain::invoice::InvoiceDraft::demo("2026-09-16", "PAGE-001")
                 .build()

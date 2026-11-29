@@ -87,6 +87,7 @@ mod access_scope;
 mod command_receipts;
 mod foundation;
 mod identity_runtime;
+mod permission_targets;
 mod permission_usage;
 mod permission_versions;
 pub use permission_usage::PermissionSchemeUsage;
@@ -433,6 +434,7 @@ delegate! {
     remove_unused_file(digest:&str)->();
     access_restrictions(kind:&str,id:i64,resolved:bool)->Vec<Value>;
     save_access_restriction(kind:&str,id:i64,body:&Value)->Value;
+    permission_scheme_targets(scheme:i64,kind:&str,unit:Option<i64>,keyword:&str,offset:i64,limit:i64)->Value;
     permission_scheme_versions(scheme:i64,offset:i64,limit:i64)->Value;
     unit_permission_publications(unit:i64,scheme:Option<i64>)->Vec<Value>;
     permission_scheme_usage(ids:&[i64])->std::collections::BTreeMap<i64,PermissionSchemeUsage>;

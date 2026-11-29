@@ -31,7 +31,7 @@ return shown?<Editor id={id} client={owner?alternate:client}/>:<div>unmounted</d
 function Editor({id,client}){
 const [invoice,setInvoice]=useState(()=>({...createEmptyInvoice("2026-11-11"),id:7,rowVersion:"native:1"}));
 const [message,setMessage]=useState(null),[success,setSuccessMessage]=useState(null);
-const options={client,invoice,invoiceId:id,isNew:false,setInvoice,setMessage,setSuccessMessage,setPendingHsFeedback:()=>{},setPersistedInvoiceDraft:()=>{},setPersistedInvoiceStatus:()=>{},setConcurrencyMessage:setMessage,resetItemEditHistory:()=>{}};
+const options={client,invoice,invoiceId:id,isNew:false,setInvoice,setMessage,setSuccessMessage,acknowledgeItemHsFeedback:()=>{},setPersistedInvoiceDraft:()=>{},setPersistedInvoiceStatus:()=>{},setConcurrencyMessage:setMessage,resetItemEditHistory:()=>{}};
 const commands=useInvoiceControlOperations(options);const save=useInvoiceSaveMutation(options);
 const scope=useMemo(()=>({}),[client,id]);const confirm=useScopedConfirmation(scope,useConfirmation());
 window.commands=commands;window.save=()=>save.mutate({...invoice});window.busy=save.isPending||commands.invoiceControlBusy;window.id=id;window.owner=client===alternate;

@@ -113,7 +113,7 @@ export const queryKeys = {
 
 export const identityQueryRoots = [queryKeys.users(), queryKeys.organizationDirectory(), ["organization-managers"],
   queryKeys.permissionTemplates(), queryKeys.unitMembers(), queryKeys.unitAccess(), queryKeys.unitSchemes(),
-  queryKeys.unitWorkflowTasks(), queryKeys.unitWorkflowSummary(), ["personnel-foundation"], ["permission-versions"], ["permission-version-definition"]] as const;
+  queryKeys.unitWorkflowTasks(), queryKeys.unitWorkflowSummary(), ["personnel-foundation"], ["permission-versions"], ["permission-version-definition"], ["permission-targets"]] as const;
 
 export function officeResourceQueryRoots(kind: "rooms" | "supplies") {
   return [

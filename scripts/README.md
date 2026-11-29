@@ -1,5 +1,7 @@
 # 脚本使用说明
 
+2026-11-29 专项入口：`node scripts/test_permission_publication_ui.mjs`（已纳入 `test:settings-models`）验证目标加载失败／重试、跨页身份与版本快照、超过 20 个发布版本的选择。`test-native-postgres.ps1 -Scope PermissionTargets -PostgresBin <PostgreSQL18/bin>` 仅运行权限目标查询的真实 PostgreSQL 合同，与 `cargo test --locked -p export-doc-storage --test contract sqlite_permission_targets` 共用夹具。发票反馈、撤销和年度复核纳入现有 `test_invoice_editing_contracts.mjs`／`test_invoice_save_workspace_ui.mjs`，不另建用户入口。GitHub 旧断言与本批必要验证见[记录](../docs/archive/2026-11/2026-11-29发票反馈权限分页与CI修复清理.md)。
+
 2026-11-29 本批必要专项：`test_invoice_editing_contracts.mjs`、`test_invoice_save_workspace_ui.mjs`、`test_editor_recovery_ui.mjs` 验证精确计算复用及导入保护；`test_approval_account_picker_ui.mjs` 已纳入 `test:refactor-lifecycle-ui`，覆盖分页选人及查询失败。`test_oa_handling_ui.mjs` 验证真实 HTTP 用途候选与办理流程；`test-native-postgres.ps1 -Scope RefactorQueries` 验证双库候选查询。具体结果与清理边界见[本批记录](../docs/archive/2026-11/2026-11-29发票审批审计修复与定向清理.md)。
 
 2026-11-29 生命周期与分页专项：`npm --prefix apps/export-doc-web run test:refactor-lifecycle-ui` 检查导出受理后解锁、失败回执、权限取消及账号翻页保留选择，已加入 maintenance 回归组。`test-native-postgres.ps1 -PostgresBin <PostgreSQL18/bin> -Scope RefactorQueries` 使用独立 PostgreSQL 18 库运行与 SQLite 共用的账号分页、精确时间重叠和批量关联查询回归；它是定向入口，不替代 `-Scope All`。本批必要测试及清理结果见[实施记录](../docs/archive/2026-11/2026-11-29生命周期精度分页重构与清理.md)。

@@ -75,7 +75,7 @@ export function PermissionTemplateManagementPanel({ client, canManageUsers }: {
             disabledModules={draft.disabledModules}
             onModulesChange={disabledModules => setDraft(current => ({ ...current, disabledModules }))}
           />
-          {selectedTemplate&&!isAdminTemplate&&<PermissionPublicationActions key={selectedTemplate.id} client={client} scheme={selectedTemplate} disabled={hasUnsavedTemplateChanges||saveMutation.isPending} accountTargets onBusy={setPublicationBusy} onPublished={onPublished} />}
+          {selectedTemplate&&!isAdminTemplate&&<PermissionPublicationActions key={selectedTemplate.id} client={client} scheme={selectedTemplate} disabled={hasUnsavedTemplateChanges||saveMutation.isPending} targetKind="Account" onBusy={setPublicationBusy} onPublished={onPublished} />}
           <details className="permission-effective-details">
             <summary>权限设置说明</summary>
             <p>负责人可选内置“部门审批人员”或“公司审批人员”；兼任业务、行政或人事职责时，通过新建方案中的“组合多个职责方案”合并。审批、实际办理、档案维护及系统管理分别授权；同一动作取较大范围，发布前须核对。部门范围含主职、兼职及负责的部门与启用子部门，可选仅本人及分派申请可见。</p>

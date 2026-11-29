@@ -1,7 +1,8 @@
-import { ApiInvoiceDetailDto, ApiInvoiceItemDto, HsCodeKnowledgeFeedbackInput } from "../../api/index.ts";
+import { ApiInvoiceDetailDto, ApiInvoiceItemDto } from "../../api/index.ts";
 import { dateInputToApiDate, toDateInputValue } from "../../ui/formUtils.ts";
 import { decimalText } from "../../ui/decimalSum.ts";
 import { mapDocumentSpareFields } from "../../ui/documentSpareFields.ts";
+import { collectInvoiceHsFeedback } from "./invoiceHsFeedbackDraft.ts";
 import {
   calculateInvoiceTotals,
   haveInvoiceTotalsInputsChanged,
@@ -239,7 +240,6 @@ export function uppercaseInvoiceEnglishText(invoice: ApiInvoiceDetailDto): ApiIn
 export function normalizeInvoiceForSave(
   invoice: ApiInvoiceDetailDto,
   id: number,
-  pendingHsFeedback: HsCodeKnowledgeFeedbackInput[] = [],
   details = normalizeInvoiceDetailsForSave(invoice),
 ): ApiInvoiceDetailDto {
   return {
@@ -283,7 +283,7 @@ export function normalizeInvoiceForSave(
     letterOfCreditNo: invoice.letterOfCreditNo?.trim() ?? "",
     letterOfCreditSourcePath: invoice.letterOfCreditSourcePath?.trim() ?? "",
     letterOfCreditContent: invoice.letterOfCreditContent ?? "",
-    pendingHsFeedback,
+    pendingHsFeedback: collectInvoiceHsFeedback(invoice.items),
     ...details,
   };
 }

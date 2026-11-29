@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "capturedAt": "2026-09-13",
   "updatedAt": "2026-11-29",
-  "reviewNotes": "2026-11-29 reviewed Jiff migration and project optimization: one strict wire-time contract; explicit IANA business clock and DST transitions; precise working durations and cross-database time projection; shared UTC formatting; Excel dates without Chrono; OA printing cancellation, request-scoped directory/HS matching, audited dependency upgrades. Native production 128549 (+224), tests/examples 41368 (+153) from the prior reviewed batch; additions are the shared time boundary and semantic regressions, with existing per-file ceilings and 75/120 future-growth allowances unchanged. Evidence: docs/archive/2026-11/2026-11-29全量重构依赖升级与空间清理.md. Prior baseline and evidence remain in Git.",
+  "reviewNotes": "2026-11-29 reviewed invoice HS draft ownership and paged permission publication: remove detached feedback state and unused Domain editor helper; reuse version picker; isolate target SQL in Storage and generated endpoint metadata, preserve SQLite/PostgreSQL parity; select exact HS top-k before sorting. Reconcile previously unrecorded bb47ee8d aggregate growth plus this batch. Per-file ceilings and future-growth allowances remain unchanged. New code is bounded target querying and semantic regressions; no minification, generated-code counting changes or deleted coverage. Evidence: docs/archive/2026-11/2026-11-29发票反馈权限分页与CI修复清理.md. Prior baseline retained in Git.",
   "rules": [
     {
       "name": "repository web production default",
@@ -10,9 +10,9 @@
       "filePattern": "^.+\\.(?:ts|tsx|css)$",
       "excludePattern": "^apps/export-doc-web/src/api/generated/",
       "maximumLines": 900,
-      "baselineAggregateLines": 90333,
+      "baselineAggregateLines": 90594,
       "maximumAggregateGrowthLines": 200,
-      "maximumAggregateLines": 90533,
+      "maximumAggregateLines": 90794,
       "reportFiles": false
     },
     {
@@ -38,9 +38,9 @@
       "filePattern": "^.+\\.rs$",
       "excludePattern": "/(?:tests|examples)/|/generated_api\\.rs$",
       "maximumLines": 900,
-      "baselineAggregateLines": 128549,
+      "baselineAggregateLines": 129330,
       "maximumAggregateGrowthLines": 75,
-      "maximumAggregateLines": 128624,
+      "maximumAggregateLines": 129405,
       "reportFiles": false
     },
     {
@@ -52,9 +52,9 @@
       "filePattern": "^.+\\.rs$",
       "relativePathPattern": "/(?:tests|examples)/",
       "maximumLines": 1200,
-      "baselineAggregateLines": 41368,
+      "baselineAggregateLines": 41927,
       "maximumAggregateGrowthLines": 120,
-      "maximumAggregateLines": 41488,
+      "maximumAggregateLines": 42047,
       "reportFiles": false
     },
     {
@@ -67,9 +67,9 @@
       "filePattern": "^.+\\.(?:mjs|ps1|cmd|yml|yaml)$",
       "excludePattern": "^(?:scripts/[^/]*native[^/]*\\.(?:mjs|ps1|cmd)$|deploy/rust-native/|\\.github/workflows/rust-native-validation\\.yml$)",
       "maximumLines": 2300,
-      "baselineAggregateLines": 34375,
+      "baselineAggregateLines": 34655,
       "maximumAggregateGrowthLines": 150,
-      "maximumAggregateLines": 34525,
+      "maximumAggregateLines": 34805,
       "reportFiles": false
     },
     {
@@ -128,8 +128,8 @@
       "directory": "apps/export-doc-web/src/features/office",
       "filePattern": "^.+\\.(?:ts|tsx)$",
       "maximumLines": 220,
-      "maximumAggregateLines": 1167,
-      "baselineAggregateLines": 1130,
+      "maximumAggregateLines": 1228,
+      "baselineAggregateLines": 1198,
       "maximumAggregateGrowthLines": 30,
       "excludePattern": "/(?:Personnel.*|personnelModel|usePersonnelData|usePersonnelImage|usePersonnelPositions)\\.(?:ts|tsx)$"
     },
@@ -355,8 +355,8 @@
       "directory": "apps/export-doc-web/src/features/organization",
       "filePattern": "^.+\\.(?:ts|tsx)$",
       "maximumLines": 200,
-      "maximumAggregateLines": 918,
-      "baselineAggregateLines": 868,
+      "maximumAggregateLines": 984,
+      "baselineAggregateLines": 934,
       "maximumAggregateGrowthLines": 50
     },
     {

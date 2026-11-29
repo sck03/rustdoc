@@ -1,3 +1,4 @@
+import { stripInvoiceHsFeedback } from "./invoiceHsFeedbackDraft.ts";
 import type { ApiInvoiceItemDto, ApiUnitDto } from "../../api/index.ts";
 import { ApiInvoiceEditingLimitsContractDefaults } from "../../api/index.ts";
 import { normalizeText, numberValue } from "../../ui/formUtils.ts";
@@ -353,7 +354,7 @@ export function createEmptyInvoiceItem(invoiceId = 0): ApiInvoiceItemDto {
 export function normalizeInvoiceItemForSave(item: ApiInvoiceItemDto): ApiInvoiceItemDto {
   const normalized = {
     ...createEmptyInvoiceItem(numberValue(item.invoiceId)),
-    ...item,
+    ...stripInvoiceHsFeedback(item),
     brand: normalizeText(item.brand),
     cartons: decimalText(item.cartons),
     ctnUnitCN: normalizeText(item.ctnUnitCN),

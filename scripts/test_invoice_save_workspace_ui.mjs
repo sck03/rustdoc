@@ -9,8 +9,9 @@ import React,{useState} from "react"; import {createRoot} from "react-dom/client
 import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
 import {MemoryRouter,useLocation} from "react-router-dom";
 import {useInvoicePersistenceOperations} from ${source("features/invoices/useInvoicePersistenceOperations.ts")};
+import {useInvoiceHsKnowledge} from ${source("features/invoices/useInvoiceHsKnowledge.ts")};
 import {useInvoiceItemsWorkspace} from ${source("features/invoices/useInvoiceItemsWorkspace.ts")};
-import {createEmptyInvoice,createInvoiceDetailsProjector} from ${source("features/invoices/invoiceModel.ts")};
+import {createEmptyInvoice,createInvoiceDetailsProjector,normalizeInvoiceForSave} from ${source("features/invoices/invoiceModel.ts")};
 import {createEmptyInvoiceItem} from ${source("features/invoices/invoiceItemsEditorModel.ts")};
 import {InvoiceItemsEditor} from ${source("features/invoices/InvoiceItemsEditor.tsx")};
 import {NumberField} from ${source("ui/FormFields.tsx")};
@@ -20,7 +21,8 @@ window.requests=[]; window.resets=0; window.productWrites=[];
 const queryClient=new QueryClient({defaultOptions:{queries:{staleTime:30000,retry:false},mutations:{retry:false}}});
 queryClient.setQueryData(["dashboard"],{old:true});queryClient.setQueryData(["query","invoices",{}],{old:true});
 window.queryClient=queryClient;
-const client={updateInvoice:(request,init)=>new Promise((resolve,reject)=>window.requests.push({request,signal:init.signal,resolve,reject})),
+const candidate={currentCode:"6109100000",canUse:true,name:"item",specification:""};
+const client={searchInvoiceHsCodeKnowledge:async()=>({items:[candidate],message:"found"}),getInvoiceHsCode:async()=>({status:"Active",sourceName:"fixture",lastVerifiedAt:"2026-11-29T00:00:00Z",effectiveYear:window.annualReview?2025:2026,requiresAnnualReview:Boolean(window.annualReview)}),updateInvoice:(request,init)=>new Promise((resolve,reject)=>window.requests.push({request,signal:init.signal,resolve,reject})),
 createInvoice:(request,init)=>new Promise((resolve,reject)=>window.requests.push({request,signal:init.signal,resolve,reject})),
 listProducts:async request=>{window.productQuery=request;return {items:request.productCode?(window.ambiguousProducts?[{id:51,companyScope:"A"},{id:52,companyScope:"B"}]:[{id:51,productCode:request.productCode,rowVersion:"native:1"}]):[],pageNumber:1,totalCount:window.ambiguousProducts?2:1}},
 updateProduct:async request=>{window.productWrites.push({kind:"update",request});return request.body;},
@@ -36,12 +38,14 @@ const [message,setMessage]=useState(null),[success,setSuccessMessage]=useState(n
 const [number,setNumber]=useState(0);window.number=number;
 const [activeClient,setActiveClient]=useState(client),[productAllowed,setProductAllowed]=useState(true);
 window.switchProductClient=()=>setActiveClient({...client});window.revokeProductPermission=()=>setProductAllowed(false);
-const [feedback,setPendingHsFeedback]=useState([]);const location=useLocation();window.locationState=location.state;window.currentRoute=location.pathname;
-const mutations=useInvoicePersistenceOperations({client,invoice,invoiceId:id,isNew:id===0,pendingHsFeedback:feedback,resetItemEditHistory:()=>window.resets++,
-setConcurrencyMessage:setMessage,setInvoice,setMessage,setPendingHsFeedback,setPersistedInvoiceDraft,setPersistedInvoiceStatus:()=>{},setSuccessMessage});
+const location=useLocation();window.locationState=location.state;window.currentRoute=location.pathname;
+const mutations=useInvoicePersistenceOperations({client,invoice,invoiceId:id,isNew:id===0,acknowledgeItemHsFeedback:feedback=>items.acknowledgeHsFeedback(feedback),resetItemEditHistory:()=>window.resets++,
+setConcurrencyMessage:setMessage,setInvoice,setMessage,setPersistedInvoiceDraft,setPersistedInvoiceStatus:()=>{},setSuccessMessage});
 const [projectDetails]=useState(createInvoiceDetailsProjector);
 const items=useInvoiceItemsWorkspace({projectDetails,client:activeClient,invoice,setInvoice,setSuccessMessage,isEditable:true,canSaveToProductLibrary:productAllowed,setMessage});
-window.actions={save:()=>mutations.saveInvoiceMutation.mutate({...invoice}),product:()=>items.saveItemToProductLibrary(0),
+const hs=useInvoiceHsKnowledge(client,invoice.items[0]??null,true,(patch,result,feedback)=>items.patchItem(0,patch,feedback),()=>{});
+window.hsMessage=hs.message;window.hsResults=hs.results;
+window.actions={searchHs:hs.search,applyHs:()=>hs.apply(hs.results[0]),hs:()=>items.patchItem(0,{hsCode:"6109100000"},{queryText:"shirt",candidateCode:"6109100000",productName:"item",specification:"",accepted:true}),remove:()=>items.removeItem(0),undo:items.undoItemEdit,redo:items.redoItemEdit,save:()=>mutations.saveInvoiceMutation.mutate(normalizeInvoiceForSave(invoice,id)),product:()=>items.saveItemToProductLibrary(0),
 paste:()=>{try{items.pasteItemTable(0,"styleNo",Array(5001).fill(["item"]));}catch(error){setMessage(error.message);}}};
 window.baseline=baseline;window.invoice=invoice;window.saveBusy=mutations.saveInvoiceMutation.isPending;
 const grid=window.gridMode?<InvoiceItemsEditor client={client} items={invoice.items} currency="USD" totals={invoice}
@@ -56,7 +60,7 @@ onRemoveItem={items.removeItem} onSaveItemToProductLibrary={items.saveItemToProd
 onUndoItemEdit={items.undoItemEdit} productLibraryMessage={null} productLibraryProducts={[]}
 productLibraryPageNumber={1} productLibraryPageSize={30} productLibraryTotalCount={0} productLibraryTotalPages={1}
 onProductLibraryPageChange={items.setProductLibraryPageNumber} onProductLibraryPageSizeChange={items.changeProductLibraryPageSize}
-onHsKnowledgeFeedback={()=>{}} unitOptions={[]}/>:null;
+onHsKnowledgeFeedback={items.patchItem} unitOptions={[]}/>:null;
 return <div><form onKeyDownCapture={handleEnterAsTabFormKeyDown} onSubmit={event=>event.preventDefault()}><NumberField label="rate" value={number} onChange={setNumber}/><input aria-label="invoice-number" value={invoice.invoiceNo} onChange={e=>setInvoice(current=>({...current,invoiceNo:e.target.value}))}/></form>
 <button onClick={window.actions.save}>save</button><button onClick={window.actions.product}>product</button><button onClick={window.actions.paste}>paste</button>
 <output data-message>{message}</output><output data-success>{success}</output><output data-product>{items.productLibraryMessage}</output>{grid}</div>;
@@ -160,6 +164,35 @@ try{
     await page.getByRole("button",{name:"更新商品",exact:true}).click();
     await page.waitForFunction(()=>window.productWrites.length===1);
     assert.equal(await page.evaluate(()=>window.queryClient.getMutationCache().getAll().length),0);
+  });
+  await scenario(async page=>{
+    await page.evaluate(()=>window.actions.hs());
+    await page.waitForFunction(()=>window.invoice.items[0].hsCode==="6109100000");
+    await page.evaluate(()=>window.actions.remove());
+    await page.waitForFunction(()=>window.invoice.items.length===0);
+    await page.evaluate(()=>window.actions.undo());
+    await page.waitForFunction(()=>window.invoice.items.length===1);
+    await page.evaluate(()=>window.actions.save());
+    await page.waitForFunction(()=>window.requests.length===1);
+    assert.equal(await page.evaluate(()=>window.requests[0].request.body.pendingHsFeedback.length),1);
+    await page.evaluate(()=>window.actions.remove());
+    await page.waitForFunction(()=>window.invoice.items.length===0);
+    await page.evaluate(()=>window.finish());
+    await page.waitForFunction(()=>!window.saveBusy);
+    await page.evaluate(()=>window.actions.undo());
+    await page.waitForFunction(()=>window.invoice.items.length===1);
+    await page.evaluate(()=>window.actions.save());
+    await page.waitForFunction(()=>window.requests.length===2);
+    assert.equal(await page.evaluate(()=>window.requests[1].request.body.pendingHsFeedback.length),0,"undo must not resubmit acknowledged learning");
+  });
+  await scenario(async page=>{
+    await page.evaluate(()=>{window.annualReview=true;window.actions.searchHs()});
+    await page.waitForFunction(()=>window.hsResults.length===1);
+    await page.evaluate(()=>window.actions.applyHs());
+    await page.waitForFunction(()=>window.hsMessage.includes("年度验证"));
+    assert.equal(await page.evaluate(()=>window.invoice.items[0].hsCode),"");
+    await page.evaluate(()=>{window.annualReview=false;window.actions.applyHs()});
+    await page.waitForFunction(()=>window.invoice.items[0].hsCode==="6109100000");
   });
   await runInvoiceItemsGridCases(scenario);
   console.log(`Invoice save workspace UI: ${passed} passed; ${output}`);

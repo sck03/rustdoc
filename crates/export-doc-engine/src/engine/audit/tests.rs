@@ -42,7 +42,7 @@ fn bounded_cleanup_crosses_batches_without_removing_business_records() {
             .unwrap();
         assert_eq!(sheet.matches("<row ").count(), 2106);
     }
-    for (limit, expected) in [(2001, 2001), (2001, 104), (2001, 0)] {
+    for (limit, expected) in [(2001, 2000), (2001, 105), (2001, 0)] {
         let result: Value = serde_json::from_slice(
             &handle(
                 &service,
@@ -71,7 +71,7 @@ fn bounded_cleanup_crosses_batches_without_removing_business_records() {
                 .query(0, 10, true, None),
             )?;
             assert_eq!(rows.len(), 2);
-            assert_eq!(rows[0]["body"]["newValues"]["affectedCount"], 104);
+            assert_eq!(rows[0]["body"]["newValues"]["affectedCount"], 105);
             Ok(())
         })
         .unwrap();

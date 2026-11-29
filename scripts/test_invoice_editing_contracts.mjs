@@ -14,10 +14,11 @@ await require("esbuild").build({ stdin: { resolveDir: web, loader: "ts", content
 export * as items from ${source("features/invoices/invoiceItemsEditorModel.ts")};
 export * as table from ${source("features/invoices/invoiceItemTableModel.ts")};
 export * as invoice from ${source("features/invoices/invoiceModel.ts")};
+export * as feedback from ${source("features/invoices/invoiceHsFeedbackDraft.ts")};
 export * as save from ${source("features/invoices/invoiceSaveModel.ts")};
 export * as grid from ${source("features/report-designer/reportDesignerGridTextImport.ts")};
 export * as decimal from ${source("ui/decimalSum.ts")};` }, outfile: bundle, bundle: true, platform: "node", format: "esm", logLevel: "silent" });
-const { items, table, invoice, save, grid, decimal } = await import(pathToFileURL(bundle).href);
+const { items, table, invoice, save, feedback, grid, decimal } = await import(pathToFileURL(bundle).href);
 const cases = JSON.parse(fs.readFileSync(path.join(root, "tests/ContractFixtures/invoice-arithmetic.json"), "utf8"));
 for (const test of cases) {
   const input = { ...items.createEmptyInvoiceItem(), quantity: test.quantity, unitPrice: test.unitPrice };
@@ -105,7 +106,23 @@ const current = { ...before, invoiceNo:"new unsaved" };
 const kept = save.reconcileSavedInvoice(current, invoice.normalizeInvoiceForSave(before, 7), saved);
 assert.equal(kept.changed, true); assert.equal(kept.invoice.invoiceNo, "new unsaved"); assert.equal(kept.invoice.rowVersion, "native:2");
 assert.equal(save.reconcileSavedInvoice(before, invoice.normalizeInvoiceForSave(before, 7), saved).changed, false);
-assert.equal(save.readInvoiceSaveContinuation({ invoiceSaveContinuation:{invoice:kept.invoice,feedback:[]} }, saved).invoice.invoiceNo, "new unsaved");
-assert.equal(save.readInvoiceSaveContinuation({ invoiceSaveContinuation:{invoice:kept.invoice,feedback:[]} }, { ...saved, rowVersion:"native:3" }), null);
-assert.deepEqual(save.remainingHsFeedback([{ queryText:"saved" }, { queryText:"new" }], [{ queryText:"saved" }]), [{ queryText:"new" }]);
+assert.equal(save.readInvoiceSaveContinuation({ invoiceSaveContinuation:{invoice:kept.invoice} }, saved).invoice.invoiceNo, "new unsaved");
+assert.equal(save.readInvoiceSaveContinuation({ invoiceSaveContinuation:{invoice:kept.invoice} }, { ...saved, rowVersion:"native:3" }), null);
 console.log(`Invoice editing contracts passed; ${cases.length} shared Rust/React arithmetic cases, exact totals, TSV and save reconciliation.`);
+
+{
+const confirmation = { queryText:"cotton",candidateCode:"6109100000",productName:"shirt",specification:"cotton",accepted:true };
+const confirmed = feedback.attachInvoiceHsFeedback({ ...items.createEmptyInvoiceItem(),hsCode:confirmation.candidateCode,styleName:"shirt" },confirmation);
+const draft = { ...before,items:[confirmed] };
+assert.equal(invoice.normalizeInvoiceForSave(draft,7).pendingHsFeedback.length,1);
+assert.equal("hsFeedbackDraft" in invoice.normalizeInvoiceForSave(draft,7).items[0],false);
+for (const items of [[],[{...confirmed,hsCode:"6205200000"}],[{...confirmed,styleName:"other"}]]) {
+  assert.equal(invoice.normalizeInvoiceForSave({...draft,items},7).pendingHsFeedback.length,0);
+}
+const submitted = invoice.normalizeInvoiceForSave(draft,7);
+const continued = save.reconcileSavedInvoice({...draft,invoiceNo:"after"},submitted,{...saved,items:submitted.items});
+assert.equal(continued.changed,true);
+assert.equal(invoice.normalizeInvoiceForSave(continued.invoice,7).pendingHsFeedback.length,0);
+const reselection = feedback.attachInvoiceHsFeedback(confirmed,{...confirmation,queryText:"new search"});
+assert.equal(invoice.normalizeInvoiceForSave(save.reconcileSavedInvoice({...draft,items:[reselection]},submitted,saved).invoice,7).pendingHsFeedback[0].queryText,"new search");
+}

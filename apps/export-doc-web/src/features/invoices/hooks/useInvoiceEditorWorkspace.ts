@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
-import type { ApiInvoiceDetailDto, ApiUnitDto, ExportDocManagerApiClient, HsCodeKnowledgeFeedbackInput } from "../../../api/index.ts";
+import type { ApiInvoiceDetailDto, ApiUnitDto, ExportDocManagerApiClient } from "../../../api/index.ts";
 import { useModulePermission } from "../../../app/PermissionAccessContext.tsx";
 import { useWorkspaceDeviceProfile } from "../../../app/workspaceDevice.ts";
 import { queryKeys } from "../../../api/queryKeys.ts";
@@ -64,7 +64,6 @@ export function useInvoiceEditorWorkspace({ businessDate, client, mode }: {
     mode === "new" ? normalizeInvoiceStatus(routeInvoiceDraft?.status) : "",
   );
   const [persistedInvoiceDraft, setPersistedInvoiceDraft] = useState<ApiInvoiceDetailDto | null>(null);
-  const [pendingHsFeedback, setPendingHsFeedback] = useState<HsCodeKnowledgeFeedbackInput[]>([]);
   const [cancelReason, setCancelReason] = useState("");
   const [isCancelReasonDialogOpen, setIsCancelReasonDialogOpen] = useState(false);
 
@@ -76,7 +75,7 @@ export function useInvoiceEditorWorkspace({ businessDate, client, mode }: {
   const requestConfirmation = useScopedConfirmation(confirmationScope, confirm);
   const { invoiceControlBusy, cloneInvoiceTypeMutation, deleteInvoiceMutation, statusTransitionMutation, unverifyInvoiceMutation } = useInvoiceControlOperations({
     client, invoice, invoiceId: parsedInvoiceId, isNew, setInvoice, setMessage, setSuccessMessage,
-    setPendingHsFeedback, setPersistedInvoiceDraft, setPersistedInvoiceStatus,
+    setPersistedInvoiceDraft, setPersistedInvoiceStatus,
   });
   const isInvoiceEditable = invoicePermission.canOperate && !invoiceControlBusy
     && (isNew || isInvoiceEditableStatus(persistedInvoiceStatus || invoice?.status));
@@ -122,8 +121,7 @@ export function useInvoiceEditorWorkspace({ businessDate, client, mode }: {
     setConcurrencyMessage,
     setInvoice,
     setMessage,
-    setPendingHsFeedback,
-    pendingHsFeedback,
+    acknowledgeItemHsFeedback: itemsWorkspace.acknowledgeHsFeedback,
     setPersistedInvoiceDraft,
     setPersistedInvoiceStatus,
     setSuccessMessage,
@@ -135,7 +133,6 @@ export function useInvoiceEditorWorkspace({ businessDate, client, mode }: {
       setInvoice(nextInvoice);
       setPersistedInvoiceDraft(normalizeInvoiceForSave(createEmptyInvoice(pageBusinessDate), 0));
       setPersistedInvoiceStatus(normalizeInvoiceStatus(nextInvoice.status));
-      setPendingHsFeedback([]);
       itemsWorkspace.reset();
       setMessage(null);
       setConcurrencyMessage(null);
@@ -147,7 +144,6 @@ export function useInvoiceEditorWorkspace({ businessDate, client, mode }: {
       setInvoice(null);
       setPersistedInvoiceDraft(null);
       setPersistedInvoiceStatus("");
-      setPendingHsFeedback([]);
       itemsWorkspace.reset();
       setMessage("发票 ID 无效。");
       setSuccessMessage(null);
@@ -197,8 +193,8 @@ export function useInvoiceEditorWorkspace({ businessDate, client, mode }: {
     [projectDetails, invoice?.items, invoice?.exchangeRate, invoice?.currency],
   );
   const currentInvoiceDraft = useMemo(
-    () => (invoice ? normalizeInvoiceForSave(invoice, isNew || !isInvoiceIdValid ? 0 : parsedInvoiceId, pendingHsFeedback, normalizedDetails) : undefined),
-    [invoice, isInvoiceIdValid, isNew, parsedInvoiceId, pendingHsFeedback, normalizedDetails],
+    () => (invoice ? normalizeInvoiceForSave(invoice, isNew || !isInvoiceIdValid ? 0 : parsedInvoiceId, normalizedDetails) : undefined),
+    [invoice, isInvoiceIdValid, isNew, parsedInvoiceId, normalizedDetails],
   );
   const compareDrafts = useMemo(createInvoiceDraftComparer, []);
   const hasUnsavedInvoiceChanges = useMemo(() => Boolean(
@@ -219,7 +215,6 @@ export function useInvoiceEditorWorkspace({ businessDate, client, mode }: {
       setInvoice(continuation?.invoice ?? serverInvoice);
       setPersistedInvoiceDraft(normalizeInvoiceForSave(serverInvoice, parsedInvoiceId));
       setPersistedInvoiceStatus(normalizeInvoiceStatus(serverInvoice.status));
-      setPendingHsFeedback(continuation?.feedback ?? []);
       if (!continuation) itemsWorkspace.reset();
       if (continuation) navigate(location.pathname + location.search, { replace: true, state: { successMessage: routeSuccessMessage } });
       setMessage(null);
@@ -257,16 +252,7 @@ export function useInvoiceEditorWorkspace({ businessDate, client, mode }: {
     setSuccessMessage(null);
   }
 
-  function handleHsKnowledgeFeedback(feedback: HsCodeKnowledgeFeedbackInput) {
-    setPendingHsFeedback((current) => {
-      const key = `${feedback.queryText.trim().toLowerCase()}|${feedback.candidateCode.trim()}|${feedback.productName.trim().toLowerCase()}|${feedback.specification.trim().toLowerCase()}`;
-      const next = current.filter((item) =>
-        `${item.queryText.trim().toLowerCase()}|${item.candidateCode.trim()}|${item.productName.trim().toLowerCase()}|${item.specification.trim().toLowerCase()}` !== key,
-      );
-      return [...next, feedback].slice(-100);
-    });
-    setSuccessMessage(null);
-  }
+  const handleHsKnowledgeFeedback = itemsWorkspace.patchItem;
 
   function uppercaseInvoiceText() {
     if (!isInvoiceEditable) {
@@ -302,7 +288,7 @@ export function useInvoiceEditorWorkspace({ businessDate, client, mode }: {
     setMessage(null);
     setSuccessMessage(null);
 
-    const body = normalizeInvoiceForSave(invoice, isNew ? 0 : parsedInvoiceId, pendingHsFeedback);
+    const body = normalizeInvoiceForSave(invoice, isNew ? 0 : parsedInvoiceId);
     saveInvoiceMutation.mutate(body);
   }
 

@@ -2,7 +2,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$PostgresBin,
     [ValidateRange(60, 7200)][int]$TimeoutSeconds = 3600,
-    [ValidateSet('All', 'Storage', 'Engine', 'Workflows', 'Capacity', 'Maintenance', 'QueryPerformance', 'AuditStatistics', 'Organization', 'DeploymentRecovery', 'RecoveryUi', 'StorageRecovery', 'ExternalS3', 'PersonnelClearance', 'RefactorQueries')][string]$Scope = 'All',
+    [ValidateSet('All', 'Storage', 'Engine', 'Workflows', 'Capacity', 'Maintenance', 'QueryPerformance', 'AuditStatistics', 'Organization', 'DeploymentRecovery', 'RecoveryUi', 'StorageRecovery', 'ExternalS3', 'PersonnelClearance', 'RefactorQueries', 'PermissionTargets')][string]$Scope = 'All',
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug',
     [ValidateRange(200, 100000)][int]$HistoryRows = 10000,
     [ValidateRange(50, 1000)][int]$Rounds = 200,
@@ -62,7 +62,7 @@ function Get-SuiteEnvironment([string]$Source, [string]$Target = 'POSTGRES') {
 }
 [string[]]$cargoProfile = @()
 if ($Configuration -eq 'Release') { $cargoProfile = @('--release') }
-if ($Scope -in @('All', 'Storage', 'Workflows', 'AuditStatistics', 'Organization', 'DeploymentRecovery', 'StorageRecovery', 'PersonnelClearance', 'RefactorQueries')) { $databaseTargets += ,@('POSTGRES', 'native_storage') }
+if ($Scope -in @('All', 'Storage', 'Workflows', 'AuditStatistics', 'Organization', 'DeploymentRecovery', 'StorageRecovery', 'PersonnelClearance', 'RefactorQueries', 'PermissionTargets')) { $databaseTargets += ,@('POSTGRES', 'native_storage') }
 if ($Scope -in @('All', 'Engine', 'Workflows', 'QueryPerformance', 'DeploymentRecovery')) {
     $databaseTargets += ,@('ENGINE', 'native_engine')
 }
@@ -151,6 +151,9 @@ ALTER DEFAULT PRIVILEGES FOR ROLE native_owner IN SCHEMA public GRANT USAGE, SEL
     }
     if ($Scope -in @('All', 'PersonnelClearance')) {
         Invoke-ExportDocExternal -FilePath 'cargo' -Arguments (@('test', '--locked', '-p', 'export-doc-storage', '--features', 'postgres', '--test', 'personnel_clearance') + $cargoProfile + @('--', '--ignored', '--test-threads=1')) -WorkingDirectory $repositoryRoot -Environment $environment -TimeoutSeconds $TimeoutSeconds -DisplayName 'Bounded personnel clearance on isolated PostgreSQL 18'
+    }
+    if ($Scope -eq 'PermissionTargets') {
+        Invoke-ExportDocExternal -FilePath 'cargo' -Arguments (@('test', '--locked', '-p', 'export-doc-storage', '--features', 'postgres', '--test', 'contract') + $cargoProfile + @('--', 'postgres_permission_targets', '--ignored', '--exact', '--test-threads=1')) -WorkingDirectory $repositoryRoot -Environment $environment -TimeoutSeconds $TimeoutSeconds -DisplayName 'Paged permission targets on PostgreSQL 18'
     }
     if ($Scope -eq 'RefactorQueries') {
         Invoke-ExportDocExternal -FilePath 'cargo' -Arguments (@('test', '--locked', '-p', 'export-doc-storage', '--features', 'postgres', '--test', 'contract') + $cargoProfile + @('--', 'postgres_refactor_query_regressions', '--ignored', '--exact', '--test-threads=1')) -WorkingDirectory $repositoryRoot -Environment $environment -TimeoutSeconds $TimeoutSeconds -DisplayName 'Exact interval and paged account query regressions on PostgreSQL 18'

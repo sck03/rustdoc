@@ -6,34 +6,33 @@ import { queryKeys } from "../../api/queryKeys.ts";
 import { isConcurrencyConflict, readApiError } from "../../ui/formUtils.ts";
 import { useScopedMutation } from "../../ui/useScopedMutation.ts";
 import { normalizeInvoiceForSave, normalizeInvoiceStatus } from "./invoiceModel.ts";
-import { reconcileSavedInvoice, remainingHsFeedback } from "./invoiceSaveModel.ts";
+import { reconcileSavedInvoice } from "./invoiceSaveModel.ts";
 import { invoiceViewKeys } from "./invoiceCache.ts";
 
 type TextSetter = Dispatch<SetStateAction<string | null>>;
 export type InvoicePersistenceOptions = {
   client: ExportDocManagerApiClient; invoice: ApiInvoiceDetailDto | null; invoiceId: number; isNew: boolean;
-  pendingHsFeedback?: HsCodeKnowledgeFeedbackInput[];
+  acknowledgeItemHsFeedback: (submitted: HsCodeKnowledgeFeedbackInput[]) => void;
   resetItemEditHistory: () => void; setConcurrencyMessage: TextSetter; setInvoice: Dispatch<SetStateAction<ApiInvoiceDetailDto | null>>;
-  setMessage: TextSetter; setPendingHsFeedback: Dispatch<SetStateAction<HsCodeKnowledgeFeedbackInput[]>>;
+  setMessage: TextSetter;
   setPersistedInvoiceDraft: Dispatch<SetStateAction<ApiInvoiceDetailDto | null>>;
   setPersistedInvoiceStatus: Dispatch<SetStateAction<string>>; setSuccessMessage: TextSetter;
 };
 
 export function useInvoiceSaveMutation(options: InvoicePersistenceOptions) {
-  const { client, invoice, invoiceId, isNew, setInvoice, setPendingHsFeedback, setPersistedInvoiceDraft,
+  const { client, invoice, invoiceId, isNew, setInvoice, acknowledgeItemHsFeedback, setPersistedInvoiceDraft,
     setPersistedInvoiceStatus, resetItemEditHistory, setMessage, setConcurrencyMessage, setSuccessMessage } = options;
   const queryClient = useQueryClient(), navigate = useNavigate();
   const scope = useMemo(() => ({}), [client, invoiceId, isNew]);
-  const latest = useRef({ scope, invoice, feedback: options.pendingHsFeedback ?? [] });
-  latest.current = { scope, invoice, feedback: options.pendingHsFeedback ?? [] };
+  const latest = useRef({ scope, invoice });
+  latest.current = { scope, invoice };
   return useScopedMutation("invoice-save", scope, {
     mutationFn: (body: ApiInvoiceDetailDto, signal) => isNew ? client.createInvoice({ body }, { signal }) : client.updateInvoice({ id: invoiceId, body }, { signal }),
     onSuccess: (response, body) => {
         if (!latest.current.invoice) return;
         const reconciled = reconcileSavedInvoice(latest.current.invoice, body, response.invoice);
-        const feedback = remainingHsFeedback(latest.current.feedback, body.pendingHsFeedback ?? []);
+        acknowledgeItemHsFeedback(body.pendingHsFeedback ?? []);
         setInvoice(reconciled.invoice);
-        setPendingHsFeedback(current => remainingHsFeedback(current, body.pendingHsFeedback ?? []));
         setPersistedInvoiceDraft(normalizeInvoiceForSave(response.invoice, response.id));
         setPersistedInvoiceStatus(normalizeInvoiceStatus(response.invoice.status));
         if (!reconciled.changed) resetItemEditHistory();
@@ -42,7 +41,7 @@ export function useInvoiceSaveMutation(options: InvoicePersistenceOptions) {
         setSuccessMessage(success);
         queryClient.setQueryData(queryKeys.invoice(response.id), response.invoice);
         if (isNew) navigate(`/invoices/${response.id}`, { replace: true, state: { successMessage: success,
-          ...(reconciled.changed || feedback.length ? { invoiceSaveContinuation: { invoice: reconciled.invoice, feedback } } : {}) } });
+          ...(reconciled.changed ? { invoiceSaveContinuation: { invoice: reconciled.invoice } } : {}) } });
     },
     refreshKeys: response => invoiceViewKeys(response.id),
     onRefreshError: error => setMessage(`发票已保存，但关联列表刷新失败：${readApiError(error)}`),
