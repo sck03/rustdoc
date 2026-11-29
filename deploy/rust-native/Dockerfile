@@ -19,9 +19,12 @@ COPY eng/native-runtime-packages.json eng/
 RUN case "$TARGETARCH" in amd64) rid=linux-x64;; arm64) rid=linux-arm64;; *) exit 1;; esac \
     && node scripts/prepare-native-ocr-runtime.mjs "$rid" /workspace/artifacts/ocr-runtime
 
-FROM rust:1.100.1-slim-trixie AS rust
+# The official image can lag Rust patch releases; rustup follows the repository toolchain.
+FROM rust:1.100.0-slim-trixie AS rust
 WORKDIR /workspace
 ENV CARGO_HOME=/workspace/.cache/cargo CARGO_TARGET_DIR=/workspace/target
+COPY rust-toolchain.toml ./
+RUN rustup show active-toolchain
 RUN apt-get update && apt-get install -y --no-install-recommends pkg-config libssl-dev && rm -rf /var/lib/apt/lists/*
 COPY Cargo.toml Cargo.lock ./
 COPY .cargo/ .cargo/
