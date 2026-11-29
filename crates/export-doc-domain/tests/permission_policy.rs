@@ -46,6 +46,18 @@ fn prior_policy(id: &str) -> &'static Value {
             CHANGE_OWN_PASSWORD.id.into(),
             serde_json::json!({"permissionBypass":true}),
         );
+        // Office transport delegates to the source operation's grant and material scope.
+        // Issuance and consumption independently recheck access in HTTP/engine tests.
+        for operation in [
+            CREATE_OFFICE_DOWNLOAD_TICKET,
+            DOWNLOAD_OFFICE_FILE_WITH_TICKET,
+            SAVE_OFFICE_FILE_TO_PATH,
+        ] {
+            policies.insert(
+                operation.id.into(),
+                serde_json::json!({"permissionBypass":true}),
+            );
+        }
         // Never-submitted draft deletion uses the existing edit right; ordering is directory management.
         for (operation, resource, action) in [
             (
