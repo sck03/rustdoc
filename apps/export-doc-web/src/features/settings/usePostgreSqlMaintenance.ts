@@ -1,3 +1,4 @@
+import { useJobAutoDownload } from "../jobs/useJobAutoDownload.ts";
 import { queryPollingInterval } from "../../api/queryPollingPolicy.ts";
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -5,7 +6,6 @@ import { ExportDocManagerApiClient } from "../../api/index.ts";
 import { queryKeys } from "../../api/queryKeys.ts";
 import { encodeHeaderText } from "../../api/headerText.ts";
 import {
-  downloadJobResultWhenReady,
   startDownloadFromTicket,
   waitForJobCompletion,
 } from "../../ui/downloadJobResult.ts";
@@ -156,6 +156,8 @@ export function usePostgreSqlMaintenance(
     onError: failDatabase,
   });
 
+  const autoDownload = useJobAutoDownload(client, canManageSettings, setMessage,
+    { scope, timeoutMs: 60 * 60 * 1000, pollIntervalMs: 2_000 });
   const downloadMigrationMutation = useScopedMutation(scope, client, {
     mutationFn: async (_input: void, signal) => {
       const job = await client.createServerMigrationPackage(
@@ -168,20 +170,16 @@ export function usePostgreSqlMaintenance(
         },
         { signal },
       );
-      return downloadJobResultWhenReady(
-        client,
-        job,
-        `export-doc-manager-server-migration-${currentLocalDateInputValue()}.edmpoint`,
-        { timeoutMs: 60 * 60 * 1000, pollIntervalMs: 2_000, signal },
-      );
+      return job;
     },
-    onSuccess: () => {
+    onSuccess: job => {
       setMigrationPassword("");
       setMigrationPasswordConfirmation("");
       setMigrationAdminPassword("");
       setMigrationCreateConfirmation("");
       setMessage(null);
-      setSuccessMessage("完整服务器迁移包已交给浏览器下载，请将密码单独保管。");
+      setSuccessMessage(`已创建完整服务器迁移包任务：${job.jobId}，完成后将自动下载。请将密码单独保管。`);
+      autoDownload(job, `export-doc-manager-server-migration-${currentLocalDateInputValue()}.edmpoint`);
     },
     onError: (error) => {
       setMigrationPassword("");

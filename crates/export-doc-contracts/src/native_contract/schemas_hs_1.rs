@@ -85,9 +85,9 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
     ]).required(vec!["id","rawReportedHsCode","resolvedCurrentHsCode","productName","specification","source"])),
     ("HsCodeHistoryCandidatePage",o(vec![
         ("items",a(r("HsCodeHistoryLearningCandidate"))),("totalCount",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("pageNumber",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),
-        ("pageSize",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("isTruncated",b().default_value(serde_json::json!(false))),("scannedSourceCount",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).default_value(serde_json::json!(num("0"))).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),
+        ("pageSize",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("inspectedSourceCount",i().minimum(num("0"))), ("isTruncated",b().default_value(serde_json::json!(false))),("scannedSourceCount",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).default_value(serde_json::json!(num("0"))).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),
         ("notice",s().default_value(serde_json::json!("")))
-    ]).required(vec!["items","totalCount","pageNumber","pageSize","isTruncated","scannedSourceCount","notice"])),
+    ]).required(vec!["items","totalCount","pageNumber","pageSize","isTruncated","scannedSourceCount","inspectedSourceCount","notice"])),
     ("HsCodeHistoryLearningCandidate",o(vec![
         ("fingerprint",s()),("rawCode",s()),("currentCode",s()),
         ("productName",s()),("specification",s()),("source",s()),

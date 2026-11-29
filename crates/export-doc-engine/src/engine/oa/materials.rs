@@ -426,6 +426,7 @@ pub(in crate::engine) fn project_with_plan(
         redact_notes(&mut value);
     }
     value["materialAccess"] = json!({"isPartial":!omitted.is_empty(),"omittedFields":omitted,"canDownloadArchive":omitted.is_empty()});
+    super::blockers::project(&mut value);
     Ok(value)
 }
 pub(in crate::engine) fn history(

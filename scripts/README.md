@@ -1,5 +1,7 @@
 # 脚本使用说明
 
+2026-11-29 生命周期与分页专项：`npm --prefix apps/export-doc-web run test:refactor-lifecycle-ui` 检查导出受理后解锁、失败回执、权限取消及账号翻页保留选择，已加入 maintenance 回归组。`test-native-postgres.ps1 -PostgresBin <PostgreSQL18/bin> -Scope RefactorQueries` 使用独立 PostgreSQL 18 库运行与 SQLite 共用的账号分页、精确时间重叠和批量关联查询回归；它是定向入口，不替代 `-Scope All`。本批必要测试及清理结果见[实施记录](../docs/archive/2026-11/2026-11-29生命周期精度分页重构与清理.md)。
+
 2026-11-29 全量升级批次：构建基线 Rust 1.100.1、Node 26.13.1；同批 Cargo 操作统一使用仓库 `.codex-runtime/cargo-home`，共享 `target/` 串行编译。`test:resource-contracts-ui` 增加打印准备取消、付款单切换和任职状态展示回归。校验与清理证据见[实施记录](../docs/archive/2026-11/2026-11-29全量重构依赖升级与空间清理.md)。
 
 2026-11-29 资源契约专项：`npm --prefix apps/export-doc-web run test:resource-contracts-ui` 验证任务回执与提交锁、撤权取消、跨单位交接提示、OA 下载票据及预览容量；归入统一 maintenance 回归组。`test-native-postgres.ps1 -PostgresBin <PostgreSQL18/bin> -Scope PersonnelClearance` 只运行与 SQLite 共用的交接聚合合同，使用独立库。服务器默认保留完整业务，`--no-default-features` 可检查最小适配器；单项业务 feature 显式转发到 Engine，桌面用 business 聚合且排除 PostgreSQL。验证及定向清理见[本批记录](../docs/archive/2026-11/2026-11-29资源契约重构与定向清理.md)。

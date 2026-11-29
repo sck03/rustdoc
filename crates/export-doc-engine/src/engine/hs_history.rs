@@ -2,7 +2,7 @@
 use super::{
     auth,
     error::{Result, invalid},
-    hs, hs_queries, hs_search,
+    hs, hs_search,
     records::text,
     store::{self, Actor, Connection},
 };
@@ -29,6 +29,8 @@ pub(super) fn discover(
     let filter = rules::text(keyword);
     let limit = if filter.is_empty() { 2500 } else { 5000 };
     let mut scanned = 0;
+    let mut inspected = 0;
+    const SCAN_LIMIT: usize = 50_000;
     let mut truncated = false;
     let mut groups: BTreeMap<String, Candidate> = BTreeMap::new();
     for (kind, permission) in [
@@ -52,6 +54,7 @@ pub(super) fn discover(
         } else {
             &[("items", "items")][..]
         };
+        let batch_size = if kind == "products" { 200 } else { 8 };
         loop {
             crate::operation::check()?;
             // An invoice can contain thousands of lines: keep the document batch small.
@@ -60,12 +63,12 @@ pub(super) fn discover(
                     kind,
                     scope: auth::data_scope(actor, permission, "view"),
                     fields,
-                    limit: 8,
+                    limit: batch_size,
                     ..Default::default()
                 },
                 before,
             )?;
-            let complete = rows.len() < 8;
+            let complete = rows.len() < batch_size as usize;
             for row in &rows {
                 let items = if kind == "products" {
                     std::slice::from_ref(row)
@@ -75,8 +78,22 @@ pub(super) fn discover(
                         .map(Vec::as_slice)
                         .unwrap_or_default()
                 };
+                // Empty invoices still cost a database read and must consume the budget.
+                if inspected >= SCAN_LIMIT {
+                    truncated = true;
+                    break;
+                }
+                if items.is_empty() {
+                    inspected += 1;
+                    continue;
+                }
                 for item in items {
                     crate::operation::check()?;
+                    if inspected >= SCAN_LIMIT {
+                        truncated = true;
+                        break;
+                    }
+                    inspected += 1;
                     let (cn, en) = if kind == "products" {
                         ("nameCN", "nameEN")
                     } else {
@@ -136,24 +153,63 @@ pub(super) fn discover(
             break;
         }
     }
-    // Only candidate fingerprints remain resident, even with a large knowledge library.
-    hs_queries::visit(
-        tx,
-        &mut hs_queries::query(hs::EXAMPLES, &[("fingerprint", "fingerprint")]),
-        |row| {
-            groups.remove(&text(&row, "fingerprint"));
-            Ok(())
-        },
-    )?;
-    let codes = hs::codes_for_year(tx, year)?;
-    let mut relations = std::collections::BTreeMap::<String, Vec<Value>>::new();
-    store::visit_matching(tx, hs::REPLACEMENTS, &[], &[], |row| {
+    // Look up only discovered fingerprints, using the existing unique identity index.
+    let fingerprints = groups
+        .keys()
+        .map(|key| key.to_ascii_lowercase())
+        .collect::<Vec<_>>();
+    for known in tx.records_by_identities(
+        hs::EXAMPLES,
+        &fingerprints,
+        &[("fingerprint", "fingerprint")],
+    )? {
+        groups.remove(&text(&known, "fingerprint"));
+    }
+    let mut required_codes = groups
+        .values()
+        .map(|group| text(&group.value, "rawCode"))
+        .collect::<BTreeSet<_>>();
+    let mut relations = BTreeMap::<String, Vec<Value>>::new();
+    for row in tx.records_by_field_values(
+        hs::REPLACEMENTS,
+        "oldCode",
+        &required_codes.iter().cloned().collect::<Vec<_>>(),
+        &[
+            ("oldCode", "oldCode"),
+            ("newCode", "newCode"),
+            ("isManuallyVerified", "isManuallyVerified"),
+        ],
+    )? {
+        required_codes.insert(text(&row, "newCode"));
         relations
             .entry(text(&row, "oldCode"))
             .or_default()
             .push(row);
-        Ok(())
-    })?;
+    }
+    let fields = [
+        "code",
+        "name",
+        "status",
+        "sourceName",
+        "effectiveYear",
+        "lastVerifiedAt",
+        "elements",
+        "description",
+    ]
+    .map(|field| (field, field));
+    let mut codes = BTreeMap::new();
+    for row in tx.records_by_identities(
+        hs::CODES,
+        &required_codes.into_iter().collect::<Vec<_>>(),
+        &fields,
+    )? {
+        let mut code: rules::Standard = serde_json::from_value(row)?;
+        code.code =
+            rules::code(&code.code).map_err(|_| super::error::unavailable("HS 标准编码损坏。"))?;
+        if code.current(year) {
+            codes.insert(code.code.clone(), code);
+        }
+    }
     let mut rows = Vec::with_capacity(groups.len());
     for mut group in groups.into_values() {
         crate::operation::check()?;
@@ -184,8 +240,11 @@ pub(super) fn discover(
     let mut page = store::page_only(rows, query);
     page["isTruncated"] = json!(truncated);
     page["scannedSourceCount"] = json!(scanned);
-    page["notice"] = json!(if truncated {
-        "仅显示受限范围，请缩小检索条件。"
+    page["inspectedSourceCount"] = json!(inspected);
+    page["notice"] = json!(if truncated && inspected >= SCAN_LIMIT {
+        "已达到来源检查上限，仅展示已检查范围内的候选；未检查的资料不代表无匹配，可在商品或历史发票中继续查找。"
+    } else if truncated {
+        "已达到匹配数量上限，当前结果不完整；请缩小检索条件。"
     } else {
         "历史资料只作为待确认候选，不自动改写税则。"
     });

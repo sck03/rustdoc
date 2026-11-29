@@ -1,15 +1,15 @@
-import { useState } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { useScopedMutation } from "../../ui/useScopedMutation.ts";
 import { LifeBuoy } from "lucide-react";
 import type { ApiSupportPackageResponse } from "../../api/index.ts";
 import { ExportDocManagerApiClient } from "../../api/index.ts";
 import { renderOpenPathAction } from "../../ui/DesktopPathActions.tsx";
 import { isDesktopBridgeAvailable } from "../../desktop/desktopBridge.ts";
-import { downloadJobResultWhenReady } from "../../ui/downloadJobResult.ts";
+import { useJobAutoDownload } from "../jobs/useJobAutoDownload.ts";
+import { ViewJobButton } from "../jobs/ViewJobButton.tsx";
 import { readApiError } from "../../ui/formUtils.ts";
 import { formatBytes } from "./settingsFormatters.ts";
 import { InlineNotice } from "../../ui/PageState.tsx";
-import { useAbortableOperation } from "../../ui/useAbortableOperation.ts";
 
 export function SupportPackagePanel({
   client,
@@ -20,37 +20,36 @@ export function SupportPackagePanel({
   canManageSettings: boolean;
   onPathError: (message: string) => void;
 }) {
-  const runAbortableOperation = useAbortableOperation();
   const [message, setMessage] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [lastPackage, setLastPackage] = useState<ApiSupportPackageResponse | null>(null);
   const isDesktop = isDesktopBridgeAvailable();
 
-  const createMutation = useMutation({
-    mutationFn: () => runAbortableOperation(async (signal) => {
+  const [jobId, setJobId] = useState<string | null>(null);
+  useEffect(() => { setMessage(null); setSuccessMessage(null); setLastPackage(null); setJobId(null); }, [client, canManageSettings]);
+  const autoDownload = useJobAutoDownload(client, canManageSettings && !isDesktop, setMessage,
+    { timeoutMs: 60 * 60 * 1000, pollIntervalMs: 2_000 });
+  const createMutation = useScopedMutation(String(canManageSettings), client, {
+    mutationFn: async (_: void, signal) => {
+      if (!canManageSettings) return null;
       if (isDesktop) {
         const response = await client.saveSupportPackageToRuntime({ signal });
         return { mode: "desktop" as const, response };
       }
-
       const job = await client.downloadSupportPackage({ signal });
-      await downloadJobResultWhenReady(
-        client,
-        job,
-        `support-package-${new Date().toISOString().replace(/[:.]/g, "-")}.zip`,
-        { timeoutMs: 60 * 60 * 1000, pollIntervalMs: 2_000, signal },
-      );
-      return { mode: "browser" as const };
-    }),
-    onSuccess: (result) => {
-      setLastPackage(result.mode === "desktop" ? result.response : null);
+      return { mode: "browser" as const, job };
+    },
+    onSuccess: result => {
+      if (!result) return;
       setMessage(null);
-      setSuccessMessage(result.mode === "desktop" ? (result.response.message || "支持包已导出。") : "支持包已交给浏览器下载。");
+      setLastPackage(result.mode === "desktop" ? result.response : null);
+      setSuccessMessage(result.mode === "desktop" ? (result.response.message || "支持包已导出。") : `已创建支持包任务：${result.job.jobId}，完成后将自动下载。`);
+      if (result.mode === "browser") {
+        setJobId(result.job.jobId);
+        autoDownload(result.job, `support-package-${new Date().toISOString().replace(/[:.]/g, "-")}.zip`);
+      }
     },
-    onError: (error) => {
-      setMessage(readApiError(error));
-      setSuccessMessage(null);
-    },
+    onError: error => { setMessage(readApiError(error)); setSuccessMessage(null); },
   });
   const supportPackageCanCreate = canManageSettings && !createMutation.isPending;
 
@@ -77,8 +76,8 @@ export function SupportPackagePanel({
           </button>
         </div>
       </div>
-      {message ? <InlineNotice tone="error" title="支持包导出失败">{message}</InlineNotice> : null}
-      {successMessage ? <InlineNotice tone="success">{successMessage}</InlineNotice> : null}
+      {message ? <InlineNotice tone="error" title="支持包任务提示">{message}</InlineNotice> : null}
+      {successMessage ? <InlineNotice tone="success" action={<ViewJobButton jobId={jobId} />}>{successMessage}</InlineNotice> : null}
       {isDesktop ? <div className="detail-grid runtime-detail-grid">
         <div className="detail-item detail-item-wide">
           <span>支持包目录</span>

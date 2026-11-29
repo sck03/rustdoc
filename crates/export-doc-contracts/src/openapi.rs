@@ -16,6 +16,9 @@ mod backup_recovery;
 #[path = "contract_browser_downloads.rs"]
 mod browser_downloads;
 #[cfg(test)]
+#[path = "../tests/fixtures/cohesive_refactor.rs"]
+mod cohesive_refactor;
+#[cfg(test)]
 #[path = "../tests/fixtures/license_validity.rs"]
 mod license_validity;
 #[cfg(test)]
@@ -318,6 +321,7 @@ mod tests {
         file_storage::apply_oa_recovery(&mut baseline);
         maintenance_cleanup::recovery_receipts(&mut baseline);
         file_storage::apply_publication(&mut baseline);
+        cohesive_refactor::apply(&mut baseline);
         if let Some(change) = difference("contract", &document(), &baseline) {
             panic!("undeclared contract change: {change}");
         }

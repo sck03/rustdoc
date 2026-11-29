@@ -112,10 +112,10 @@ function HistoryLearning({ businessYear, client, canOperate }: { businessYear: n
     onError: error => setFeedback({tone:"error",message:readApiError(error)}),
   });
   return <div className="knowledge-task-card">
-    <div className="section-heading"><div><h2>从历史资料提取待确认经验</h2><p>扫描商品资料、历史发票和报关资料；确认后才进入正式实例库。</p></div></div>
-    <input className="knowledge-filter" aria-label="筛选历史资料候选" value={keyword} maxLength={200} onChange={event => setKeyword(event.target.value)} placeholder="筛选商品名称、材质、品牌或HS编码" />
+    <div className="section-heading"><div><h2>从历史资料提取待确认经验</h2><p>确认后才加入正式实例库。</p></div></div>
+    <input className="knowledge-filter" aria-label="筛选历史资料候选" value={keyword} maxLength={200} onChange={event => setKeyword(event.target.value)} placeholder="筛选商品名称、材质、规格或HS编码" />
      {feedback ? <InlineNotice tone={feedback.tone}>{feedback.message}</InlineNotice> : null}
-     {candidates.data?.notice ? <InlineNotice tone="warning" title="历史资料分批分析">{candidates.data.notice}</InlineNotice> : null}
+     {candidates.data?.isTruncated ? <InlineNotice tone="warning" title="结果不完整">{candidates.data.notice} 已检查 {candidates.data.inspectedSourceCount} 条来源，匹配 {candidates.data.scannedSourceCount} 条。</InlineNotice> : null}
      {candidates.isLoading ? <PageState tone="loading" title="正在分析历史资料" description="系统正在扫描商品、历史发票和已保存申报经验。" /> : null}
     {candidates.isError ? <PageState tone="error" title="历史资料分析失败" description={readApiError(candidates.error)} /> : null}
     <div className="knowledge-table history-candidate-list">{candidates.data?.items.map(item => <article className="history-candidate-card" key={item.fingerprint}>
@@ -130,7 +130,7 @@ function HistoryLearning({ businessYear, client, canOperate }: { businessYear: n
       </div>
       <div className="history-candidate-actions"><span className="status-pill">{knowledgeStatusLabel(item.resolutionStatus)}</span>{canOperate ? <Button disabled={!item.canConfirm || confirm.isPending} onClick={() => confirm.mutate(item)}>{item.canConfirm ? "确认加入" : "需先处理编码"}</Button> : null}</div>
     </article>)}</div>
-    {candidates.data?.totalCount === 0 ? <PageState title="没有新的待确认资料" description="已确认或重复的历史经验不会再次进入候选列表。" /> : null}
+    {candidates.data?.totalCount === 0 ? <PageState title={candidates.data.isTruncated ? "已检查范围内没有新候选" : "没有新的待确认资料"} description="已确认或重复的历史经验不会再次进入候选列表。" /> : null}
     <Pagination pageNumber={pageNumber} totalPages={Math.max(1, Math.ceil((candidates.data?.totalCount ?? 0) / pageSize))} totalCount={candidates.data?.totalCount ?? 0} pageSize={pageSize} pageSizeOptions={[20,30,50,100]} isBusy={candidates.isFetching} onPageChange={setPageNumber} onPageSizeChange={setPageSize}/>
   </div>;
 }

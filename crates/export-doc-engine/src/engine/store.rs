@@ -568,16 +568,6 @@ pub fn save_in_scope(
     Ok(body)
 }
 
-pub fn paged(mut items: Vec<Value>, query: &[(&str, String)]) -> Value {
-    let query_value = |name: &str| crate::engine::request_values::find(query, name).unwrap_or("");
-    let keyword = normalize(query_value("keyword"));
-    let status = query_value("status");
-    items.retain(|item| {
-        (keyword.is_empty() || normalize(&item.to_string()).contains(&keyword))
-            && (status.is_empty() || item["status"] == status)
-    });
-    page_only(items, query)
-}
 pub fn page_only(items: Vec<Value>, query: &[(&str, String)]) -> Value {
     let (page, size, start) = page_parameters(query);
     let count = items.len();

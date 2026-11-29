@@ -41,7 +41,13 @@ pub(super) fn run(store: &Store, administrator: &Actor, body: &Value) -> Result<
             .configuration_path
             .with_file_name("file-migration.json");
         let target: Configuration = if body["resume"] == true {
-            let file = fs::File::open(&pending).map_err(|_| invalid("没有可继续的文件迁移。"))?;
+            let file = fs::File::open(&pending).map_err(|cause| {
+                if cause.kind() == std::io::ErrorKind::NotFound {
+                    invalid("没有可继续的文件迁移，请核对迁移任务和当前运行目录。")
+                } else {
+                    cause.into()
+                }
+            })?;
             serde_json::from_reader(file.take(64 * 1024))
                 .map_err(|_| invalid("文件迁移记录损坏。"))?
         } else {

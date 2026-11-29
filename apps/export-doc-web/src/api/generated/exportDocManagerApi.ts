@@ -429,6 +429,7 @@ const operationDomains: Record<string, Domain> = {
   getTravelRequestCommandResult: "office",
   getUnit: "masterData",
   getUnitAccessDirectory: "organization",
+  getUnitAccessUserOptions: "organization",
   getUnitApproverOptions: "organization",
   getUnitMembers: "organization",
   getUnitPermissionTemplates: "organization",

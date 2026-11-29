@@ -328,7 +328,7 @@ export function QueryPage({ businessDate, client }: { businessDate: string; clie
       {actionMessage ? (
         <InlineNotice
           tone={actionMessage.kind === "success" ? "success" : "error"}
-          action={<ViewJobButton jobId={lastCreatedJobId} disabled={isActionBusy} />}
+          action={<ViewJobButton jobId={lastCreatedJobId} />}
         >
           {actionMessage.text}
         </InlineNotice>

@@ -38,6 +38,14 @@ try {
 
   const { createExportDocManagerApiClient } = globalThis.__api;
   const queryModel = globalThis.__queryModel;
+  const prefixedRequests = [];
+  const prefixedClient = createExportDocManagerApiClient({ baseUrl:"https://example.invalid/exportdoc/", fetch:async url => {
+    prefixedRequests.push(String(url)); return new Response(JSON.stringify({items:[]}),{headers:{"content-type":"application/json"}});
+  }});
+  await prefixedClient.listJobs();
+  assert.equal(new URL(prefixedRequests[0]).pathname,"/exportdoc/api/jobs");
+  assert.equal(prefixedClient.resolveUrl("/api/jobs/ticket?token=abc"),"https://example.invalid/exportdoc/api/jobs/ticket?token=abc");
+
   const queryFilters = queryModel.toApiQueryFilters({
     startDate: "2026-06-01",
     endDate: "2026-06-30",

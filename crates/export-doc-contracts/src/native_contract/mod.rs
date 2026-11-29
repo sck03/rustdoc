@@ -3,6 +3,7 @@ pub mod error_catalog;
 pub mod general_categories;
 mod model;
 mod sheet_fields;
+pub mod workflow_blockers;
 pub use sheet_fields::{DETAIL_FIELDS, SHEET_FIELDS};
 mod catalogue_dependencies;
 mod catalogue_editions;

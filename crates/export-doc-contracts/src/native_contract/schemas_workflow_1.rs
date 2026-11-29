@@ -80,6 +80,9 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
         ("allowAdministration",b().default_value(serde_json::json!(false))),("sourceId",Schema::default().kind(Types::Many(vec![Primitive::String,Primitive::Null])).pattern("^[1-9][0-9]*$")),("conditionLogic",s().default_value(serde_json::json!("All")).enumeration(Enumeration::Values(vec![serde_json::json!("All"),serde_json::json!("Any")]))),
         ("conditionGroups",a(r("OaConditionGroup")).max_items(16)),("branches",a(r("OaExclusiveBranch")).max_items(16)),("materialPolicy",r("OaMaterialPolicy"))
     ]).required(vec!["key","name","dependsOn","source","approverUserIds","decision","selfApproval","repeatedApprover","conditions","dueHours"])),
+    ("OaWorkflowBlocker",o(vec![
+        ("code",s()),("message",s()),("action",s()),("nodeKey",s()),("requiredAction",s())
+    ]).required(vec!["code","message","action","nodeKey","requiredAction"])),
     ("OaApprovalNode",o(vec![
         ("key",s()),("name",s()),("dependsOn",a(s()).max_items(32).unique_items(true)),
         ("decision",s().enumeration(Enumeration::Values(vec![serde_json::json!("All"),serde_json::json!("Any"),serde_json::json!("Ratio")]))),("dueHours",i().format("int64")),("independentReview",b()),
@@ -89,7 +92,7 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
         ("kind",s().default_value(serde_json::json!("Approval")).enumeration(Enumeration::Values(vec![serde_json::json!("Start"),serde_json::json!("Approval"),serde_json::json!("Exclusive"),serde_json::json!("Fork"),serde_json::json!("Join"),serde_json::json!("Copy"),serde_json::json!("Handling"),serde_json::json!("System"),serde_json::json!("Subflow"),serde_json::json!("End")]))),("pairKey",s()),("phase",s().default_value(serde_json::json!("Decision")).enumeration(Enumeration::Values(vec![serde_json::json!("Decision"),serde_json::json!("Fulfillment")]))),
         ("handlingAction",s().default_value(serde_json::json!("Complete")).enumeration(Enumeration::Values(vec![serde_json::json!("Complete"),serde_json::json!("Receive"),serde_json::json!("Issue"),serde_json::json!("Return"),serde_json::json!("Acceptance")]))),("systemAction",s().default_value(serde_json::json!("None")).enumeration(Enumeration::Values(vec![serde_json::json!("None"),serde_json::json!("ApplyPersonnel"),serde_json::json!("ReserveSupply"),serde_json::json!("GenerateApprovalDocument")]))),("escalations",a(r("OaEscalation")).max_items(4)),
         ("allowAdministration",b().default_value(serde_json::json!(false))),("state",s().enumeration(Enumeration::Values(vec![serde_json::json!("Pending"),serde_json::json!("Active"),serde_json::json!("Completed"),serde_json::json!("Blocked"),serde_json::json!("Cancelled")]))),("actors",a(r("OaActorBinding")).max_items(200)),
-        ("escalationTargets",a(a(r("OaActorBinding")).max_items(50)).max_items(4)),("execution",Schema::default().any_of(vec![r("OaNodeExecution"),ty(Primitive::Null)])),("errorCode",s()),
+        ("escalationTargets",a(a(r("OaActorBinding")).max_items(50)).max_items(4)),("execution",Schema::default().any_of(vec![r("OaNodeExecution"),ty(Primitive::Null)])),("errorCode",s()),("blocker",r("OaWorkflowBlocker")),
         ("escalationCursor",i().minimum(num("0")).maximum(num("4"))),("nextEscalationAt",s()),("materialPolicy",r("OaMaterialPolicy"))
     ]).required(vec!["key","name","dependsOn","decision","dueHours","independentReview","skipped","startedAt","dueAt"])),
     ("OaApprovalStep",o(vec![
@@ -240,13 +243,13 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
         ("exception",s().default_value(serde_json::json!("Propagate")).enumeration(Enumeration::Values(vec![serde_json::json!("Propagate"),serde_json::json!("Block"),serde_json::json!("Ignore")]))),("compensation",s().default_value(serde_json::json!("None")).enumeration(Enumeration::Values(vec![serde_json::json!("None"),serde_json::json!("ManualReview"),serde_json::json!("ReturnResource"),serde_json::json!("CancelPendingPersonnel")])))
     ]).required(vec![])),
     ("OaSubflowProgress",o(vec![
-        ("state",s().enumeration(Enumeration::Values(vec![serde_json::json!("Pending"),serde_json::json!("Active"),serde_json::json!("Completed"),serde_json::json!("Blocked"),serde_json::json!("Cancelled")]))),("outputs",ty(Primitive::Object).additional(Additional::Allowed(true)).max_properties(32)),("errorCode",s()),
+        ("state",s().enumeration(Enumeration::Values(vec![serde_json::json!("Pending"),serde_json::json!("Active"),serde_json::json!("Completed"),serde_json::json!("Blocked"),serde_json::json!("Cancelled")]))),("outputs",ty(Primitive::Object).additional(Additional::Allowed(true)).max_properties(32)),("errorCode",s()),("blocker",r("OaWorkflowBlocker")),
         ("outcome",s()),("controlOutcome",s()),("compensationCompleted",b())
     ]).required(vec![])),
     ("OaFulfillmentTask",o(vec![
         ("nodeKey",s()),("taskKey",Schema::default().kind(Types::Many(vec![Primitive::String,Primitive::Null]))),("name",s()),
         ("kind",s().default_value(serde_json::json!("Approval")).enumeration(Enumeration::Values(vec![serde_json::json!("Start"),serde_json::json!("Approval"),serde_json::json!("Exclusive"),serde_json::json!("Fork"),serde_json::json!("Join"),serde_json::json!("Copy"),serde_json::json!("Handling"),serde_json::json!("System"),serde_json::json!("Subflow"),serde_json::json!("End")]))),("state",s().enumeration(Enumeration::Values(vec![serde_json::json!("Pending"),serde_json::json!("Active"),serde_json::json!("Completed"),serde_json::json!("Blocked"),serde_json::json!("Cancelled")]))),("action",s().enumeration(Enumeration::Values(vec![serde_json::json!("complete"),serde_json::json!("issue"),serde_json::json!("return")]))),
-        ("canExecute",b()),("dueAt",s()),("errorCode",s()),
+        ("canExecute",b()),("dueAt",s()),("errorCode",s()),("blocker",r("OaWorkflowBlocker")),
         ("executedBy",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::Null]))),("executedAt",Schema::default().kind(Types::Many(vec![Primitive::String,Primitive::Null]))),("materialPolicy",r("OaMaterialPolicy")),
         ("reviewPoints",a(s()))
     ]).required(vec!["nodeKey","name","kind","state","action","canExecute","dueAt","errorCode"])),

@@ -31,6 +31,7 @@ pub(in crate::engine) fn dispatch(
     }
     use crate::engine::{oa, organization};
     Some(match operation {
+        GET_UNIT_ACCESS_USER_OPTIONS => super::access::user_options(store, actor, query),
         GET_UNIT_ACCESS_DIRECTORY => directory(store, actor, query),
         GET_UNIT_WORKFLOW_SUMMARY => workflow_summary(store, actor, query),
         GET_UNIT_PERMISSION_TEMPLATES => scheme_directory(store, actor, query),

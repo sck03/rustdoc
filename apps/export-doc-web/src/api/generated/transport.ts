@@ -54,7 +54,7 @@ export class ApiTransport {
   }
 
   public resolveUrl(path: string): string {
-    return new URL(path, this.baseUrl).toString();
+    return new URL(path.replace(/^\/+/, ""), this.baseUrl).toString();
   }
 
   private responseError(response: Response, text: string, signal?: AbortSignal, requestToken?: string): ApiError {
@@ -121,8 +121,7 @@ export class ApiTransport {
         headers.set("Authorization", `Bearer ${token}`);
       }
 
-      const relativePath = appendQuery(path, options.query).replace(/^\/+/, "");
-      const url = new URL(relativePath, this.baseUrl);
+      const url = this.resolveUrl(appendQuery(path, options.query));
       const requestInit: RequestInit = { ...restInit, method, headers, signal: requestSignal };
       if (options.body !== undefined) {
         requestInit.body = isFormDataBody || isBlobBody ? options.body as BodyInit : JSON.stringify(options.body);

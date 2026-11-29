@@ -3,7 +3,7 @@ import type { ExportDocManagerApiClient } from "../../api/index.ts";
 import { queryKeys } from "../../api/queryKeys.ts";
 import { isDesktopBridgeAvailable, selectSavePdfPath } from "../../desktop/desktopBridge.ts";
 import { readApiError } from "../../ui/formUtils.ts";
-import { downloadJobResultWhenReady } from "../../ui/downloadJobResult.ts";
+import { useJobAutoDownload } from "../jobs/useJobAutoDownload.ts";
 import { useScopedMutation } from "../../ui/useScopedMutation.ts";
 import { printReportPreviewHtml } from "../reports/printReportPreview.ts";
 
@@ -15,6 +15,7 @@ export function usePaymentReportOutput(client: ExportDocManagerApiClient, source
   const desktop = isDesktopBridgeAvailable();
   const scope = JSON.stringify([source.paymentId, source.templatePath, source.canPrint, source.canExport]);
   useEffect(() => setResult(null), [scope, client]);
+  const autoDownload = useJobAutoDownload(client, source.canExport && !desktop, error => setResult(current => ({ ...current, error })), { scope });
   const commands = useScopedMutation<boolean, { kind: "pdf" } | { kind: "print"; html: string }>(scope, client, {
     mutationFn: async (command, signal, { checkCurrent }) => {
       if (command.kind === "print") {
@@ -34,11 +35,11 @@ export function usePaymentReportOutput(client: ExportDocManagerApiClient, source
         ? await client.startPaymentVoucherPdfSaveToPathJob({ paymentId, body: { templatePath, destinationPath: destinationPath! } }, { signal })
         : await client.startPaymentVoucherPdfDownloadJob({ paymentId, body: { templatePath, destinationPath: "" } }, { signal });
       checkCurrent();
-      if (!desktop) await downloadJobResultWhenReady(client, job, defaultFileName, { signal });
+      if (!desktop) autoDownload(job, defaultFileName);
       checkCurrent();
       setResult({ jobId: job.jobId, message: desktop
         ? `已创建 PDF 任务：${defaultFileName}，可查看进度和结果。`
-        : `${defaultFileName} 已交给浏览器下载。` });
+        : `已创建 PDF 任务：${job.jobId}，完成后将自动下载。` });
       return true;
     },
     refreshKeys: exported => exported ? [queryKeys.jobsRoot()] : [],

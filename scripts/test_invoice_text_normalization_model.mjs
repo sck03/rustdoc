@@ -193,3 +193,17 @@ assert(libraryItem.unitPrice === "123.45678", "production product mapping retain
 const roundTripProduct = productLibrary.createProductDraftFromInvoiceItem(libraryItem, libraryProduct);
 assert(roundTripProduct.rowVersion === "native:2" && roundTripProduct.description === "Master description" && roundTripProduct.defaultPrice === libraryItem.unitPrice, "production product round trip preserves concurrency, description and price");
 process.stdout.write("invoice-text-normalization model tests passed\n");
+
+const compareDrafts = draftEquality.createInvoiceDraftComparer();
+assert(compareDrafts(restoredDraft, persistedDraft));
+assert(!compareDrafts(changedDraft, persistedDraft));
+assert(compareDrafts(restoredDraft, persistedDraft), "undo restores clean state with memoized row pairs");
+const savedAgain = structuredClone(changedDraft);
+assert(compareDrafts(changedDraft, savedAgain), "new save baseline replaces old baseline");
+assert(!compareDrafts(restoredDraft, savedAgain), "continued edits are compared to the new baseline");
+const largeDraft = { ...persistedDraft, items: Array.from({length:5000},()=>({...persistedDraft.items[0]})) };
+const largeBaseline = structuredClone(largeDraft);
+assert(compareDrafts(largeDraft,largeBaseline));
+const started = performance.now();
+for (let i=0;i<100;i++) assert(compareDrafts({...largeDraft,invoiceNo:largeDraft.invoiceNo},largeBaseline));
+console.log(`Memoized 5000-row draft, 100 header-only renders: ${(performance.now()-started).toFixed(2)} ms`);

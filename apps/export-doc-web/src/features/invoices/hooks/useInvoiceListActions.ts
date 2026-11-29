@@ -1,3 +1,4 @@
+import { useJobAutoDownload } from "../../jobs/useJobAutoDownload.ts";
 import { type FormEvent, useLayoutEffect, useRef, useState } from "react";
 import type { QueryClient } from "@tanstack/react-query";
 import type { NavigateFunction } from "react-router-dom";
@@ -8,7 +9,7 @@ import { downloadBlob } from "../../../ui/downloadBlob.ts";
 import { readApiError } from "../../../ui/formUtils.ts";
 import { isAbortError } from "../../../ui/useAbortableOperation.ts";
 import { useScopedSave } from "../../../ui/useScopedSave.ts";
-import { downloadExcelTemplate } from "../../tools/excel/downloadExcelTemplate.ts";
+import { startExcelTemplateExport } from "../../tools/excel/startExcelTemplateExport.ts";
 import { requestPackageOpenPath, requestPackageSavePath } from "../invoiceListDesktopPaths.ts";
 import { sanitizePackageFileName } from "../invoiceListFileNames.ts";
 import { buildDefaultCopyInvoiceNo, buildExcelImportRouteSuccessMessage, createEmptyInvoiceTransferImportDraft, createInvoiceTransferImportDraft, normalizeRequiredPackagePath, validateInvoiceCopyDraft, validateInvoiceTransferImportDraft, type InvoiceTransferImportDraft, type InvoiceCopyDraft } from "../invoiceListModels.ts";
@@ -58,6 +59,7 @@ export function useInvoiceListActions({ client, queryClient, navigate, defaultEx
     } catch (error) { if (!isAbortError(error)) setCopyMessage(readApiError(error)); }
   }
 
+  const autoDownload = useJobAutoDownload(client, canDownloadExcelTemplate, setTransferMessage);
   function clearFileResult() { setTransferMessage(null); setTransferSuccessMessage(null); setLastExportedPackagePath(null); }
   function closeTransferPanel() { file.cancel(); setTransferDraft(null); setTransferUploadFile(null); setTransferMessage(null); }
   async function runFile(action: FileAction, work: (context: Context) => Promise<void>) {
@@ -155,8 +157,11 @@ export function useInvoiceListActions({ client, queryClient, navigate, defaultEx
   async function handleDownloadExcelTemplate() {
     if (!canDownloadExcelTemplate || file.isSaving) return;
     await runFile("excel", async context => {
-      const result = await downloadExcelTemplate(client, "invoice", context, defaultExportDirectory);
-      if (result) setTransferSuccessMessage(result);
+      const result = await startExcelTemplateExport(client, "invoice", context, defaultExportDirectory);
+      if (result) {
+        setTransferSuccessMessage(`已创建模板任务：${result.job.jobId}，可在文件任务中查看结果。`);
+        if (!result.desktop) autoDownload(result.job, result.fileName);
+      }
     });
   }
   async function handleOpenLastExportedPackage() {

@@ -85,6 +85,9 @@ pub(crate) trait Adapter: Send {
         permission_scheme_usage(ids: &[i64]) -> std::collections::BTreeMap<i64,PermissionSchemeUsage> => permission_usage::summaries;
         permission_scheme_version(scheme: i64, version: i64) -> Option<Value> => permission_versions::publication;
         publish_permission_scheme(scheme: i64, body: &Value, actor: i64, time: &str) -> i64 => permission_versions::publish;
+        records_by_field_values(kind:&str,field:&str,keys:&[String],fields:&[(&str,&str)])->Vec<Value> => record_selection::by_values;
+        personnel_account_options(company:&str,person:i64,include_inactive:bool,keyword:&str,offset:i64,limit:i64)->(i64,Vec<Value>) => personnel_links::personnel_options;
+        unit_account_options(company:&str,date:&str,all:bool,keyword:&str,selected:Option<i64>,offset:i64,limit:i64)->(i64,Vec<Value>) => personnel_links::unit_options;
         foundation_candidates(unit: i64, keyword: &str, date: &str, offset: i64, limit: i64) -> Value => foundation::candidates;
         foundation_options(unit: i64, kind: &str, keyword: &str, selected: &[i64], offset: i64, limit: i64) -> Value => foundation::options;
         foundation_list(kind: &str, unit: i64, scope: &DataScope<'_>, offset: i64, limit: i64) -> Value => foundation::list;
@@ -176,23 +179,6 @@ pub(crate) trait Adapter: Send {
         crate::record_selection::by_keys(self, kind, false, identities, fields)
     }
 
-    fn unit_accounts(&self, company: &str, date: &str, all: bool) -> Result<Vec<Value>> {
-        let mut result = vec![];
-        let mut cursor = None;
-        loop {
-            operation::check()?;
-            let rows = self.unit_account_page(company, date, all, cursor, 200)?;
-            if rows.is_empty() {
-                break;
-            }
-            cursor = rows.last().and_then(|row| row["id"].as_i64());
-            if cursor.is_none() {
-                return Err(Error::unavailable("账号游标损坏。"));
-            }
-            result.extend(rows);
-        }
-        Ok(result)
-    }
     fn unit_account_page(
         &self,
         company: &str,

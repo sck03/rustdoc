@@ -4,7 +4,7 @@ import type { ExportDocManagerApiClient } from "../../../api/index.ts";
 import { queryKeys } from "../../../api/queryKeys.ts";
 import { isDesktopBridgeAvailable, selectExcelFile, selectSaveExcelPath } from "../../../desktop/desktopBridge.ts";
 import { readApiError } from "../../../ui/formUtils.ts";
-import { downloadJobResultWhenReady } from "../../../ui/downloadJobResult.ts";
+import { useJobAutoDownload } from "../../jobs/useJobAutoDownload.ts";
 import { isAbortError } from "../../../ui/useAbortableOperation.ts";
 import { useScopedSave } from "../../../ui/useScopedSave.ts";
 import { readDefaultExportDirectory } from "../../settings/settingsPaths.ts";
@@ -29,6 +29,7 @@ export function useExcelTools(client: ExportDocManagerApiClient, canOperate: boo
   const settingsQuery = useQuery({ queryKey: queryKeys.settings(), queryFn: ({ signal }) => client.getSettings({ signal }), staleTime: 300_000 });
   const defaultExportDirectory = readDefaultExportDirectory(settingsQuery.data?.settings);
   function showError(value: string) { setMessage(value); setMessageType("error"); }
+  const autoDownload = useJobAutoDownload(client, canOperate && !desktopAvailable, showError);
   async function run(action: Parameters<typeof boundary.run>[0]) {
     if (!canOperate) return;
     try { await boundary.run(action); } catch (error) { if (!isAbortError(error)) showError(readApiError(error)); }
@@ -63,7 +64,7 @@ export function useExcelTools(client: ExportDocManagerApiClient, canOperate: boo
     checkCurrent();
     if (kind === "convert") setConvertUploadFile(null);
     setLastCreatedJobId(job.jobId);
-    if (!desktopAvailable) await downloadJobResultWhenReady(client, job, fileName, init);
+    if (!desktopAvailable) autoDownload(job, fileName);
     checkCurrent();
     setMessage(`已创建${kind === "template" ? "Excel 模板导出" : kind === "blank" ? "空白托单导出" : "托单转换"}任务：${job.jobId}`);
     setMessageType("success");

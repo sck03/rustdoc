@@ -52,11 +52,11 @@ export function officeAccess(user: ApiUserDto, kind: OfficeKind) {
 
 export function isMeetingBooking(row: OfficeRequestRow): row is MeetingBookingRecord { return "meetingRoomId" in row; }
 
-export function readMeetingBookingUpdate(form: FormData, version: number, timeZone: string): MeetingBookingUpdateRequest {
-  const startsAt = businessDateTimeLocalInputToIso(String(form.get("startsAt") ?? ""), timeZone);
-  const endsAt = businessDateTimeLocalInputToIso(String(form.get("endsAt") ?? ""), timeZone);
+export function readMeetingBookingUpdate(form: FormData, original: MeetingBookingRecord, timeZone: string): MeetingBookingUpdateRequest {
+  const startsAt = businessDateTimeLocalInputToIso(String(form.get("startsAt") ?? ""), timeZone, original.startsAt);
+  const endsAt = businessDateTimeLocalInputToIso(String(form.get("endsAt") ?? ""), timeZone, original.endsAt);
   if (!startsAt || !endsAt) throw new Error("请选择有效的预约起止时间。");
-  return { expectedVersion: version, title: String(form.get("title") ?? "").trim(), attendeeCount: Number(form.get("attendeeCount")), startsAt, endsAt };
+  return { expectedVersion: original.versionNumber, title: String(form.get("title") ?? "").trim(), attendeeCount: Number(form.get("attendeeCount")), startsAt, endsAt };
 }
 
 export function readSupplyRequestUpdate(form: FormData, version: number): SupplyRequestUpdateRequest {

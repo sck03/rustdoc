@@ -215,10 +215,11 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
         ("id",s()),("departmentId",s()),("departmentName",s()),
         ("jobTitle",s())
     ]).required(vec!["id","departmentId","departmentName","jobTitle"])),
+    ("PagedResultOfUnitUserOption",super::schema_shapes::paged_response("UnitUserOption")),
     ("UnitAccessDirectory",o(vec![
-        ("items",a(r("UnitAccessRecord"))),("users",a(r("UnitUserOption"))),("companies",a(r("ApiOrganizationCompanyDto"))),
+        ("items",a(r("UnitAccessRecord"))),("totalCount",i().format("int64")),("pageNumber",i()),("pageSize",i()),("totalPages",i()),("companies",a(r("ApiOrganizationCompanyDto"))),
         ("resources",a(r("ApiPermissionResourceDefinitionDto"))),("grantCeiling",Schema::default().kind(Types::Many(vec![Primitive::Array,Primitive::Null])).items(Box::new(r("ApiPermissionGrantDto")))),("permissionTemplates",a(r("ApiPermissionTemplateDto")))
-    ]).required(vec!["items","users","companies","resources","permissionTemplates"])),
+    ]).required(vec!["items","totalCount","pageNumber","pageSize","totalPages","companies","resources","permissionTemplates"])),
     ("UnitApproverOption",o(vec![
         ("id",i().format("int64")),("fullName",s()),("username",s()),
         ("departmentId",s()),("departmentName",s().read_only(true)),("contexts",a(r("UnitApproverContext")))

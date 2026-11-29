@@ -162,3 +162,65 @@ pub(crate) fn contacts(
         &values,
     )?)?)
 }
+
+/// One-to-many field lookups keep every match, using keyset pages within bounded parameters.
+pub(crate) fn by_values(
+    db: &(impl Adapter + ?Sized),
+    kind: &str,
+    field: &str,
+    keys: &[String],
+    fields: &[(&str, &str)],
+) -> Result<Vec<Value>> {
+    sql::valid_path(field)?;
+    let pg = db.provider() == "PostgreSQL";
+    let keys = keys
+        .iter()
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .collect::<Vec<_>>();
+    let projection = sql::projection(fields, pg)?;
+    let mut result = vec![];
+    for chunk in keys.chunks(200) {
+        let mut values = vec![];
+        let kind = sql::bind(&mut values, kind, pg);
+        let bound = chunk
+            .iter()
+            .map(|key| sql::bind(&mut values, key, pg))
+            .collect::<Vec<_>>()
+            .join(",");
+        let base = format!("r.kind={kind} AND {} IN ({bound})", sql::field(field, pg));
+        let mut before = i64::MAX;
+        loop {
+            crate::operation::check()?;
+            let query = crate::QuerySql {
+                source: crate::query_source::Source::Records,
+                filter: format!("{base} AND r.id<{before}"),
+                order: "r.id DESC".into(),
+                values: values.clone(),
+            };
+            let rows = db.query_slice(
+                &query,
+                &if pg {
+                    format!("jsonb_build_object('cursor',r.id,'value',({projection})::jsonb)::text")
+                } else {
+                    format!("json_object('cursor',r.id,'value',json({projection}))")
+                },
+                0,
+                200,
+            )?;
+            if rows.is_empty() {
+                break;
+            }
+            before = rows
+                .last()
+                .and_then(|row| row["cursor"].as_i64())
+                .ok_or_else(|| crate::Error::unavailable("记录游标损坏。"))?;
+            let complete = rows.len() < 200;
+            result.extend(rows.into_iter().map(|row| row["value"].clone()));
+            if complete {
+                break;
+            }
+        }
+    }
+    Ok(result)
+}

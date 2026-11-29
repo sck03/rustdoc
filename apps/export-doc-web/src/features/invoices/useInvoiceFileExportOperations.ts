@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import type { ApiReportTemplateDto, ExportDocManagerApiClient } from "../../api/index.ts";
 import { queryKeys } from "../../api/queryKeys.ts";
 import { selectSaveExcelPath, selectSavePdfPath } from "../../desktop/desktopBridge.ts";
-import { downloadJobResultWhenReady } from "../../ui/downloadJobResult.ts";
+import { useJobAutoDownload } from "../jobs/useJobAutoDownload.ts";
 import { readApiError } from "../../ui/formUtils.ts";
 import { useScopedMutation } from "../../ui/useScopedMutation.ts";
 import { buildReportPdfDefaultFileName } from "../reports/reportFileNames.ts";
@@ -31,6 +31,7 @@ export function useInvoiceFileExportOperations(options: Options) {
   const [bookingSheetDestinationPath, setBookingSheetDestinationPath] = useState("");
   const owner = useMemo(() => ({}), [client, invoiceId, options.sourceRevision, options.catalogRevision,
     options.pdfAllowed, options.bookingAllowed, selectedTemplatePath, withSeal, desktopAvailable, templates]);
+  const autoDownload = useJobAutoDownload(client, !desktopAvailable && (options.pdfAllowed || options.bookingAllowed), feedback.showError, { scope: owner });
   const pdfDefaultFileName = buildReportPdfDefaultFileName({
     templatePath: selectedTemplatePath,
     displayName: templates.find(item => item.templatePath === selectedTemplatePath)?.displayName,
@@ -61,11 +62,11 @@ export function useInvoiceFileExportOperations(options: Options) {
           ? await client.startInvoiceBookingSheetSaveToPathJob({ body: { invoiceId, destinationPath: destinationPath.trim() } }, { signal })
           : await client.startInvoiceBookingSheetDownloadJob({ invoiceId }, { signal });
       checkCurrent();
-      if (!desktopAvailable) await downloadJobResultWhenReady(client, job, fileName, { signal });
+      if (!desktopAvailable) autoDownload(job, fileName);
       return job;
     },
     onSuccess: (job, { kind }) => {
-      if (job) feedback.showJob(desktopAvailable ? `已创建${kind === "pdf" ? "报表 PDF" : "发票托单"}任务：${job.jobId}` : "文件已交给浏览器下载。", job.jobId);
+      if (job) feedback.showJob(desktopAvailable ? `已创建${kind === "pdf" ? "报表 PDF" : "发票托单"}任务：${job.jobId}` : `已创建文件任务：${job.jobId}，完成后将自动下载。`, job.jobId);
     },
     refreshKeys: job => job ? [queryKeys.jobsRoot()] : [],
     onError: error => feedback.showError(readApiError(error)),

@@ -35,21 +35,35 @@ pub(super) fn check(
             node.actors.clone()
         };
         let mut available = 0;
+        let mut blocker = "AssignmentUnavailable";
         for binding in &candidates {
+            let mut stage = "AssignmentIdentityUnavailable";
             let result =
                 super::super::units::resolve(tx, binding.user_id, actor.edition, &binding.context)
                     .and_then(|candidate| {
+                        stage = "AssignmentPersonUnavailable";
+                        if !super::fulfillment::identity_matches(tx, &candidate, binding)? {
+                            return Ok(false);
+                        }
+                        stage = "AssignmentOriginUnavailable";
                         if !super::fulfillment::binding_available(tx, &candidate, row, binding)? {
                             return Ok(false);
                         }
                         let resource = approval::resource(&text(row, "kind"))
                             .ok_or_else(|| invalid("申请类型无效。"))?;
+                        stage = "AssignmentViewDenied";
                         auth::authorize(&candidate, resource, "view")?;
+                        stage = "AssignmentActionDenied";
                         auth::authorize(&candidate, resource, action)?;
-                        if !auth::restriction_allows(&candidate, resource, action, row, true) {
+                        stage = "AssignmentScopeDenied";
+                        if row["companyScope"] != candidate.company
+                            || !auth::restriction_allows(&candidate, resource, "view", row, true)
+                            || !auth::restriction_allows(&candidate, resource, action, row, true)
+                        {
                             return Ok(false);
                         }
                         if !candidate.admin {
+                            stage = "AssignmentIndependenceRequired";
                             approval::qualified_person_for(
                                 tx,
                                 &candidate,
@@ -62,14 +76,22 @@ pub(super) fn check(
                     });
             match result {
                 Ok(true) => available += 1,
-                Ok(false) => {}
-                Err(cause) if matches!(cause.status, Some(400 | 401 | 403 | 404 | 409)) => {}
+                Ok(false) => {
+                    if blocker == "AssignmentUnavailable" {
+                        blocker = stage;
+                    }
+                }
+                Err(cause) if matches!(cause.status, Some(400 | 401 | 403 | 404 | 409)) => {
+                    if blocker == "AssignmentUnavailable" {
+                        blocker = super::blockers::identity_code(&cause, stage);
+                    }
+                }
                 Err(cause) => return Err(cause),
             }
         }
         if available == 0 || node.kind == NodeKind::Approval && available != candidates.len() {
             plan.nodes[index].state = NodeState::Blocked;
-            plan.nodes[index].error_code = "AssignmentUnavailable".into();
+            plan.nodes[index].error_code = blocker.into();
         }
     }
     plan.refresh_subflows().map_err(invalid)

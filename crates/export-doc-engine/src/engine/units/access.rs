@@ -8,42 +8,125 @@ pub(in crate::engine) fn directory(
     query: &[(&str, String)],
 ) -> Result<Value> {
     store.read(|tx| {
-        let actor = auth::refresh_actor_in(tx,actor)?;
-        let target = crate::engine::request_values::find(query, "companyCode").unwrap_or(&actor.company);
+        let actor = auth::refresh_actor_in(tx, actor)?;
+        let target =
+            crate::engine::request_values::find(query, "companyCode").unwrap_or(&actor.company);
+        demand(&actor, target, "organization.roles")?;
+        let unit_record = company(tx, target)?;
+        let (page, size, offset) = store::page_parameters(query);
+        let (count, mut items) = tx.query_generic(&export_doc_storage::GenericQuery {
+            kind: KIND,
+            scope: export_doc_storage::DataScope {
+                all: true,
+                ..Default::default()
+            },
+            filters: &[("companyCode", target.into())],
+            keyword: crate::engine::request_values::find(query, "keyword").unwrap_or(""),
+            offset,
+            limit: size.min(100) as i64,
+            ..Default::default()
+        })?;
+        let role_users = items
+            .iter()
+            .filter_map(|item| item["userId"].as_i64())
+            .collect::<std::collections::BTreeSet<_>>()
+            .into_iter()
+            .collect::<Vec<_>>();
+        let role_names = tx
+            .records_by_ids(
+                "users",
+                &role_users,
+                &[("id", "id"), ("fullName", "fullName")],
+            )?
+            .into_iter()
+            .map(|row| {
+                Ok((
+                    row["id"]
+                        .as_i64()
+                        .ok_or_else(|| unavailable("授权账号编号损坏。"))?,
+                    text(&row, "fullName"),
+                ))
+            })
+            .collect::<Result<std::collections::HashMap<_, _>>>()?;
+        for item in &mut items {
+            item["userName"] = json!(
+                role_names
+                    .get(&item["userId"].as_i64().unwrap_or(0))
+                    .ok_or_else(|| unavailable("授权账号不存在。"))?
+            );
+        }
+        let mut resources = crate::contracts::contract()["permissions"]["resources"]
+            .as_array()
+            .ok_or_else(|| unavailable("权限目录缺失。"))?
+            .clone();
+        resources.retain(|r| r["unitAssignable"] == true);
+        for resource in &mut resources {
+            for action in resource["actions"].as_array_mut().into_iter().flatten() {
+                action["presetLevel"] = action["navigationAccessLevel"].clone();
+            }
+        }
+        let ceiling = super::super::permission_templates::unit_publications::ceiling(tx, &actor)?;
+        let mut schemes = vec![];
+        for published in tx.unit_permission_publications(
+            unit_record["id"]
+                .as_i64()
+                .ok_or_else(|| unavailable("单位编号缺失。"))?,
+            None,
+        )? {
+            if super::super::permission_templates::validate_owner(&published, &unit_record).is_err()
+            {
+                continue;
+            }
+            if !super::super::permission_templates::unit_publications::eligible(
+                &published, &ceiling,
+            )? {
+                continue;
+            }
+            schemes.push(super::super::permission_templates::project(published)?);
+        }
+        let mut result = crate::contracts::page(items, count as usize, page, size);
+        result["companies"] = json!(companies(tx, &actor)?);
+        result["resources"] = json!(resources);
+        result["grantCeiling"] = json!(ceiling);
+        result["permissionTemplates"] = json!(schemes);
+        Ok(result)
+    })
+}
+
+pub(in crate::engine) fn user_options(
+    store: &Store,
+    actor: &Actor,
+    query: &[(&str, String)],
+) -> Result<Value> {
+    store.read(|tx| {
+        let actor = auth::refresh_actor_in(tx, actor)?;
+        let read = |key| crate::engine::request_values::find(query,key).unwrap_or("");
+        let target = if read("companyCode").is_empty() { &actor.company } else { read("companyCode") };
         demand(&actor,target,"organization.roles")?;
-        let unit_record=company(tx,target)?;
-        let mut items = store::matching(tx,KIND,&[("companyCode",target.into())],&[])?;
-        let role_users=items.iter().filter_map(|item|item["userId"].as_i64()).collect::<std::collections::BTreeSet<_>>().into_iter().collect::<Vec<_>>();
-        let role_names=tx.records_by_ids("users",&role_users,&[("id","id"),("fullName","fullName")])?.into_iter().map(|row|Ok((row["id"].as_i64().ok_or_else(||unavailable("授权账号编号损坏。"))?,text(&row,"fullName")))).collect::<Result<std::collections::HashMap<_,_>>>()?;
-        for item in &mut items { item["userName"] = json!(role_names.get(&item["userId"].as_i64().unwrap_or(0)).ok_or_else(||unavailable("授权账号不存在。"))?); }
-        let date=today(tx)?;
-        let candidates=tx.unit_accounts(target,&date.to_string(),actor.admin)?;
-        let ids=candidates.iter().filter_map(|user|user["id"].as_i64()).collect::<Vec<_>>();
-        let links=super::super::personnel_accounts::links(tx,&ids)?;
-        let departments=store::matching(tx,"departments",&[("companyCode",target.into())],&[("code","code"),("name","name")])?.into_iter().map(|row|(text(&row,"code"),text(&row,"name"))).collect::<std::collections::HashMap<_,_>>();
+        let date = today(tx)?;
+        let (page,size,offset) = store::page_parameters(query);
+        let (count,candidates) = tx.unit_account_options(target,&date.to_string(),actor.admin,
+            read("keyword"),read("selectedUserId").parse::<i64>().ok(),offset,size.min(100) as i64)?;
+        let ids = candidates.iter().filter_map(|user|user["id"].as_i64()).collect::<Vec<_>>();
+        let links = super::super::personnel_accounts::links(tx,&ids)?;
+        let mut names = std::collections::HashMap::new();
         let mut users = vec![];
         for user in candidates {
             let mut appointments = vec![];
-            if let Some(person)=links.get(&user["id"].as_i64().unwrap_or(0)).filter(|person|matches!(person["status"].as_str(),Some("Active"|"Probation"))) {
+            if let Some(person) = links.get(&user["id"].as_i64().unwrap_or(0)).filter(|person|matches!(person["status"].as_str(),Some("Active"|"Probation"))) {
                 for appointment in super::super::personnel_organization::assignments(person)?.into_iter().filter(|appointment|appointment.company_code==target) {
-                    if !appointment.active_on(date).map_err(unavailable)? {continue;}
-                    let name=departments.get(&appointment.department_id).ok_or_else(||unavailable("任职部门不存在。"))?;
-                    appointments.push(json!({"id":appointment.id,"departmentId":appointment.department_id,"departmentName":name,"jobTitle":appointment.job_title}));
+                    if !appointment.active_on(date).map_err(unavailable)? { continue; }
+                    if !names.contains_key(&appointment.department_id) {
+                        let department = tx.find_identity("departments",&store::company_identity(target,&appointment.department_id)?)?
+                            .ok_or_else(||unavailable("任职部门不存在。"))?;
+                        names.insert(appointment.department_id.clone(),text(&department,"name"));
+                    }
+                    appointments.push(json!({"id":appointment.id,"departmentId":appointment.department_id,"departmentName":names[&appointment.department_id],"jobTitle":appointment.job_title}));
                 }
             }
             users.push(json!({"id":user["id"],"name":format!("{} · {}",text(&user,"fullName"),text(&user,"username")),"companyCode":user["companyScope"],"appointments":appointments}));
         }
-        let mut resources = crate::contracts::contract()["permissions"]["resources"].as_array().ok_or_else(|| unavailable("权限目录缺失。"))?.clone();
-        resources.retain(|r| r["unitAssignable"] == true);
-        for resource in &mut resources { for action in resource["actions"].as_array_mut().into_iter().flatten() { action["presetLevel"] = action["navigationAccessLevel"].clone(); } }
-        let ceiling = super::super::permission_templates::unit_publications::ceiling(tx,&actor)?;
-        let mut schemes = vec![];
-        for published in tx.unit_permission_publications(unit_record["id"].as_i64().ok_or_else(||unavailable("单位编号缺失。"))?,None)? {
-            if super::super::permission_templates::validate_owner(&published,&unit_record).is_err() { continue; }
-            if !super::super::permission_templates::unit_publications::eligible(&published,&ceiling)? { continue; }
-            schemes.push(super::super::permission_templates::project(published)?);
-        }
-        Ok(json!({"items":items,"users":users,"companies":companies(tx,&actor)?,"resources":resources,"grantCeiling":ceiling,"permissionTemplates":schemes}))
+        Ok(crate::contracts::page(users,count as usize,page,size))
     })
 }
 

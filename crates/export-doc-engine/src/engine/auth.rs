@@ -372,7 +372,7 @@ pub fn current_actor_in(
 ) -> Result<Actor> {
     let user = store::get(connection, "users", id)?;
     if user["isActive"] != true {
-        return Err(error(403, "账号已停用。"));
+        return Err(error(403, "账号已停用。").coded(crate::api::ErrorCode::AccountInactive));
     }
     actor_from_connection(connection, &user, edition)
 }

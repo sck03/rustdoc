@@ -4,7 +4,7 @@ import type { ApiInvoiceListItemDto, ExportDocManagerApiClient, SingleWindowExpo
 import { queryKeys } from "../../api/queryKeys.ts";
 import { isDesktopBridgeAvailable, openPath } from "../../desktop/desktopBridge.ts";
 import { downloadBlob } from "../../ui/downloadBlob.ts";
-import { downloadJobResultWhenReady } from "../../ui/downloadJobResult.ts";
+import { useJobAutoDownload } from "../jobs/useJobAutoDownload.ts";
 import { readApiError } from "../../ui/formUtils.ts";
 import { isAbortError } from "../../ui/useAbortableOperation.ts";
 import { useScopedSave } from "../../ui/useScopedSave.ts";
@@ -29,6 +29,9 @@ export function useInvoiceListSingleWindowOperations({ client, queryClient, defa
   const [action, setAction] = useState<"review" | "export">("review");
   const operation = useScopedSave(`${canView}:${canOperate}:${canExportBookingSheet}`, client);
 
+  const autoDownload = useJobAutoDownload(client, canExportBookingSheet && !isDesktopBridgeAvailable(), message => {
+    setMessage(message); setMessageType("error");
+  });
   function clearResult() { setMessage(null); setJobId(null); setPackagePath(null); }
   function showReview(invoice: ApiInvoiceListItemDto, businessType: SingleWindowBusinessType, value: SingleWindowExportReview, text?: string) {
     setReview(value); setReviewBusinessType(businessType); setReviewInvoiceId(invoice.id);
@@ -107,7 +110,7 @@ export function useInvoiceListSingleWindowOperations({ client, queryClient, defa
         ? await client.startInvoiceBookingSheetSaveToPathJob({ body: { invoiceId: invoice.id, destinationPath } }, { signal })
         : await client.startInvoiceBookingSheetDownloadJob({ invoiceId: invoice.id }, { signal });
       checkCurrent();
-      if (!desktop) await downloadJobResultWhenReady(client, job, buildBookingSheetDefaultFileName(invoice), { signal });
+      if (!desktop) autoDownload(job, buildBookingSheetDefaultFileName(invoice));
       checkCurrent(); setJobId(job.jobId); setMessage(`已创建托单导出任务：${job.jobId}`); setMessageType("success");
       await queryClient.invalidateQueries({ queryKey: queryKeys.jobsRoot() });
     });

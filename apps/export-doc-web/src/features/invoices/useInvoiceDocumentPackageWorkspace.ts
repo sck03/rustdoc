@@ -6,7 +6,7 @@ import type {
 } from "../../api/index.ts";
 import { queryKeys } from "../../api/queryKeys.ts";
 import { selectDirectory, selectSaveZipPath } from "../../desktop/desktopBridge.ts";
-import { downloadJobResultWhenReady } from "../../ui/downloadJobResult.ts";
+import { useJobAutoDownload } from "../jobs/useJobAutoDownload.ts";
 import { readApiError } from "../../ui/formUtils.ts";
 import { useTransientPreview } from "../../ui/useTransientPreview.ts";
 import { useScopedMutation } from "../../ui/useScopedMutation.ts";
@@ -147,6 +147,7 @@ export function useInvoiceDocumentPackageWorkspace(options: Options) {
       feedback.clear();
     });
   const exportScope = useMemo(() => ({}), [previewScope, options.exportAllowed, createZip, includeMergedPdf, desktopAvailable]);
+  const autoDownload = useJobAutoDownload(client, options.exportAllowed && !desktopAvailable, feedback.showError, { scope: exportScope });
   const packageMutation = useScopedMutation(`invoice-package:${invoiceId}`, exportScope, {
     mutationFn: async (mode: "pick" | "generate", signal, { checkCurrent }) => {
       if (!options.exportAllowed || !selectedItems.length || selectedItems.length > 20) return null;
@@ -171,7 +172,7 @@ export function useInvoiceDocumentPackageWorkspace(options: Options) {
       checkCurrent();
       if (!desktopAvailable) {
         const downloadName = defaultFileName.toLowerCase().endsWith(".zip") ? defaultFileName : `${defaultFileName}.zip`;
-        await downloadJobResultWhenReady(client, job, downloadName, { signal });
+        autoDownload(job, downloadName);
       }
       return job;
     },
@@ -180,7 +181,7 @@ export function useInvoiceDocumentPackageWorkspace(options: Options) {
       feedback.showJob(
         desktopAvailable
           ? `已创建${createZip ? "单据包 ZIP" : "单据文件夹导出"}任务：${job.jobId}`
-          : "单据包 ZIP 已交给浏览器下载。",
+          : `已创建单据包任务：${job.jobId}，完成后将自动下载。`,
         job.jobId,
       );
     },

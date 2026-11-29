@@ -214,42 +214,27 @@ pub(super) fn sql(q: &RecordQuery<'_>, postgres: bool) -> QuerySql {
                     nested(kind, "endsOn")
                 );
             }
-            "oa-overtime" => {
+            "oa-overtime" | "bookings" => {
                 let instant = |value: String| {
-                    if postgres {
-                        format!("CAST({value} AS TIMESTAMPTZ)")
-                    } else {
-                        format!("julianday({value})")
-                    }
+                    let (seconds, nanos) = crate::sql::instant_order(&value, postgres);
+                    format!("({seconds},{nanos})")
                 };
-                filter += &format!(
-                    " AND {}<{} AND {}>{}",
-                    instant(nested("overtime", "startsAt")),
-                    instant(last),
-                    instant(nested("overtime", "endsAt")),
-                    instant(first)
-                );
-            }
-            "bookings" => {
-                let instant = |value: String| {
-                    if postgres {
-                        format!("CAST({value} AS TIMESTAMPTZ)")
-                    } else {
-                        format!("julianday({value})")
-                    }
-                };
-                let starts = instant(property("startsAt", false));
-                let ends = instant(property("endsAt", false));
-                let damaged = if postgres {
-                    "FALSE".into()
+                let (starts, ends) = if q.kind == "bookings" {
+                    (property("startsAt", false), property("endsAt", false))
                 } else {
-                    format!("{starts} IS NULL OR {ends} IS NULL")
+                    (nested("overtime", "startsAt"), nested("overtime", "endsAt"))
+                };
+                let overrun = if q.kind == "bookings" {
+                    format!(" OR {}='InUse'", property("status", false))
+                } else {
+                    String::new()
                 };
                 filter += &format!(
-                    " AND ({damaged} OR ({starts}<{} AND ({ends}>{} OR {}='InUse')))",
+                    " AND ({}<{} AND ({}>{}{overrun}))",
+                    instant(starts),
                     instant(last),
-                    instant(first),
-                    property("status", false)
+                    instant(ends),
+                    instant(first)
                 );
             }
             _ => filter += " AND FALSE",

@@ -28,9 +28,13 @@ pub(super) fn tick(service: &NativeService) -> Result<()> {
                 }
             }
             Ok(None) => {}
-            Err(cause) if matches!(cause.status, Some(400 | 401 | 403 | 404 | 409)) => {
-                block(service, &kind, id, &entry, "DocumentIdentityUnavailable")?
-            }
+            Err(cause) if matches!(cause.status, Some(400 | 401 | 403 | 404 | 409)) => block(
+                service,
+                &kind,
+                id,
+                &entry,
+                super::blockers::identity_code(&cause, "DocumentIdentityUnavailable"),
+            )?,
             Err(cause) => return Err(cause),
         }
     }

@@ -8,6 +8,7 @@ mod actor_binding;
 pub(in crate::engine) mod approval_integrity;
 pub(in crate::engine) mod approval_references;
 mod approval_routing;
+mod blockers;
 mod business_nodes;
 pub(in crate::engine) mod fulfillment;
 mod organization_routing;

@@ -1,0 +1,83 @@
+use export_doc_storage::{Connection, RecordWrite};
+use serde_json::json;
+
+pub fn exercise(c: &Connection) {
+    c.begin().unwrap();
+    super::organization_fixture::unit(c, "REFACTOR-Q", &["A"]);
+    let mut ids = vec![];
+    for (name, active, role) in [
+        ("alpha", true, "User"),
+        ("beta", true, "User"),
+        ("gamma", false, "User"),
+        ("admin", true, "Admin"),
+    ] {
+        let mut body = json!({"companyScope":"REFACTOR-Q","departmentId":"A","username":name,"fullName":name,"isActive":active,"role":role,"versionNumber":1,"ownerUserId":0});
+        let id = c
+            .insert(&RecordWrite {
+                kind: "users",
+                identity: Some(name),
+                body: &body,
+            })
+            .unwrap();
+        body["id"] = json!(id);
+        c.set_body(id, &body).unwrap();
+        ids.push(id);
+    }
+    let (count, page) = c
+        .personnel_account_options("REFACTOR-Q", 999, false, "", 0, 1)
+        .unwrap();
+    assert_eq!(count, 2);
+    assert_eq!(page.len(), 1);
+    assert_eq!(page[0]["id"], ids[1]);
+    assert!(page[0].get("passwordHash").is_none());
+    assert_eq!(
+        c.personnel_account_options("REFACTOR-Q", 999, true, "", 0, 10)
+            .unwrap()
+            .0,
+        3
+    );
+    assert_eq!(
+        c.personnel_account_options("REFACTOR-Q", 999, false, "ALPHA", 0, 10)
+            .unwrap()
+            .0,
+        1
+    );
+    assert_eq!(
+        c.personnel_account_options("OTHER", 999, false, "", 0, 10)
+            .unwrap()
+            .0,
+        0
+    );
+    assert_eq!(
+        c.unit_account_options("REFACTOR-Q", "2026-11-29", false, "", None, 0, 1)
+            .unwrap()
+            .0,
+        2
+    );
+    assert_eq!(
+        c.unit_account_options("REFACTOR-Q", "2026-11-29", false, "", Some(ids[2]), 0, 1)
+            .unwrap()
+            .0,
+        0
+    );
+    for index in 0..205 {
+        let body = json!({"oldCode":"6109","newCode":format!("{index:08}"),"isManuallyVerified":true,"versionNumber":1,"ownerUserId":0,"companyScope":"REFACTOR-Q","departmentId":"A"});
+        c.insert(&RecordWrite::unkeyed("hs-replacements", &body))
+            .unwrap();
+    }
+    let keys = vec!["6109".into(), "6109".into()];
+    let matches = c
+        .records_by_field_values(
+            "hs-replacements",
+            "oldCode",
+            &keys,
+            &[("newCode", "newCode")],
+        )
+        .unwrap();
+    assert_eq!(
+        matches.len(),
+        205,
+        "one-to-many lookup must not truncate at 200"
+    );
+    c.rollback().unwrap();
+}

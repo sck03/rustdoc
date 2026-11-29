@@ -448,7 +448,9 @@ delegate! {
     placement_appointments(unit:i64,source:&str,id:i64,date:&str)->Vec<Value>;
     records_by_ids(kind:&str,ids:&[i64],fields:&[(&str,&str)])->Vec<Value>;
     records_by_identities(kind:&str,identities:&[String],fields:&[(&str,&str)])->Vec<Value>;
-    unit_accounts(company:&str,date:&str,all:bool)->Vec<Value>;
+    records_by_field_values(kind:&str,field:&str,keys:&[String],fields:&[(&str,&str)])->Vec<Value>;
+    personnel_account_options(company:&str,person:i64,include_inactive:bool,keyword:&str,offset:i64,limit:i64)->(i64,Vec<Value>);
+    unit_account_options(company:&str,date:&str,all:bool,keyword:&str,selected:Option<i64>,offset:i64,limit:i64)->(i64,Vec<Value>);
     unit_account_page(company:&str,date:&str,all:bool,before:Option<i64>,limit:i64)->Vec<Value>;
     workflow_notification_account_page(company:&str,date:&str,before:Option<i64>,limit:i64)->Vec<Value>;
     resource_has_open_requests(kind:&str,parent:i64,states:&[&str])->bool;

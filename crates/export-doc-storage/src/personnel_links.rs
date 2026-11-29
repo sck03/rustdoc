@@ -165,3 +165,87 @@ pub(crate) fn appointments(ids: &[i64], pg: bool) -> Result<(QuerySql, String)> 
         )?,
     ))
 }
+
+/// Filter before counting/paging; only public account labels leave Storage.
+pub(crate) fn personnel_options(
+    db: &(impl Adapter + ?Sized),
+    company: &str,
+    person: i64,
+    include_inactive: bool,
+    keyword: &str,
+    offset: i64,
+    limit: i64,
+) -> Result<(i64, Vec<Value>)> {
+    let pg = db.provider() == "PostgreSQL";
+    let mut values = vec![];
+    let company = sql::bind(&mut values, company, pg);
+    let person = sql::bind(&mut values, person, pg);
+    let role = sql::field("role", pg);
+    let mut filter = format!(
+        "r.kind='users' AND r.company={company} AND {role}<>'Admin' AND NOT EXISTS(SELECT 1 FROM personnel_accounts p WHERE p.user_id=r.id AND p.person_id<>CAST({person} AS BIGINT))"
+    );
+    if !include_inactive {
+        filter += if pg {
+            " AND (r.body->>'isActive')::boolean"
+        } else {
+            " AND json_extract(r.body,'$.isActive')=1"
+        };
+    }
+    search_accounts(&mut filter, &mut values, keyword, pg);
+    let query = QuerySql {
+        source: crate::query_source::Source::Projected,
+        filter,
+        order: "r.id DESC".into(),
+        values,
+    };
+    let fields = [
+        "id",
+        "username",
+        "fullName",
+        "departmentId",
+        "isActive",
+        "versionNumber",
+    ]
+    .map(|field| (field, field));
+    db.query_page(
+        &query,
+        &sql::projection(&fields, pg)?,
+        offset,
+        limit.clamp(1, 200),
+    )
+}
+
+pub(crate) fn unit_options(
+    db: &(impl Adapter + ?Sized),
+    company: &str,
+    date: &str,
+    all: bool,
+    keyword: &str,
+    selected: Option<i64>,
+    offset: i64,
+    limit: i64,
+) -> Result<(i64, Vec<Value>)> {
+    let pg = db.provider() == "PostgreSQL";
+    let (mut query, projection) = unit_accounts(company, date, all, false, pg)?;
+    search_accounts(&mut query.filter, &mut query.values, keyword, pg);
+    if let Some(id) = selected {
+        query.filter += &format!(
+            " AND r.id=CAST({} AS BIGINT)",
+            sql::bind(&mut query.values, id, pg)
+        );
+    }
+    db.query_page(&query, &projection, offset, limit.clamp(1, 100))
+}
+fn search_accounts(filter: &mut String, values: &mut Vec<String>, keyword: &str, pg: bool) {
+    if keyword.is_empty() {
+        return;
+    }
+    let keyword = sql::bind(values, keyword, pg);
+    let labels = ["username", "fullName", "departmentId"]
+        .map(|field| format!("COALESCE({},'')", sql::field(field, pg)))
+        .join(" || ' ' || ");
+    *filter += &format!(
+        " AND ({})",
+        sql::contains(&format!("({labels})"), &keyword, pg)
+    );
+}

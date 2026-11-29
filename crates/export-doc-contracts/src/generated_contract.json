@@ -1,6 +1,6 @@
 {
   "source": "official /openapi/v1.json",
-  "digest": "302c96823a1b4b791588e344b10db10ef969ef18fef067feb26d337a75c24433",
+  "digest": "ca4c346c68dec7d047c56aaed67aec262200f10c07e6b4cd298fb56deb0a938e",
   "configuration": {
     "defaults": {
       "revision": 0,
@@ -47412,6 +47412,33 @@
             "type": "string",
             "maxLength": 50
           }
+        },
+        {
+          "name": "keyword",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        {
+          "name": "pageNumber",
+          "in": "query",
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "pageSize",
+          "in": "query",
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 100
+          }
         }
       ],
       "requestBody": null,
@@ -47490,6 +47517,153 @@
       "request": null,
       "response": {
         "$ref": "#/components/schemas/UnitAccessDirectory"
+      },
+      "timeoutSeconds": 30,
+      "maxJsonResponseBytes": 67108864,
+      "requiresProcessingSlot": false,
+      "validatesDecimalInput": false
+    },
+    "GetUnitAccessUserOptions": {
+      "policy": {
+        "requiresAuthentication": true,
+        "requiresDesktopAccess": true,
+        "requiresLicense": true,
+        "access": {
+          "match": "All",
+          "resources": [
+            {
+              "resourceKey": "organization.roles",
+              "actions": [
+                "manage"
+              ],
+              "administratorOnly": false
+            }
+          ]
+        }
+      },
+      "office": null,
+      "parameters": [
+        {
+          "name": "companyCode",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "maxLength": 50
+          }
+        },
+        {
+          "name": "keyword",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "maxLength": 200
+          }
+        },
+        {
+          "name": "pageNumber",
+          "in": "query",
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "pageSize",
+          "in": "query",
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        {
+          "name": "selectedUserId",
+          "in": "query",
+          "schema": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          }
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "description": "OK",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PagedResultOfUnitUserOption"
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Bad Request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse"
+              }
+            }
+          }
+        },
+        "403": {
+          "description": "Forbidden",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse"
+              }
+            }
+          }
+        },
+        "404": {
+          "description": "Not Found",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse"
+              }
+            }
+          }
+        },
+        "409": {
+          "description": "Conflict",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse"
+              }
+            }
+          }
+        },
+        "503": {
+          "description": "Service Unavailable",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse"
+              }
+            }
+          }
+        },
+        "504": {
+          "description": "Gateway Timeout",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse"
+              }
+            }
+          }
+        }
+      },
+      "request": null,
+      "response": {
+        "$ref": "#/components/schemas/PagedResultOfUnitUserOption"
       },
       "timeoutSeconds": 30,
       "maxJsonResponseBytes": 67108864,
@@ -99326,6 +99500,10 @@
         "OA_HANDLER_UNAVAILABLE",
         "OA_HANDLER_PERMISSION_MISSING",
         "OA_PUBLICATION_STALE",
+        "ACCOUNT_INACTIVE",
+        "PERSONNEL_IDENTITY_UNAVAILABLE",
+        "UNIT_IDENTITY_UNAVAILABLE",
+        "APPOINTMENT_UNAVAILABLE",
         "STORAGE_IDENTITY_MISMATCH",
         "OBJECT_INTEGRITY_FAILED",
         "BACKUP_INCOMPLETE",
@@ -114502,6 +114680,10 @@
     "HsCodeHistoryCandidatePage": {
       "type": "object",
       "properties": {
+        "inspectedSourceCount": {
+          "type": "integer",
+          "minimum": 0
+        },
         "isTruncated": {
           "type": "boolean",
           "default": false
@@ -114557,6 +114739,7 @@
         "pageSize",
         "isTruncated",
         "scannedSourceCount",
+        "inspectedSourceCount",
         "notice"
       ]
     },
@@ -117294,6 +117477,9 @@
           "minimum": 1,
           "maximum": 100
         },
+        "blocker": {
+          "$ref": "#/components/schemas/OaWorkflowBlocker"
+        },
         "calendarKey": {
           "type": "string"
         },
@@ -119227,6 +119413,9 @@
             "issue",
             "return"
           ]
+        },
+        "blocker": {
+          "$ref": "#/components/schemas/OaWorkflowBlocker"
         },
         "canExecute": {
           "type": "boolean"
@@ -121366,6 +121555,9 @@
     "OaSubflowProgress": {
       "type": "object",
       "properties": {
+        "blocker": {
+          "$ref": "#/components/schemas/OaWorkflowBlocker"
+        },
         "compensationCompleted": {
           "type": "boolean"
         },
@@ -121922,6 +122114,33 @@
       "required": [
         "startsAt",
         "endsAt"
+      ]
+    },
+    "OaWorkflowBlocker": {
+      "type": "object",
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "code": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "nodeKey": {
+          "type": "string"
+        },
+        "requiredAction": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message",
+        "action",
+        "nodeKey",
+        "requiredAction"
       ]
     },
     "OaWorkflowCandidate": {
@@ -123750,6 +123969,64 @@
           "type": "array",
           "items": {
             "$ref": "#/components/schemas/PersonnelEventRecord"
+          }
+        },
+        "pageNumber": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "format": "int32",
+          "pattern": "^-?(?:0|[1-9]\\d*)$"
+        },
+        "pageSize": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "format": "int32",
+          "pattern": "^-?(?:0|[1-9]\\d*)$"
+        },
+        "totalCount": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "format": "int32",
+          "pattern": "^-?(?:0|[1-9]\\d*)$"
+        },
+        "totalPages": {
+          "type": [
+            "integer",
+            "string"
+          ],
+          "format": "int32",
+          "pattern": "^-?(?:0|[1-9]\\d*)$"
+        }
+      },
+      "required": [
+        "items",
+        "totalCount",
+        "pageNumber",
+        "pageSize",
+        "totalPages",
+        "hasPreviousPage",
+        "hasNextPage"
+      ]
+    },
+    "PagedResultOfUnitUserOption": {
+      "type": "object",
+      "properties": {
+        "hasNextPage": {
+          "type": "boolean"
+        },
+        "hasPreviousPage": {
+          "type": "boolean"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/components/schemas/UnitUserOption"
           }
         },
         "pageNumber": {
@@ -127166,6 +127443,12 @@
             "$ref": "#/components/schemas/UnitAccessRecord"
           }
         },
+        "pageNumber": {
+          "type": "integer"
+        },
+        "pageSize": {
+          "type": "integer"
+        },
         "permissionTemplates": {
           "type": "array",
           "items": {
@@ -127178,16 +127461,20 @@
             "$ref": "#/components/schemas/ApiPermissionResourceDefinitionDto"
           }
         },
-        "users": {
-          "type": "array",
-          "items": {
-            "$ref": "#/components/schemas/UnitUserOption"
-          }
+        "totalCount": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "totalPages": {
+          "type": "integer"
         }
       },
       "required": [
         "items",
-        "users",
+        "totalCount",
+        "pageNumber",
+        "pageSize",
+        "totalPages",
         "companies",
         "resources",
         "permissionTemplates"

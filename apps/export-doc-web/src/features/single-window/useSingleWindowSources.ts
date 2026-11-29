@@ -1,3 +1,4 @@
+import { useJobAutoDownload } from "../jobs/useJobAutoDownload.ts";
 import { useLayoutEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ApiSingleWindowExcelImportPreviewResponse, ExportDocManagerApiClient } from "../../api/index.ts";
@@ -7,7 +8,7 @@ import { useTransientPreview } from "../../ui/useTransientPreview.ts";
 import { useServerPageNumber } from "../../ui/useServerPageNumber.ts";
 import { useUnsavedChangesGuard } from "../../ui/unsavedChangesGuard.tsx";
 import { readApiError } from "../../ui/formUtils.ts";
-import { downloadExcelTemplate } from "../tools/excel/downloadExcelTemplate.ts";
+import { startExcelTemplateExport } from "../tools/excel/startExcelTemplateExport.ts";
 
 const rootKey = ["single-window", "sources"] as const;
 export function useSingleWindowSources(client: ExportDocManagerApiClient) {
@@ -26,11 +27,14 @@ export function useSingleWindowSources(client: ExportDocManagerApiClient) {
   const preview = useTransientPreview<ApiSingleWindowExcelImportPreviewResponse, File>(previewOwner,
     (signal, file) => client.previewSingleWindowExcelImport({ fileName: file.name, schemeName: schemeName || undefined, body: file }, { signal }),
     error => setMessage(readApiError(error)));
+  const autoDownload = useJobAutoDownload(client, canDownloadTemplate, setMessage);
   const command = useScopedMutation(`single-window-source:${canDownloadTemplate}`, owner, {
     mutationFn: async (kind: "create" | "download", signal) => {
-      if (kind === "download") return { kind, message: await downloadExcelTemplate(client, "coo", {
-        signal, checkCurrent: () => signal.throwIfAborted(),
-      }) };
+      if (kind === "download") {
+        const receipt = await startExcelTemplateExport(client, "coo", { signal, checkCurrent: () => signal.throwIfAborted() });
+        if (receipt && !receipt.desktop) autoDownload(receipt.job, receipt.fileName);
+        return { kind, message: receipt ? `已创建模板任务：${receipt.job.jobId}，可在文件任务中查看结果。` : null };
+      }
       await client.createSingleWindowSource({ body: { referenceNo: referenceNo.trim(),
         ...(preview.preview?.result.invoice ? { invoice: preview.preview.result.invoice, coo: preview.preview.coo } : {}) } }, { signal });
       return { kind, message: "申报资料已创建，可分别填写代理委托和原产地证。" };

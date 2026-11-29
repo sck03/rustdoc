@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { ExportDocManagerApiClient } from "../../api/index.ts";
 import { isDesktopBridgeAvailable, selectSaveExcelPath } from "../../desktop/desktopBridge.ts";
 import { readApiError } from "../../ui/formUtils.ts";
-import { downloadJobResultWhenReady } from "../../ui/downloadJobResult.ts";
+import { useJobAutoDownload } from "../jobs/useJobAutoDownload.ts";
 import { useScopedMutation } from "../../ui/useScopedMutation.ts";
 import { toApiQueryFilters, type QueryFilters } from "./queryModel.ts";
 
@@ -13,6 +13,7 @@ export function useQueryExport(client: ExportDocManagerApiClient, filters: Query
   const [lastCreatedJobId, setLastCreatedJobId] = useState<string | null>(null);
   const scope = JSON.stringify([filters, allowed]);
   useEffect(() => { setActionMessage(null); setLastCreatedJobId(null); }, [scope, client]);
+  const autoDownload = useJobAutoDownload(client, allowed && !desktop, text => setActionMessage({ kind: "error", text }), { scope });
   const commands = useScopedMutation<void, "export" | "select-path">(scope, client, {
     mutationFn: async (command, signal, { checkCurrent }) => {
       if (!allowed) return;
@@ -29,11 +30,11 @@ export function useQueryExport(client: ExportDocManagerApiClient, filters: Query
         : await client.downloadQueriedInvoices({ body }, { signal });
       checkCurrent();
       setLastCreatedJobId(job.jobId);
-      if (!desktop) await downloadJobResultWhenReady(client, job, fileName, { signal });
+      if (!desktop) autoDownload(job, fileName);
       checkCurrent();
       setActionMessage({ kind: "success", text: desktop
         ? "查询结果 Excel 已加入“文件任务”，完成后将保存到所选路径。"
-        : "查询结果 Excel 已生成并交给浏览器下载。" });
+        : `已创建查询结果任务：${job.jobId}，完成后将自动下载。` });
     },
     onError: error => setActionMessage({ kind: "error", text: readApiError(error) }),
   });

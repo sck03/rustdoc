@@ -33,13 +33,16 @@ fn role_actor(
     snapshot: &mut Snapshot,
 ) -> Result<Actor> {
     if row["userId"] != base.id || !window(row)? || !covers(row, unit, &snapshot.ancestry) {
-        return Err(error(403, "此单位身份已失效或不属于当前账号。"));
+        return Err(error(403, "此单位身份已失效或不属于当前账号。")
+            .coded(crate::api::ErrorCode::UnitIdentityUnavailable));
     }
     let unit_record = snapshot
         .units
         .iter()
         .find(|u| u["code"] == unit && u["isActive"] == true)
-        .ok_or_else(|| error(403, "单位不存在或已停用。"))?;
+        .ok_or_else(|| {
+            error(403, "单位不存在或已停用。").coded(crate::api::ErrorCode::UnitIdentityUnavailable)
+        })?;
     let mode = text(row, "mode");
     if mode != "Administration" && unit_record["unitKind"] == "Group" {
         return Err(error(403, "集团目录不是业务归属单位。"));
@@ -93,14 +96,24 @@ fn role_actor(
             .as_ref()
             .and_then(Option::as_ref)
             .filter(|p| matches!(p["status"].as_str(), Some("Active" | "Probation")))
-            .ok_or_else(|| error(403, "单位业务身份需要关联在职人员。"))?;
+            .ok_or_else(|| {
+                error(403, "单位业务身份需要关联在职人员。")
+                    .coded(crate::api::ErrorCode::PersonUnavailable)
+            })?;
         if mode == "Business" {
             let appointment = super::super::personnel_organization::appointment_by_id(
                 tx,
                 person,
                 unit,
                 &text(row, "appointmentId"),
-            )?;
+            )
+            .map_err(|cause| {
+                if matches!(cause.status, Some(400 | 403 | 404 | 409)) {
+                    cause.coded(crate::api::ErrorCode::AppointmentUnavailable)
+                } else {
+                    cause
+                }
+            })?;
             actor.department = appointment.department_id;
             actor.departments =
                 super::super::personnel_organization::departments_in(tx, person, unit)?;
@@ -192,13 +205,15 @@ pub(in crate::engine) fn resolve(
     let (id, company) = context
         .strip_prefix("unit:")
         .and_then(|v| v.split_once(':'))
-        .ok_or_else(|| error(403, "单位身份无效。"))?;
-    let id = id
-        .parse::<i64>()
-        .map_err(|_| error(403, "单位身份无效。"))?;
-    let record = tx
-        .get(KIND, id)?
-        .ok_or_else(|| error(403, "单位身份已撤销。"))?;
+        .ok_or_else(|| {
+            error(403, "单位身份无效。").coded(crate::api::ErrorCode::UnitIdentityUnavailable)
+        })?;
+    let id = id.parse::<i64>().map_err(|_| {
+        error(403, "单位身份无效。").coded(crate::api::ErrorCode::UnitIdentityUnavailable)
+    })?;
+    let record = tx.get(KIND, id)?.ok_or_else(|| {
+        error(403, "单位身份已撤销。").coded(crate::api::ErrorCode::UnitIdentityUnavailable)
+    })?;
     role_actor(tx, &actor, &record, company, &mut Snapshot::new(tx)?)
 }
 
@@ -217,11 +232,12 @@ pub(in crate::engine) fn selected_appointment_id(
     let id = id
         .parse::<i64>()
         .map_err(|_| unavailable("当前单位身份编号损坏。"))?;
-    let role = tx
-        .get(KIND, id)?
-        .ok_or_else(|| error(403, "单位身份已撤销。"))?;
+    let role = tx.get(KIND, id)?.ok_or_else(|| {
+        error(403, "单位身份已撤销。").coded(crate::api::ErrorCode::UnitIdentityUnavailable)
+    })?;
     if role["userId"] != actor.id || unit != actor.company || !window(&role)? {
-        return Err(error(403, "当前任职身份已失效。"));
+        return Err(error(403, "当前任职身份已失效。")
+            .coded(crate::api::ErrorCode::UnitIdentityUnavailable));
     }
     Ok((role["mode"] == "Business").then(|| text(&role, "appointmentId")))
 }

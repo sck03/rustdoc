@@ -14,7 +14,7 @@ import { useConfirmation } from "../../../ui/confirmationContext.ts";
 import { useScopedConfirmation } from "../../../ui/useScopedConfirmation.ts";
 import { hasCustomOptionValue } from "../../custom-options/customOptionModel.ts";
 import { canDeleteInvoiceStatus, canUnverifyInvoiceStatus, canTransitionInvoiceStatus, createEmptyInvoice, getCounterpartInvoiceType, getInvoiceStatusActionLabel, getNextInvoiceStatus, isInvoiceEditableStatus, createInvoiceDetailsProjector, normalizeInvoiceForSave, normalizeInvoiceStatus, normalizeInvoiceType, readRouteInvoiceDraft, readRouteInvoiceImportAction, type RouteInvoiceImportAction, uppercaseInvoiceEnglishText } from "../invoiceModel.ts";
-import { areInvoiceDraftsEqual } from "../invoiceDraftEquality.ts";
+import { createInvoiceDraftComparer } from "../invoiceDraftEquality.ts";
 import { buildInvoiceSnapshot, mergeRouteInvoiceImportDraft, readInvoiceItemBlankRowCount } from "../invoiceEditorHelpers.ts";
 import { calculateInvoiceTotals } from "../invoiceItemsEditorModel.ts";
 import { useInvoiceEditorReferenceData } from "../useInvoiceEditorReferenceData.ts";
@@ -208,13 +208,14 @@ export function useInvoiceEditorWorkspace({ businessDate, client, mode }: {
     () => (invoice ? normalizeInvoiceForSave(invoice, isNew || !isInvoiceIdValid ? 0 : parsedInvoiceId, pendingHsFeedback, normalizedDetails) : undefined),
     [invoice, isInvoiceIdValid, isNew, parsedInvoiceId, pendingHsFeedback, normalizedDetails],
   );
-  const hasUnsavedInvoiceChanges = Boolean(
+  const compareDrafts = useMemo(createInvoiceDraftComparer, []);
+  const hasUnsavedInvoiceChanges = useMemo(() => Boolean(
     invoicePermission.canOperate &&
     invoice &&
     currentInvoiceDraft &&
     persistedInvoiceDraft &&
-    !areInvoiceDraftsEqual(currentInvoiceDraft, persistedInvoiceDraft),
-  );
+    !compareDrafts(currentInvoiceDraft, persistedInvoiceDraft),
+  ), [invoicePermission.canOperate, invoice, currentInvoiceDraft, persistedInvoiceDraft, compareDrafts]);
   const serverDraftSync = useServerDraftSync({
     resourceKey: isNew ? "new" : parsedInvoiceId,
     incomingValue: isNew ? null : invoiceQuery.data,

@@ -1255,7 +1255,7 @@ export interface ApiEmailTestResponse {
   success: boolean;
 }
 
-export type ApiErrorCode = "VALIDATION_FAILED" | "AUTHENTICATION_REQUIRED" | "PERMISSION_DENIED" | "RESOURCE_NOT_FOUND" | "STATE_CONFLICT" | "ConcurrencyConflict" | "RESOURCE_BUSY" | "OPERATION_CANCELLED" | "CAPABILITY_UNAVAILABLE" | "DEPENDENCY_UNAVAILABLE" | "OPERATION_TIMEOUT" | "UNCLASSIFIED_FAILURE" | "PARTIAL_COMMIT" | "DATABASE_UNAVAILABLE" | "DATABASE_AUTHENTICATION_FAILED" | "DATABASE_CONNECTION_FAILED" | "DATABASE_MODEL_MISMATCH" | "DATABASE_OUTCOME_UNKNOWN" | "FILE_MISSING" | "FILE_PERMISSION_DENIED" | "FILE_SPACE_EXHAUSTED" | "FILE_UNAVAILABLE" | "STORED_DATA_INVALID" | "OA_HANDLING_SERVICE_REQUIRED" | "OA_HANDLING_SERVICE_UNCONFIGURED" | "OA_HANDLING_SERVICE_UNAVAILABLE" | "OA_HANDLER_UNAVAILABLE" | "OA_HANDLER_PERMISSION_MISSING" | "OA_PUBLICATION_STALE" | "STORAGE_IDENTITY_MISMATCH" | "OBJECT_INTEGRITY_FAILED" | "BACKUP_INCOMPLETE" | "RECOVERY_BLOCKED";
+export type ApiErrorCode = "VALIDATION_FAILED" | "AUTHENTICATION_REQUIRED" | "PERMISSION_DENIED" | "RESOURCE_NOT_FOUND" | "STATE_CONFLICT" | "ConcurrencyConflict" | "RESOURCE_BUSY" | "OPERATION_CANCELLED" | "CAPABILITY_UNAVAILABLE" | "DEPENDENCY_UNAVAILABLE" | "OPERATION_TIMEOUT" | "UNCLASSIFIED_FAILURE" | "PARTIAL_COMMIT" | "DATABASE_UNAVAILABLE" | "DATABASE_AUTHENTICATION_FAILED" | "DATABASE_CONNECTION_FAILED" | "DATABASE_MODEL_MISMATCH" | "DATABASE_OUTCOME_UNKNOWN" | "FILE_MISSING" | "FILE_PERMISSION_DENIED" | "FILE_SPACE_EXHAUSTED" | "FILE_UNAVAILABLE" | "STORED_DATA_INVALID" | "OA_HANDLING_SERVICE_REQUIRED" | "OA_HANDLING_SERVICE_UNCONFIGURED" | "OA_HANDLING_SERVICE_UNAVAILABLE" | "OA_HANDLER_UNAVAILABLE" | "OA_HANDLER_PERMISSION_MISSING" | "OA_PUBLICATION_STALE" | "ACCOUNT_INACTIVE" | "PERSONNEL_IDENTITY_UNAVAILABLE" | "UNIT_IDENTITY_UNAVAILABLE" | "APPOINTMENT_UNAVAILABLE" | "STORAGE_IDENTITY_MISMATCH" | "OBJECT_INTEGRITY_FAILED" | "BACKUP_INCOMPLETE" | "RECOVERY_BLOCKED";
 
 export interface ApiErrorContext {
   node?: string;
@@ -4514,6 +4514,7 @@ export interface HsCodeExampleInput {
 }
 
 export interface HsCodeHistoryCandidatePage {
+  inspectedSourceCount: number;
   isTruncated: boolean;
   items: HsCodeHistoryLearningCandidate[];
   notice: string;
@@ -5089,6 +5090,7 @@ export interface OaApprovalNode {
   actors?: OaActorBinding[];
   allowAdministration?: boolean;
   approvalPercentage?: number;
+  blocker?: OaWorkflowBlocker;
   calendarKey?: string;
   deadlineMode?: "Natural" | "Working";
   decision: "All" | "Any" | "Ratio";
@@ -5465,6 +5467,7 @@ export interface OaFormVisibility {
 
 export interface OaFulfillmentTask {
   action: "complete" | "issue" | "return";
+  blocker?: OaWorkflowBlocker;
   canExecute: boolean;
   dueAt: string;
   errorCode: string;
@@ -6025,6 +6028,7 @@ export interface OaSubflowPolicy {
 }
 
 export interface OaSubflowProgress {
+  blocker?: OaWorkflowBlocker;
   compensationCompleted?: boolean;
   controlOutcome?: string;
   errorCode?: string;
@@ -6151,6 +6155,14 @@ export interface OaVerificationField {
 export interface OaWorkInterval {
   endsAt: string;
   startsAt: string;
+}
+
+export interface OaWorkflowBlocker {
+  action: string;
+  code: string;
+  message: string;
+  nodeKey: string;
+  requiredAction: string;
 }
 
 export interface OaWorkflowCandidate {
@@ -6515,6 +6527,16 @@ export interface PagedResultOfPersonnelEventRecord {
   hasNextPage: boolean;
   hasPreviousPage: boolean;
   items: PersonnelEventRecord[];
+  pageNumber: number;
+  pageSize: number;
+  totalCount: number;
+  totalPages: number;
+}
+
+export interface PagedResultOfUnitUserOption {
+  hasNextPage: boolean;
+  hasPreviousPage: boolean;
+  items: UnitUserOption[];
   pageNumber: number;
   pageSize: number;
   totalCount: number;
@@ -7233,9 +7255,12 @@ export interface UnitAccessDirectory {
   companies: ApiOrganizationCompanyDto[];
   grantCeiling?: ApiPermissionGrantDto[] | null;
   items: UnitAccessRecord[];
+  pageNumber: number;
+  pageSize: number;
   permissionTemplates: ApiPermissionTemplateDto[];
   resources: ApiPermissionResourceDefinitionDto[];
-  users: UnitUserOption[];
+  totalCount: number;
+  totalPages: number;
 }
 
 export interface UnitAccessRecord {
@@ -9708,6 +9733,17 @@ export interface GetUnitRequest {
 
 export interface GetUnitAccessDirectoryRequest {
   companyCode?: string;
+  keyword?: string;
+  pageNumber?: number;
+  pageSize?: number;
+}
+
+export interface GetUnitAccessUserOptionsRequest {
+  companyCode?: string;
+  keyword?: string;
+  pageNumber?: number;
+  pageSize?: number;
+  selectedUserId?: number;
 }
 
 export interface GetUnitApproverOptionsRequest {

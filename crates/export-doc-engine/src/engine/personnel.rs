@@ -342,35 +342,17 @@ pub fn handle(
                         return Err(error(403, "只有管理员可以关联账号。"));
                     }
                     let current = person(tx, &actor, id, action)?;
-                    let users = store::matching(
-                        tx,
-                        "users",
-                        &[("companyScope", records::text(&current, "companyScope"))],
-                        &[],
+                    let (page, size, offset) = store::page_parameters(query);
+                    let keyword = super::request_values::find(query, "keyword").unwrap_or("");
+                    let (count, accounts) = tx.personnel_account_options(
+                        &records::text(&current, "companyScope"),
+                        id,
+                        current["status"] == "Departed",
+                        keyword,
+                        offset,
+                        size as i64,
                     )?;
-                    let ids = users
-                        .iter()
-                        .filter_map(|u| u["id"].as_i64())
-                        .collect::<Vec<_>>();
-                    let people = super::personnel_accounts::links(tx, &ids)?;
-                    let accounts = users
-                        .into_iter()
-                        .filter(|user| {
-                            user["companyScope"] == current["companyScope"]
-                                && (current["status"] == "Departed" || user["isActive"] == true)
-                                && user["role"] != "Admin"
-                                && user["id"].as_i64().is_some_and(|user_id| {
-                                    people.get(&user_id).is_none_or(|person| person["id"] == id)
-                                })
-                        })
-                        .map(|user| {
-                            contracts::overlay(
-                                contracts::initial(contracts::schema("PersonnelAccountRecord")),
-                                &user,
-                            )
-                        })
-                        .collect();
-                    Ok(store::paged(accounts, query))
+                    Ok(contracts::page(accounts, count as usize, page, size))
                 })?
             } else {
                 store.transaction_as(actor, |tx, actor| {

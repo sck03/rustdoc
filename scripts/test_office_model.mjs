@@ -239,3 +239,14 @@ try {
   assert(keys.every(key => /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(key)));
 } finally { Object.defineProperty(globalThis, "crypto", descriptor); }
 process.stdout.write("Office models, permissions, business time and intranet request keys passed.\n");
+
+// Minute-resolution inputs must retain untouched instants, including nanoseconds and offset.
+const originalBooking = { versionNumber: 8, startsAt: "2026-11-30T09:00:37.123456789+08:00", endsAt: "2026-11-30T10:00:37.987654321+08:00" };
+const bookingForm = new FormData();
+for (const [key,value] of Object.entries({ title:"只改会议主题", attendeeCount:"5", startsAt:"2026-11-30T09:00", endsAt:"2026-11-30T10:00" })) bookingForm.set(key,value);
+const bookingUpdate = office.readMeetingBookingUpdate(bookingForm,originalBooking,"Asia/Shanghai");
+assert.equal(bookingUpdate.startsAt,originalBooking.startsAt);
+assert.equal(bookingUpdate.endsAt,originalBooking.endsAt);
+assert.equal(bookingUpdate.expectedVersion,8);
+bookingForm.set("startsAt","2026-03-08T02:30");
+assert.throws(()=>office.readMeetingBookingUpdate(bookingForm,originalBooking,"America/New_York"));

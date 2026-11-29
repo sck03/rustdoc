@@ -184,6 +184,7 @@ fn roundtrip(connection: &Connection) {
     capacity_query::exercise(connection);
     office_query::exercise(connection);
     oa_period_query::exercise(connection);
+    refactor_queries::exercise(connection);
     resource_query::exercise(connection);
     business_query::exercise(connection);
     personnel_query::exercise(connection);
@@ -412,4 +413,29 @@ fn postgres_matches_the_sqlite_contract_and_holds_the_instance_lock() {
     Connection::postgres(&app).unwrap().health().unwrap();
     transaction_cancellation::during_postgres_commit(&app, &maintenance);
     pool_recovery::exercise(&app, &maintenance);
+}
+
+#[test]
+fn sqlite_refactor_query_regressions() {
+    let root = test_workspace::create("refactor-query-tests");
+    {
+        let connection = Connection::sqlite(&root.join("store.db")).unwrap();
+        oa_period_query::exercise(&connection);
+        refactor_queries::exercise(&connection);
+    }
+    test_workspace::remove(&root).unwrap();
+}
+#[path = "support/refactor_queries.rs"]
+mod refactor_queries;
+
+#[cfg(feature = "postgres")]
+#[test]
+#[ignore = "requires isolated PostgreSQL 18 maintenance and application roles"]
+fn postgres_refactor_query_regressions() {
+    let maintenance = std::env::var("EXPORTDOC_TEST_POSTGRES_MAINTENANCE").unwrap();
+    let app = std::env::var("EXPORTDOC_TEST_POSTGRES_APP").unwrap();
+    Connection::initialize_postgres(&maintenance, "native_owner").unwrap();
+    let connection = Connection::postgres(&app).unwrap();
+    oa_period_query::exercise(&connection);
+    refactor_queries::exercise(&connection);
 }

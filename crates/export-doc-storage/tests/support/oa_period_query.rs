@@ -52,5 +52,32 @@ pub fn exercise(c: &Connection) {
         q.company = "OTHER";
         assert_eq!(c.query_records(&q).unwrap().0, 0);
     }
+    for kind in ["oa-overtime", "bookings"] {
+        let interval = json!({"startsAt":"2026-11-30T00:00:00.000200001Z","endsAt":"2026-11-30T01:00:00.000200001Z"});
+        let mut body = json!({"companyScope":"PRECISION-Q","departmentId":"A","employeeId":42,"ownerUserId":42,"status":"Approved","versionNumber":1,"meetingRoomId":5});
+        if kind == "oa-overtime" {
+            body["overtime"] = interval;
+        } else {
+            body.as_object_mut()
+                .unwrap()
+                .extend(interval.as_object().unwrap().clone());
+        }
+        c.insert(&RecordWrite::unkeyed(kind, &body)).unwrap();
+        for (start, count) in [
+            ("2026-11-30T01:00:00.000100Z", 1),
+            ("2026-11-30T09:00:00.000200000+08:00", 1),
+            ("2026-11-30T01:00:00.000200001Z", 0),
+            ("2026-11-30T01:00:00.000200002Z", 0),
+        ] {
+            let query = RecordQuery {
+                kind,
+                company: "PRECISION-Q",
+                period: Some((start, "2026-11-30T02:00:00Z")),
+                limit: 20,
+                ..Default::default()
+            };
+            assert_eq!(c.query_records(&query).unwrap().0, count, "{kind}: {start}");
+        }
+    }
     c.rollback().unwrap();
 }

@@ -169,3 +169,33 @@ pub(super) fn supplier_overview() -> Vec<Parameter> {
         ),
     ]
 }
+
+pub(super) fn unit_access_page() -> Vec<Parameter> {
+    let mut parameters = company_code();
+    parameters.extend([
+        p("keyword", "query", None, s().max_length(200)),
+        p(
+            "pageNumber",
+            "query",
+            None,
+            i().minimum(num("1")).format("int32"),
+        ),
+        p(
+            "pageSize",
+            "query",
+            None,
+            i().minimum(num("1")).maximum(num("100")).format("int32"),
+        ),
+    ]);
+    parameters
+}
+pub(super) fn unit_user_options() -> Vec<Parameter> {
+    let mut parameters = unit_access_page();
+    parameters.push(p(
+        "selectedUserId",
+        "query",
+        None,
+        i().minimum(num("1")).format("int64"),
+    ));
+    parameters
+}
