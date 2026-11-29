@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "verifiedAt": "2026-11-28",
+  "verifiedAt": "2026-11-29",
   "postgresqlClient": {
     "version": "18.7",
     "license": "PostgreSQL",
@@ -14,27 +14,27 @@
   },
   "packages": {
     "bblanchon.pdfium.win32": {
-      "version": "158.0.8111",
-      "sha512": "zo1g7t583fEyjWbMC/6V5/SMtC9rkKsO/mxXw8mKi1NSQT1iPkRZJlAcsNX2WBipzq1hII+1ThcImpfgz9jwzg==",
-      "source": "https://api.nuget.org/v3-flatcontainer/bblanchon.pdfium.win32/158.0.8111/bblanchon.pdfium.win32.158.0.8111.nupkg",
+      "version": "160.0.8179",
+      "sha512": "JnLtip3hyKwvgGc1nQcL2wEXH5xQceAoWkJEU7T/ywdnD7Uf1giflCctvZisXk4ag+qcpThOp7RP/27mT+Q2pQ==",
+      "source": "https://api.nuget.org/v3-flatcontainer/bblanchon.pdfium.win32/160.0.8179/bblanchon.pdfium.win32.160.0.8179.nupkg",
       "license": "Apache-2.0"
     },
     "bblanchon.pdfium.linux": {
-      "version": "158.0.8111",
-      "sha512": "qdr5iYb86wdjye9HwEpWQQKIDkxNju5Aqh3Xq0Hyk1dy3f2733paMxkTCsFSG+r6vXFw7nVEIw+bfvsaexbcFQ==",
-      "source": "https://api.nuget.org/v3-flatcontainer/bblanchon.pdfium.linux/158.0.8111/bblanchon.pdfium.linux.158.0.8111.nupkg",
+      "version": "160.0.8179",
+      "sha512": "pDXC+Tb7TzBymxu6AtjOQQVX+cn8bJrOil2YS7EBHelb8QH9tb/wdeR0tyz8IwSrmwai9Ts5Cyl1UPyk9XGEPQ==",
+      "source": "https://api.nuget.org/v3-flatcontainer/bblanchon.pdfium.linux/160.0.8179/bblanchon.pdfium.linux.160.0.8179.nupkg",
       "license": "Apache-2.0"
     },
     "bblanchon.pdfium.macos": {
-      "version": "158.0.8111",
-      "sha512": "caemCS9y2KWqzjltBWyEDr8MsM1BWdI484Qrqxe0EgbGhtF0P6ndRKAKTKT17LeAOAy0CoJK8Fav9OcS9uXflA==",
-      "source": "https://api.nuget.org/v3-flatcontainer/bblanchon.pdfium.macos/158.0.8111/bblanchon.pdfium.macos.158.0.8111.nupkg",
+      "version": "160.0.8179",
+      "sha512": "JMEPkPxkrCzHNOyHTuy86SVqt0GQ8aPfTa8ZS3DU7uBaGySYMN7UDPZcOf1AuTzDhkJjgu6n8W+YEisYQDMZiw==",
+      "source": "https://api.nuget.org/v3-flatcontainer/bblanchon.pdfium.macos/160.0.8179/bblanchon.pdfium.macos.160.0.8179.nupkg",
       "license": "Apache-2.0"
     },
     "microsoft.ml.onnxruntime": {
-      "version": "1.31.0",
-      "sha512": "J7arTn+7nrWdZ+PF2Sl9aNW1/Ba5DCt1ywZ3r5l3LKqzj3w8oC7Cl/uagG3Xp1ivuYJYQAMSuew0ef/74f7XCw==",
-      "source": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.31.0/microsoft.ml.onnxruntime.1.31.0.nupkg",
+      "version": "1.32.0",
+      "sha512": "fj2P9s5o2s5MvwwdDiCF4frwXUJed1gLh1wb0igCUnonbrvfoHMmAFtaj9atgYbBflcQtE3FQ6zGv/s75FQEsQ==",
+      "source": "https://api.nuget.org/v3-flatcontainer/microsoft.ml.onnxruntime/1.32.0/microsoft.ml.onnxruntime.1.32.0.nupkg",
       "license": "MIT"
     }
   }

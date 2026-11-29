@@ -14,7 +14,7 @@ postgres = ["dep:tokio-postgres", "dep:tokio", "dep:postgres-native-tls", "dep:n
 export-doc-domain = { path = "../export-doc-domain" }
 serde.workspace = true
 serde_json.workspace = true
-rusqlite = { version = "=0.41.1", default-features = false, features = ["bundled", "backup", "cache", "functions", "hooks"] }
+rusqlite = { version = "=0.43.0", default-features = false, features = ["bundled", "backup", "cache", "functions", "hooks"] }
 unicode-normalization.workspace = true
 chrono.workspace = true
 sha2.workspace = true

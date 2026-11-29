@@ -281,8 +281,8 @@ function buildNotices(items) {
   lines.push("", "## SPDX identifier dataset attribution", "",
     "spdx-exceptions copies SPDX exception identifiers from the SPDX specification. Copyright © 2010–2015 Linux Foundation and its Contributors. Licensed under Creative Commons Attribution 3.0 Unported: https://creativecommons.org/licenses/by/3.0/ . The identifier data is used without modification by the build-time license parser. SPDX is a trademark of the Linux Foundation.",
     "", "## Reviewed source patch", "",
-    "calamine 0.37.0 includes the BIFF8 row-index overflow correction. The application and standalone analyzer use the same source; archive checksum and patch provenance are recorded in third_party/README.md.",
-    "", readRequiredText("third_party/calamine-0.37.0/LICENSE-MIT.md"));
+    "calamine 0.38.0 includes the BIFF8 row-index overflow correction. The application and standalone analyzer use the same source; archive checksum and patch provenance are recorded in third_party/README.md.",
+    "", readRequiredText("third_party/calamine-0.38.0/LICENSE-MIT.md"));
   const usedExtractedLicenses = resolveUsedExtractedLicenses(items);
   if (usedExtractedLicenses.length > 0) {
     lines.push("", "## Extracted package license references", "");

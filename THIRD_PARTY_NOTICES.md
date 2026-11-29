@@ -8,37 +8,37 @@ This file is the unified redistribution notice for package-manager dependencies 
 |---|---|---:|---|---|
 | cargo | adler2 | 2.0.1 | 0BSD OR MIT OR Apache-2.0 | ocr, rust-workspace |
 | cargo | aead | 0.6.1 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | aes | 0.9.3 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | aes | 0.9.4 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | aes-gcm | 0.11.1 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | aho-corasick | 1.1.5 | Unlicense OR MIT | rust-workspace |
 | cargo | alloc-no-stdlib | 3.0.0 | BSD-3-Clause | rust-workspace |
 | cargo | alloc-stdlib | 0.3.0 | BSD-3-Clause | rust-workspace |
 | cargo | android_system_properties | 0.1.6 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | anyhow | 1.0.104 | MIT OR Apache-2.0 | ocr, rust-workspace |
+| cargo | anyhow | 1.0.105 | MIT OR Apache-2.0 | ocr, rust-workspace |
 | cargo | arrayref | 0.3.9 | BSD-2-Clause | rust-workspace |
-| cargo | arrayvec | 0.7.8 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | arrayvec | 0.7.9 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | async-broadcast | 0.7.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | async-channel | 2.5.0 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | async-executor | 1.14.1 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | async-io | 2.6.0 | Apache-2.0 OR MIT | rust-workspace |
-| cargo | async-lock | 3.4.2 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | async-lock | 3.5.0 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | async-process | 2.5.0 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | async-recursion | 1.2.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | async-signal | 0.2.14 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | async-task | 4.7.1 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | async-trait | 0.1.92 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | atk | 0.18.2 | MIT | rust-workspace |
-| cargo | atk-sys | 0.18.2 | MIT | rust-workspace |
+| cargo | atk | 0.19.0 | MIT | rust-workspace |
+| cargo | atk-sys | 0.19.0 | MIT | rust-workspace |
 | cargo | atoi_simd | 0.18.1 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
 | cargo | atomic-waker | 1.1.2 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | autocfg | 1.5.1 | Apache-2.0 OR MIT | ocr, rust-workspace |
 | cargo | aws-credential-types | 1.3.1 | Apache-2.0 | rust-workspace |
-| cargo | aws-sigv4 | 1.6.3 | Apache-2.0 | rust-workspace |
+| cargo | aws-sigv4 | 1.6.6 | Apache-2.0 | rust-workspace |
 | cargo | aws-smithy-async | 1.3.1 | Apache-2.0 | rust-workspace |
-| cargo | aws-smithy-http | 0.64.2 | Apache-2.0 | rust-workspace |
-| cargo | aws-smithy-runtime-api | 1.19.1 | Apache-2.0 | rust-workspace |
-| cargo | aws-smithy-runtime-api-macros | 1.1.0 | Apache-2.0 | rust-workspace |
-| cargo | aws-smithy-types | 1.9.0 | Apache-2.0 | rust-workspace |
+| cargo | aws-smithy-http | 0.64.3 | Apache-2.0 | rust-workspace |
+| cargo | aws-smithy-runtime-api | 1.22.1 | Apache-2.0 | rust-workspace |
+| cargo | aws-smithy-runtime-api-macros | 1.2.0 | Apache-2.0 | rust-workspace |
+| cargo | aws-smithy-types | 1.9.5 | Apache-2.0 | rust-workspace |
 | cargo | axum | 0.8.9 | MIT | rust-workspace |
 | cargo | axum-core | 0.5.6 | MIT | rust-workspace |
 | cargo | base64 | 0.21.7 | MIT OR Apache-2.0 | rust-workspace |
@@ -46,39 +46,37 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | base64 | 0.23.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | base64-simd | 0.8.0 | MIT | rust-workspace |
 | cargo | base64ct | 1.8.3 | Apache-2.0 OR MIT | rust-workspace |
-| cargo | bit-set | 0.8.0 | Apache-2.0 OR MIT | rust-workspace |
-| cargo | bit-vec | 0.8.0 | Apache-2.0 OR MIT | rust-workspace |
-| cargo | bitflags | 1.3.2 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | bit-set | 0.11.1 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | bit-vec | 0.10.2 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | bitflags | 2.13.2 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
-| cargo | block-buffer | 0.10.4 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | block-buffer | 0.12.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | block2 | 0.6.2 | MIT | rust-workspace |
 | cargo | blocking | 1.7.0 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | borsh | 1.8.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | borsh-derive | 1.8.1 | Apache-2.0 | rust-workspace |
-| cargo | brotli | 9.0.0 | BSD-3-Clause AND MIT | rust-workspace |
-| cargo | brotli-decompressor | 6.0.1 | BSD-3-Clause OR MIT | rust-workspace |
+| cargo | brotli | 9.1.3 | BSD-3-Clause AND MIT | rust-workspace |
+| cargo | brotli-decompressor | 6.4.0 | BSD-3-Clause OR MIT | rust-workspace |
 | cargo | bs58 | 0.5.1 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | bumpalo | 3.20.3 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
+| cargo | bumpalo | 3.20.4 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
 | cargo | bytemuck | 1.25.2 | Zlib OR Apache-2.0 OR MIT | ocr, rust-workspace |
 | cargo | bytemuck_derive | 1.12.1 | Zlib OR Apache-2.0 OR MIT | rust-workspace |
 | cargo | byteorder | 1.5.0 | Unlicense OR MIT | excel-analyzer, rust-workspace |
 | cargo | byteorder-lite | 0.1.0 | Unlicense OR MIT | ocr, rust-workspace |
-| cargo | bytes | 1.12.1 | MIT | rust-workspace |
+| cargo | bytes | 1.12.2 | MIT | rust-workspace |
 | cargo | bytes-utils | 0.1.4 | Apache-2.0 OR MIT | rust-workspace |
-| cargo | cairo-rs | 0.18.5 | MIT | rust-workspace |
-| cargo | cairo-sys-rs | 0.18.2 | MIT | rust-workspace |
-| cargo | calamine | 0.37.0 | MIT | excel-analyzer, rust-workspace |
+| cargo | cairo-rs | 0.22.11 | MIT | rust-workspace |
+| cargo | cairo-sys-rs | 0.22.9 | MIT | rust-workspace |
+| cargo | calamine | 0.38.0 | MIT | excel-analyzer, rust-workspace |
 | cargo | camino | 1.2.6 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | cargo_metadata | 0.19.2 | MIT | rust-workspace |
+| cargo | cargo_metadata | 0.23.1 | MIT | rust-workspace |
 | cargo | cargo_toml | 1.0.1 | Apache-2.0 OR MIT | rust-workspace |
-| cargo | cargo-platform | 0.1.9 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | cc | 1.9.0 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | cargo-platform | 0.3.3 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | cc | 1.12.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | cesu8 | 1.1.0 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | cfb | 0.14.0 | MIT | rust-workspace |
-| cargo | cfb | 0.15.0 | MIT | rust-workspace |
+| cargo | cfb | 0.16.0 | MIT | rust-workspace |
 | cargo | cfg_aliases | 0.2.2 | MIT | excel-analyzer, rust-workspace |
-| cargo | cfg-expr | 0.15.8 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | cfg-expr | 0.20.11 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | cfg-if | 1.0.5 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
 | cargo | chacha20 | 0.10.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | chrono | 0.4.45 | MIT OR Apache-2.0 | rust-workspace |
@@ -91,7 +89,8 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | concurrent-queue | 2.5.0 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | console_error_panic_hook | 0.1.7 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | console_log | 1.1.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | const-oid | 0.10.2 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | const-oid | 0.10.3 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | constant_time_eq | 0.6.2 | CC0-1.0 OR MIT-0 OR Apache-2.0 | excel-analyzer, rust-workspace |
 | cargo | cookie | 0.18.3 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | cookie_store | 0.22.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | core_detect | 1.0.0 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
@@ -102,34 +101,27 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | core-graphics | 0.25.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | core-graphics-types | 0.2.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | cpubits | 0.1.1 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | cpufeatures | 0.2.17 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | cpufeatures | 0.3.1 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | crc32fast | 1.5.3 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
+| cargo | crc32fast | 1.5.6 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
 | cargo | crossbeam-channel | 0.5.17 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | crossbeam-utils | 0.8.23 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | crunchy | 0.2.4 | MIT | ocr |
-| cargo | crypto-common | 0.1.7 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | crypto-common | 0.2.2 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | cssparser | 0.37.0 | MPL-2.0 | rust-workspace |
 | cargo | cssparser | 0.38.0 | MPL-2.0 | rust-workspace |
 | cargo | cssparser-macros | 0.7.1 | MPL-2.0 | rust-workspace |
-| cargo | ctor | 1.0.13 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | ctor | 1.0.14 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | ctr | 0.10.1 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | ctutils | 0.4.4 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | ctutils | 0.4.8 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | darling | 0.24.1 | MIT | rust-workspace |
 | cargo | darling_core | 0.24.1 | MIT | rust-workspace |
 | cargo | darling_macro | 0.24.1 | MIT | rust-workspace |
 | cargo | data-url | 0.3.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | dbus | 0.9.12 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | debug_unsafe | 0.1.4 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
-| cargo | defmt | 1.2.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | defmt-macros | 1.2.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | defmt-parser | 1.1.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | der | 0.8.2 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | der | 0.8.3 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | deranged | 0.5.9 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | derive_more | 2.1.1 | MIT | rust-workspace |
 | cargo | derive_more-impl | 2.1.1 | MIT | rust-workspace |
-| cargo | digest | 0.10.7 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | digest | 0.11.3 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | dirs | 7.0.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | dirs-sys | 0.5.0 | MIT OR Apache-2.0 | rust-workspace |
@@ -138,7 +130,7 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | dlopen2 | 0.8.2 | MIT | rust-workspace |
 | cargo | dlopen2_derive | 0.4.3 | MIT | rust-workspace |
 | cargo | document-features | 0.2.12 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | dom_query | 0.28.0 | MIT | rust-workspace |
+| cargo | dom_query | 0.30.0 | MIT | rust-workspace |
 | cargo | dpi | 0.1.2 | Apache-2.0 AND MIT | rust-workspace |
 | cargo | dtoa | 1.0.11 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | dtoa-short | 0.3.5 | MPL-2.0 | rust-workspace |
@@ -146,17 +138,17 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | dyn-clone | 1.0.20 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | ego-tree | 0.11.1 | ISC | rust-workspace |
 | cargo | either | 1.19.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | email_address | 0.2.9 | MIT | rust-workspace |
+| cargo | email_address | 0.2.10 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | email-encoding | 0.4.3 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | embed_plist | 1.2.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | embed-resource | 3.0.12 | MIT | rust-workspace |
-| cargo | encoding_rs | 0.8.42 | (Apache-2.0 OR MIT) AND BSD-3-Clause | excel-analyzer, rust-workspace |
+| cargo | encoding_rs | 0.8.44 | (Apache-2.0 OR MIT) AND BSD-3-Clause | excel-analyzer, rust-workspace |
 | cargo | endi | 1.1.1 | MIT | rust-workspace |
 | cargo | enumflags2 | 0.7.12 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | enumflags2_derive | 0.7.12 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | equivalent | 1.0.3 | Apache-2.0 OR MIT | excel-analyzer, rust-workspace |
-| cargo | erased-serde | 0.4.10 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | errno | 0.3.14 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | erased-serde | 0.4.11 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | errno | 0.3.15 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | euclid | 0.22.14 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | event-listener | 5.4.2 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | event-listener-strategy | 0.5.4 | Apache-2.0 OR MIT | rust-workspace |
@@ -168,9 +160,9 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | fax | 0.2.7 | MIT | ocr |
 | cargo | fdeflate | 0.3.7 | MIT OR Apache-2.0 | ocr, rust-workspace |
 | cargo | field-offset | 0.3.6 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | filetime | 0.2.29 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | find-msvc-tools | 0.1.15 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | flate2 | 1.1.10 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
+| cargo | filetime | 0.2.30 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | find-msvc-tools | 0.1.16 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | flate2 | 1.1.11 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
 | cargo | float-cmp | 0.9.0 | MIT | rust-workspace |
 | cargo | fnv | 1.0.7 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | foldhash | 0.2.0 | Zlib | rust-workspace |
@@ -193,39 +185,36 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | futures-sink | 0.3.34 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | futures-task | 0.3.34 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | futures-util | 0.3.34 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | gdk | 0.18.2 | MIT | rust-workspace |
-| cargo | gdk-pixbuf | 0.18.5 | MIT | rust-workspace |
-| cargo | gdk-pixbuf-sys | 0.18.0 | MIT | rust-workspace |
-| cargo | gdk-sys | 0.18.2 | MIT | rust-workspace |
-| cargo | gdkwayland-sys | 0.18.2 | MIT | rust-workspace |
-| cargo | gdkx11 | 0.18.2 | MIT | rust-workspace |
-| cargo | gdkx11-sys | 0.18.2 | MIT | rust-workspace |
-| cargo | generic-array | 0.14.7 | MIT | rust-workspace |
+| cargo | gdk | 0.19.0 | MIT | rust-workspace |
+| cargo | gdk-pixbuf | 0.22.11 | MIT | rust-workspace |
+| cargo | gdk-pixbuf-sys | 0.22.9 | MIT | rust-workspace |
+| cargo | gdk-sys | 0.19.0 | MIT | rust-workspace |
+| cargo | gdkwayland-sys | 0.19.0 | MIT | rust-workspace |
+| cargo | gdkx11 | 0.19.0 | MIT | rust-workspace |
+| cargo | gdkx11-sys | 0.19.0 | MIT | rust-workspace |
 | cargo | getrandom | 0.2.17 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | getrandom | 0.3.4 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | getrandom | 0.4.3 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | getrandom | 0.4.3 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
 | cargo | ghash | 0.6.0 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | gif | 0.14.2 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | gio | 0.18.4 | MIT | rust-workspace |
-| cargo | gio-sys | 0.18.1 | MIT | rust-workspace |
-| cargo | glib | 0.18.5 | MIT | rust-workspace |
-| cargo | glib-macros | 0.18.5 | MIT | rust-workspace |
-| cargo | glib-sys | 0.18.1 | MIT | rust-workspace |
+| cargo | gio | 0.22.11 | MIT | rust-workspace |
+| cargo | gio-sys | 0.22.11 | MIT | rust-workspace |
+| cargo | glib | 0.22.11 | MIT | rust-workspace |
+| cargo | glib-macros | 0.22.11 | MIT | rust-workspace |
+| cargo | glib-sys | 0.22.11 | MIT | rust-workspace |
 | cargo | glob | 0.3.4 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | gobject-sys | 0.18.0 | MIT | rust-workspace |
-| cargo | gtk | 0.18.2 | MIT | rust-workspace |
-| cargo | gtk-sys | 0.18.2 | MIT | rust-workspace |
-| cargo | gtk3-macros | 0.18.2 | MIT | rust-workspace |
+| cargo | gobject-sys | 0.22.9 | MIT | rust-workspace |
+| cargo | gtk | 0.19.0 | MIT | rust-workspace |
+| cargo | gtk-sys | 0.19.0 | MIT | rust-workspace |
+| cargo | gtk3-macros | 0.19.0 | MIT | rust-workspace |
 | cargo | half | 2.7.1 | MIT OR Apache-2.0 | ocr |
 | cargo | hashbrown | 0.12.3 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | hashbrown | 0.17.1 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
+| cargo | hashbrown | 0.17.2 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
 | cargo | hashlink | 0.12.2 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | heck | 0.4.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | heck | 0.5.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | hermit-abi | 0.5.3 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | hex | 0.4.3 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | hmac | 0.13.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | html5ever | 0.39.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | html5ever | 0.40.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | http | 1.5.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | http-body | 1.1.0 | MIT | rust-workspace |
@@ -234,7 +223,7 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | httparse | 1.10.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | httpdate | 1.0.3 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | hybrid-array | 0.4.15 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | hyper | 1.12.0 | MIT | rust-workspace |
+| cargo | hyper | 1.13.0 | MIT | rust-workspace |
 | cargo | hyper-rustls | 0.27.10 | Apache-2.0 OR ISC OR MIT | rust-workspace |
 | cargo | hyper-util | 0.1.21 | MIT | rust-workspace |
 | cargo | iana-time-zone | 0.1.65 | MIT OR Apache-2.0 | rust-workspace |
@@ -256,46 +245,50 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | indexmap | 1.9.3 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | indexmap | 2.14.2 | Apache-2.0 OR MIT | excel-analyzer, rust-workspace |
 | cargo | infer | 0.22.0 | MIT | rust-workspace |
-| cargo | inout | 0.2.5 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | inout | 0.2.6 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | ipnet | 2.12.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | itertools | 0.15.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | itoa | 1.0.18 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
-| cargo | javascriptcore-rs | 1.1.2 | MIT | rust-workspace |
-| cargo | javascriptcore-rs-sys | 1.1.1 | MIT | rust-workspace |
-| cargo | jiff | 0.2.38 | Unlicense OR MIT | rust-workspace |
-| cargo | jiff-core | 0.1.1 | Unlicense OR MIT | rust-workspace |
-| cargo | jiff-static | 0.2.38 | Unlicense OR MIT | rust-workspace |
-| cargo | jiff-tzdb | 0.1.9 | Unlicense OR MIT | rust-workspace |
+| cargo | itoa | 1.0.19 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
+| cargo | javascriptcore-rs | 2.0.0 | MIT | rust-workspace |
+| cargo | javascriptcore-rs-sys | 2.0.0 | MIT | rust-workspace |
+| cargo | jiff | 0.2.46 | Unlicense OR MIT | rust-workspace |
+| cargo | jiff | 1.0.3 | Unlicense OR MIT | rust-workspace |
+| cargo | jiff-core | 0.1.8 | Unlicense OR MIT | rust-workspace |
+| cargo | jiff-core | 1.0.2 | Unlicense OR MIT | rust-workspace |
+| cargo | jiff-static | 0.2.46 | Unlicense OR MIT | rust-workspace |
+| cargo | jiff-static | 1.0.3 | Unlicense OR MIT | rust-workspace |
+| cargo | jiff-tzdb | 0.1.10 | Unlicense OR MIT | rust-workspace |
+| cargo | jiff-tzdb | 1.0.0 | Unlicense OR MIT | rust-workspace |
 | cargo | jiff-tzdb-platform | 0.1.3 | Unlicense OR MIT | rust-workspace |
+| cargo | jiff-tzdb-platform | 1.0.0 | Unlicense OR MIT | rust-workspace |
 | cargo | jni | 0.21.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | jni | 0.22.4 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | jni-macros | 0.22.4 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | jni-sys | 0.3.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | jni-sys | 0.4.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | jni-sys-macros | 0.4.1 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | js-sys | 0.3.106 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | json-patch | 4.2.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | jsonptr | 0.7.1 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | js-sys | 0.3.107 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
+| cargo | json-patch | 5.0.0 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | jsonptr | 0.8.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | keyboard-types | 0.8.3 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | krilla | 0.8.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | krilla-svg | 0.8.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | kurbo | 0.13.1 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | lettre | 0.11.24 | MIT | rust-workspace |
-| cargo | libappindicator | 0.9.0 | Apache-2.0 OR MIT | rust-workspace |
-| cargo | libappindicator-sys | 0.9.0 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | libappindicator | 0.10.0 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | libappindicator-sys | 0.10.0 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | libc | 0.2.191 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
 | cargo | libdbus-sys | 0.2.7 | Apache-2.0 OR MIT | rust-workspace |
-| cargo | libloading | 0.7.4 | ISC | rust-workspace |
-| cargo | libloading | 0.9.0 | ISC | ocr, rust-workspace |
+| cargo | libloading | 0.9.1 | ISC | ocr, rust-workspace |
 | cargo | libm | 0.2.16 | MIT | rust-workspace |
 | cargo | libredox | 0.1.25 | MIT | rust-workspace |
-| cargo | libsqlite3-sys | 0.39.1 | MIT | rust-workspace |
+| cargo | libsqlite3-sys | 0.40.0 | MIT | rust-workspace |
+| cargo | link-section | 0.19.4 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | linux-raw-sys | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | rust-workspace |
 | cargo | litemap | 0.8.3 | Unicode-3.0 | rust-workspace |
-| cargo | litrs | 1.0.1 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | litrs | 1.1.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | lock_api | 0.4.14 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | log | 0.4.34 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
-| cargo | markup5ever | 0.39.0 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | log | 0.4.35 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
 | cargo | markup5ever | 0.40.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | matchit | 0.8.4 | MIT AND BSD-3-Clause | rust-workspace |
 | cargo | matrixmultiply | 0.3.11 | MIT OR Apache-2.0 | ocr |
@@ -304,14 +297,14 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | memchr | 2.8.3 | Unlicense OR MIT | excel-analyzer, ocr, rust-workspace |
 | cargo | memmap2 | 0.9.12 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | memoffset | 0.9.1 | MIT | rust-workspace |
-| cargo | mime | 0.3.17 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | mime | 0.3.18 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | mime_guess | 2.0.5 | MIT | rust-workspace |
 | cargo | minisign-verify | 0.3.0 | MIT | rust-workspace |
 | cargo | miniz_oxide | 0.8.9 | MIT OR Zlib OR Apache-2.0 | ocr, rust-workspace |
 | cargo | miniz_oxide | 0.9.1 | MIT OR Zlib OR Apache-2.0 | ocr, rust-workspace |
-| cargo | mio | 1.2.4 | MIT | rust-workspace |
+| cargo | mio | 1.2.5 | MIT | rust-workspace |
 | cargo | moxcms | 0.8.1 | BSD-3-Clause OR Apache-2.0 | ocr, rust-workspace |
-| cargo | muda | 0.20.0 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | muda | 0.22.0 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | multer | 3.1.0 | MIT | rust-workspace |
 | cargo | multiversion_no_op | 1.0.0 | Apache-2.0 OR MIT | excel-analyzer, rust-workspace |
 | cargo | native-tls | 0.2.18 | MIT OR Apache-2.0 | rust-workspace |
@@ -320,13 +313,13 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | ndk-context | 0.1.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | ndk-sys | 0.6.0+11769913 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | new_debug_unreachable | 1.0.6 | MIT | rust-workspace |
-| cargo | nix | 0.31.3 | MIT | excel-analyzer, rust-workspace |
+| cargo | nix | 0.32.0 | MIT | excel-analyzer, rust-workspace |
 | cargo | nom | 8.0.0 | MIT | rust-workspace |
 | cargo | num_enum | 0.7.6 | BSD-3-Clause OR MIT OR Apache-2.0 | rust-workspace |
 | cargo | num_enum_derive | 0.7.6 | BSD-3-Clause OR MIT OR Apache-2.0 | rust-workspace |
 | cargo | num-complex | 0.4.6 | MIT OR Apache-2.0 | ocr |
 | cargo | num-conv | 0.2.2 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | num-integer | 0.1.47 | MIT OR Apache-2.0 | ocr, rust-workspace |
+| cargo | num-integer | 0.1.47 | MIT OR Apache-2.0 | ocr |
 | cargo | num-traits | 0.2.19 | MIT OR Apache-2.0 | ocr, rust-workspace |
 | cargo | objc2 | 0.6.5 | MIT | rust-workspace |
 | cargo | objc2-app-kit | 0.3.2 | Zlib OR Apache-2.0 OR MIT | rust-workspace |
@@ -345,50 +338,48 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | objc2-quartz-core | 0.3.2 | Zlib OR Apache-2.0 OR MIT | rust-workspace |
 | cargo | objc2-system-configuration | 0.3.2 | Zlib OR Apache-2.0 OR MIT | rust-workspace |
 | cargo | objc2-ui-kit | 0.3.2 | Zlib OR Apache-2.0 OR MIT | rust-workspace |
+| cargo | objc2-uniform-type-identifiers | 0.3.2 | Zlib OR Apache-2.0 OR MIT | rust-workspace |
 | cargo | objc2-user-notifications | 0.3.2 | Zlib OR Apache-2.0 OR MIT | rust-workspace |
 | cargo | objc2-web-kit | 0.3.2 | Zlib OR Apache-2.0 OR MIT | rust-workspace |
 | cargo | once_cell | 1.21.4 | MIT OR Apache-2.0 | ocr, rust-workspace |
-| cargo | openssl | 0.10.81 | Apache-2.0 | rust-workspace |
+| cargo | openssl | 0.10.82 | Apache-2.0 | rust-workspace |
 | cargo | openssl-macros | 0.1.1 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | openssl-probe | 0.2.1 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | openssl-sys | 0.9.117 | MIT | rust-workspace |
+| cargo | openssl-probe | 0.2.2 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | openssl-sys | 0.9.118 | MIT | rust-workspace |
 | cargo | option-ext | 0.2.0 | MPL-2.0 | rust-workspace |
 | cargo | ordered-stream | 0.2.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | ort | 2.0.0-rc.12 | MIT OR Apache-2.0 | ocr |
 | cargo | ort-sys | 2.0.0-rc.12 | MIT OR Apache-2.0 | ocr |
 | cargo | osakit | 0.3.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | outref | 0.5.2 | MIT | rust-workspace |
-| cargo | pango | 0.18.3 | MIT | rust-workspace |
-| cargo | pango-sys | 0.18.0 | MIT | rust-workspace |
+| cargo | pango | 0.22.9 | MIT | rust-workspace |
+| cargo | pango-sys | 0.22.11 | MIT | rust-workspace |
 | cargo | parking | 2.2.1 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | parking_lot | 0.12.5 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | parking_lot_core | 0.9.12 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | pbkdf2 | 0.13.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | pdf-writer | 0.15.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | pdfium-render | 0.9.4 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | pdfium-render | 0.9.6 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | pem-rfc7468 | 1.0.0 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | percent-encoding | 2.3.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | phf | 0.12.1 | MIT | rust-workspace |
 | cargo | phf | 0.13.1 | MIT | rust-workspace |
 | cargo | phf | 0.14.0 | MIT | rust-workspace |
-| cargo | phf_codegen | 0.13.1 | MIT | rust-workspace |
 | cargo | phf_codegen | 0.14.0 | MIT | rust-workspace |
-| cargo | phf_generator | 0.13.1 | MIT | rust-workspace |
 | cargo | phf_generator | 0.14.0 | MIT | rust-workspace |
-| cargo | phf_macros | 0.13.1 | MIT | rust-workspace |
 | cargo | phf_macros | 0.14.0 | MIT | rust-workspace |
 | cargo | phf_shared | 0.12.1 | MIT | rust-workspace |
 | cargo | phf_shared | 0.13.1 | MIT | rust-workspace |
 | cargo | phf_shared | 0.14.0 | MIT | rust-workspace |
 | cargo | pico-args | 0.5.0 | MIT | rust-workspace |
-| cargo | pin-project-lite | 0.2.17 | Apache-2.0 OR MIT | ocr, rust-workspace |
+| cargo | pin-project-lite | 0.2.18 | Apache-2.0 OR MIT | ocr, rust-workspace |
 | cargo | piper | 0.2.5 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | piston-float | 1.0.1 | MIT | rust-workspace |
 | cargo | pkg-config | 0.3.34 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | plist | 1.10.3 | MIT | rust-workspace |
+| cargo | plist | 1.10.5 | MIT | rust-workspace |
 | cargo | png | 0.18.1 | MIT OR Apache-2.0 | ocr, rust-workspace |
 | cargo | polling | 3.11.0 | Apache-2.0 OR MIT | rust-workspace |
-| cargo | pollster | 0.4.0 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | pollster | 1.0.3 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | polycool | 0.4.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | polyval | 0.7.3 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | portable-atomic | 1.15.0 | Apache-2.0 OR MIT | ocr, rust-workspace |
@@ -401,11 +392,7 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | powerfmt | 0.2.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | ppv-lite86 | 0.2.21 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | precomputed-hash | 0.1.1 | MIT | rust-workspace |
-| cargo | proc-macro-crate | 1.3.1 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | proc-macro-crate | 2.0.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | proc-macro-crate | 3.5.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | proc-macro-error | 1.0.4 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | proc-macro-error-attr | 1.0.4 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | proc-macro2 | 1.0.107 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
 | cargo | pxfm | 0.1.30 | BSD-3-Clause OR Apache-2.0 | ocr, rust-workspace |
 | cargo | quick-error | 2.0.1 | MIT OR Apache-2.0 | ocr, rust-workspace |
@@ -413,8 +400,8 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | quote | 1.0.47 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
 | cargo | quoted_printable | 0.5.2 | 0BSD | rust-workspace |
 | cargo | r-efi | 5.3.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | rust-workspace |
-| cargo | r-efi | 6.0.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | rust-workspace |
-| cargo | rand | 0.10.3 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | r-efi | 6.0.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | excel-analyzer, rust-workspace |
+| cargo | rand | 0.10.4 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | rand | 0.8.8 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | rand | 0.9.5 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | rand_chacha | 0.3.1 | MIT OR Apache-2.0 | rust-workspace |
@@ -429,27 +416,27 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | redox_users | 0.5.3 | MIT | rust-workspace |
 | cargo | ref-cast | 1.0.27 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | ref-cast-impl | 1.0.27 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | regex | 1.13.1 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | regex-automata | 0.4.18 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | regex-syntax | 0.8.11 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | regex | 1.13.2 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | regex-automata | 0.4.19 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | regex-syntax | 0.8.12 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | reqwest | 0.13.5 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | resvg | 0.47.0 | Apache-2.0 OR MIT | rust-workspace |
-| cargo | rfd | 0.17.2 | MIT | rust-workspace |
+| cargo | rfd | 0.18.0 | MIT | rust-workspace |
 | cargo | rgb | 0.8.53 | MIT | rust-workspace |
 | cargo | ring | 0.17.14 | Apache-2.0 AND ISC | rust-workspace |
 | cargo | roxmltree | 0.20.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | roxmltree | 0.21.1 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | rusqlite | 0.41.1 | MIT | rust-workspace |
+| cargo | roxmltree | 0.21.2 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | rusqlite | 0.43.0 | MIT | rust-workspace |
 | cargo | rust_decimal | 1.43.0 | MIT | rust-workspace |
 | cargo | rustc_version | 0.4.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | rustc-hash | 2.1.3 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | rustix | 1.1.6 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | rust-workspace |
 | cargo | rustls | 0.23.46 | Apache-2.0 OR ISC OR MIT | rust-workspace |
 | cargo | rustls-native-certs | 0.8.5 | Apache-2.0 OR ISC OR MIT | rust-workspace |
-| cargo | rustls-pki-types | 1.15.1 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | rustls-pki-types | 1.16.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | rustls-platform-verifier | 0.7.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | rustls-platform-verifier-android | 0.2.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | rustls-webpki | 0.103.16 | ISC | rust-workspace |
+| cargo | rustls-webpki | 0.103.17 | ISC | rust-workspace |
 | cargo | rustversion | 1.0.23 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
 | cargo | rustybuzz | 0.20.1 | MIT | rust-workspace |
 | cargo | ryu | 1.0.23 | Apache-2.0 OR BSL-1.0 | rust-workspace |
@@ -463,7 +450,6 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | scraper | 0.29.0 | ISC | rust-workspace |
 | cargo | security-framework | 3.7.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | security-framework-sys | 2.17.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | selectors | 0.38.0 | MPL-2.0 | rust-workspace |
 | cargo | selectors | 0.41.0 | MPL-2.0 | rust-workspace |
 | cargo | semver | 1.0.28 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | serde | 1.0.229 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
@@ -473,17 +459,14 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | serde_json | 1.0.154 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
 | cargo | serde_path_to_error | 0.1.20 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | serde_repr | 0.1.21 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | serde_spanned | 0.6.9 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | serde_spanned | 1.1.2 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | serde_with | 3.24.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | serde_with_macros | 3.24.0 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | serde_spanned | 1.1.3 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | serde_with | 3.25.0 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | serde_with_macros | 3.25.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | serde-untagged | 0.1.9 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | serialize-to-javascript | 0.1.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | serialize-to-javascript-impl | 0.1.2 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | servo_arc | 0.4.3 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | servo_arc | 0.5.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | sha2 | 0.10.9 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | sha2 | 0.11.1 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | sha2 | 0.11.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | shlex | 2.0.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | signal-hook-registry | 1.4.8 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | simd_cesu8 | 1.2.0 | Apache-2.0 OR MIT | rust-workspace |
@@ -494,47 +477,45 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | skrifa | 0.42.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | slab | 0.4.12 | MIT | rust-workspace |
 | cargo | slotmap | 1.1.1 | Zlib | rust-workspace |
-| cargo | smallvec | 1.16.3 | MIT OR Apache-2.0 | ocr, rust-workspace |
+| cargo | smallvec | 1.16.6 | MIT OR Apache-2.0 | ocr, rust-workspace |
 | cargo | socket2 | 0.6.5 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | softbuffer | 0.4.8 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | soup3 | 0.5.0 | MIT | rust-workspace |
-| cargo | soup3-sys | 0.5.0 | MIT | rust-workspace |
+| cargo | soup3 | 0.9.0 | MIT | rust-workspace |
+| cargo | soup3-sys | 0.9.0 | MIT | rust-workspace |
 | cargo | spin | 0.9.9 | MIT | rust-workspace |
 | cargo | stable_deref_trait | 1.2.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | static_vcruntime | 3.0.0 | MIT OR Apache-2.0 OR Zlib | rust-workspace |
 | cargo | strict-num | 0.1.1 | MIT | rust-workspace |
 | cargo | string_cache | 0.11.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | string_cache | 0.9.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | string_cache_codegen | 0.11.2 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | string_cache_codegen | 0.6.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | stringprep | 0.1.5 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | strsim | 0.11.1 | MIT | rust-workspace |
 | cargo | subsetter | 0.2.6 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | subtle | 2.6.1 | BSD-3-Clause | rust-workspace |
-| cargo | svgtypes | 0.16.1 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | svgtypes | 0.16.2 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | swift-rs | 1.0.9 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | syn | 1.0.109 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | syn | 2.0.119 | MIT OR Apache-2.0 | ocr, rust-workspace |
-| cargo | syn | 3.0.9 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
+| cargo | syn | 2.0.119 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
+| cargo | syn | 3.0.10 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
 | cargo | sync_wrapper | 1.0.2 | Apache-2.0 | rust-workspace |
 | cargo | synstructure | 0.14.0 | MIT | rust-workspace |
 | cargo | system-configuration | 0.7.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | system-configuration-sys | 0.6.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | system-deps | 6.2.2 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | tao | 0.37.1 | Apache-2.0 | rust-workspace |
+| cargo | system-deps | 7.0.8 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | system-deps | 9.0.1 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | tao | 0.38.0 | Apache-2.0 | rust-workspace |
 | cargo | tao-macros | 0.1.4 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | tar | 0.4.46 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | target-lexicon | 0.12.16 | Apache-2.0 WITH LLVM-exception | rust-workspace |
-| cargo | tauri | 2.12.5 | Apache-2.0 OR MIT | rust-workspace |
-| cargo | tauri-build | 2.7.4 | Apache-2.0 OR MIT | rust-workspace |
-| cargo | tauri-codegen | 2.7.4 | Apache-2.0 OR MIT | rust-workspace |
-| cargo | tauri-macros | 2.7.4 | Apache-2.0 OR MIT | rust-workspace |
-| cargo | tauri-plugin | 2.7.2 | Apache-2.0 OR MIT | rust-workspace |
-| cargo | tauri-plugin-single-instance | 2.5.4 | Apache-2.0 OR MIT | rust-workspace |
-| cargo | tauri-plugin-updater | 2.14.0 | Apache-2.0 OR MIT | rust-workspace |
-| cargo | tauri-runtime | 2.12.2 | Apache-2.0 OR MIT | rust-workspace |
-| cargo | tauri-runtime-wry | 2.12.3 | Apache-2.0 OR MIT | rust-workspace |
-| cargo | tauri-utils | 2.10.2 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | target-lexicon | 0.13.5 | Apache-2.0 WITH LLVM-exception | rust-workspace |
+| cargo | tauri | 2.13.0 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | tauri-build | 2.8.0 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | tauri-codegen | 2.8.0 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | tauri-macros | 2.8.0 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | tauri-plugin | 2.8.0 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | tauri-plugin-single-instance | 2.5.5 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | tauri-plugin-updater | 2.14.1 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | tauri-runtime | 2.13.0 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | tauri-runtime-wry | 2.13.0 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | tauri-utils | 2.11.0 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | tauri-winres | 0.3.7 | MIT | rust-workspace |
 | cargo | tempfile | 3.27.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | tendril | 0.5.1 | MIT OR Apache-2.0 | rust-workspace |
@@ -556,15 +537,11 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | tokio-postgres | 0.7.18 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | tokio-rustls | 0.26.6 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | tokio-util | 0.7.20 | MIT | rust-workspace |
-| cargo | toml | 0.8.2 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | toml | 1.1.8+spec-1.1.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | toml_datetime | 0.6.3 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | toml_datetime | 1.1.2+spec-1.1.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | toml_edit | 0.19.15 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | toml_edit | 0.20.2 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | toml_edit | 0.25.17+spec-1.1.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | toml_parser | 1.1.5+spec-1.1.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | toml_writer | 1.1.3+spec-1.1.0 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | toml | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | toml_datetime | 1.1.3+spec-1.1.0 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | toml_edit | 0.25.21+spec-1.1.0 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | toml_parser | 1.1.7+spec-1.1.0 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | toml_writer | 1.2.0+spec-1.1.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | tower | 0.5.3 | MIT | rust-workspace |
 | cargo | tower-http | 0.6.11 | MIT | rust-workspace |
 | cargo | tower-http | 0.7.1 | MIT | rust-workspace |
@@ -573,10 +550,10 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | tracing | 0.1.44 | MIT | ocr, rust-workspace |
 | cargo | tracing-attributes | 0.1.31 | MIT | rust-workspace |
 | cargo | tracing-core | 0.1.36 | MIT | ocr, rust-workspace |
-| cargo | tray-icon | 0.25.1 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | tray-icon | 0.27.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | try-lock | 0.2.5 | MIT | rust-workspace |
 | cargo | ttf-parser | 0.25.1 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | typed-path | 0.12.4 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
+| cargo | typed-path | 0.13.0 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
 | cargo | typeid | 1.0.3 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | typenum | 1.20.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | uds_windows | 1.2.1 | MIT | rust-workspace |
@@ -586,21 +563,22 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | unicode-ccc | 0.4.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | unicode-ident | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 | excel-analyzer, ocr, rust-workspace |
 | cargo | unicode-normalization | 0.1.26 | (MIT OR Apache-2.0) AND Unicode-3.0 | rust-workspace |
-| cargo | unicode-properties | 0.1.4 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | unicode-script | 0.5.8 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | unicode-properties | 0.1.5 | (MIT OR Apache-2.0) AND Unicode-3.0 | rust-workspace |
+| cargo | unicode-script | 0.5.9 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | unicode-segmentation | 1.13.3 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | unicode-vo | 0.1.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | universal-hash | 0.6.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | untrusted | 0.9.0 | ISC | rust-workspace |
-| cargo | ureq | 3.5.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | ureq-proto | 0.6.5 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | ureq | 3.5.2 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | ureq-proto | 0.7.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | url | 2.5.9 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | urlpattern | 0.6.0 | MIT | rust-workspace |
 | cargo | usvg | 0.47.0 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | utf_types | 1.0.0 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | utf16string | 0.2.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | utf8_iter | 1.0.4 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | utf8_iter | 1.1.0 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | utf8-zero | 0.8.1 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | uuid | 1.28.0 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | uuid | 1.29.3 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | vcpkg | 0.2.15 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | vecmath | 1.0.0 | MIT | rust-workspace |
 | cargo | version_check | 0.9.5 | MIT OR Apache-2.0 | rust-workspace |
@@ -608,25 +586,24 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | vsimd | 0.8.0 | MIT | rust-workspace |
 | cargo | vswhom | 0.1.0 | MIT | rust-workspace |
 | cargo | vswhom-sys | 0.1.3 | MIT | rust-workspace |
-| cargo | walkdir | 2.5.0 | Unlicense OR MIT | rust-workspace |
+| cargo | walkdir | 2.5.1 | Unlicense OR MIT | rust-workspace |
 | cargo | want | 0.3.2 | MIT | rust-workspace |
 | cargo | wasi | 0.11.1+wasi-snapshot-preview1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | rust-workspace |
 | cargo | wasi | 0.14.7+wasi-0.2.4 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | rust-workspace |
 | cargo | wasip2 | 1.0.4+wasi-0.2.12 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | rust-workspace |
 | cargo | wasite | 1.0.2 | Apache-2.0 OR BSL-1.0 OR MIT | rust-workspace |
-| cargo | wasm-bindgen | 0.2.129 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | wasm-bindgen-futures | 0.4.79 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | wasm-bindgen-macro | 0.2.129 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | wasm-bindgen-macro-support | 0.2.129 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | wasm-bindgen-shared | 0.2.129 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | wasm-bindgen | 0.2.130 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
+| cargo | wasm-bindgen-futures | 0.4.80 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | wasm-bindgen-macro | 0.2.130 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
+| cargo | wasm-bindgen-macro-support | 0.2.130 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
+| cargo | wasm-bindgen-shared | 0.2.130 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
 | cargo | wasm-streams | 0.5.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | web_atoms | 0.2.6 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | web_atoms | 0.3.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | web-sys | 0.3.106 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | web-sys | 0.3.107 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | web-time | 1.1.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | webkit2gtk | 2.0.2 | MIT | rust-workspace |
-| cargo | webkit2gtk-sys | 2.0.2 | MIT | rust-workspace |
-| cargo | webpki-root-certs | 1.0.10 | CDLA-Permissive-2.0 | rust-workspace |
+| cargo | webkit2gtk | 3.0.0 | MIT | rust-workspace |
+| cargo | webkit2gtk-sys | 3.0.0 | MIT | rust-workspace |
+| cargo | webpki-root-certs | 1.0.12 | CDLA-Permissive-2.0 | rust-workspace |
 | cargo | webview2-com | 0.39.1 | MIT | rust-workspace |
 | cargo | webview2-com-macros | 0.8.1 | MIT | rust-workspace |
 | cargo | webview2-com-sys | 0.39.1 | MIT | rust-workspace |
@@ -658,28 +635,27 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | windows-future | 0.3.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | windows-implement | 0.60.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | windows-interface | 0.59.3 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | windows-link | 0.2.1 | MIT OR Apache-2.0 | ocr, rust-workspace |
+| cargo | windows-link | 0.2.1 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
 | cargo | windows-numerics | 0.3.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | windows-registry | 0.6.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | windows-result | 0.4.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | windows-strings | 0.5.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | windows-sys | 0.45.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | windows-sys | 0.52.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | windows-sys | 0.61.2 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | windows-sys | 0.61.2 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
 | cargo | windows-targets | 0.42.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | windows-targets | 0.52.6 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | windows-threading | 0.2.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | windows-version | 0.1.7 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | winnow | 0.5.40 | MIT | rust-workspace |
-| cargo | winnow | 1.0.4 | MIT | rust-workspace |
+| cargo | winnow | 1.0.5 | MIT | rust-workspace |
 | cargo | winreg | 0.56.0 | MIT | rust-workspace |
 | cargo | wit-bindgen | 0.57.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | rust-workspace |
 | cargo | write-fonts | 0.48.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | writeable | 0.6.4 | Unicode-3.0 | rust-workspace |
-| cargo | wry | 0.57.0 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | wry | 0.58.2 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | x11 | 2.21.0 | MIT | rust-workspace |
 | cargo | x11-dl | 2.21.0 | MIT | rust-workspace |
-| cargo | xattr | 1.6.1 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | xattr | 1.7.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | xmlwriter | 0.1.0 | MIT | rust-workspace |
 | cargo | xmp-writer | 0.3.3 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | yoke | 0.8.4 | Unicode-3.0 | rust-workspace |
@@ -687,17 +663,18 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | zbus | 5.19.0 | MIT | rust-workspace |
 | cargo | zbus_macros | 5.19.0 | MIT | rust-workspace |
 | cargo | zbus_names | 4.3.5 | MIT | rust-workspace |
-| cargo | zcheapstr | 1.1.0 | MIT | rust-workspace |
-| cargo | zerocopy | 0.8.63 | BSD-2-Clause OR Apache-2.0 OR MIT | ocr, rust-workspace |
-| cargo | zerocopy-derive | 0.8.63 | BSD-2-Clause OR Apache-2.0 OR MIT | ocr, rust-workspace |
+| cargo | zcheapstr | 1.4.0 | MIT | rust-workspace |
+| cargo | zerocopy | 0.8.66 | BSD-2-Clause OR Apache-2.0 OR MIT | ocr, rust-workspace |
+| cargo | zerocopy-derive | 0.8.66 | BSD-2-Clause OR Apache-2.0 OR MIT | ocr, rust-workspace |
 | cargo | zerofrom | 0.1.8 | Unicode-3.0 | rust-workspace |
 | cargo | zerofrom-derive | 0.1.8 | Unicode-3.0 | rust-workspace |
-| cargo | zeroize | 1.9.1 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | zeroize | 1.9.2 | Apache-2.0 OR MIT | excel-analyzer, rust-workspace |
+| cargo | zeroize_derive | 1.5.0 | Apache-2.0 OR MIT | excel-analyzer, rust-workspace |
 | cargo | zerotrie | 0.2.5 | Unicode-3.0 | rust-workspace |
 | cargo | zerovec | 0.11.9 | Unicode-3.0 | rust-workspace |
 | cargo | zerovec-derive | 0.11.7 | Unicode-3.0 | rust-workspace |
-| cargo | zip | 9.0.5 | MIT | excel-analyzer, rust-workspace |
-| cargo | zlib-rs | 0.6.8 | Zlib | excel-analyzer, ocr, rust-workspace |
+| cargo | zip | 9.9.0 | MIT | excel-analyzer, rust-workspace |
+| cargo | zlib-rs | 0.6.9 | Zlib | excel-analyzer, ocr, rust-workspace |
 | cargo | zmij | 1.0.23 | MIT | excel-analyzer, ocr, rust-workspace |
 | cargo | zopfli | 0.8.4 | Apache-2.0 | excel-analyzer, rust-workspace |
 | cargo | zune-core | 0.5.3 | MIT OR Apache-2.0 OR Zlib | ocr, rust-workspace |
@@ -705,10 +682,10 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | zvariant | 5.15.1 | MIT | rust-workspace |
 | cargo | zvariant_derive | 5.15.1 | MIT | rust-workspace |
 | cargo | zvariant_utils | 4.2.0 | MIT | rust-workspace |
-| native-resource | bblanchon.pdfium.linux | 158.0.8111 | Apache-2.0 | Rust native library only; managed assemblies excluded |
-| native-resource | bblanchon.pdfium.macos | 158.0.8111 | Apache-2.0 | Rust native library only; managed assemblies excluded |
-| native-resource | bblanchon.pdfium.win32 | 158.0.8111 | Apache-2.0 | Rust native library only; managed assemblies excluded |
-| native-resource | microsoft.ml.onnxruntime | 1.31.0 | MIT | Rust native library only; managed assemblies excluded |
+| native-resource | bblanchon.pdfium.linux | 160.0.8179 | Apache-2.0 | Rust native library only; managed assemblies excluded |
+| native-resource | bblanchon.pdfium.macos | 160.0.8179 | Apache-2.0 | Rust native library only; managed assemblies excluded |
+| native-resource | bblanchon.pdfium.win32 | 160.0.8179 | Apache-2.0 | Rust native library only; managed assemblies excluded |
+| native-resource | microsoft.ml.onnxruntime | 1.32.0 | MIT | Rust native library only; managed assemblies excluded |
 | native-resource | postgresql-client | 18.7 | PostgreSQL | Rust web/server backup and migration clients; excluded from desktop |
 | npm | @dimforge/rapier3d-compat | 0.12.0 | Apache-2.0 | web |
 | npm | @esbuild/aix-ppc64 | 0.28.2 | MIT | web |
@@ -737,45 +714,46 @@ This file is the unified redistribution notice for package-manager dependencies 
 | npm | @esbuild/win32-arm64 | 0.28.2 | MIT | web |
 | npm | @esbuild/win32-ia32 | 0.28.2 | MIT | web |
 | npm | @esbuild/win32-x64 | 0.28.2 | MIT | web |
-| npm | @oxc-project/types | 0.155.0 | MIT | web |
-| npm | @rolldown/binding-android-arm-eabi | 1.2.15 | MIT | web |
-| npm | @rolldown/binding-android-arm64 | 1.2.15 | MIT | web |
-| npm | @rolldown/binding-darwin-arm64 | 1.2.15 | MIT | web |
-| npm | @rolldown/binding-darwin-x64 | 1.2.15 | MIT | web |
-| npm | @rolldown/binding-freebsd-x64 | 1.2.15 | MIT | web |
-| npm | @rolldown/binding-linux-arm-gnueabihf | 1.2.15 | MIT | web |
-| npm | @rolldown/binding-linux-arm64-gnu | 1.2.15 | MIT | web |
-| npm | @rolldown/binding-linux-arm64-musl | 1.2.15 | MIT | web |
-| npm | @rolldown/binding-linux-ppc64-gnu | 1.2.15 | MIT | web |
-| npm | @rolldown/binding-linux-s390x-gnu | 1.2.15 | MIT | web |
-| npm | @rolldown/binding-linux-x64-gnu | 1.2.15 | MIT | web |
-| npm | @rolldown/binding-linux-x64-musl | 1.2.15 | MIT | web |
-| npm | @rolldown/binding-openharmony-arm64 | 1.2.15 | MIT | web |
-| npm | @rolldown/binding-win32-arm64-msvc | 1.2.15 | MIT | web |
-| npm | @rolldown/binding-win32-x64-msvc | 1.2.15 | MIT | web |
+| npm | @oxc-project/types | 0.160.0 | MIT | web |
+| npm | @rolldown/binding-android-arm-eabi | 1.3.4 | MIT | web |
+| npm | @rolldown/binding-android-arm64 | 1.3.4 | MIT | web |
+| npm | @rolldown/binding-darwin-arm64 | 1.3.4 | MIT | web |
+| npm | @rolldown/binding-darwin-x64 | 1.3.4 | MIT | web |
+| npm | @rolldown/binding-freebsd-x64 | 1.3.4 | MIT | web |
+| npm | @rolldown/binding-linux-arm-gnueabihf | 1.3.4 | MIT | web |
+| npm | @rolldown/binding-linux-arm64-gnu | 1.3.4 | MIT | web |
+| npm | @rolldown/binding-linux-arm64-musl | 1.3.4 | MIT | web |
+| npm | @rolldown/binding-linux-ppc64-gnu | 1.3.4 | MIT | web |
+| npm | @rolldown/binding-linux-s390x-gnu | 1.3.4 | MIT | web |
+| npm | @rolldown/binding-linux-x64-gnu | 1.3.4 | MIT | web |
+| npm | @rolldown/binding-linux-x64-musl | 1.3.4 | MIT | web |
+| npm | @rolldown/binding-openharmony-arm64 | 1.3.4 | MIT | web |
+| npm | @rolldown/binding-wasm32-wasi | 1.3.4 | MIT | web |
+| npm | @rolldown/binding-win32-arm64-msvc | 1.3.4 | MIT | web |
+| npm | @rolldown/binding-win32-x64-msvc | 1.3.4 | MIT | web |
 | npm | @rolldown/pluginutils | 1.0.1 | MIT | web |
-| npm | @tanstack/query-core | 5.105.0 | MIT | web |
-| npm | @tanstack/react-query | 5.105.0 | MIT | web |
-| npm | @tauri-apps/api | 2.12.4 | Apache-2.0 OR MIT | web |
-| npm | @tauri-apps/cli | 2.12.4 | Apache-2.0 OR MIT | tauri-build |
-| npm | @tauri-apps/cli-darwin-arm64 | 2.12.4 | Apache-2.0 OR MIT | tauri-build |
-| npm | @tauri-apps/cli-darwin-x64 | 2.12.4 | Apache-2.0 OR MIT | tauri-build |
-| npm | @tauri-apps/cli-linux-arm-gnueabihf | 2.12.4 | Apache-2.0 OR MIT | tauri-build |
-| npm | @tauri-apps/cli-linux-arm64-gnu | 2.12.4 | Apache-2.0 OR MIT | tauri-build |
-| npm | @tauri-apps/cli-linux-arm64-musl | 2.12.4 | Apache-2.0 OR MIT | tauri-build |
-| npm | @tauri-apps/cli-linux-riscv64-gnu | 2.12.4 | Apache-2.0 OR MIT | tauri-build |
-| npm | @tauri-apps/cli-linux-x64-gnu | 2.12.4 | Apache-2.0 OR MIT | tauri-build |
-| npm | @tauri-apps/cli-linux-x64-musl | 2.12.4 | Apache-2.0 OR MIT | tauri-build |
-| npm | @tauri-apps/cli-win32-arm64-msvc | 2.12.4 | Apache-2.0 OR MIT | tauri-build |
-| npm | @tauri-apps/cli-win32-ia32-msvc | 2.12.4 | Apache-2.0 OR MIT | tauri-build |
-| npm | @tauri-apps/cli-win32-x64-msvc | 2.12.4 | Apache-2.0 OR MIT | tauri-build |
+| npm | @tanstack/query-core | 5.108.4 | MIT | web |
+| npm | @tanstack/react-query | 5.108.4 | MIT | web |
+| npm | @tauri-apps/api | 2.13.0 | Apache-2.0 OR MIT | web |
+| npm | @tauri-apps/cli | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
+| npm | @tauri-apps/cli-darwin-arm64 | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
+| npm | @tauri-apps/cli-darwin-x64 | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
+| npm | @tauri-apps/cli-linux-arm-gnueabihf | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
+| npm | @tauri-apps/cli-linux-arm64-gnu | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
+| npm | @tauri-apps/cli-linux-arm64-musl | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
+| npm | @tauri-apps/cli-linux-riscv64-gnu | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
+| npm | @tauri-apps/cli-linux-x64-gnu | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
+| npm | @tauri-apps/cli-linux-x64-musl | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
+| npm | @tauri-apps/cli-win32-arm64-msvc | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
+| npm | @tauri-apps/cli-win32-ia32-msvc | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
+| npm | @tauri-apps/cli-win32-x64-msvc | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
 | npm | @tweenjs/tween.js | 23.1.3 | MIT | web |
-| npm | @types/node | 26.6.6 | MIT | web |
+| npm | @types/node | 26.6.11 | MIT | web |
 | npm | @types/pngjs | 6.0.5 | MIT | web |
-| npm | @types/react | 19.3.0 | MIT | web |
+| npm | @types/react | 19.3.3 | MIT | web |
 | npm | @types/react-dom | 19.3.0 | MIT | web |
 | npm | @types/stats.js | 0.17.4 | MIT | web |
-| npm | @types/three | 0.186.0 | MIT | web |
+| npm | @types/three | 0.187.0 | MIT | web |
 | npm | @types/webxr | 0.5.24 | MIT | web |
 | npm | @typescript/typescript-aix-ppc64 | 7.0.2 | Apache-2.0 | web |
 | npm | @typescript/typescript-darwin-arm64 | 7.0.2 | Apache-2.0 | web |
@@ -797,9 +775,9 @@ This file is the unified redistribution notice for package-manager dependencies 
 | npm | @typescript/typescript-sunos-x64 | 7.0.2 | Apache-2.0 | web |
 | npm | @typescript/typescript-win32-arm64 | 7.0.2 | Apache-2.0 | web |
 | npm | @typescript/typescript-win32-x64 | 7.0.2 | Apache-2.0 | web |
-| npm | @vitejs/plugin-react | 6.1.2 | MIT | web |
+| npm | @vitejs/plugin-react | 6.3.0 | MIT | web |
 | npm | argparse | 2.0.1 | Python-2.0 | web |
-| npm | axe-core | 4.14.0 | MPL-2.0 | web |
+| npm | axe-core | 4.14.1 | MPL-2.0 | web |
 | npm | cookie | 1.1.1 | MIT | web |
 | npm | csstype | 3.2.3 | MIT | web |
 | npm | detect-libc | 2.1.2 | Apache-2.0 | web |
@@ -819,32 +797,33 @@ This file is the unified redistribution notice for package-manager dependencies 
 | npm | lightningcss-linux-x64-musl | 1.33.0 | MPL-2.0 | web |
 | npm | lightningcss-win32-arm64-msvc | 1.33.0 | MPL-2.0 | web |
 | npm | lightningcss-win32-x64-msvc | 1.33.0 | MPL-2.0 | web |
-| npm | lucide-react | 1.64.0 | ISC | web |
+| npm | lucide-react | 1.83.0 | ISC | web |
 | npm | meshoptimizer | 1.1.1 | MIT | web |
 | npm | nanoid | 3.3.20 | MIT | web |
+| npm | napi-windows-process-start-time | 0.1.0 | MIT | web |
 | npm | picocolors | 1.1.1 | ISC | web |
 | npm | picomatch | 4.0.7 | MIT | web |
 | npm | pixelmatch | 8.0.0 | ISC | web |
-| npm | playwright | 1.64.1 | Apache-2.0 | web |
-| npm | playwright-core | 1.64.1 | Apache-2.0 | web |
+| npm | playwright | 1.65.1 | Apache-2.0 | web |
+| npm | playwright-core | 1.65.1 | Apache-2.0 | web |
 | npm | pngjs | 7.0.0 | MIT | web |
-| npm | postcss | 8.5.31 | MIT | web |
+| npm | postcss | 8.5.34 | MIT | web |
 | npm | react | 19.3.1 | MIT | web |
 | npm | react-dom | 19.3.1 | MIT | web |
-| npm | react-router | 7.18.5 | MIT | web |
-| npm | react-router-dom | 7.18.5 | MIT | web |
-| npm | rolldown | 1.2.15 | MIT | web |
+| npm | react-router | 7.18.7 | MIT | web |
+| npm | react-router-dom | 7.18.7 | MIT | web |
+| npm | rolldown | 1.3.4 | MIT | web |
 | npm | scheduler | 0.28.0 | MIT | web |
 | npm | set-cookie-parser | 2.7.3 | MIT | web |
-| npm | source-map-js | 1.2.2 | BSD-3-Clause | web |
+| npm | source-map-js | 1.2.4 | BSD-3-Clause | web |
 | npm | spdx-exceptions | 2.5.0 | CC-BY-3.0 | web |
 | npm | spdx-expression-parse | 5.0.0 | MIT | web |
 | npm | spdx-license-ids | 3.0.24 | CC0-1.0 | web |
-| npm | three | 0.186.1 | MIT | web |
+| npm | three | 0.187.0 | MIT | web |
 | npm | tinyglobby | 0.2.17 | MIT | web |
 | npm | typescript | 7.0.2 | Apache-2.0 | web |
 | npm | undici-types | 8.9.0 | MIT | web |
-| npm | vite | 8.3.5 | MIT | web |
+| npm | vite | 8.4.0 | MIT | web |
 | npm | wawoff2 | 2.0.1 | MIT | web |
 
 ## SPDX identifier dataset attribution
@@ -853,7 +832,7 @@ spdx-exceptions copies SPDX exception identifiers from the SPDX specification. C
 
 ## Reviewed source patch
 
-calamine 0.37.0 includes the BIFF8 row-index overflow correction. The application and standalone analyzer use the same source; archive checksum and patch provenance are recorded in third_party/README.md.
+calamine 0.38.0 includes the BIFF8 row-index overflow correction. The application and standalone analyzer use the same source; archive checksum and patch provenance are recorded in third_party/README.md.
 
 The MIT License (MIT)
 

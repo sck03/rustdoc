@@ -12,7 +12,7 @@ default = []
 custom-protocol = ["tauri/custom-protocol"]
 
 [build-dependencies]
-tauri-build = { version = "=2.7.4", features = [] }
+tauri-build = { version = "=2.8.0", features = [] }
 serde_json.workspace = true
 
 [dependencies]
@@ -20,18 +20,18 @@ export-doc-single-window = { path = "../../../crates/export-doc-single-window" }
 export-doc-engine = { path = "../../../crates/export-doc-engine", features = ["s3-backup"] }
 export-doc-server = { path = "../../export-doc-server", default-features = false, features = ["business"] }
 fs2 = "=0.4.3"
-libloading = "=0.9.0"
+libloading = "=0.9.1"
 getrandom.workspace = true
 rfd = { workspace = true, features = ["common-controls-v6"] }
-regex = "=1.13.1"
+regex = "=1.13.2"
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 # Capabilities are fixed by the bundled configuration; runtime ACL mutation is unused.
-tauri = { version = "=2.12.5", default-features = false, features = ["wry", "compression", "common-controls-v6", "x11", "dbus"] }
-tauri-plugin-single-instance = "=2.5.4"
+tauri = { version = "=2.13.0", default-features = false, features = ["wry", "compression", "common-controls-v6", "x11", "dbus"] }
+tauri-plugin-single-instance = "=2.5.5"
 # Tauri 2 uses signed installers directly; exclude legacy Windows ZIP extraction.
-tauri-plugin-updater = { version = "=2.14.0", default-features = false, features = ["rustls-tls", "system-proxy"] }
+tauri-plugin-updater = { version = "=2.14.1", default-features = false, features = ["rustls-tls", "system-proxy"] }
 url = "=2.5.9"
 
 [target.'cfg(unix)'.dependencies]

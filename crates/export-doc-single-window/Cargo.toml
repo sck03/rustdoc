@@ -15,7 +15,7 @@ base64.workspace = true
 chrono.workspace = true
 unicode-normalization.workspace = true
 hmac = "=0.13.0"
-zeroize = "=1.9.1"
+zeroize = "=1.9.2"
 zip.workspace = true
 quick-xml = "=0.42.0"
 

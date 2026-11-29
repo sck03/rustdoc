@@ -33,7 +33,6 @@ on:
       - ".github/actions/**"
       - "scripts/verify-font-license-policy.mjs"
       - ".github/workflows/dependency-governance.yml"
-      - "scripts/verify-rustsec-glib-exception.mjs"
       - "scripts/summarize-rustsec-reports.mjs"
   pull_request:
     paths:
@@ -62,7 +61,6 @@ on:
       - ".github/actions/**"
       - "scripts/verify-font-license-policy.mjs"
       - ".github/workflows/dependency-governance.yml"
-      - "scripts/verify-rustsec-glib-exception.mjs"
       - "scripts/summarize-rustsec-reports.mjs"
 
 concurrency:
@@ -96,7 +94,7 @@ jobs:
       - name: Set up Rust
         uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # stable action
         with:
-          toolchain: 1.99.1
+          toolchain: 1.100.1
 
       - uses: ./.github/actions/prepare-web
         if: env.FULL_GOVERNANCE == 'true'
@@ -154,9 +152,8 @@ jobs:
       - name: Audit Rust lock files
         run: |
           mkdir -p artifacts/dependency-governance
-          node scripts/verify-rustsec-glib-exception.mjs
           status=0
-          "$GITHUB_WORKSPACE/.codex-runtime/cargo-audit/bin/cargo-audit" audit --deny unsound --deny yanked --ignore RUSTSEC-2024-0429 --file Cargo.lock --json > artifacts/dependency-governance/rustsec-workspace.json || status=1
+          "$GITHUB_WORKSPACE/.codex-runtime/cargo-audit/bin/cargo-audit" audit --deny unsound --deny yanked --file Cargo.lock --json > artifacts/dependency-governance/rustsec-workspace.json || status=1
           "$GITHUB_WORKSPACE/.codex-runtime/cargo-audit/bin/cargo-audit" audit --deny unsound --deny yanked --file apps/exportdoc-ocr-rs/Cargo.lock --json > artifacts/dependency-governance/rustsec-ocr.json || status=1
           "$GITHUB_WORKSPACE/.codex-runtime/cargo-audit/bin/cargo-audit" audit --deny unsound --deny yanked --file tools/excel-analyzer-rs/Cargo.lock --json > artifacts/dependency-governance/rustsec-excel.json || status=1
           node scripts/summarize-rustsec-reports.mjs artifacts/dependency-governance/rustsec-{workspace,ocr,excel}.json

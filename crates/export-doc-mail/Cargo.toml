@@ -13,7 +13,7 @@ scraper = { version = "=0.29.0", default-features = false }
 ego-tree = "=0.11.1"
 url = "=2.5.9"
 zip.workspace = true
-zeroize = "=1.9.1"
+zeroize = "=1.9.2"
 
 [lints]
 workspace = true
