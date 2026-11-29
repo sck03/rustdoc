@@ -1,5 +1,7 @@
 # 脚本使用说明
 
+2026-11-29 全量升级批次：构建基线 Rust 1.100.1、Node 26.13.1；同批 Cargo 操作统一使用仓库 `.codex-runtime/cargo-home`，共享 `target/` 串行编译。`test:resource-contracts-ui` 增加打印准备取消、付款单切换和任职状态展示回归。校验与清理证据见[实施记录](../docs/archive/2026-11/2026-11-29全量重构依赖升级与空间清理.md)。
+
 2026-11-29 资源契约专项：`npm --prefix apps/export-doc-web run test:resource-contracts-ui` 验证任务回执与提交锁、撤权取消、跨单位交接提示、OA 下载票据及预览容量；归入统一 maintenance 回归组。`test-native-postgres.ps1 -PostgresBin <PostgreSQL18/bin> -Scope PersonnelClearance` 只运行与 SQLite 共用的交接聚合合同，使用独立库。服务器默认保留完整业务，`--no-default-features` 可检查最小适配器；单项业务 feature 显式转发到 Engine，桌面用 business 聚合且排除 PostgreSQL。验证及定向清理见[本批记录](../docs/archive/2026-11/2026-11-29资源契约重构与定向清理.md)。
 
 2026-11-29 全量实库：`test-native-postgres.ps1 -Scope All` 包含存储、组织引用、审计统计、正式保留、OA 部署、团队流程、快照恢复及真实恢复/维护界面；新增专项使用各自隔离库，不复用故障注入数据。ExternalS3 另使用专用空桶，增加错误凭据的具体安全提示和迁移不激活验证；Capacity/QueryPerformance 为独立性能测量，不混作正确性测试。
