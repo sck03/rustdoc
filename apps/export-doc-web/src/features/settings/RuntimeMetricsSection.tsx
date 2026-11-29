@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { ExportDocManagerApiClient } from "../../api/index.ts";
 import { queryPollingInterval } from "../../api/queryPollingPolicy.ts";
 import { Button } from "../../ui/Button.tsx";
-import { PageState } from "../../ui/PageState.tsx";
+import { InlineNotice, PageState } from "../../ui/PageState.tsx";
 import { readApiError } from "../../ui/formUtils.ts";
 import { formatBytes } from "./settingsFormatters.ts";
 
@@ -26,6 +26,11 @@ export function RuntimeMetricsSection({ client }: { client: ExportDocManagerApiC
       ["JSON 缓冲拒绝", String(http.responseMemory.rejections)], ["文件下载超时", String(http.downloadTimeouts)]] : []),
   ];
   return <section aria-label="运行资源指标"><div className="toolbar-actions"><Button aria-label="刷新资源使用" disabled={query.isFetching} onClick={() => void query.refetch()}>刷新</Button></div>
+    {jobs.failed && <InlineNotice tone="error">文件任务服务异常。请下载支持包核查任务失败原因；恢复前不要重复提交文件任务。</InlineNotice>}
+    {jobs.stopping && <InlineNotice tone="warning">文件任务服务正在停止，请等待关闭完成后再启动。</InlineNotice>}
+    {jobs.retentionFailure && <InlineNotice tone="error">任务清理失败：{jobs.retentionFailure} 请检查运行目录的空间和访问权限。</InlineNotice>}
+    {Boolean(http?.downloadReadErrors) && <InlineNotice tone="warning">文件下载读取失败累计 {http?.downloadReadErrors} 次。请核对文件库连接与原件状态，结合支持包定位失败对象。</InlineNotice>}
+    {Boolean(http?.logWriteErrors) && <InlineNotice tone="error">日志写入失败累计 {http?.logWriteErrors} 次。请检查日志目录的剩余空间和写入权限。</InlineNotice>}
     <p className="section-description">显示每个服务实例的请求名额与缓冲预算，程序总内存需单独监测。</p>
     <dl className="detail-grid">{values.map(([name, value]) => <div className="detail-item" key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
   </section>;

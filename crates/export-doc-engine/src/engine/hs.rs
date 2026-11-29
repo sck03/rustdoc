@@ -68,11 +68,6 @@ pub fn codes(tx: &Connection) -> Result<BTreeMap<String, ApiHsCodeDto>> {
         })
         .collect()
 }
-#[cfg(feature = "hs-remote")]
-pub fn codes_for_year(tx: &Connection, year: i32) -> Result<BTreeMap<String, hs::Standard>> {
-    codes_for_prefix(tx, year, "")
-}
-
 pub(super) fn codes_for_prefix(
     tx: &Connection,
     year: i32,

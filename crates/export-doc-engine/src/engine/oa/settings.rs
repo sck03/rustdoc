@@ -102,13 +102,13 @@ pub(super) fn handle(
     if action == "settings-retry-system" {
         return super::exception_operations::retry(tx, actor, body);
     }
-    let mut previous = load(tx, &actor.company)?;
     if matches!(
         action,
-        "settings-versions" | "settings-diff" | "settings-routing-sources"
+        "settings-versions" | "settings-version" | "settings-diff" | "settings-routing-sources"
     ) {
         return super::definition_queries::read(tx, actor, action, query);
     }
+    let mut previous = load(tx, &actor.company)?;
     if action == "settings-cancel-activation" {
         let id = parameters
             .iter()

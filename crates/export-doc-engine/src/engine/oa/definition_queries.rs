@@ -55,8 +55,6 @@ pub(super) fn read(
             .filter(|v| *v > 0)
             .ok_or_else(|| invalid("流程版本须为正整数。"))
     };
-    let from = version("fromVersion")?;
-    let to = version("toVersion")?;
     let load = |version| {
         tx.find_identity(
             "oa-definition-version",
@@ -64,6 +62,11 @@ pub(super) fn read(
         )?
         .ok_or_else(|| error(404, "发布版本不存在。"))
     };
+    if action == "settings-version" {
+        return load(version("version")?);
+    }
+    let from = version("fromVersion")?;
+    let to = version("toVersion")?;
     let before = load(from)?;
     let after = load(to)?;
     let mut changes = vec![];

@@ -43,8 +43,15 @@ pub(crate) fn versions(
     let mut values = vec![];
     let company = sql::bind(&mut values, company, pg);
     let key = sql::bind(&mut values, key, pg);
+    let summary = format!(
+        "{}('id',r.id,'version',CAST({} AS BIGINT),'publishedAt',{},'publishedBy',CAST({} AS BIGINT))",
+        object(pg),
+        sql::field("version", pg),
+        sql::field("publishedAt", pg),
+        sql::field("publishedBy", pg)
+    );
     let select = format!(
-        "SELECT r.body AS body FROM record_rows r WHERE r.kind='oa-definition-version' AND r.company={company} AND {}={key} ORDER BY CAST({} AS BIGINT) DESC LIMIT {} OFFSET {}",
+        "SELECT {summary} AS body FROM record_rows r WHERE r.kind='oa-definition-version' AND r.company={company} AND {}={key} ORDER BY CAST({} AS BIGINT) DESC LIMIT {} OFFSET {}",
         sql::field("definition.key", pg),
         sql::field("version", pg),
         limit.clamp(1, 100),

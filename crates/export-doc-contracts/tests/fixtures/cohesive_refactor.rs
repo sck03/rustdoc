@@ -3,6 +3,7 @@ use serde_json::{Value, json};
 
 pub fn apply(baseline: &mut Value) {
     permission_targets(baseline);
+    workflow_versions(baseline);
     let codes = baseline["components"]["schemas"]["ApiErrorCode"]["enum"]
         .as_array_mut()
         .unwrap();
@@ -71,6 +72,35 @@ pub fn apply(baseline: &mut Value) {
         json!({"$ref":"#/components/schemas/PagedResultOfUnitUserOption"});
     options["parameters"].as_array_mut().unwrap().push(json!({"name":"selectedUserId","in":"query","schema":{"type":"integer","format":"int64","minimum":1}}));
     baseline["paths"]["/api/organization/unit-access/users"] = json!({"get":options});
+}
+
+fn workflow_versions(baseline: &mut Value) {
+    let schemas = &mut baseline["components"]["schemas"];
+    let mut summary = schemas["OaDefinitionVersion"].clone();
+    summary["properties"]
+        .as_object_mut()
+        .unwrap()
+        .remove("definition")
+        .unwrap();
+    summary["required"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|field| field != "definition");
+    schemas["OaDefinitionVersionSummary"] = summary;
+    schemas["OaDefinitionVersions"]["properties"]["items"]["items"] =
+        json!({"$ref":"#/components/schemas/OaDefinitionVersionSummary"});
+    let list = &mut baseline["paths"]["/api/office/approval-settings/versions"]["get"];
+    list["parameters"][2]["schema"]["maximum"] = json!(100);
+    let mut detail = list.clone();
+    detail["operationId"] = json!("GetOaDefinitionVersion");
+    detail["x-exportdoc-office"]["action"] = json!("settings-version");
+    detail["responses"]["200"]["content"]["application/json"]["schema"] =
+        json!({"$ref":"#/components/schemas/OaDefinitionVersion"});
+    detail["parameters"] = json!([
+        detail["parameters"][0].clone(),
+        {"name":"version","in":"query","required":true,"schema":{"type":"integer","format":"int64","minimum":1}}
+    ]);
+    baseline["paths"]["/api/office/approval-settings/version"] = json!({"get":detail});
 }
 
 fn permission_targets(baseline: &mut Value) {

@@ -54,6 +54,8 @@ mod test_workspace;
 mod transaction_cancellation;
 #[path = "support/workflow_fixture.rs"]
 mod workflow_fixture;
+#[path = "support/workflow_versions.rs"]
+mod workflow_versions;
 #[path = "support/worklist_query.rs"]
 mod worklist_query;
 use serde_json::json;
@@ -311,6 +313,7 @@ fn roundtrip(connection: &Connection) {
     assert!(connection.credential(id).unwrap().is_none());
     transaction_cancellation::before_commit(connection);
     workflow_fixture::exercise(connection);
+    workflow_versions::exercise(connection);
 }
 
 #[test]
@@ -347,6 +350,23 @@ fn sqlite_permission_targets() {
         permission_usage::exercise(&Connection::sqlite(&root.join("data.db")).unwrap());
     }
     test_workspace::remove(&root).unwrap();
+}
+#[test]
+fn sqlite_workflow_version_summaries() {
+    let root = test_workspace::create("workflow-version-tests");
+    {
+        workflow_versions::exercise(&Connection::sqlite(&root.join("data.db")).unwrap());
+    }
+    test_workspace::remove(&root).unwrap();
+}
+#[cfg(feature = "postgres")]
+#[test]
+#[ignore = "requires isolated PostgreSQL 18 roles"]
+fn postgres_workflow_version_summaries() {
+    let maintenance = std::env::var("EXPORTDOC_TEST_POSTGRES_MAINTENANCE").unwrap();
+    let app = std::env::var("EXPORTDOC_TEST_POSTGRES_APP").unwrap();
+    Connection::initialize_postgres(&maintenance, "native_owner").unwrap();
+    workflow_versions::exercise(&Connection::postgres(&app).unwrap());
 }
 #[cfg(feature = "postgres")]
 #[test]

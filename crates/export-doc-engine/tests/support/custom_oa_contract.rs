@@ -108,6 +108,45 @@ pub fn exercise(service: &NativeService, admin: &str) {
     let saved = w::request(service, admin, GET_OA_APPROVAL_SETTINGS, None);
     let publication = json!({"expectedVersion":saved["versionNumber"],"expectedRevision":revision,"definitionKey":key,"samples":[sample],"commandKey":nonce().unwrap()});
     let saved = w::request(service, admin, PUBLISH_OA_DEFINITION, Some(publication));
+    let versions = w::dispatch(
+        service,
+        admin,
+        LIST_OA_DEFINITION_VERSIONS,
+        &[],
+        &[("definitionKey", key.clone())],
+        None,
+    )
+    .unwrap();
+    assert!(versions["items"][0].get("definition").is_none());
+    export_doc_contracts::validation::response(LIST_OA_DEFINITION_VERSIONS.id, &versions).unwrap();
+    let version_query = [
+        ("definitionKey", key.clone()),
+        ("version", versions["items"][0]["version"].to_string()),
+    ];
+    let detail = w::dispatch(
+        service,
+        admin,
+        GET_OA_DEFINITION_VERSION,
+        &[],
+        &version_query,
+        None,
+    )
+    .unwrap();
+    assert_eq!(detail["definition"]["key"], key);
+    export_doc_contracts::validation::response(GET_OA_DEFINITION_VERSION.id, &detail).unwrap();
+    assert_eq!(
+        w::dispatch(
+            service,
+            admin,
+            GET_OA_DEFINITION_VERSION,
+            &[],
+            &[("definitionKey", key.clone()), ("version", "999999".into())],
+            None
+        )
+        .unwrap_err()
+        .status,
+        Some(404)
+    );
     let revision = saved["revisions"][format!("rule:{key}")].as_i64().unwrap();
     let catalog = w::request(service, admin, LIST_OA_APPLICATIONS, None);
     let application = catalog["items"]

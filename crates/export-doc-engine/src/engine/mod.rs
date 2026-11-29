@@ -48,6 +48,7 @@ mod hs_package;
 mod hs_queries;
 #[cfg(feature = "hs-remote")]
 mod hs_remote;
+mod hs_resolution_lookup;
 mod hs_search;
 mod import_previews;
 mod invoice_maintenance;

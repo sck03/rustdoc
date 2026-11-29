@@ -1,6 +1,6 @@
 {
   "source": "official /openapi/v1.json",
-  "digest": "40ed0060868bff18a2eea474df58b8f0596d9df7097f5f5d777b0e662e67c3fc",
+  "digest": "fca2a5bfed0bc633350174397d16e452316f2c4d4470db554ef7de72ac9804b2",
   "configuration": {
     "defaults": {
       "revision": 0,
@@ -41346,6 +41346,154 @@
       "requiresProcessingSlot": false,
       "validatesDecimalInput": false
     },
+    "GetOaDefinitionVersion": {
+      "policy": {
+        "requiresAuthentication": true,
+        "requiresDesktopAccess": true,
+        "requiresLicense": true,
+        "access": {
+          "match": "All",
+          "resources": [
+            {
+              "resourceKey": "organization.workflows",
+              "actions": [
+                "manage"
+              ],
+              "administratorOnly": false
+            }
+          ]
+        }
+      },
+      "office": {
+        "kind": "approval-settings",
+        "action": "settings-version",
+        "resource": "organization.workflows",
+        "permission": "manage"
+      },
+      "parameters": [
+        {
+          "name": "definitionKey",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 80
+          },
+          "required": true
+        },
+        {
+          "name": "version",
+          "in": "query",
+          "schema": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "required": true
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "description": "OK",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OaDefinitionVersion"
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Bad Request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse"
+              }
+            }
+          }
+        },
+        "401": {
+          "description": "Unauthorized",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse"
+              }
+            }
+          }
+        },
+        "403": {
+          "description": "Forbidden",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse"
+              }
+            }
+          }
+        },
+        "404": {
+          "description": "Not Found",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse"
+              }
+            }
+          }
+        },
+        "409": {
+          "description": "Conflict",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse"
+              }
+            }
+          }
+        },
+        "429": {
+          "description": "Too Many Requests",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse"
+              }
+            }
+          }
+        },
+        "503": {
+          "description": "Service Unavailable",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse"
+              }
+            }
+          }
+        },
+        "504": {
+          "description": "Gateway Timeout",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse"
+              }
+            }
+          }
+        }
+      },
+      "request": null,
+      "response": {
+        "$ref": "#/components/schemas/OaDefinitionVersion"
+      },
+      "timeoutSeconds": 30,
+      "maxJsonResponseBytes": 67108864,
+      "requiresProcessingSlot": false,
+      "validatesDecimalInput": false
+    },
     "GetOaRequestProjects": {
       "policy": {
         "requiresAuthentication": true,
@@ -57247,7 +57395,8 @@
           "in": "query",
           "schema": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "maximum": 100
           },
           "required": false
         }
@@ -119021,13 +119170,39 @@
         "publishedBy"
       ]
     },
+    "OaDefinitionVersionSummary": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "publishedAt": {
+          "type": "string"
+        },
+        "publishedBy": {
+          "type": "integer",
+          "format": "int64"
+        },
+        "version": {
+          "type": "integer",
+          "format": "int64"
+        }
+      },
+      "required": [
+        "id",
+        "version",
+        "publishedAt",
+        "publishedBy"
+      ]
+    },
     "OaDefinitionVersions": {
       "type": "object",
       "properties": {
         "items": {
           "type": "array",
           "items": {
-            "$ref": "#/components/schemas/OaDefinitionVersion"
+            "$ref": "#/components/schemas/OaDefinitionVersionSummary"
           },
           "maxItems": 100
         },

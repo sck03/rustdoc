@@ -2,7 +2,8 @@
 use super::{
     auth,
     error::{Result, invalid},
-    hs, hs_search,
+    hs,
+    hs_resolution_lookup::ResolutionLookup,
     records::text,
     store::{self, Actor, Connection},
 };
@@ -165,64 +166,15 @@ pub(super) fn discover(
     )? {
         groups.remove(&text(&known, "fingerprint"));
     }
-    let mut required_codes = groups
-        .values()
-        .map(|group| text(&group.value, "rawCode"))
-        .collect::<BTreeSet<_>>();
-    let mut relations = BTreeMap::<String, Vec<Value>>::new();
-    for row in tx.records_by_field_values(
-        hs::REPLACEMENTS,
-        "oldCode",
-        &required_codes.iter().cloned().collect::<Vec<_>>(),
-        &[
-            ("oldCode", "oldCode"),
-            ("newCode", "newCode"),
-            ("isManuallyVerified", "isManuallyVerified"),
-        ],
-    )? {
-        required_codes.insert(text(&row, "newCode"));
-        relations
-            .entry(text(&row, "oldCode"))
-            .or_default()
-            .push(row);
-    }
-    let fields = [
-        "code",
-        "name",
-        "status",
-        "sourceName",
-        "effectiveYear",
-        "lastVerifiedAt",
-        "elements",
-        "description",
-    ]
-    .map(|field| (field, field));
-    let mut codes = BTreeMap::new();
-    for row in tx.records_by_identities(
-        hs::CODES,
-        &required_codes.into_iter().collect::<Vec<_>>(),
-        &fields,
-    )? {
-        let mut code: rules::Standard = serde_json::from_value(row)?;
-        code.code =
-            rules::code(&code.code).map_err(|_| super::error::unavailable("HS 标准编码损坏。"))?;
-        if code.current(year) {
-            codes.insert(code.code.clone(), code);
-        }
-    }
+    let lookup = ResolutionLookup::load(
+        tx,
+        groups.values().map(|group| text(&group.value, "rawCode")),
+        year,
+    )?;
     let mut rows = Vec::with_capacity(groups.len());
     for mut group in groups.into_values() {
         crate::operation::check()?;
-        let resolved = hs_search::resolve(
-            &text(&group.value, "rawCode"),
-            "",
-            false,
-            &codes,
-            relations
-                .get(&text(&group.value, "rawCode"))
-                .map(Vec::as_slice)
-                .unwrap_or_default(),
-        );
+        let resolved = lookup.resolve(&text(&group.value, "rawCode"));
         let row = &mut group.value;
         row["currentCode"] = json!(resolved.code);
         row["resolutionStatus"] = json!(resolved.status);

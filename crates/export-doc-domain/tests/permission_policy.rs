@@ -103,6 +103,19 @@ fn prior_policy(id: &str) -> &'static Value {
                 "requirements":[{"resourceKey":"document.hs-knowledge","action":"manage"}]
             }),
         );
+        // Reviewed paginated selectors preserve organization management rights.
+        for (operation, resource) in [
+            (GET_PERMISSION_SCHEME_TARGETS, "organization.roles"),
+            (GET_UNIT_ACCESS_USER_OPTIONS, "organization.roles"),
+            (GET_OA_DEFINITION_VERSION, "organization.workflows"),
+        ] {
+            policies.insert(
+                operation.id.into(),
+                serde_json::json!({
+                    "requirements":[{"resourceKey":resource,"action":"manage"}]
+                }),
+            );
+        }
         Value::Object(policies)
     })[id]
 }

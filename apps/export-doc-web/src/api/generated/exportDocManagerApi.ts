@@ -374,6 +374,7 @@ const operationDomains: Record<string, Domain> = {
   getNotificationUnreadCount: "communication",
   getOaApprovalHub: "office",
   getOaApprovalSettings: "workflow",
+  getOaDefinitionVersion: "workflow",
   getOaRequestProjects: "office",
   getOaRoutingSources: "workflow",
   getOaRoutingUnits: "organization",

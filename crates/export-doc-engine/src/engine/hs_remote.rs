@@ -1,7 +1,7 @@
 use super::{
     NativeService,
     error::{Result, invalid, unavailable},
-    hs, hs_search,
+    hs,
     records::text,
     store::{self, Actor},
 };
@@ -258,8 +258,21 @@ fn capture(
     service
         .store
         .transaction_for(actor, operation, &[], |tx, actor| {
-            let codes = hs::codes_for_year(
+            let examples = bundle
+                .records
+                .iter()
+                .filter(|record| record.kind == RemoteRecordKind::DeclarationExample)
+                .collect::<Vec<_>>();
+            if examples.is_empty() {
+                return Ok(());
+            }
+            let raw_codes = examples
+                .iter()
+                .map(|record| rules::code(&record.item.code).map_err(invalid))
+                .collect::<Result<Vec<_>>>()?;
+            let lookup = super::hs_resolution_lookup::ResolutionLookup::load(
                 tx,
+                raw_codes,
                 service
                     .clock
                     .now()
@@ -268,12 +281,7 @@ fn capture(
                     .year()
                     .into(),
             )?;
-            let relations = store::all(tx, hs::REPLACEMENTS)?;
-            for record in bundle
-                .records
-                .iter()
-                .filter(|record| record.kind == RemoteRecordKind::DeclarationExample)
-            {
+            for record in examples {
                 operation::check()?;
                 let raw = rules::code(&record.item.code).map_err(invalid)?;
                 let name =
@@ -289,7 +297,7 @@ fn capture(
                     .as_ref()
                     .and_then(|row| row["id"].as_i64())
                     .unwrap_or(0);
-                let resolved = hs_search::resolve(&raw, "", false, &codes, &relations);
+                let resolved = lookup.resolve(&raw);
                 let now = store::timestamp();
                 let mut row = previous.unwrap_or_else(|| {
                     json!({
@@ -357,36 +365,5 @@ fn capture_detail(
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn response_preserves_source_order_and_prefers_instance_evidence_before_description() {
-        let record = |code: &str, count: Option<i64>, description: &str| RemoteRecord {
-            item: ApiHsCodeDto {
-                code: code.into(),
-                normalized_code: code.into(),
-                description: description.into(),
-                ..Default::default()
-            },
-            kind: RemoteRecordKind::StandardCode,
-            expired: false,
-            instance_count: count,
-            summary_url: String::new(),
-            evidence_url: String::new(),
-        };
-        let bundle = SearchBundle {
-            records: vec![
-                record("6109909000", Some(7), ""),
-                record("6109100000", Some(0), "cotton"),
-                record("6109909000", None, "inferior duplicate"),
-            ],
-            replacements: vec![],
-        };
-        let response = search_response(&bundle, false);
-        assert_eq!(response["source"], "remote");
-        assert_eq!(response["items"][0]["code"], "6109909000");
-        assert_eq!(response["items"][0]["instanceCount"], 7);
-        assert_eq!(response["items"][1]["code"], "6109100000");
-    }
-}
+#[path = "tests/hs_remote.rs"]
+mod tests;

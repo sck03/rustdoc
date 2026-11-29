@@ -125,10 +125,11 @@ assert(imageMarks.shippingMarksType === "Image" && imageMarks.shippingMarks === 
 const textMarks = model.normalizeInvoiceForSave({ ...imageMarks, shippingMarksType: "text", shippingMarks: "N/M\nMADE IN CHINA" }, 7);
 assert(textMarks.shippingMarksType === "Text" && textMarks.shippingMarksImage === "" && textMarks.shippingMarks === "N/M\nMADE IN CHINA", "switching back to text clears the persisted image reference");
 const changedDraft = { ...persistedDraft, customerNameEN: "TEMPORARY CUSTOMER" };
-assert(!draftEquality.areInvoiceDraftsEqual(changedDraft, persistedDraft), "invoice dirty comparison detects a changed field");
+const draftsEqual = draftEquality.createInvoiceDraftComparer();
+assert(!draftsEqual(changedDraft, persistedDraft), "invoice dirty comparison detects a changed field");
 const restoredDraft = { ...changedDraft, customerNameEN: persistedDraft.customerNameEN };
-assert(draftEquality.areInvoiceDraftsEqual(restoredDraft, persistedDraft), "invoice dirty comparison clears after restoring the saved value");
-assert(!draftEquality.areInvoiceDraftsEqual({ ...persistedDraft, items: [{ ...persistedDraft.items[0], quantity: "11" }] }, persistedDraft), "invoice dirty comparison detects nested item changes");
+assert(draftsEqual(restoredDraft, persistedDraft), "invoice dirty comparison clears after restoring the saved value");
+assert(!draftsEqual({ ...persistedDraft, items: [{ ...persistedDraft.items[0], quantity: "11" }] }, persistedDraft), "invoice dirty comparison detects nested item changes");
 assert(formUtils.toDateInputValue("2026-07-29") === "2026-07-29", "business date keeps the DateOnly wire format");
 assert(formUtils.toDateInputValue("2026-07-29T00:00:00") === "", "business date rejects date-time compatibility values");
 assert(formUtils.dateInputToApiDate("2026-07-29") === "2026-07-29", "date inputs submit the DateOnly wire format");

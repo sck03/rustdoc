@@ -283,7 +283,11 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
         ("id",i().format("int64")),("version",i().format("int64")),("definition",r("OaApprovalRule")),
         ("publishedAt",s()),("publishedBy",i().format("int64"))
     ]).required(vec!["id","version","definition","publishedAt","publishedBy"])),
-    ("OaDefinitionVersions",super::schema_shapes::counted_collection("OaDefinitionVersion")),
+    ("OaDefinitionVersionSummary",o(vec![
+        ("id",i().format("int64")),("version",i().format("int64")),
+        ("publishedAt",s()),("publishedBy",i().format("int64"))
+    ]).required(vec!["id","version","publishedAt","publishedBy"])),
+    ("OaDefinitionVersions",super::schema_shapes::counted_collection("OaDefinitionVersionSummary")),
     ("OaDefinitionDifference",o(vec![("path",s()),("before",Schema::default()),("after",Schema::default())]).required(vec!["path","before","after"])),
     ("OaDefinitionDiff",o(vec![
         ("definitionKey",s()),("fromVersion",i().format("int64")),("toVersion",i().format("int64")),

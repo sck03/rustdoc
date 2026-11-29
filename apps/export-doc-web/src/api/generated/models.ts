@@ -5337,8 +5337,15 @@ export interface OaDefinitionVersion {
   version: number;
 }
 
+export interface OaDefinitionVersionSummary {
+  id: number;
+  publishedAt: string;
+  publishedBy: number;
+  version: number;
+}
+
 export interface OaDefinitionVersions {
-  items: OaDefinitionVersion[];
+  items: OaDefinitionVersionSummary[];
   totalCount: number;
 }
 
@@ -9527,6 +9534,11 @@ export interface GetOaApprovalHubRequest {
   status?: string;
   mineOnly?: boolean;
   approvalsOnly?: boolean;
+}
+
+export interface GetOaDefinitionVersionRequest {
+  definitionKey: string;
+  version: number;
 }
 
 export interface GetOaRequestProjectsRequest {

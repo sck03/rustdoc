@@ -170,8 +170,11 @@ pub fn overtime_span(value: &Value) -> Result<(Timestamp, Timestamp), String> {
         |key| timestamp::parse(string(value, key)).map_err(|_| "加班时间须包含时区。".to_owned());
     let start = parse("startsAt")?;
     let end = parse("endsAt")?;
-    let minutes = (end - start).as_mins();
-    if minutes < 15 || minutes > 24 * 60 || (end - start).as_secs() != minutes * 60 {
+    let duration = end - start;
+    let minutes = duration.as_mins();
+    if !(15..=24 * 60).contains(&minutes)
+        || duration != jiff::SignedDuration::from_secs(minutes * 60)
+    {
         return Err("加班时段须为 15 分钟至 24 小时，精确到分钟。".into());
     }
     Ok((start, end))
@@ -181,6 +184,23 @@ pub fn overtime_span(value: &Value) -> Result<(Timestamp, Timestamp), String> {
 mod tests {
     use super::*;
     use serde_json::json;
+    #[test]
+    fn overtime_requires_exact_minutes_within_inclusive_bounds() {
+        let span = |start, end| overtime_span(&json!({"startsAt":start,"endsAt":end}));
+        for end in ["2026-11-29T00:15:00Z", "2026-11-30T00:00:00Z"] {
+            assert!(span("2026-11-29T00:00:00Z", end).is_ok());
+        }
+        for end in [
+            "2026-11-28T23:59:00Z",
+            "2026-11-29T00:14:59.999999999Z",
+            "2026-11-29T00:15:00.000000001Z",
+            "2026-11-30T00:00:00.500Z",
+        ] {
+            assert!(span("2026-11-29T00:00:00Z", end).is_err(), "{end}");
+        }
+        // Different offsets and matching fractions still describe an exact 15-minute duration.
+        assert!(span("2026-11-29T08:00:00.5+08:00", "2026-11-29T00:15:00.5Z").is_ok());
+    }
     #[test]
     fn exact_amounts_and_calendar_half_days() {
         let today = date("2026-09-25").unwrap();

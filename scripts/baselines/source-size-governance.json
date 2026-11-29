@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "capturedAt": "2026-09-13",
   "updatedAt": "2026-11-29",
-  "reviewNotes": "2026-11-29 reviewed invoice HS draft ownership and paged permission publication: remove detached feedback state and unused Domain editor helper; reuse version picker; isolate target SQL in Storage and generated endpoint metadata, preserve SQLite/PostgreSQL parity; select exact HS top-k before sorting. Reconcile previously unrecorded bb47ee8d aggregate growth plus this batch. Per-file ceilings and future-growth allowances remain unchanged. New code is bounded target querying and semantic regressions; no minification, generated-code counting changes or deleted coverage. Evidence: docs/archive/2026-11/2026-11-29发票反馈权限分页与CI修复清理.md. Prior baseline retained in Git.",
+  "reviewNotes": "2026-11-29 reviewed workflow summaries/detail, exact overtime and permission preview: production remains within its existing aggregate budgets. Move HS capture tests out of the production module; add shared SQLite/PostgreSQL version projection regression and narrow UI lifecycle coverage. Refresh only test/example and native delivery automation aggregate baselines to measured totals; keep per-file ceilings and future-growth allowances unchanged. No minification or removed assertions. Evidence: docs/archive/2026-11/2026-11-29流程版本权限预览与定向清理.md. Prior baselines retained in Git.",
   "rules": [
     {
       "name": "repository web production default",
@@ -52,9 +52,9 @@
       "filePattern": "^.+\\.rs$",
       "relativePathPattern": "/(?:tests|examples)/",
       "maximumLines": 1200,
-      "baselineAggregateLines": 41927,
+      "baselineAggregateLines": 42184,
       "maximumAggregateGrowthLines": 120,
-      "maximumAggregateLines": 42047,
+      "maximumAggregateLines": 42304,
       "reportFiles": false
     },
     {
@@ -82,9 +82,9 @@
       "filePattern": "^(?:.+\\.(?:mjs|ps1|cmd|yml|yaml|sh)|Dockerfile)$",
       "relativePathPattern": "^(?:scripts/[^/]*native[^/]*\\.(?:mjs|ps1|cmd)|deploy/rust-native/[^/]+|\\.github/workflows/rust-native-validation\\.yml)$",
       "maximumLines": 350,
-      "baselineAggregateLines": 2729,
+      "baselineAggregateLines": 2806,
       "maximumAggregateGrowthLines": 75,
-      "maximumAggregateLines": 2804,
+      "maximumAggregateLines": 2881,
       "reportFiles": false
     },
     {
