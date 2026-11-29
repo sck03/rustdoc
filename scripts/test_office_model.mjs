@@ -70,6 +70,19 @@ for (const committed of [false, true]) {
   const client = { getLeaveRequestCommandResult: async () => { if (!committed) throw new ApiError(404, "missing", ""); }, getLeaveRequest: async () => { throw new TypeError("offline"); } };
   await assert.rejects(acknowledgedCommands(client, "LeaveRequest")(7, { commandKey: "key" }, undefined, async () => { throw new DOMException("timed out", "TimeoutError"); }), committed ? /操作已提交/ : /操作结果待确认/);
 }
+{
+  const cause = new ApiError(503, "文件库不可用", JSON.stringify({ message: "审批材料读取失败，请检查登记的文件库连接。", traceId: "write-trace" }));
+  const receiptError = new ApiError(404, "回执不存在", JSON.stringify({ message: "未找到此操作的回执。" }));
+  let sends = 0;
+  await assert.rejects(acknowledgedCommands({ getLeaveRequestCommandResult: async () => { throw receiptError; } }, "LeaveRequest")(
+    7, { commandKey: "ambiguous-write" }, undefined, async () => { sends++; throw cause; }), error => {
+      assert(error instanceof AggregateError);
+      assert.deepEqual(error.errors, [cause, receiptError]);
+      assert.match(error.message, /操作结果待确认.*文件库连接.*未找到此操作的回执/s);
+      return true;
+    });
+  assert.equal(sends, 1, "ambiguous writes must never be resent by receipt recovery");
+}
 const labels = formReferenceLabels({ fields: [{ key: "people", kind: "Table", columns: [{ key: "person", kind: "Person" }, { key: "department", kind: "Department" }] }] },
   { people: [{ person: "1", department: "1" }, { person: "2", department: "2" }] },
   { people: [{ person: "甲", department: "甲部门" }, { person: "乙", department: "乙部门" }] });

@@ -299,27 +299,69 @@ pub(in crate::engine) fn business_actors(
     edition: permissions::ProductEdition,
     company: &str,
 ) -> Result<Vec<Actor>> {
-    let base = auth::current_actor_in(tx, id, edition)?;
-    let mut result = vec![];
-    if base.company == company {
-        result.push(base.clone());
-    }
-    let rows = records(tx, id)?;
-    if rows.is_empty() {
-        return Ok(result);
-    }
-    let mut snapshot = Snapshot::new(tx)?;
-    for row in rows {
-        if row["mode"] == "Administration" {
-            continue;
+    Ok(BusinessDirectory::default()
+        .candidates(tx, id, edition, company)?
+        .into_iter()
+        .map(|candidate| candidate.actor)
+        .collect())
+}
+
+pub(super) struct BusinessIdentity {
+    pub actor: Actor,
+    pub name: String,
+    pub selectable: bool,
+}
+
+/// Reuse the organization tree within one read transaction, never across requests.
+#[derive(Default)]
+pub(super) struct BusinessDirectory {
+    snapshot: Option<Snapshot>,
+}
+impl BusinessDirectory {
+    pub fn candidates(
+        &mut self,
+        tx: &Connection,
+        id: i64,
+        edition: permissions::ProductEdition,
+        company: &str,
+    ) -> Result<Vec<BusinessIdentity>> {
+        let base = auth::current_actor_in(tx, id, edition)?;
+        let mut result = vec![];
+        if base.company == company {
+            result.push(BusinessIdentity {
+                actor: base.clone(),
+                name: "主身份".into(),
+                selectable: true,
+            });
         }
-        match role_actor(tx, &base, &row, company, &mut snapshot) {
-            Ok(a) => result.push(a),
-            Err(e) if matches!(e.status, Some(400 | 403 | 404)) => {}
-            Err(e) => return Err(e),
+        let rows = records(tx, id)?;
+        if rows.is_empty() {
+            return Ok(result);
         }
+        if self.snapshot.is_none() {
+            self.snapshot = Some(Snapshot::new(tx)?);
+        }
+        let snapshot = self.snapshot.as_mut().unwrap();
+        // Account-specific state must not leak into the next candidate.
+        snapshot.user = None;
+        snapshot.person = None;
+        snapshot.profiles.clear();
+        for row in rows {
+            if row["mode"] == "Administration" {
+                continue;
+            }
+            match role_actor(tx, &base, &row, company, snapshot) {
+                Ok(actor) => result.push(BusinessIdentity {
+                    actor,
+                    name: text(&row, "name"),
+                    selectable: !base.admin && edition.allows("office.people"),
+                }),
+                Err(e) if matches!(e.status, Some(400 | 403 | 404)) => {}
+                Err(e) => return Err(e),
+            }
+        }
+        Ok(result)
     }
-    Ok(result)
 }
 
 pub(in crate::engine) fn for_operation(

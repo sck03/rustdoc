@@ -10,6 +10,7 @@ import { useWorkspaceDeviceProfile } from "../../app/workspaceDevice.ts";
 import { isDesktopBridgeAvailable } from "../../desktop/desktopBridge.ts";
 import { readApiError } from "../../ui/formUtils.ts";
 import { useTransientPreview } from "../../ui/useTransientPreview.ts";
+import { useScopedMutation } from "../../ui/useScopedMutation.ts";
 import { PermissionNotice } from "../../ui/PageState.tsx";
 import { printReportPreviewHtml } from "../reports/printReportPreview.ts";
 import { readDefaultReportTemplatePath, resolveReportTemplatePath } from "../reports/reportTemplateSelectionModel.ts";
@@ -60,7 +61,6 @@ export function InvoiceReportPreviewPanel({
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [lastCreatedJobId, setLastCreatedJobId] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [isPrinting, setIsPrinting] = useState(false);
   const [showExportAdvanced, setShowExportAdvanced] = useState(false);
   const workspaceDeviceCapabilities = useWorkspaceDeviceProfile().capabilities;
   const desktopAvailable = isDesktopBridgeAvailable();
@@ -123,6 +123,16 @@ export function InvoiceReportPreviewPanel({
     clearFeedback();
   });
   const preview = singlePreview.preview;
+  const printing = useScopedMutation<void, { html: string; title: string }>(
+    JSON.stringify([invoiceId, selectedTemplatePath, withSeal, printPermission.allowed]), previewScope, {
+      mutationFn: ({ html, title }, signal, { checkCurrent }) => {
+        checkCurrent();
+        return printReportPreviewHtml(html, title, signal);
+      },
+      onSuccess: () => showStatus("已打开打印对话框。"),
+      onError: error => showError(readApiError(error)),
+    });
+  const isPrinting = printing.isPending;
   const fileExports = useInvoiceFileExportOperations({
     client,
     invoiceId,
@@ -245,16 +255,8 @@ export function InvoiceReportPreviewPanel({
       showError("请先生成预览后再打印。");
       return;
     }
-    try {
-      setIsPrinting(true);
-      setErrorMessage(null);
-      await printReportPreviewHtml(html, documentPackage.preview?.items.length ? "单据包打印预览" : "报表打印预览");
-      showStatus("已打开打印对话框。");
-    } catch (error) {
-      showError(error instanceof Error ? error.message : "打印失败。");
-    } finally {
-      setIsPrinting(false);
-    }
+    setErrorMessage(null);
+    await printing.mutateAsync({ html, title: documentPackage.preview?.items.length ? "单据包打印预览" : "报表打印预览" });
   }
 
   return (

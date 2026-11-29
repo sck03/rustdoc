@@ -107,6 +107,7 @@ pub fn search(tx: &Connection, query: &[(&str, String)], year: i32) -> Result<Va
         );
     }
     let normalized = rules::text(raw);
+    let matcher = rules::Matcher::new(&normalized);
     let limit = read(query, "maxResults")
         .parse::<usize>()
         .unwrap_or(20)
@@ -180,10 +181,10 @@ pub fn search(tx: &Connection, query: &[(&str, String)], year: i32) -> Result<Va
             return Ok(());
         }
         let combined = rules::text(&format!("{name} {specification}"));
-        let assessment = rules::attributes(&normalized, &combined);
-        let score = rules::score(&normalized, &combined).max(
-            ((rules::score(&normalized, &rules::text(&name)) * 72
-                + rules::score(&normalized, &rules::text(&specification)) * 28) as f64
+        let assessment = matcher.attributes(&combined);
+        let score = matcher.score(&combined).max(
+            ((matcher.score(&rules::text(&name)) * 72
+                + matcher.score(&rules::text(&specification)) * 28) as f64
                 / 100.)
                 .round_ties_even() as i64,
         ) - assessment.penalty;
@@ -256,8 +257,8 @@ pub fn search(tx: &Connection, query: &[(&str, String)], year: i32) -> Result<Va
                 "{} {} {}",
                 standard.name, standard.elements, standard.description
             ));
-            let assessment = rules::attributes(&normalized, &combined);
-            rules::score(&normalized, &combined) - assessment.penalty
+            let assessment = matcher.attributes(&combined);
+            matcher.score(&combined) - assessment.penalty
         };
         if score < 22 {
             continue;
@@ -313,7 +314,7 @@ pub fn search(tx: &Connection, query: &[(&str, String)], year: i32) -> Result<Va
                 &samples,
                 &codes,
                 &relations,
-                &normalized,
+                &matcher,
                 prefix.as_deref(),
             )
         })
@@ -331,7 +332,7 @@ fn render_candidate(
     samples: &BTreeMap<i64, Value>,
     codes: &BTreeMap<String, Standard>,
     relations: &BTreeMap<String, Vec<Value>>,
-    normalized: &str,
+    matcher: &rules::Matcher<'_>,
     prefix: Option<&str>,
 ) -> Result<Value> {
     let sample = candidate
@@ -386,7 +387,7 @@ fn render_candidate(
         let combined = rules::text(&format!("{name} {specification}"));
         (raw, name, specification, resolved, combined)
     };
-    let assessment = rules::attributes(normalized, &combined);
+    let assessment = matcher.attributes(&combined);
     let reasons = if candidate.standard {
         prefix
             .map(|p| vec![format!("HS 编码前缀匹配：{p}")])

@@ -1,7 +1,8 @@
 import { buildPrintSourceHtml } from "./printReportPreviewDocument.ts";
 
-export function printReportPreviewHtml(html: string, title: string) {
+export function printReportPreviewHtml(html: string, title: string, signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {
+    signal.throwIfAborted();
     if (!html.trim()) {
       reject(new Error("当前没有可打印的预览内容。"));
       return;
@@ -10,6 +11,8 @@ export function printReportPreviewHtml(html: string, title: string) {
     const frame = document.createElement("iframe");
     let settled = false;
     let printStarted = false;
+    let printDispatched = false;
+    const readiness = new AbortController();
     let cleanupTimer = 0;
     let timeoutTimer = 0;
     let fallbackLoadTimer = 0;
@@ -18,12 +21,16 @@ export function printReportPreviewHtml(html: string, title: string) {
     let previewWindow: Window | null = null;
 
     const finishAfterPrint = () => settle();
+    const abort = () => settle(signal.reason);
     const finishAfterFocus = () => {
       window.clearTimeout(focusCompletionTimer);
       focusCompletionTimer = window.setTimeout(() => settle(), 150);
     };
 
     function cleanup() {
+      readiness.abort();
+      signal.removeEventListener("abort", abort);
+      frame.removeEventListener("load", printLoadedFrame);
       window.clearTimeout(cleanupTimer);
       window.clearTimeout(timeoutTimer);
       window.clearTimeout(fallbackLoadTimer);
@@ -40,7 +47,10 @@ export function printReportPreviewHtml(html: string, title: string) {
       }
 
       settled = true;
-      cleanupTimer = window.setTimeout(cleanup, 1000);
+      readiness.abort();
+      signal.removeEventListener("abort", abort);
+      if (printDispatched) cleanupTimer = window.setTimeout(cleanup, 1000);
+      else cleanup();
       if (error) {
         reject(error);
       } else {
@@ -68,10 +78,13 @@ export function printReportPreviewHtml(html: string, title: string) {
       printStarted = true;
       window.clearTimeout(timeoutTimer);
       window.clearTimeout(fallbackLoadTimer);
-      void withTimeout(waitForPrintReady(frame), 5000)
-        .catch(() => delay(300))
+      void withTimeout(waitForPrintReady(frame, readiness.signal), 5000, signal)
+        .catch(() => { signal.throwIfAborted(); })
+        .finally(() => readiness.abort())
         .then(() => {
           try {
+            signal.throwIfAborted();
+            if (settled) return;
             previewWindow = frame.contentWindow;
             if (!previewWindow) {
               throw new Error("无法打开打印窗口。");
@@ -80,6 +93,7 @@ export function printReportPreviewHtml(html: string, title: string) {
             previewWindow.focus();
             previewWindow.addEventListener("afterprint", finishAfterPrint, { once: true });
             window.addEventListener("focus", finishAfterFocus, { once: true });
+            printDispatched = true;
             previewWindow.print();
             if (!settled) {
               printCompletionTimer = window.setTimeout(() => settle(), 120000);
@@ -87,10 +101,11 @@ export function printReportPreviewHtml(html: string, title: string) {
           } catch (error) {
             settle(error);
           }
-        });
+        }).catch(settle);
     };
 
     frame.addEventListener("load", printLoadedFrame, { once: true });
+    signal.addEventListener("abort", abort, { once: true });
 
     timeoutTimer = window.setTimeout(() => {
       settle(new Error("打印预览载入超时。"));
@@ -102,19 +117,22 @@ export function printReportPreviewHtml(html: string, title: string) {
   });
 }
 
-async function waitForPrintReady(frame: HTMLIFrameElement) {
+async function waitForPrintReady(frame: HTMLIFrameElement, signal: AbortSignal) {
+  signal.throwIfAborted();
   const previewWindow = frame.contentWindow;
   const previewDocument = frame.contentDocument;
   if (!previewWindow || !previewDocument) {
-    await delay(50);
     return;
   }
 
   previewDocument.title = "";
 
   if (previewDocument.readyState !== "complete") {
-    await new Promise<void>((resolve) => {
-      previewWindow.addEventListener("load", () => resolve(), { once: true });
+    await new Promise<void>((resolve, reject) => {
+      const loaded = () => { signal.removeEventListener("abort", aborted); resolve(); };
+      const aborted = () => reject(signal.reason);
+      previewWindow.addEventListener("load", loaded, { once: true, signal });
+      signal.addEventListener("abort", aborted, { once: true });
     });
   }
 
@@ -123,13 +141,22 @@ async function waitForPrintReady(frame: HTMLIFrameElement) {
   } catch {
     // Printing can continue even if a browser rejects font readiness.
   }
+  signal.throwIfAborted();
 
-  const imageTasks = Array.from(previewDocument.images || []).map((image) => waitForImageReady(image));
+  const imageTasks = Array.from(previewDocument.images || []).map((image) => waitForImageReady(image, signal));
   await Promise.all(imageTasks);
-  await new Promise<void>((resolve) => previewWindow.requestAnimationFrame(() => previewWindow.requestAnimationFrame(() => resolve())));
+  signal.throwIfAborted();
+  await new Promise<void>((resolve, reject) => {
+    let handle = previewWindow.requestAnimationFrame(() => {
+      handle = previewWindow.requestAnimationFrame(() => { signal.removeEventListener("abort", aborted); resolve(); });
+    });
+    const aborted = () => { previewWindow.cancelAnimationFrame(handle); reject(signal.reason); };
+    signal.addEventListener("abort", aborted, { once: true });
+  });
 }
 
-function waitForImageReady(image: HTMLImageElement) {
+function waitForImageReady(image: HTMLImageElement, signal: AbortSignal) {
+  signal.throwIfAborted();
   if (image.complete && image.naturalWidth > 0) {
     return typeof image.decode === "function" ? image.decode().catch(() => undefined) : Promise.resolve();
   }
@@ -147,30 +174,34 @@ function waitForImageReady(image: HTMLImageElement) {
       window.clearTimeout(timer);
       image.removeEventListener("load", finish);
       image.removeEventListener("error", finish);
+      signal.removeEventListener("abort", finish);
       resolve();
     }
 
     image.addEventListener("load", finish, { once: true });
     image.addEventListener("error", finish, { once: true });
+    signal.addEventListener("abort", finish, { once: true });
     timer = window.setTimeout(finish, 1500);
   });
 }
 
-function delay(ms: number) {
-  return new Promise<void>((resolve) => window.setTimeout(resolve, ms));
-}
-
-function withTimeout<T>(task: Promise<T>, ms: number) {
+function withTimeout<T>(task: Promise<T>, ms: number, signal: AbortSignal) {
   return new Promise<T>((resolve, reject) => {
-    const timer = window.setTimeout(() => reject(new Error("等待打印预览资源超时。")), ms);
+    const finish = (error?: unknown) => {
+      window.clearTimeout(timer);
+      signal.removeEventListener("abort", aborted);
+      if (error) reject(error);
+    };
+    const aborted = () => finish(signal.reason);
+    const timer = window.setTimeout(() => finish(new Error("等待打印预览资源超时。")), ms);
+    signal.addEventListener("abort", aborted, { once: true });
     task.then(
       (value) => {
-        window.clearTimeout(timer);
+        finish();
         resolve(value);
       },
       (error) => {
-        window.clearTimeout(timer);
-        reject(error);
+        finish(error);
       },
     );
   });

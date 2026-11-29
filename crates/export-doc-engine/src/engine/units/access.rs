@@ -53,7 +53,8 @@ pub(in crate::engine) fn approvers(store: &Store, actor: &Actor) -> Result<Value
         let mut users = vec![];
         let mut handlers = vec![];
         let mut names = super::super::organization::DepartmentNames::default();
-        for mut user in store::matching(
+        let mut directory = context::BusinessDirectory::default();
+        store::visit_matching(
             tx,
             "users",
             &[("isActive", "true".into())],
@@ -63,46 +64,44 @@ pub(in crate::engine) fn approvers(store: &Store, actor: &Actor) -> Result<Value
                 ("username", "username"),
                 ("departmentId", "departmentId"),
             ],
-        )? {
-            let id = user["id"]
-                .as_i64()
-                .ok_or_else(|| unavailable("账号编号损坏。"))?;
-            let candidates = match business_actors(tx, id, actor.edition, &actor.company) {
-                Ok(candidates) => candidates,
-                Err(e) if matches!(e.status, Some(400 | 403 | 404)) => continue,
-                Err(e) => return Err(e),
-            };
-            if candidates.iter().any(|candidate| {
-                [
-                    ("office.general", "complete"),
-                    ("office.supplies", "issue"),
-                    ("office.rooms", "issue"),
-                ]
-                .iter()
-                .any(|(resource, action)| {
-                    auth::authorize(candidate, resource, "view").is_ok()
-                        && auth::authorize(candidate, resource, action).is_ok()
-                })
-            }) {
-                let options = approver_contexts(tx, &candidates[0], &mut names)?;
-                let mut handler = user.clone();
-                handler["departmentName"] =
-                    json!(names.get(tx, &actor.company, &candidates[0].department)?);
-                handler["contexts"] = json!(options);
-                handlers.push(handler);
-            }
-            match approval_actor(tx, id, actor.edition, &actor.company) {
-                Ok(candidate) => {
-                    let options = approver_contexts(tx, &candidate, &mut names)?;
+            |mut user| {
+                let id = user["id"]
+                    .as_i64()
+                    .ok_or_else(|| unavailable("账号编号损坏。"))?;
+                let candidates = match directory.candidates(tx, id, actor.edition, &actor.company) {
+                    Ok(candidates) => candidates,
+                    Err(e) if matches!(e.status, Some(400 | 403 | 404)) => return Ok(()),
+                    Err(e) => return Err(e),
+                };
+                if candidates.iter().any(|candidate| {
+                    [
+                        ("office.general", "complete"),
+                        ("office.supplies", "issue"),
+                        ("office.rooms", "issue"),
+                    ]
+                    .iter()
+                    .any(|(resource, action)| {
+                        auth::authorize(&candidate.actor, resource, "view").is_ok()
+                            && auth::authorize(&candidate.actor, resource, action).is_ok()
+                    })
+                }) {
+                    let options = approver_contexts(tx, &candidates, &mut names)?;
+                    let mut handler = user.clone();
+                    handler["departmentName"] =
+                        json!(names.get(tx, &actor.company, &candidates[0].actor.department)?);
+                    handler["contexts"] = json!(options);
+                    handlers.push(handler);
+                }
+                if let Some(candidate) = candidates.iter().find(|c| can_approve(&c.actor)) {
+                    let options = approver_contexts(tx, &candidates, &mut names)?;
                     user["departmentName"] =
-                        json!(names.get(tx, &actor.company, &candidate.department)?);
+                        json!(names.get(tx, &actor.company, &candidate.actor.department)?);
                     user["contexts"] = json!(options);
                     users.push(user);
                 }
-                Err(e) if matches!(e.status, Some(400 | 403 | 404)) => {}
-                Err(e) => return Err(e),
-            }
-        }
+                Ok(())
+            },
+        )?;
         Ok(json!({"users":users,"handlers":handlers}))
     })
 }
@@ -325,9 +324,9 @@ pub(in crate::engine) fn save(store: &Store, actor: &Actor, input: Value) -> Res
 
 fn approver_contexts(
     tx: &Connection,
-    actor: &Actor,
+    candidates: &[context::BusinessIdentity],
     names: &mut super::super::organization::DepartmentNames,
 ) -> Result<Vec<Value>> {
-    contexts(tx,actor)?.into_iter().filter(|c|c["companyCode"]==actor.company && c["mode"]!="Administration")
-        .map(|c| Ok(json!({"id":c["id"],"name":c["name"],"departmentId":c["departmentId"],"departmentName":names.get(tx,&actor.company,&text(&c,"departmentId"))?}))).collect()
+    candidates.iter().filter(|candidate| candidate.selectable)
+        .map(|c| Ok(json!({"id":c.actor.context,"name":c.name,"departmentId":c.actor.department,"departmentName":names.get(tx,&c.actor.company,&c.actor.department)?}))).collect()
 }

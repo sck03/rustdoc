@@ -103,12 +103,12 @@ assert(zeroBodyMarginHtml.includes("body { margin: 0; padding: 15px; }"), "无 @
 const runtimeSource = fs.readFileSync(runtimePath, "utf8");
 assert(runtimeSource.includes("let printStarted = false"), "打印运行时必须维护单航班状态");
 assert(
-  runtimeSource.indexOf("printStarted = true") < runtimeSource.indexOf("waitForPrintReady(frame)"),
+  runtimeSource.indexOf("printStarted = true") < runtimeSource.indexOf("waitForPrintReady(frame, readiness.signal)"),
   "打印单航班状态必须在异步等待资源前锁定",
 );
 const printStartIndex = runtimeSource.indexOf("printStarted = true");
 assert(
-  runtimeSource.indexOf("window.clearTimeout(timeoutTimer)", printStartIndex) < runtimeSource.indexOf("waitForPrintReady(frame)", printStartIndex),
+  runtimeSource.indexOf("window.clearTimeout(timeoutTimer)", printStartIndex) < runtimeSource.indexOf("waitForPrintReady(frame, readiness.signal)", printStartIndex),
   "进入打印准备后必须停止载入超时，避免系统打印框打开时提前清理 iframe",
 );
 assert(runtimeSource.includes('addEventListener("afterprint", finishAfterPrint'), "打印完成后应通过 afterprint 安全清理");

@@ -146,7 +146,14 @@ pub(super) fn discover(
         },
     )?;
     let codes = hs::codes_for_year(tx, year)?;
-    let relations = store::matching(tx, hs::REPLACEMENTS, &[], &[])?;
+    let mut relations = std::collections::BTreeMap::<String, Vec<Value>>::new();
+    store::visit_matching(tx, hs::REPLACEMENTS, &[], &[], |row| {
+        relations
+            .entry(text(&row, "oldCode"))
+            .or_default()
+            .push(row);
+        Ok(())
+    })?;
     let mut rows = Vec::with_capacity(groups.len());
     for mut group in groups.into_values() {
         crate::operation::check()?;
@@ -155,7 +162,10 @@ pub(super) fn discover(
             "",
             false,
             &codes,
-            &relations,
+            relations
+                .get(&text(&group.value, "rawCode"))
+                .map(Vec::as_slice)
+                .unwrap_or_default(),
         );
         let row = &mut group.value;
         row["currentCode"] = json!(resolved.code);

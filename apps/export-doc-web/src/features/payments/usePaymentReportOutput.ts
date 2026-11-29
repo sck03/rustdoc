@@ -19,7 +19,8 @@ export function usePaymentReportOutput(client: ExportDocManagerApiClient, source
     mutationFn: async (command, signal, { checkCurrent }) => {
       if (command.kind === "print") {
         if (!source.canPrint) return false;
-        await printReportPreviewHtml(command.html, "付款/报销单打印预览");
+        checkCurrent();
+        await printReportPreviewHtml(command.html, "付款/报销单打印预览", signal);
         checkCurrent();
         setResult({ message: "已打开打印对话框。" });
         return false;

@@ -21,21 +21,6 @@ impl Default for BusinessClock {
     }
 }
 impl BusinessClock {
-    pub fn local_input(&self, instant: &str) -> Result<String, String> {
-        DateTime::parse_from_rfc3339(instant)
-            .map(|time| {
-                time.with_timezone(&self.zone)
-                    .format("%Y-%m-%d %H:%M")
-                    .to_string()
-            })
-            .map_err(|_| "时间必须包含明确的时区。".into())
-    }
-    pub fn parse_local_input(&self, value: &str) -> Result<DateTime<Utc>, String> {
-        let local = NaiveDateTime::parse_from_str(value.trim(), "%Y-%m-%d %H:%M")
-            .or_else(|_| NaiveDateTime::parse_from_str(value.trim(), "%Y-%m-%dT%H:%M"))
-            .map_err(|_| "请输入完整时间，格式为 YYYY-MM-DD HH:MM。".to_owned())?;
-        self.resolve_local(local)
-    }
     pub fn resolve_local(&self, local: NaiveDateTime) -> Result<DateTime<Utc>, String> {
         match self.zone.from_local_datetime(&local) {
             chrono::LocalResult::Single(time) => Ok(time.with_timezone(&Utc)),
@@ -94,6 +79,9 @@ impl BusinessClock {
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn parse_local(zone: &BusinessClock, value: &str) -> Result<DateTime<Utc>, String> {
+        zone.resolve_local(NaiveDateTime::parse_from_str(value, "%Y-%m-%d %H:%M").unwrap())
+    }
     #[test]
     fn calendar_boundaries_handle_skipped_midnights_dates_and_repeated_midnights() {
         let zone = BusinessClock::new("America/Santiago").unwrap();
@@ -107,7 +95,7 @@ mod tests {
             .num_hours(),
             23
         );
-        assert!(zone.parse_local_input("2026-09-06 00:00").is_err());
+        assert!(parse_local(&zone, "2026-09-06 00:00").is_err());
 
         let zone = BusinessClock::new("Pacific/Apia").unwrap();
         let time = zone.at("2011-12-29T20:00:00Z".parse().unwrap()).unwrap();
@@ -127,23 +115,17 @@ mod tests {
             .num_hours(),
             25
         );
-        assert!(zone.parse_local_input("2026-11-01 00:30").is_err());
+        assert!(parse_local(&zone, "2026-11-01 00:30").is_err());
     }
     #[test]
-    fn local_appointments_roundtrip_without_using_the_host_time_zone() {
+    fn local_appointments_reject_dst_gaps_and_ambiguity() {
         let zone = BusinessClock::new("America/New_York").unwrap();
         assert_eq!(
-            zone.parse_local_input("2026-09-17 09:30")
-                .unwrap()
-                .to_rfc3339(),
+            parse_local(&zone, "2026-09-17 09:30").unwrap().to_rfc3339(),
             "2026-09-17T13:30:00+00:00"
         );
-        assert_eq!(
-            zone.local_input("2026-09-17T13:30:00Z").unwrap(),
-            "2026-09-17 09:30"
-        );
-        assert!(zone.parse_local_input("2026-03-08 02:30").is_err());
-        assert!(zone.parse_local_input("2026-11-01 01:30").is_err());
+        assert!(parse_local(&zone, "2026-03-08 02:30").is_err());
+        assert!(parse_local(&zone, "2026-11-01 01:30").is_err());
         let (from, to) = zone.day_range("2026-03-08").unwrap();
         assert_eq!(
             (DateTime::parse_from_rfc3339(&to).unwrap()

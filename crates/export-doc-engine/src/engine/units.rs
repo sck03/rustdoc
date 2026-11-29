@@ -49,14 +49,15 @@ pub(super) fn approval_actor(
 ) -> Result<Actor> {
     business_actors(tx, id, edition, unit)?
         .into_iter()
-        .find(|actor| {
-            permissions::catalog().resources.iter().any(|r| {
-                r.workflow_resource
-                    && auth::authorize(actor, &r.key, "view").is_ok()
-                    && auth::authorize(actor, &r.key, "approve").is_ok()
-            })
-        })
+        .find(can_approve)
         .ok_or_else(|| error(403, "账号在此单位没有有效审批身份。"))
+}
+fn can_approve(actor: &Actor) -> bool {
+    permissions::catalog().resources.iter().any(|r| {
+        r.workflow_resource
+            && auth::authorize(actor, &r.key, "view").is_ok()
+            && auth::authorize(actor, &r.key, "approve").is_ok()
+    })
 }
 fn records(tx: &Connection, user: i64) -> Result<Vec<Value>> {
     store::matching(tx, KIND, &[("userId", user.to_string())], &[])
