@@ -161,7 +161,7 @@ fn authorized(
     Ok(preview)
 }
 
-#[cfg(feature = "excel")]
+#[cfg(any(test, feature = "excel"))]
 pub fn page(
     tx: &Connection,
     actor: &Actor,

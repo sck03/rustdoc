@@ -59,6 +59,32 @@ mod date_tests {
         assert!(date(-1.0, false).is_none());
     }
     #[test]
+    fn formatted_dates_validate_serial_bounds_before_cell_text_fallback() {
+        use calamine::{Data, ExcelDateTime, ExcelDateTimeType, Range};
+        for (epoch, serial, expected) in [
+            (false, 2_958_465.0, "9999-12-31"),
+            (false, 2_958_466.0, "2958466"),
+            (true, 2_957_003.0, "9999-12-31"),
+            (true, 2_957_004.0, "2957004"),
+            (true, 0.0, "1904-01-01"),
+            (false, 60.0, "60"),
+        ] {
+            let mut range = Range::new((0, 0), (0, 0));
+            range.set_value(
+                (0, 0),
+                Data::DateTime(ExcelDateTime::new(
+                    serial,
+                    ExcelDateTimeType::DateTime,
+                    epoch,
+                )),
+            );
+            assert_eq!(
+                super::numeric_date(&range, "invoiceDate", 1, 1, Some(epoch)).as_deref(),
+                Some(expected)
+            );
+        }
+    }
+    #[test]
     fn requires_an_unambiguous_four_digit_year() {
         for value in [
             "03/04/26",
@@ -136,12 +162,16 @@ pub(crate) fn numeric_date(
     let value = match range.get_value(((row - 1) as u32, (col - 1) as u32))? {
         Data::Float(value) => *value,
         Data::Int(value) => *value as f64,
+        Data::DateTime(value) if value.is_datetime() => value.as_f64(),
         _ => return None,
     };
     let epoch = epoch?;
     let end = if epoch { 2_957_004.0 } else { 2_958_466.0 };
-    if !(1.0..end).contains(&value) {
-        return None;
+    let start = if epoch { 0.0 } else { 1.0 };
+    if !(start..end).contains(&value) {
+        // Preserve invalid input for field validation. Falling back to the
+        // formatted cell would accept calamine's saturated year-9999 date.
+        return Some(value.to_string());
     }
     excel_date(&ExcelDateTime::new(
         value,
@@ -149,6 +179,7 @@ pub(crate) fn numeric_date(
         epoch,
     ))
     .map(|date| date.to_string())
+    .or_else(|| Some(value.to_string()))
 }
 
 // BIFF files can retain formatted/empty records through row 65536. Count

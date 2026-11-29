@@ -214,32 +214,45 @@ pub fn exercise(connection: &Connection) {
             .iter()
             .all(|id| !ids.contains(id))
     );
-    connection
-        .append_audit(&AuditWrite {
-            kind: "invoices",
-            record_id: 991,
-            version: 301,
-            action: "edit",
-            actor_id: 7,
-            occurred_at: "broken time",
-            note: "",
-        })
-        .unwrap();
-    assert_eq!(
-        connection.query_audits(&query).unwrap_err().kind,
-        ErrorKind::Unavailable
-    );
-    assert_eq!(
-        connection.query_audit_ids(&query).unwrap_err().kind,
-        ErrorKind::Unavailable
-    );
     connection.rollback().unwrap();
+    for invalid_time in [
+        "broken time",
+        "2026-11-01T00:00:00.1234567890Z",
+        "2026-11-01T00:00:00Z[UTC]",
+        "2026-11-01T24:00:00Z",
+        "2026-11-01T23:59:60Z",
+        "2026-11-01T00:00:00+24:00",
+    ] {
+        connection.begin().unwrap();
+        connection
+            .append_audit(&AuditWrite {
+                kind: "invoices",
+                record_id: 991,
+                version: 301,
+                action: "edit",
+                actor_id: 7,
+                occurred_at: invalid_time,
+                note: "",
+            })
+            .unwrap();
+        assert_eq!(
+            connection.query_audits(&query).unwrap_err().kind,
+            ErrorKind::Unavailable
+        );
+        assert_eq!(
+            connection.query_audit_ids(&query).unwrap_err().kind,
+            ErrorKind::Unavailable
+        );
+        connection.rollback().unwrap();
+    }
     // Seconds and nanoseconds must use floor decomposition before the Unix epoch.
     connection.begin().unwrap();
     for (index, time) in [
         "1969-12-31T23:59:59.999999998Z",
         "1970-01-01T07:59:59.999999999+08:00",
         "1970-01-01T00:00:00Z",
+        "1970-01-01T23:58:59.999999999+23:59",
+        "1969-12-31T00:00:59.999999999-23:59",
     ]
     .into_iter()
     .enumerate()
@@ -261,7 +274,12 @@ pub fn exercise(connection: &Connection) {
     query.start = Some(timestamp::parse("1969-12-31T23:59:59.999999999Z").unwrap());
     query.end = query.start;
     let (count, rows) = connection.query_audits(&query).unwrap();
-    assert_eq!(count, 1);
-    assert_eq!(rows[0]["versionNumber"], 2);
+    assert_eq!(count, 3);
+    let mut versions: Vec<_> = rows
+        .iter()
+        .map(|row| row["versionNumber"].as_i64().unwrap())
+        .collect();
+    versions.sort_unstable();
+    assert_eq!(versions, [2, 4, 5]);
     connection.rollback().unwrap();
 }

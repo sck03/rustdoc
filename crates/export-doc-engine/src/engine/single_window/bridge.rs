@@ -145,7 +145,7 @@ pub fn handle(
             row["clientDispatchOperationId"] = json!(nonce().map_err(unavailable)?);
             row["clientDispatchAttemptCount"] = json!(1);
             row["clientDispatchLeaseUntil"] = json!(format_utc(
-                (jiff::Timestamp::now() + jiff::SignedDuration::from_secs(60))
+                jiff::Timestamp::now() + jiff::SignedDuration::from_secs(60)
             ));
             let row = tracking::save(tx, actor, row, None)?;
             Ok(row)

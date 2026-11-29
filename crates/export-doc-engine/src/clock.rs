@@ -1,4 +1,4 @@
-use export_doc_contracts::timestamp::{self, format_utc};
+use export_doc_contracts::timestamp::format_utc;
 use jiff::{
     Timestamp,
     civil::{Date, DateTime},
@@ -97,6 +97,7 @@ impl BusinessClock {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use export_doc_contracts::timestamp;
     fn parse_local(zone: &BusinessClock, value: &str) -> Result<Timestamp, String> {
         zone.resolve_local(DateTime::strptime("%Y-%m-%d %H:%M", value).unwrap())
     }
@@ -124,12 +125,19 @@ mod tests {
         );
 
         let zone = BusinessClock::new("America/Havana").unwrap();
-        let (from, to) = zone.day_range("2026-11-01").unwrap();
+        let (from, to) = zone.day_range("2025-11-02").unwrap();
         assert_eq!(
             (timestamp::parse(&to).unwrap() - timestamp::parse(&from).unwrap()).as_hours(),
             25
         );
-        assert!(parse_local(&zone, "2026-11-01 00:30").is_err());
+        assert!(parse_local(&zone, "2025-11-02 00:30").is_err());
+        // IANA 2026f: Cuba cancelled the 2026-11-01 fall-back.
+        let (from, to) = zone.day_range("2026-11-01").unwrap();
+        assert_eq!(
+            (timestamp::parse(&to).unwrap() - timestamp::parse(&from).unwrap()).as_hours(),
+            24
+        );
+        assert!(parse_local(&zone, "2026-11-01 00:30").is_ok());
     }
     #[test]
     fn local_appointments_reject_dst_gaps_and_ambiguity() {

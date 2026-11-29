@@ -42,8 +42,17 @@ pub(crate) fn bind(values: &mut Vec<String>, value: impl ToString, postgres: boo
 /// Strict RFC 3339 instants used by sorting and retention, expressed as epoch milliseconds.
 pub(crate) fn timestamp(value: &str, postgres: bool) -> String {
     if postgres {
+        // Parse the civil second separately: PostgreSQL's time-zone parser
+        // accepts leap seconds / 24:00 but rejects valid RFC 3339 offsets >15h.
+        // ISO year zero corresponds to PostgreSQL's 1 BC.
+        let civil = format!(
+            "(CASE WHEN left({value},4)='0000' THEN '0001'||substring({value} from 5 for 15)||' BC' ELSE left({value},19) END)::timestamp AT TIME ZONE 'UTC'"
+        );
+        let offset = format!(
+            "COALESCE((substring({value} from '([+-][0-9]{{2}}:[0-9]{{2}})$')||':00')::interval,interval '0')"
+        );
         format!(
-            "CASE WHEN {value} ~ '^[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}[Tt][0-9]{{2}}:[0-9]{{2}}:[0-9]{{2}}(\\.[0-9]{{1,9}})?([Zz]|[+-][0-9]{{2}}:[0-9]{{2}})$' THEN (EXTRACT(EPOCH FROM regexp_replace({value},'\\.[0-9]+','')::timestamptz)*1000)::bigint + rpad(COALESCE(substring({value} from '\\.([0-9]{{1,3}})'),'0'),3,'0')::bigint ELSE ('invalid timestamp: '||COALESCE({value},''))::bigint END"
+            "CASE WHEN {value} ~ '^[0-9]{{4}}-[0-9]{{2}}-[0-9]{{2}}[Tt]([01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9]([.][0-9]{{1,9}})?([Zz]|[+-]([01][0-9]|2[0-3]):[0-5][0-9])$' THEN ((EXTRACT(EPOCH FROM ({civil}))-EXTRACT(EPOCH FROM {offset}))*1000)::bigint + rpad(COALESCE(substring({value} from '[.]([0-9]{{1,3}})'),'0'),3,'0')::bigint ELSE ('invalid timestamp: '||COALESCE({value},''))::bigint END"
         )
     } else {
         format!("job_time({value})")
@@ -52,10 +61,12 @@ pub(crate) fn timestamp(value: &str, postgres: bool) -> String {
 /// Chronological ordering keeps RFC 3339 offsets and the original nanosecond precision.
 pub(crate) fn instant_order(value: &str, postgres: bool) -> (String, String) {
     if postgres {
-        let seconds = format!("regexp_replace({value},'\\.[0-9]+','')");
         let nanos =
             format!("rpad(COALESCE(substring({value} from '\\.([0-9]+)'),'0'),9,'0')::bigint");
-        (format!("({})/1000", timestamp(&seconds, true)), nanos)
+        (
+            format!("floor(({})::numeric/1000)::bigint", timestamp(value, true)),
+            nanos,
+        )
     } else {
         (
             format!("record_time_seconds({value})"),

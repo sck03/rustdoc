@@ -1,6 +1,7 @@
 use super::*;
 use crate::contracts;
 use crate::paths::RuntimePaths;
+#[cfg(feature = "excel")]
 use export_doc_contracts::timestamp::format_utc;
 use jiff::Timestamp;
 use std::{fs, sync::mpsc, time::Instant};
@@ -272,7 +273,7 @@ fn retention_keeps_running_work_and_removes_terminal_inputs_and_outputs_atomical
         let mut record =
             persistence::checked(&store.connection().unwrap(), &fixture.actor, id).unwrap();
         record["completedAt"] = json!(format_utc(
-            (Timestamp::now() - jiff::SignedDuration::from_hours((day) * 24))
+            Timestamp::now() - jiff::SignedDuration::from_hours(day * 24)
         ));
         let record_id = record["id"].as_i64().unwrap();
         store
