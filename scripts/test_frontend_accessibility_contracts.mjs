@@ -130,7 +130,7 @@ inspectTypeScriptSources(files, (file, source) => {
         failures.push(`${sourceRelativePath}: HS 实例、候选和历史列表缺少防抖/分页/准确反馈闭环：${hsKnowledgeContract}`);
       }
     }
-    if (!sourceText.includes("candidates.data?.notice")) {
+    if (!["candidates.data?.isTruncated", "candidates.data.notice", "inspectedSourceCount", "scannedSourceCount"].every(field => sourceText.includes(field))) {
       failures.push(`${sourceRelativePath}: 历史资料候选必须向用户说明有界扫描窗口，避免把分批结果误认为完整数据集`);
     }
   }

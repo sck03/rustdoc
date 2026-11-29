@@ -115,6 +115,11 @@ export default function createApi(transport: ApiTransport) {
     return transport.request<UnitApproverOptions>("GET", path, {
       query: {
         "companyCode": request.companyCode,
+        "purpose": request.purpose,
+        "keyword": request.keyword,
+        "beforeId": request.beforeId,
+        "pageSize": request.pageSize,
+        "selectedIds": request.selectedIds,
       },
       init,
     });

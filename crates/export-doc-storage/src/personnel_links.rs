@@ -75,6 +75,7 @@ pub(crate) fn unit_accounts(
                 ("id", "id"),
                 ("fullName", "fullName"),
                 ("username", "username"),
+                ("departmentId", "departmentId"),
                 ("companyScope", "companyScope"),
                 ("role", "role"),
             ],
@@ -92,8 +93,22 @@ pub(crate) fn account_page(
     before: Option<i64>,
     limit: i64,
 ) -> Result<Vec<Value>> {
+    workflow_options(db, company, date, all, include_admin, "", before, limit)
+}
+
+pub(crate) fn workflow_options(
+    db: &(impl Adapter + ?Sized),
+    company: &str,
+    date: &str,
+    all: bool,
+    include_admin: bool,
+    keyword: &str,
+    before: Option<i64>,
+    limit: i64,
+) -> Result<Vec<Value>> {
     let pg = db.provider() == "PostgreSQL";
     let (mut query, projection) = unit_accounts(company, date, all, include_admin, pg)?;
+    search_accounts(&mut query.filter, &mut query.values, keyword, pg);
     if let Some(id) = before {
         let parameter = sql::bind(&mut query.values, id, pg);
         query.filter += &format!(" AND r.id<CAST({parameter} AS BIGINT)");

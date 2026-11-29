@@ -179,6 +179,16 @@ pub(crate) trait Adapter: Send {
         crate::record_selection::by_keys(self, kind, false, identities, fields)
     }
 
+    fn workflow_account_options(
+        &self,
+        company: &str,
+        date: &str,
+        keyword: &str,
+        before: Option<i64>,
+        limit: i64,
+    ) -> Result<Vec<Value>> {
+        personnel_links::workflow_options(self, company, date, false, true, keyword, before, limit)
+    }
     fn unit_account_page(
         &self,
         company: &str,

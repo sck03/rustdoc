@@ -236,17 +236,6 @@ export function uppercaseInvoiceEnglishText(invoice: ApiInvoiceDetailDto): ApiIn
   };
 }
 
-export type RouteInvoiceImportAction = "Overwrite" | "AppendItems";
-
-export function readRouteInvoiceImportAction(state: unknown): RouteInvoiceImportAction | null {
-  if (!state || typeof state !== "object" || !("invoiceImportAction" in state)) {
-    return null;
-  }
-
-  const action = (state as { invoiceImportAction?: unknown }).invoiceImportAction;
-  return action === "Overwrite" || action === "AppendItems" ? action : null;
-}
-
 export function normalizeInvoiceForSave(
   invoice: ApiInvoiceDetailDto,
   id: number,
@@ -310,8 +299,11 @@ export function normalizeInvoiceDetailsForSave(invoice: Pick<ApiInvoiceDetailDto
 export function createInvoiceDetailsProjector() {
   const rows = new WeakMap<ApiInvoiceItemDto, ApiInvoiceItemDto | null>();
   let previous: ReturnType<typeof normalizeInvoiceDetailsForSave> | undefined;
+  let previousItems: ApiInvoiceItemDto[] | undefined;
   let previousRate: string | null | undefined, previousCurrency: string | undefined;
   return (invoice: Pick<ApiInvoiceDetailDto, "items" | "exchangeRate" | "currency">) => {
+    if (previous && previousItems === invoice.items && previousRate === invoice.exchangeRate
+      && previousCurrency === invoice.currency) return previous;
     const items: ApiInvoiceItemDto[] = [];
     for (const item of invoice.items ?? []) {
       if (!rows.has(item)) {
@@ -325,6 +317,7 @@ export function createInvoiceDetailsProjector() {
       && !haveInvoiceTotalsInputsChanged(previous.items, items)
       ? previous : calculateInvoiceTotals(items, invoice.exchangeRate, invoice.currency);
     previousRate = invoice.exchangeRate; previousCurrency = invoice.currency;
+    previousItems = invoice.items;
     previous = { ...totals, items };
     return previous;
   };

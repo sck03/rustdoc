@@ -91,3 +91,68 @@ fn audit_filters_export_and_cleanup_keep_business_data_and_redact_private_values
     );
     assert_eq!(cleanup["affectedCount"], 0);
 }
+
+#[test]
+#[cfg(feature = "excel")]
+fn audit_export_rejects_incomplete_selection_and_does_not_publish_a_file() {
+    let fixture = native_fixture::Fixture::new();
+    for name in ["first", "second"] {
+        fixture.create(CREATE_CUSTOMER, json!({"customerNameEN":name}));
+    }
+    let error = fixture
+        .client()
+        .bytes(
+            DOWNLOAD_AUDIT_LOGS,
+            &[],
+            &[],
+            Some(json!({"entityName":"Customer","maxCount":1})),
+            16 * 1024 * 1024,
+        )
+        .unwrap_err();
+    assert_eq!(error.status, Some(400));
+    assert!(error.to_string().contains("未生成文件"));
+    let output = fixture.root.join("existing.xlsx");
+    std::fs::write(&output, b"original").unwrap();
+    let error = fixture
+        .client()
+        .json::<Value>(
+            SAVE_AUDIT_LOGS_TO_PATH,
+            &[],
+            &[],
+            Some(json!({"entityName":"Customer","maxCount":1,"destinationPath":output})),
+        )
+        .unwrap_err();
+    assert_eq!(error.status, Some(400));
+    assert_eq!(std::fs::read(&output).unwrap(), b"original");
+    let bytes = fixture
+        .client()
+        .bytes(
+            DOWNLOAD_AUDIT_LOGS,
+            &[],
+            &[],
+            Some(json!({"entityName":"Customer","maxCount":2})),
+            16 * 1024 * 1024,
+        )
+        .unwrap();
+    assert!(bytes.starts_with(b"PK"));
+    let removed = fixture.request(
+        DELETE_AUDIT_LOGS_BY_CRITERIA,
+        None,
+        Some(json!({"entityName":"Customer","maxCount":1,"confirmed":true})),
+    );
+    assert_eq!(removed["affectedCount"], 1);
+    assert!(
+        removed["message"]
+            .as_str()
+            .unwrap()
+            .contains("仍有匹配记录")
+    );
+    assert_eq!(
+        fixture.request(
+            DELETE_AUDIT_LOGS_BY_CRITERIA,
+            None,
+            Some(json!({"entityName":"Customer","maxCount":1,"confirmed":true}))
+        )["affectedCount"],
+        1
+    );
+}

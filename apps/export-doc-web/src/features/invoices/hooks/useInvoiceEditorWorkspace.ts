@@ -13,10 +13,9 @@ import { useServerDraftSync } from "../../../ui/serverDraftSync.tsx";
 import { useConfirmation } from "../../../ui/confirmationContext.ts";
 import { useScopedConfirmation } from "../../../ui/useScopedConfirmation.ts";
 import { hasCustomOptionValue } from "../../custom-options/customOptionModel.ts";
-import { canDeleteInvoiceStatus, canUnverifyInvoiceStatus, canTransitionInvoiceStatus, createEmptyInvoice, getCounterpartInvoiceType, getInvoiceStatusActionLabel, getNextInvoiceStatus, isInvoiceEditableStatus, createInvoiceDetailsProjector, normalizeInvoiceForSave, normalizeInvoiceStatus, normalizeInvoiceType, readRouteInvoiceDraft, readRouteInvoiceImportAction, type RouteInvoiceImportAction, uppercaseInvoiceEnglishText } from "../invoiceModel.ts";
+import { canDeleteInvoiceStatus, canUnverifyInvoiceStatus, canTransitionInvoiceStatus, createEmptyInvoice, getCounterpartInvoiceType, getInvoiceStatusActionLabel, getNextInvoiceStatus, isInvoiceEditableStatus, createInvoiceDetailsProjector, normalizeInvoiceForSave, normalizeInvoiceStatus, normalizeInvoiceType, readRouteInvoiceDraft, uppercaseInvoiceEnglishText } from "../invoiceModel.ts";
 import { createInvoiceDraftComparer } from "../invoiceDraftEquality.ts";
-import { buildInvoiceSnapshot, mergeRouteInvoiceImportDraft, readInvoiceItemBlankRowCount } from "../invoiceEditorHelpers.ts";
-import { calculateInvoiceTotals } from "../invoiceItemsEditorModel.ts";
+import { buildInvoiceSnapshot, readInvoiceItemBlankRowCount } from "../invoiceEditorHelpers.ts";
 import { useInvoiceEditorReferenceData } from "../useInvoiceEditorReferenceData.ts";
 import { useInvoiceItemsWorkspace } from "../useInvoiceItemsWorkspace.ts";
 import { useInvoicePersistenceOperations } from "../useInvoicePersistenceOperations.ts";
@@ -52,7 +51,6 @@ export function useInvoiceEditorWorkspace({ businessDate, client, mode }: {
     () => (mode === "new" ? initialNewRouteState.invoiceDraft : readRouteInvoiceDraft(location.state, pageBusinessDate)),
     [initialNewRouteState.invoiceDraft, location.state, mode, pageBusinessDate],
   );
-  const routeInvoiceImportAction = useMemo(() => readRouteInvoiceImportAction(location.state), [location.state]);
   const [invoice, setInvoice] = useState<ApiInvoiceDetailDto | null>(() =>
     mode === "new" ? routeInvoiceDraft ?? createEmptyInvoice(pageBusinessDate) : null,
   );
@@ -69,17 +67,11 @@ export function useInvoiceEditorWorkspace({ businessDate, client, mode }: {
   const [pendingHsFeedback, setPendingHsFeedback] = useState<HsCodeKnowledgeFeedbackInput[]>([]);
   const [cancelReason, setCancelReason] = useState("");
   const [isCancelReasonDialogOpen, setIsCancelReasonDialogOpen] = useState(false);
-  const [appliedRouteInvoiceImportKey, setAppliedRouteInvoiceImportKey] = useState<string | null>(null);
 
   const parsedInvoiceId = Number(invoiceId);
   const isNew = mode === "new";
   const isInvoiceIdValid = Number.isInteger(parsedInvoiceId) && parsedInvoiceId > 0;
-  const routeInvoiceImportKey =
-    !isNew && routeInvoiceDraft && routeInvoiceImportAction
-      ? `${parsedInvoiceId}:${routeInvoiceImportAction}:${routeInvoiceDraft.invoiceNo}:${routeInvoiceDraft.type}:${
-          routeInvoiceDraft.items?.length ?? 0
-        }`
-      : null;
+  const projectDetails = useMemo(createInvoiceDetailsProjector, []);
   const confirmationScope = useMemo(() => ({}), [client, parsedInvoiceId, isNew]);
   const requestConfirmation = useScopedConfirmation(confirmationScope, confirm);
   const { invoiceControlBusy, cloneInvoiceTypeMutation, deleteInvoiceMutation, statusTransitionMutation, unverifyInvoiceMutation } = useInvoiceControlOperations({
@@ -90,6 +82,7 @@ export function useInvoiceEditorWorkspace({ businessDate, client, mode }: {
     && (isNew || isInvoiceEditableStatus(persistedInvoiceStatus || invoice?.status));
   const itemsWorkspace = useInvoiceItemsWorkspace({
     client,
+    projectDetails,
     invoice,
     setInvoice,
     setSuccessMessage,
@@ -140,7 +133,7 @@ export function useInvoiceEditorWorkspace({ businessDate, client, mode }: {
     if (isNew) {
       const nextInvoice = routeInvoiceDraft ?? createEmptyInvoice(pageBusinessDate);
       setInvoice(nextInvoice);
-      setPersistedInvoiceDraft(normalizeInvoiceForSave(nextInvoice, 0));
+      setPersistedInvoiceDraft(normalizeInvoiceForSave(createEmptyInvoice(pageBusinessDate), 0));
       setPersistedInvoiceStatus(normalizeInvoiceStatus(nextInvoice.status));
       setPendingHsFeedback([]);
       itemsWorkspace.reset();
@@ -199,7 +192,6 @@ export function useInvoiceEditorWorkspace({ businessDate, client, mode }: {
   const targetInvoiceType = getCounterpartInvoiceType(invoice?.type);
   const cloneInvoiceTypeLabel = `生成${targetInvoiceType}`;
   const canUnverifyInvoice = !isNew && isInvoiceIdValid && canUnverifyInvoiceStatus(invoice?.status);
-  const projectDetails = useMemo(createInvoiceDetailsProjector, []);
   const normalizedDetails = useMemo(
     () => invoice ? projectDetails(invoice) : undefined,
     [projectDetails, invoice?.items, invoice?.exchangeRate, invoice?.currency],
@@ -223,36 +215,15 @@ export function useInvoiceEditorWorkspace({ businessDate, client, mode }: {
     isDirty: hasUnsavedInvoiceChanges,
     fingerprint: (serverInvoice) => buildInvoiceSnapshot(serverInvoice, serverInvoice.id),
     applyIncoming: (serverInvoice) => {
-      let nextInvoice = serverInvoice;
       const continuation = readInvoiceSaveContinuation(location.state, serverInvoice);
-      let appliedImportAction: RouteInvoiceImportAction | null = null;
-      if (routeInvoiceDraft && routeInvoiceImportAction && routeInvoiceImportKey
-        && appliedRouteInvoiceImportKey !== routeInvoiceImportKey) {
-        nextInvoice = mergeRouteInvoiceImportDraft(
-          serverInvoice,
-          routeInvoiceDraft,
-          routeInvoiceImportAction,
-          parsedInvoiceId,
-        );
-        appliedImportAction = routeInvoiceImportAction;
-      }
-
-      setInvoice(continuation?.invoice ?? nextInvoice);
+      setInvoice(continuation?.invoice ?? serverInvoice);
       setPersistedInvoiceDraft(normalizeInvoiceForSave(serverInvoice, parsedInvoiceId));
       setPersistedInvoiceStatus(normalizeInvoiceStatus(serverInvoice.status));
       setPendingHsFeedback(continuation?.feedback ?? []);
       if (!continuation) itemsWorkspace.reset();
       if (continuation) navigate(location.pathname + location.search, { replace: true, state: { successMessage: routeSuccessMessage } });
       setMessage(null);
-      if (appliedImportAction && routeInvoiceImportKey) {
-        setAppliedRouteInvoiceImportKey(routeInvoiceImportKey);
-        setSuccessMessage(
-          routeSuccessMessage ||
-            (appliedImportAction === "AppendItems"
-              ? "Excel 明细已追加到当前发票草稿，请核对后保存。"
-              : "Excel 内容已覆盖当前发票草稿，请核对后保存。"),
-        );
-      } else if (routeSuccessMessage) {
+      if (routeSuccessMessage) {
         setSuccessMessage(routeSuccessMessage);
       }
     },
@@ -274,13 +245,10 @@ export function useInvoiceEditorWorkspace({ businessDate, client, mode }: {
 
       const merged = { ...current, ...next };
       if ("exchangeRate" in next || "currency" in next) {
+        const { items: _items, ...totals } = projectDetails(merged);
         return {
           ...merged,
-          ...calculateInvoiceTotals(
-            merged.items ?? [],
-            merged.exchangeRate,
-            merged.currency,
-          ),
+          ...totals,
         };
       }
 

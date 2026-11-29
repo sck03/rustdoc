@@ -34215,22 +34215,32 @@
       "UnitApproverOptions": {
         "type": "object",
         "properties": {
-          "handlers": {
+          "items": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/UnitApproverOption"
-            }
+            },
+            "maxItems": 100
           },
-          "users": {
+          "nextCursor": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "format": "int64"
+          },
+          "selected": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/UnitApproverOption"
-            }
+            },
+            "maxItems": 200
           }
         },
         "required": [
-          "users",
-          "handlers"
+          "items",
+          "selected",
+          "nextCursor"
         ]
       },
       "UnitContext": {
@@ -114712,6 +114722,52 @@
             "schema": {
               "type": "string",
               "maxLength": 50
+            }
+          },
+          {
+            "name": "purpose",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Approval",
+                "Handling"
+              ]
+            }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          {
+            "name": "beforeId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "selectedIds",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 4000
             }
           }
         ]

@@ -225,7 +225,7 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
         ("departmentId",s()),("departmentName",s().read_only(true)),("contexts",a(r("UnitApproverContext")))
     ]).required(vec!["id","fullName","username","departmentId","contexts"])),
     ("UnitApproverContext",o(vec![("id",s()),("name",s()),("departmentId",s()),("departmentName",s().read_only(true))]).required(vec!["id","name","departmentId"])),
-    ("UnitApproverOptions",o(vec![("users",a(r("UnitApproverOption"))),("handlers",a(r("UnitApproverOption")))]).required(vec!["users","handlers"])),
+    ("UnitApproverOptions",o(vec![("items",a(r("UnitApproverOption")).max_items(100)),("selected",a(r("UnitApproverOption")).max_items(200)),("nextCursor",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::Null])).format("int64"))]).required(vec!["items","selected","nextCursor"])),
     ("UnitMemberAppointment",o(vec![
         ("departmentId",s().max_length(50)),("jobTitle",s().max_length(120)),("managerEmployeeId",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::Null])).minimum(num("1")).format("int64")),
         ("functionalManagerEmployeeIds",a(i().minimum(num("1")).format("int64")).max_items(10).unique_items(true)),("managerAssignmentId",Schema::default().kind(Types::Many(vec![Primitive::String,Primitive::Null])).max_length(64)),("functionalManagerAssignmentIds",a(s().max_length(64)).max_items(10)),

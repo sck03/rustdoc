@@ -8,11 +8,11 @@ import { readApiError } from "../../ui/formUtils.ts";
 import { ResponsiveTableFrame } from "../../ui/ResponsiveTable.tsx";
 import { OfficeDialog, OfficeField } from "../office/OfficeUi.tsx";
 import { useOfficeOperation } from "../office/useOfficeData.ts";
-import type { ApprovalAccount } from "./useApprovalSettings.ts";
+import { ApprovalAccountPicker } from "./ApprovalAccountPicker.tsx";
 import { generalCategories } from "./oaCategories.ts";
 
 const categories = { ...generalCategories, Supply: "物品组", Room: "会议室" } as const;
-export function HandlingServicesEditor({ client, user, accounts }: { client: ExportDocManagerApiClient; user: ApiUserDto; accounts: ApprovalAccount[] }) {
+export function HandlingServicesEditor({ client, user }: { client: ExportDocManagerApiClient; user: ApiUserDto }) {
   const [keyword, setKeyword] = useState("");
   const [category, setCategory] = useState("");
   const [state, setState] = useState<"" | "active" | "inactive">("");
@@ -34,11 +34,11 @@ export function HandlingServicesEditor({ client, user, accounts }: { client: Exp
     </tbody></table></ResponsiveTableFrame>
     {!query.isPending && !query.data?.items.length && <p className="office-muted">没有匹配的办理事项。</p>}
     <div className="office-card-actions"><Button type="button" disabled={cursors.length === 1 || query.isFetching} onClick={() => setCursors(values => values.slice(0,-1))}>上一页</Button><span>第 {cursors.length} 页</span><Button type="button" disabled={!query.data?.nextCursor || query.isFetching} onClick={() => setCursors(values => [...values, query.data!.nextCursor])}>下一页</Button></div>
-    {editing && <ServiceDialog client={client} initial={editing} accounts={accounts} onClose={() => setEditing(undefined)}/>}
+    {editing && <ServiceDialog client={client} initial={editing} onClose={() => setEditing(undefined)}/>}
   </section>;
 }
 
-function ServiceDialog({ client, initial, accounts, onClose }: { client: ExportDocManagerApiClient; initial: OfficeHandlingService; accounts: ApprovalAccount[]; onClose: () => void }) {
+function ServiceDialog({ client, initial, onClose }: { client: ExportDocManagerApiClient; initial: OfficeHandlingService; onClose: () => void }) {
   const [draft, setDraft] = useState(initial);
   const [removing, setRemoving] = useState(false);
   const operation = useOfficeOperation([["office", "handling-services"], ["office", "approval-settings"]], false);
@@ -53,7 +53,7 @@ function ServiceDialog({ client, initial, accounts, onClose }: { client: ExportD
       <OfficeField label="类别"><select value={draft.category} onChange={e => update({ category: e.target.value as OfficeHandlingService["category"] })}>{Object.entries(categories).map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></OfficeField>
       <OfficeField label="事项名称"><input required maxLength={100} value={draft.name} onChange={e => update({ name: e.target.value })}/></OfficeField>
       <div className="office-field-wide">{draft.handlerUserIds.map((id,index) => <div className="office-card-actions" key={index}>
-        <OfficeField label={`办理人员 ${index+1}`}><select required value={id || ""} onChange={e => update({ handlerUserIds: draft.handlerUserIds.map((value,i) => i === index ? Number(e.target.value) : value) })}><option value="">请选择账号</option>{id > 0 && !accounts.some(a => a.id === id) && <option value={id}>原人员不可用（{id}）</option>}{accounts.map(account => <option key={account.id} value={account.id} disabled={account.id !== id && draft.handlerUserIds.includes(account.id)}>{account.fullName} · {account.username}</option>)}</select></OfficeField>
+        <ApprovalAccountPicker client={client} purpose="Handling" label={`办理人员 ${index+1}`} required values={[id]} excludedIds={draft.handlerUserIds.filter(value=>value!==id)} onChange={ids=>update({handlerUserIds:draft.handlerUserIds.map((value,i)=>i===index?ids[0]??0:value)})}/>
         <Button type="button" disabled={draft.handlerUserIds.length === 1} onClick={() => update({ handlerUserIds: draft.handlerUserIds.filter((_,i) => i !== index) })}>移除人员</Button>
       </div>)}<Button type="button" disabled={draft.handlerUserIds.length >= 10} onClick={() => update({ handlerUserIds: [...draft.handlerUserIds,0] })}>添加办理人员</Button></div>
       <label className="checkbox-field"><input type="checkbox" checked={draft.isActive} onChange={e => update({ isActive: e.target.checked })}/>允许新申请选用</label>

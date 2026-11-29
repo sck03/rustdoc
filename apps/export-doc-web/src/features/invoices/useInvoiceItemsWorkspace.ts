@@ -7,14 +7,13 @@ import { useScopedMutation } from "../../ui/useScopedMutation.ts";
 import { normalizeText, readApiError } from "../../ui/formUtils.ts";
 import {
   type InvoiceItemCellSelection,
-  calculateInvoiceTotals,
-  haveInvoiceTotalsInputsChanged,
   createEmptyInvoiceItem,
   recalculateInvoiceItem,
   maxInvoiceItemRows,
 } from "./invoiceItemsEditorModel.ts";
 import { type EditableInvoiceItemField, invoiceItemEditableColumns } from "./invoiceItemTableModel.ts";
 import { createInvoiceItemFromProduct, createProductDraftFromInvoiceItem } from "./invoiceProductLibrary.ts";
+import type { createInvoiceDetailsProjector } from "./invoiceModel.ts";
 import {
   areInvoiceItemsEqual,
   areInvoiceItemValuesEqual,
@@ -30,6 +29,7 @@ function readInvoiceItemHistoryDepth(currentItems: ApiInvoiceItemDto[]) {
 }
 
 type Options = {
+  projectDetails: ReturnType<typeof createInvoiceDetailsProjector>;
   client: ExportDocManagerApiClient;
   invoice: ApiInvoiceDetailDto | null;
   setInvoice: Dispatch<SetStateAction<ApiInvoiceDetailDto | null>>;
@@ -40,6 +40,7 @@ type Options = {
 };
 
 export function useInvoiceItemsWorkspace({
+  projectDetails,
   client,
   invoice,
   setInvoice,
@@ -168,14 +169,13 @@ export function useInvoiceItemsWorkspace({
     const invoiceId = invoice.id;
     const currentItems = latestInvoiceItemsRef.current;
     let nextItems: ApiInvoiceItemDto[];
-    let totals: Partial<ApiInvoiceDetailDto> | undefined;
+    let totals: Partial<ApiInvoiceDetailDto>;
     try {
       nextItems = buildItems(currentItems, invoiceId);
       if (nextItems.length > maxInvoiceItemRows) { setMessage(`商品明细最多 ${maxInvoiceItemRows} 行，未应用本次修改。`); return; }
       if (areInvoiceItemsEqual(currentItems, nextItems)) return;
-      if (haveInvoiceTotalsInputsChanged(currentItems, nextItems)) {
-        totals = calculateInvoiceTotals(nextItems, invoice.exchangeRate, invoice.currency);
-      }
+      const { items: _items, ...calculated } = projectDetails({ ...invoice, items: nextItems });
+      totals = calculated;
     } catch (error) { setMessage(readApiError(error)); return; }
     // Validate and calculate before publishing either the draft or its undo snapshot.
     latestInvoiceItemsRef.current = nextItems;
@@ -191,14 +191,15 @@ export function useInvoiceItemsWorkspace({
         redo: [],
       }));
     }
-    setInvoice((current) => current && current.id === invoiceId
-      ? {
-          ...current,
-          items: nextItems,
-          ...(totals && (current.exchangeRate === invoice.exchangeRate && current.currency === invoice.currency
-            ? totals : calculateInvoiceTotals(nextItems, current.exchangeRate, current.currency))),
-        }
-      : current);
+    setInvoice((current) => {
+      if (!current || current.id !== invoiceId) return current;
+      const next = { ...current, items: nextItems };
+      if (current.exchangeRate === invoice.exchangeRate && current.currency === invoice.currency) {
+        return { ...next, ...totals };
+      }
+      const { items: _items, ...updated } = projectDetails(next);
+      return { ...next, ...updated };
+    });
     setSuccessMessage(null);
     setMessage(null);
   }

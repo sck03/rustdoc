@@ -20,8 +20,9 @@ await withOfficeUi('oa-handling-ui', async ({ output, require, url, invoke, open
   }
   for (const user of users) await linkBusinessPerson(invoke, token, user);
   const candidates = await invoke('GetUnitApproverOptions', undefined, {}, token);
-  assert(!candidates.users.some(user => user.id === users[2].id), 'Handling permission does not grant approval');
-  assert(candidates.handlers.some(user => user.id === users[2].id), 'A dedicated handler can be assigned without approval permission');
+  assert(!candidates.items.some(user => user.id === users[2].id), 'Handling permission does not grant approval');
+  const handlers = await invoke("GetUnitApproverOptions", undefined, {purpose:"Handling"}, token);
+  assert(handlers.items.some(user => user.id === users[2].id), 'A dedicated handler can be assigned without approval permission');
   const admin = await openPage('oa-review', 'Review-2026-Test');
   await admin.goto(`${url}/#/office/approval-settings`);
   const section = await openDefinitionInUi(admin, 'general');

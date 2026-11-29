@@ -71,6 +71,7 @@ assert.equal(items.haveInvoiceTotalsInputsChanged(manyRows, manyRows.map((row, i
 const project = invoice.createInvoiceDetailsProjector();
 const draft = { items: manyRows, exchangeRate: "7", currency: "USD" };
 const projected = project(draft);
+assert.equal(project(draft), projected, "the same immutable detail snapshot reuses its exact calculation");
 const edited = { ...draft, items: manyRows.map((row, i) => i === 4999 ? { ...row, styleName: "text edit" } : row) };
 const next = project(edited);
 assert.equal(next.items[0], projected.items[0], "unchanged rows retain their projection identity");
@@ -82,6 +83,15 @@ for (const changed of [
   { ...edited, items: [...edited.items, { ...items.createEmptyInvoiceItem(), printRows: [{ text: "print only" }] }] },
   draft,
 ]) assert.deepEqual(project(changed), invoice.normalizeInvoiceDetailsForSave(changed), "edits, print rows and undo preserve exact save semantics");
+const numericTimings = [];
+for (let i=0;i<20;i++) {
+  const changed = {...draft,items:manyRows.map((row,index)=>index===4999?{...row,quantity:String(i+1),unitPrice:"1.005"}:row)};
+  const start=performance.now(); const prepared=project(changed); const saved=project(changed); numericTimings.push(performance.now()-start);
+  assert.equal(prepared,saved,"editing and save projection share one validated result");
+  assert.deepEqual(saved,invoice.normalizeInvoiceDetailsForSave(changed));
+}
+numericTimings.sort((a,b)=>a-b);
+console.log(`5000-row numeric edit + projection: median=${numericTimings[10].toFixed(2)}ms max=${numericTimings.at(-1).toFixed(2)}ms`);
 const timings = [];
 for (let i = 0; i < 24; i++) {
   const changed = { ...draft, items: manyRows.map((row, index) => index === 4999 ? { ...row, styleName: String(i) } : row) };

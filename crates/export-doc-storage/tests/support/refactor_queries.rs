@@ -60,6 +60,30 @@ pub fn exercise(c: &Connection) {
             .0,
         0
     );
+    let options = c
+        .workflow_account_options("REFACTOR-Q", "2026-11-29", "", None, 2)
+        .unwrap();
+    assert_eq!(options.len(), 2);
+    assert_eq!(
+        options[0]["id"], ids[3],
+        "eligible administrators remain candidates"
+    );
+    assert_eq!(options[1]["id"], ids[1]);
+    let rest = c
+        .workflow_account_options("REFACTOR-Q", "2026-11-29", "", Some(ids[1]), 2)
+        .unwrap();
+    assert_eq!(rest.len(), 1);
+    assert_eq!(rest[0]["id"], ids[0]);
+    assert_eq!(
+        c.workflow_account_options("REFACTOR-Q", "2026-11-29", "ALPHA", None, 2)
+            .unwrap()[0]["id"],
+        ids[0]
+    );
+    assert!(
+        c.workflow_account_options("OTHER", "2026-11-29", "", None, 2)
+            .unwrap()
+            .is_empty()
+    );
     for index in 0..205 {
         let body = json!({"oldCode":"6109","newCode":format!("{index:08}"),"isManuallyVerified":true,"versionNumber":1,"ownerUserId":0,"companyScope":"REFACTOR-Q","departmentId":"A"});
         c.insert(&RecordWrite::unkeyed("hs-replacements", &body))

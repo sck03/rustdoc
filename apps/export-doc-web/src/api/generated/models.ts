@@ -7330,8 +7330,9 @@ export interface UnitApproverOption {
 }
 
 export interface UnitApproverOptions {
-  handlers: UnitApproverOption[];
-  users: UnitApproverOption[];
+  items: UnitApproverOption[];
+  nextCursor: number | null;
+  selected: UnitApproverOption[];
 }
 
 export interface UnitContext {
@@ -9748,6 +9749,11 @@ export interface GetUnitAccessUserOptionsRequest {
 
 export interface GetUnitApproverOptionsRequest {
   companyCode?: string;
+  purpose?: "Approval" | "Handling";
+  keyword?: string;
+  beforeId?: number;
+  pageSize?: number;
+  selectedIds?: string;
 }
 
 export interface GetUnitMembersRequest {

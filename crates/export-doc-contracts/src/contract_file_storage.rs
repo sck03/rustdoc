@@ -33,7 +33,8 @@ pub(super) fn apply_publication(baseline: &mut Value) {
             .chain(include_str!("../tests/fixtures/recovery-lifecycle-changes.jsonl").lines())
             .chain(
                 include_str!("../tests/fixtures/resource-contract-refactor-changes.jsonl").lines(),
-            ),
+            )
+            .chain(include_str!("../tests/fixtures/approval-options-changes.jsonl").lines()),
     );
 }
 

@@ -29,6 +29,36 @@ pub(super) fn general_request_page() -> Vec<Parameter> {
     parameters.push(p("definitionKey", "query", None, s().max_length(80)));
     parameters
 }
+
+pub(super) fn unit_approver_options() -> Vec<Parameter> {
+    let mut parameters = company_code();
+    parameters.extend([
+        p(
+            "purpose",
+            "query",
+            None,
+            s().enumeration(Enumeration::Values(vec![
+                "Approval".into(),
+                "Handling".into(),
+            ])),
+        ),
+        p("keyword", "query", None, s().max_length(100)),
+        p(
+            "beforeId",
+            "query",
+            None,
+            i().minimum(num("1")).format("int64"),
+        ),
+        p(
+            "pageSize",
+            "query",
+            None,
+            i().minimum(num("1")).maximum(num("100")).format("int32"),
+        ),
+        p("selectedIds", "query", None, s().max_length(4000)),
+    ]);
+    parameters
+}
 pub(super) fn supplier_page() -> Vec<Parameter> {
     let mut parameters = supplier_id();
     parameters.extend([

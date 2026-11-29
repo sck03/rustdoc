@@ -95,7 +95,7 @@ export function useAuditLogWorkspace({ client, canManageAuditLogs = false }: {
   const defaultExportDirectory = readDefaultExportDirectory(settingsQuery.data?.settings);
   const commands = useAuditLogCommands({
     client, canManageAuditLogs, committedFilters, exportPath, cleanupDaysNumber,
-    totalCount: page?.totalCount ?? 0, defaultExportDirectory, setExportPath,
+    defaultExportDirectory, setExportPath,
     setActionMessage, clearSelection: () => setSelectedLogId(null),
   });
   const isActionBusy = commands.isPending;

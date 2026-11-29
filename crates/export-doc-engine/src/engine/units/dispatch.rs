@@ -36,7 +36,7 @@ pub(in crate::engine) fn dispatch(
         GET_UNIT_WORKFLOW_SUMMARY => workflow_summary(store, actor, query),
         GET_UNIT_PERMISSION_TEMPLATES => scheme_directory(store, actor, query),
         SAVE_UNIT_PERMISSION_TEMPLATE => save_scheme(store, actor, body.clone()),
-        GET_UNIT_APPROVER_OPTIONS => approvers(store, actor),
+        GET_UNIT_APPROVER_OPTIONS => super::approvers::options(store, actor, query),
         GET_UNIT_MEMBERS => members(store, actor, query),
         GET_UNIT_WORKFLOW_TASKS => oa::managed_tasks(store, actor, query),
         REASSIGN_UNIT_WORKFLOW_TASK => oa::managed_reassign(store, actor, body.clone()),

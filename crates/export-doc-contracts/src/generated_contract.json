@@ -1,6 +1,6 @@
 {
   "source": "official /openapi/v1.json",
-  "digest": "ca4c346c68dec7d047c56aaed67aec262200f10c07e6b4cd298fb56deb0a938e",
+  "digest": "9b07a5402032abd583a7d4474d075c7966cc3d15c0c1f345644481fcc64e6b0f",
   "configuration": {
     "defaults": {
       "revision": 0,
@@ -47696,6 +47696,52 @@
           "schema": {
             "type": "string",
             "maxLength": 50
+          }
+        },
+        {
+          "name": "purpose",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "enum": [
+              "Approval",
+              "Handling"
+            ]
+          }
+        },
+        {
+          "name": "keyword",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "maxLength": 100
+          }
+        },
+        {
+          "name": "beforeId",
+          "in": "query",
+          "schema": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "pageSize",
+          "in": "query",
+          "schema": {
+            "type": "integer",
+            "format": "int32",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        {
+          "name": "selectedIds",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "maxLength": 4000
           }
         }
       ],
@@ -127789,22 +127835,32 @@
     "UnitApproverOptions": {
       "type": "object",
       "properties": {
-        "handlers": {
+        "items": {
           "type": "array",
           "items": {
             "$ref": "#/components/schemas/UnitApproverOption"
-          }
+          },
+          "maxItems": 100
         },
-        "users": {
+        "nextCursor": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "int64"
+        },
+        "selected": {
           "type": "array",
           "items": {
             "$ref": "#/components/schemas/UnitApproverOption"
-          }
+          },
+          "maxItems": 200
         }
       },
       "required": [
-        "users",
-        "handlers"
+        "items",
+        "selected",
+        "nextCursor"
       ]
     },
     "UnitContext": {

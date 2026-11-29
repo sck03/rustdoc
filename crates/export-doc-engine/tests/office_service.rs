@@ -146,3 +146,70 @@ fn unit_access_pages_and_candidate_endpoint_share_the_native_contract() {
     );
     assert_eq!(selected["items"][0]["id"], ids[0]);
 }
+
+#[test]
+fn approver_options_honor_unit_purpose_cursor_and_retained_selection() {
+    use export_doc_engine::generated_api::*;
+    use serde_json::{Value, json};
+    let fixture = native_fixture::Fixture::new();
+    let mut ids = vec![];
+    for name in ["option-a", "option-b"] {
+        let account=fixture.create(CREATE_USER_ACCOUNT,json!({"username":name,"fullName":name,"role":"OfficeManager","companyScope":"DEFAULT","departmentId":"GENERAL","isActive":true,"resetPassword":"Options-2026-Test"}));
+        let person = fixture.employee();
+        fixture.request(LINK_PERSONNEL_ACCOUNT,person["employee"]["id"].as_i64(),Some(json!({"expectedVersion":person["versionNumber"],"userId":account["user"]["id"],"expectedAccountVersion":account["user"]["versionNumber"]})));
+        ids.push(account["user"]["id"].as_i64().unwrap());
+    }
+    let query = |values: &[(&str, String)]| {
+        let response: Value = fixture
+            .client()
+            .json(GET_UNIT_APPROVER_OPTIONS, &[], values, None)
+            .unwrap();
+        export_doc_contracts::validation::response(GET_UNIT_APPROVER_OPTIONS.id, &response)
+            .unwrap();
+        response
+    };
+    let first = query(&[("keyword", "option-".into()), ("pageSize", "1".into())]);
+    assert_eq!(first["items"].as_array().unwrap().len(), 1);
+    assert_eq!(first["items"][0]["id"], ids[1]);
+    let second = query(&[
+        ("keyword", "option-".into()),
+        ("pageSize", "1".into()),
+        ("beforeId", first["nextCursor"].to_string()),
+        ("selectedIds", ids[1].to_string()),
+    ]);
+    assert_eq!(second["items"][0]["id"], ids[0]);
+    assert_eq!(second["selected"][0]["id"], ids[1]);
+    assert!(second["nextCursor"].is_null());
+    let search = query(&[
+        ("keyword", "option-a".into()),
+        ("selectedIds", ids[1].to_string()),
+    ]);
+    assert_eq!(search["items"].as_array().unwrap().len(), 1);
+    assert_eq!(search["selected"].as_array().unwrap().len(), 1);
+    let invalid = fixture
+        .client()
+        .json::<Value>(
+            GET_UNIT_APPROVER_OPTIONS,
+            &[],
+            &[("companyCode", "MISSING".into())],
+            None,
+        )
+        .unwrap_err();
+    assert_eq!(invalid.status, Some(403));
+    let handler=fixture.create(CREATE_USER_ACCOUNT,json!({"username":"handler-only","fullName":"handler-only","role":"OfficeEmployee","companyScope":"DEFAULT","departmentId":"GENERAL","isActive":true,"resetPassword":"Options-2026-Test","permissionGrants":[{"resourceKey":"office.general","action":"view","dataScope":"company"},{"resourceKey":"office.general","action":"complete","dataScope":"company"}]}));
+    let person = fixture.employee();
+    fixture.request(LINK_PERSONNEL_ACCOUNT,person["employee"]["id"].as_i64(),Some(json!({"expectedVersion":person["versionNumber"],"userId":handler["user"]["id"],"expectedAccountVersion":handler["user"]["versionNumber"]})));
+    assert!(
+        query(&[("keyword", "handler-only".into())])["items"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(
+        query(&[
+            ("keyword", "handler-only".into()),
+            ("purpose", "Handling".into())
+        ])["items"][0]["id"],
+        handler["user"]["id"]
+    );
+}

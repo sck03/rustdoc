@@ -1,47 +1,7 @@
 import type { ApiInvoiceDetailDto, ApiInvoiceItemDto, HsCodeKnowledgeFeedbackInput } from "../../api/index.ts";
 import { decimalText } from "../../ui/decimalSum.ts";
-import { calculateInvoiceTotals, createEmptyInvoiceItem } from "./invoiceItemsEditorModel.ts";
-import { normalizeInvoiceForSave, type RouteInvoiceImportAction } from "./invoiceModel.ts";
+import { normalizeInvoiceForSave } from "./invoiceModel.ts";
 import { normalizeInvoiceItemSpareColumnCount } from "./invoiceItemColumnVisibility.ts";
-
-export function mergeRouteInvoiceImportDraft(
-  existing: ApiInvoiceDetailDto,
-  importedDraft: ApiInvoiceDetailDto,
-  action: RouteInvoiceImportAction,
-  invoiceId: number,
-) {
-  const importedItems = (importedDraft.items ?? []).map((item) => ({
-    ...createEmptyInvoiceItem(invoiceId),
-    ...item,
-    id: 0,
-    invoiceId,
-  }));
-
-  if (action === "AppendItems") {
-    const items = [...(existing.items ?? []), ...importedItems];
-    return {
-      ...existing,
-      items,
-      ...calculateInvoiceTotals(items, existing.exchangeRate, existing.currency),
-    };
-  }
-
-  return {
-    ...existing,
-    ...importedDraft,
-    id: existing.id,
-    ownerUserId: existing.ownerUserId,
-    departmentId: existing.departmentId,
-    companyScope: existing.companyScope,
-    rowVersion: existing.rowVersion,
-    items: importedItems,
-    ...calculateInvoiceTotals(
-      importedItems,
-      importedDraft.exchangeRate,
-      importedDraft.currency,
-    ),
-  };
-}
 
 export function buildInvoiceSnapshot(invoice: ApiInvoiceDetailDto, id: number, pendingHsFeedback: HsCodeKnowledgeFeedbackInput[] = []) {
   return JSON.stringify(normalizeInvoiceForSave(invoice, id, pendingHsFeedback));

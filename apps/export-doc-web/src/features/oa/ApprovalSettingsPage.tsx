@@ -1,4 +1,5 @@
 import { EditorWorkspace } from "../../ui/layout/Workspaces.tsx";
+import { ApprovalAccountPicker } from "./ApprovalAccountPicker.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { Link, useSearchParams } from "react-router-dom";
 import { useState } from "react";
@@ -22,7 +23,6 @@ import { OfficeField, OfficeSubmit } from "../office/OfficeUi.tsx";
 import {
   useApprovalSettings,
   useApprovalSettingsDraft,
-  type ApprovalAccount,
   type ApprovalSettingsField,
 } from "./useApprovalSettings.ts";
 import { HandlingServicesEditor } from "./HandlingServicesEditor.tsx";
@@ -78,8 +78,6 @@ export function ApprovalSettingsPage({ client, user }: { client: ExportDocManage
       client={client}
       user={user}
       initial={query.data.settings}
-      accounts={query.data.accounts}
-      handlers={query.data.handlers}
       units={query.data.routingUnits}
     />
   );
@@ -88,15 +86,11 @@ function ApprovalSettingsEditor({
   client,
   user,
   initial,
-  accounts,
-  handlers,
   units,
 }: {
   client: ExportDocManagerApiClient;
   user: ApiUserDto;
   initial: OaApprovalSettings;
-  accounts: ApprovalAccount[];
-  handlers: ApprovalAccount[];
   units: OaRoutingUnit[];
 }) {
   const [params, setParams] = useSearchParams();
@@ -174,8 +168,8 @@ function ApprovalSettingsEditor({
       )}
       {view === "definitions" && !rule && <details className="oa-settings-section" open={setupOpen} onToggle={event=>setSetupOpen(event.currentTarget.open)}><summary>首次启用流程</summary>
         <ol>
-          <li>{user.capabilities.canManageUsers ? <Link to="/system/organization">核对组织与职责</Link> : "请组织管理员核对负责人及职责"}，<Link to="/office/people">核对人员任职与账号</Link>。{accounts.length===0&&<strong> 当前没有可选审批人员。</strong>}</li>
-          <li><Button type="button" onClick={()=>update({view:"handling",definition:null,tab:null})}>配置办理事项与人员</Button>{handlers.length===0&&<strong> 当前没有具备办理权限的人员。</strong>}</li>
+          <li>{user.capabilities.canManageUsers ? <Link to="/system/organization">核对组织与职责</Link> : "请组织管理员核对负责人及职责"}，<Link to="/office/people">核对人员任职与账号</Link>。</li>
+          <li><Button type="button" onClick={()=>update({view:"handling",definition:null,tab:null})}>配置办理事项与人员</Button></li>
           <li>在流程定义中设置审批节点并保存。{draft.rules.length} 个流程可按需启用。</li>
           <li><Button type="button" disabled={hasUnsavedChanges} onClick={()=>setDeployment("Publish")}>选择流程并批量预检</Button>，按具体提示修正后确认发布。</li>
         </ol>
@@ -262,30 +256,12 @@ function ApprovalSettingsEditor({
                     currentCompanyCode={user.companyScope}
                     definitions={draft.rules}
                     stages={rule.stages}
-                    accounts={accounts}
-                    handlers={handlers}
                     units={units}
                     onChange={(stages) => changeRule(index, { stages })}
                   />
                 )}
                 {tab === "notify" && (
-                  <OfficeField label="流程抄送（可查看进度，完成时通知）">
-                    <select
-                      multiple
-                      value={rule.notifyUserIds.map(String)}
-                      onChange={(event) =>
-                        changeRule(index, {
-                          notifyUserIds: Array.from(event.target.selectedOptions, (option) => Number(option.value)),
-                        })
-                      }
-                    >
-                      {accounts.map((account) => (
-                        <option key={account.id} value={account.id}>
-                          {account.fullName} · {account.username}
-                        </option>
-                      ))}
-                    </select>
-                  </OfficeField>
+                  <ApprovalAccountPicker client={client} label="流程抄送（可查看进度，完成时通知）" multiple values={rule.notifyUserIds} onChange={notifyUserIds=>changeRule(index,{notifyUserIds})}/>
                 )}
                 {tab === "history" && (
                   <ApprovalDefinitionHistory
@@ -339,7 +315,6 @@ function ApprovalSettingsEditor({
               <HandlingServicesEditor
                 client={client}
                 user={user}
-                accounts={handlers}
               />
             )}
             {view === "templates" && (
@@ -351,9 +326,8 @@ function ApprovalSettingsEditor({
               />
             )}
             {view === "delegations" && (
-              <ApprovalDelegationsEditor
+              <ApprovalDelegationsEditor client={client}
                 value={draft.delegations}
-                accounts={accounts}
                 timeZone={user.businessTimeZone}
                 onChange={(delegations) => setDraft((value) => ({ ...value, delegations }))}
               />
@@ -373,7 +347,7 @@ function ApprovalSettingsEditor({
       )}
       {view === "runtime" && (
         <>
-          <UnitWorkflowTasksPanel client={client} user={user} accounts={accounts} />
+          <UnitWorkflowTasksPanel client={client} user={user} />
           <WorkflowExceptionsPanel client={client} />
           <ApprovalActivationsPanel
             rules={draft.rules}

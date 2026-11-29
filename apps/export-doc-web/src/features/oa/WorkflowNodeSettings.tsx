@@ -1,13 +1,12 @@
 import { Button } from "../../ui/Button.tsx";
 import type { ExportDocManagerApiClient,OaApprovalStage,OaApprovalRule,OaRoutingUnit } from "../../api/index.ts";
-import type { ApprovalAccount } from "./useApprovalSettings.ts";
 import { OfficeField } from "../office/OfficeUi.tsx";
 import { WorkflowConditionEditor,conditionCount } from "./WorkflowConditionEditor.tsx";
 import { ApprovalSubflowEditor } from "./ApprovalSubflowEditor.tsx";
 import { ApprovalEscalationsEditor } from "./ApprovalEscalationsEditor.tsx";
 import { workflowKinds } from "./workflowDefinitionModel.ts";
 import { departmentSelfRouting } from "./workflowSelfApprovalModel.ts";
-export function WorkflowNodeSettings({client,stage,stages,onChange,accounts,units,currentCompanyCode,definitions,definition}:{client:ExportDocManagerApiClient;stage:OaApprovalStage;stages:OaApprovalStage[];onChange:(change:Partial<OaApprovalStage>)=>void;accounts:ApprovalAccount[];units:OaRoutingUnit[];currentCompanyCode:string;definitions:OaApprovalRule[];definition?:OaApprovalRule}) {
+export function WorkflowNodeSettings({client,stage,stages,onChange,units,currentCompanyCode,definitions,definition}:{client:ExportDocManagerApiClient;stage:OaApprovalStage;stages:OaApprovalStage[];onChange:(change:Partial<OaApprovalStage>)=>void;units:OaRoutingUnit[];currentCompanyCode:string;definitions:OaApprovalRule[];definition?:OaApprovalRule}) {
   const kind=stage.kind??"Approval";
   const selfRouting=departmentSelfRouting(stage);
   const expression={logic:stage.conditionLogic??"All",conditions:stage.conditions,groups:stage.conditionGroups??[]};
@@ -25,6 +24,6 @@ export function WorkflowNodeSettings({client,stage,stages,onChange,accounts,unit
       <p className="office-muted">未命中的节点会跳过；金额条件须限定币种。</p><WorkflowConditionEditor client={client} company={currentCompanyCode} definition={definition} value={expression} available={16-conditionCount(expression)} onChange={group=>onChange({conditionLogic:group.logic,conditions:group.conditions??[],conditionGroups:group.groups??[]})}/></details>
     {kind==="Exclusive"&&<details open><summary>排他分支（{branches.length}）</summary><p className="office-muted">须配置唯一默认分支；目标节点须以当前节点为前置。发布和执行都会拒绝多分支同时命中。</p>{branches.map((branch,i)=><fieldset className="office-resource-card" key={i}><legend>分支 {i+1}{branch.isDefault?" · 默认":""}</legend><OfficeField label="分支目标"><select required value={branch.target} onChange={e=>{const target=e.target.value;onChange({branches:branches.map((b,j)=>i===j?{...b,target}:b)});}}><option value="">选择同阶段前置已连线节点</option>{stages.filter(n=>n.key!==stage.key&&(n.phase??"Decision")===(stage.phase??"Decision")&&n.dependsOn.includes(stage.key)).map(n=><option key={n.key} value={n.key}>{n.name}</option>)}</select></OfficeField><label className="checkbox-field"><input type="radio" name={`default-${stage.key}`} checked={branch.isDefault??false} onChange={()=>onChange({branches:branches.map((b,j)=>({...b,isDefault:i===j,...(i===j?{condition:{logic:"All",conditions:[],groups:[]}}:{})}))})}/>默认分支</label>{!branch.isDefault&&<WorkflowConditionEditor client={client} company={currentCompanyCode} definition={definition} value={branch.condition??{logic:"All",conditions:[],groups:[]}} available={16-conditionCount(branch.condition??{})} onChange={condition=>patchBranch(i,{condition})}/>}<Button type="button" onClick={()=>onChange({branches:branches.filter((_,j)=>i!==j)})}>移除分支</Button></fieldset>)}<Button type="button" disabled={branches.length>=16} onClick={()=>onChange({branches:[...branches,{target:"",condition:{logic:"All",conditions:[],groups:[]},isDefault:branches.length===0}]})}>添加分支</Button></details>}
     {kind==="Subflow"&&stage.subflow&&<ApprovalSubflowEditor client={client} value={stage.subflow} definitionKeys={definitions.map(d=>({key:d.key,name:d.name}))} onChange={subflow=>onChange({subflow})}/>}
-    {(kind==="Approval"||kind==="Handling")&&<ApprovalEscalationsEditor client={client} value={stage.escalations} onChange={escalations=>onChange({escalations})} accounts={accounts} unitId={unitId}/>}
+    {(kind==="Approval"||kind==="Handling")&&<ApprovalEscalationsEditor client={client} value={stage.escalations} onChange={escalations=>onChange({escalations})} unitId={unitId}/>}
   </>;
 }

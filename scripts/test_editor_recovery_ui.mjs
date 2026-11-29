@@ -34,11 +34,11 @@ getSettings:async()=>({settings:{system:{documentFieldLabels:{}},report:{}},secr
 listCustomOptions:async({optionType})=>({optionType,options:[]}),
 getBackupPlan:async()=>({revision:1,settingsRevision:1,plan:{enabled:false},webDav:{},runningJobId:"missing"}),
 getJob:async()=>{window.jobCalls++;if(!window.jobAvailable)throw new ApiError(404,"missing job");return {jobId:"missing",status:"Succeeded"};}};
-function Invoice(){window.ws=useInvoiceEditorWorkspace({businessDate:"2026-11-08",client,mode:"edit"});return <button onClick={()=>void window.ws.handleReloadLatestInvoice()}>reload</button>}
+function Invoice(){window.ws=useInvoiceEditorWorkspace({businessDate:"2026-11-08",client,mode:window.mode==="imported"||window.mode==="new"?"new":"edit"});return <button onClick={()=>void window.ws.handleReloadLatestInvoice()}>reload</button>}
 function Backup(){window.backup=useBackupPlan(client,true);return <output>{window.backup.jobError}</output>}
 const qc=new QueryClient({defaultOptions:{queries:{retry:false,staleTime:30000,refetchOnWindowFocus:false},mutations:{retry:false}}});
 const permissions=["view","operate","manage"].map(action=>({resourceKey:"document.invoices",action,dataScope:"all"}));
-createRoot(document.getElementById("root")).render(<React.StrictMode><MemoryRouter initialEntries={["/invoices/7"]}><QueryClientProvider client={qc}>
+createRoot(document.getElementById("root")).render(<React.StrictMode><MemoryRouter initialEntries={[window.mode==="imported"?{pathname:"/invoices/new",state:{invoiceDraft:{...window.serverInvoice,id:0}}}:window.mode==="new"?"/invoices/new":"/invoices/7"]}><QueryClientProvider client={qc}>
 <PermissionAccessProvider permissions={permissions} subject={{id:1,companyScope:"",departmentId:""}} canManageSettings><ConfirmationProvider><UnsavedChangesProvider>
 {window.mode==="backup"?<Backup/>:<Routes><Route path="/invoices/:invoiceId" element={<Invoice/>}/></Routes>}
 </UnsavedChangesProvider></ConfirmationProvider></PermissionAccessProvider></QueryClientProvider></MemoryRouter></React.StrictMode>);
@@ -52,7 +52,7 @@ async function scenario(mode, check, rows = 1) {
     await page.setContent('<!doctype html><html lang="zh-CN"><title>Editor recovery</title><div id="root"></div></html>');
     await page.evaluate(value => Object.assign(window, value), { mode, rows });
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
-    await page.waitForFunction(mode => mode === "backup" ? Boolean(window.backup?.jobError) : window.ws?.invoice?.id === 7, mode);
+    await page.waitForFunction(mode => mode === "backup" ? Boolean(window.backup?.jobError) : window.ws?.invoice?.id === (mode==="imported"||mode==="new"?0:7), mode);
     await check(page); assert.deepEqual(errors, []); passed++;
   } finally { await page.close(); }
 }
@@ -61,6 +61,16 @@ async function reload(page) {
   await page.getByRole("button", { name: "加载最新版本", exact: true }).click();
 }
 try {
+  await scenario("imported", async page => {
+    await page.waitForFunction(() => window.ws.hasUnsavedInvoiceChanges);
+    await page.evaluate(() => { void window.ws.handleBackToInvoiceList(); });
+    await page.getByRole("dialog").waitFor();
+    assert.equal(await page.evaluate(() => window.ws.invoice.id), 0);
+  });
+  await scenario("new", async page => {
+    await page.evaluate(() => new Promise(resolve=>requestAnimationFrame(resolve)));
+    assert.equal(await page.evaluate(() => window.ws.hasUnsavedInvoiceChanges), false);
+  });
   for (const fail of [false, true]) await scenario("invoice", async page => {
     await page.evaluate(fail => { window.ws.patchInvoice({ invoiceNo: "LOCAL" }); window.failRefresh = fail; window.serverInvoice = { ...window.serverInvoice, invoiceNo: "SERVER-2", rowVersion: "native:2" }; }, fail);
     await page.waitForFunction(() => window.ws.hasUnsavedInvoiceChanges);

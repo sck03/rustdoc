@@ -10,14 +10,13 @@ import { buildAuditLogExportFileName, createAuditLogFilterRequest } from "../aud
 type Command = "export" | "download" | "delete" | "cleanup" | "select-path";
 export function useAuditLogCommands({
   client, canManageAuditLogs, committedFilters, exportPath, cleanupDaysNumber,
-  totalCount, defaultExportDirectory, setExportPath, setActionMessage, clearSelection,
+  defaultExportDirectory, setExportPath, setActionMessage, clearSelection,
 }: {
   client: ExportDocManagerApiClient;
   canManageAuditLogs: boolean;
   committedFilters: AuditLogFilters;
   exportPath: string;
   cleanupDaysNumber: number;
-  totalCount: number;
   defaultExportDirectory: string;
   setExportPath(path: string): void;
   setActionMessage(message: { kind: "success" | "error"; text: string } | null): void;
@@ -38,7 +37,7 @@ export function useAuditLogCommands({
           const blob = await client.downloadAuditLogs({ body }, { signal });
           checkCurrent();
           downloadBlob(blob, buildAuditLogExportFileName());
-          setActionMessage({ kind: "success", text: `已下载 ${totalCount} 条审计日志。` });
+          setActionMessage({ kind: "success", text: "已下载符合筛选条件的审计日志。" });
           return;
         }
         const response = command === "export"

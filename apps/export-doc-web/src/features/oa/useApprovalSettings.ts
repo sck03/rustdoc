@@ -27,28 +27,17 @@ import {
 } from "./approvalSettingsMerge.ts";
 export type { ApprovalSettingsField } from "./approvalSettingsMerge.ts";
 
-export type ApprovalAccount = {
-  id: number;
-  fullName: string;
-  username: string;
-  departmentId: string;
-  departmentName?: string;
-  contexts?: { id: string; name: string; departmentId: string; departmentName?: string }[];
-};
 export function useApprovalSettings(client: ExportDocManagerApiClient, user: ApiUserDto) {
   return useQuery({
     queryKey: ["office", "approval-settings", user.id, user.companyScope, user.contextId],
     enabled: user.capabilities.canManageUsers || user.capabilities.unitManagement?.workflows,
     queryFn: async ({ signal }) => {
-      const [settings, accounts, routing] = await Promise.all([
+      const [settings, routing] = await Promise.all([
         client.getOaApprovalSettings({ signal }),
-        client.getUnitApproverOptions({}, { signal }),
         client.getOaRoutingUnits({ signal }),
       ]);
       return {
         settings,
-        accounts: accounts.users,
-        handlers: accounts.handlers,
         routingUnits: routing.items,
       };
     },

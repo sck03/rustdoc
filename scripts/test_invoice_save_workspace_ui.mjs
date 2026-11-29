@@ -10,7 +10,7 @@ import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
 import {MemoryRouter,useLocation} from "react-router-dom";
 import {useInvoicePersistenceOperations} from ${source("features/invoices/useInvoicePersistenceOperations.ts")};
 import {useInvoiceItemsWorkspace} from ${source("features/invoices/useInvoiceItemsWorkspace.ts")};
-import {createEmptyInvoice} from ${source("features/invoices/invoiceModel.ts")};
+import {createEmptyInvoice,createInvoiceDetailsProjector} from ${source("features/invoices/invoiceModel.ts")};
 import {createEmptyInvoiceItem} from ${source("features/invoices/invoiceItemsEditorModel.ts")};
 import {InvoiceItemsEditor} from ${source("features/invoices/InvoiceItemsEditor.tsx")};
 import {NumberField} from ${source("ui/FormFields.tsx")};
@@ -39,7 +39,8 @@ window.switchProductClient=()=>setActiveClient({...client});window.revokeProduct
 const [feedback,setPendingHsFeedback]=useState([]);const location=useLocation();window.locationState=location.state;window.currentRoute=location.pathname;
 const mutations=useInvoicePersistenceOperations({client,invoice,invoiceId:id,isNew:id===0,pendingHsFeedback:feedback,resetItemEditHistory:()=>window.resets++,
 setConcurrencyMessage:setMessage,setInvoice,setMessage,setPendingHsFeedback,setPersistedInvoiceDraft,setPersistedInvoiceStatus:()=>{},setSuccessMessage});
-const items=useInvoiceItemsWorkspace({client:activeClient,invoice,setInvoice,setSuccessMessage,isEditable:true,canSaveToProductLibrary:productAllowed,setMessage});
+const [projectDetails]=useState(createInvoiceDetailsProjector);
+const items=useInvoiceItemsWorkspace({projectDetails,client:activeClient,invoice,setInvoice,setSuccessMessage,isEditable:true,canSaveToProductLibrary:productAllowed,setMessage});
 window.actions={save:()=>mutations.saveInvoiceMutation.mutate({...invoice}),product:()=>items.saveItemToProductLibrary(0),
 paste:()=>{try{items.pasteItemTable(0,"styleNo",Array(5001).fill(["item"]));}catch(error){setMessage(error.message);}}};
 window.baseline=baseline;window.invoice=invoice;window.saveBusy=mutations.saveInvoiceMutation.isPending;

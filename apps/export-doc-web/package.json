@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:refactor-lifecycle-ui": "node ../../scripts/test_refactor_lifecycle_ui.mjs",
+    "test:refactor-lifecycle-ui": "node ../../scripts/test_refactor_lifecycle_ui.mjs && node ../../scripts/test_approval_account_picker_ui.mjs",
     "test:review-consistency-ui": "node ../../scripts/test_review_consistency_ui.mjs",
     "test:resource-contracts-ui": "node ../../scripts/test_resource_contracts_ui.mjs && node ../../scripts/test_print_cancellation_ui.mjs",
     "test:recovery-tracking-exports-ui": "node ../../scripts/test_recovery_tracking_exports_ui.mjs",

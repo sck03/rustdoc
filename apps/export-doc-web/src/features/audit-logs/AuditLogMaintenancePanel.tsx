@@ -66,7 +66,7 @@ export function AuditLogMaintenancePanel({
       <div className="section-header">
         <div>
           <h2>导出与维护</h2>
-          <span>当前查询共 {currentResultCount} 条；维护操作不会写入系统用户目录。</span>
+          <span>当前查询共 {currentResultCount} 条；单次导出最多 50,000 条。</span>
         </div>
       </div>
 
@@ -121,7 +121,7 @@ export function AuditLogMaintenancePanel({
             <CalendarClock size={19} aria-hidden="true" />
             <div>
               <h3>按保留期清理</h3>
-              <p>保留最近指定天数，删除更早的历史日志；当前筛选条件不参与清理。</p>
+              <p>保留最近指定天数，每次最多清理 2,000 条更早的日志；当前筛选不参与清理。</p>
             </div>
           </div>
           <Field label="保留最近" className="audit-log-retention-filter">
@@ -161,7 +161,7 @@ export function AuditLogMaintenancePanel({
           <div>
             <strong>只删除已提交筛选条件命中的日志</strong>
             <p>
-              适合清除测试账号或特定业务记录。必须先设置筛选条件并点击查询；无筛选时请使用上方保留期清理。
+              每次最多删除 2,000 条。请先设置筛选并查询；清理结果会提示是否仍有匹配记录。
             </p>
             {filterSummary.length ? (
               <ul>

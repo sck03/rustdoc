@@ -452,6 +452,7 @@ delegate! {
     personnel_account_options(company:&str,person:i64,include_inactive:bool,keyword:&str,offset:i64,limit:i64)->(i64,Vec<Value>);
     unit_account_options(company:&str,date:&str,all:bool,keyword:&str,selected:Option<i64>,offset:i64,limit:i64)->(i64,Vec<Value>);
     unit_account_page(company:&str,date:&str,all:bool,before:Option<i64>,limit:i64)->Vec<Value>;
+    workflow_account_options(company:&str,date:&str,keyword:&str,before:Option<i64>,limit:i64)->Vec<Value>;
     workflow_notification_account_page(company:&str,date:&str,before:Option<i64>,limit:i64)->Vec<Value>;
     resource_has_open_requests(kind:&str,parent:i64,states:&[&str])->bool;
     booking_overlaps(company:&str,room:i64,from:&str,to:&str,states:&[&str])->bool;

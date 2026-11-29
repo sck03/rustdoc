@@ -241,6 +241,15 @@ fn scan(
         count += rows.len();
         before = next;
     }
+    if count == limit
+        && !tx
+            .query_audit_ids(&criteria.query(0, 1, false, Some(before)))?
+            .is_empty()
+    {
+        return Err(invalid(format!(
+            "筛选结果超过本次导出上限 {limit} 条，未生成文件。请缩小日期范围或增加筛选条件后导出。"
+        )));
+    }
     Ok(count)
 }
 fn command(count: usize, destination: &str, message: &str) -> Value {
@@ -333,60 +342,55 @@ pub fn handle(
         return Err(invalid("删除或清理审计记录前必须明确确认。"));
     }
     let mut criteria = Criteria::parse(body)?;
-    let hard_limit = if operation == CLEANUP_AUDIT_LOGS {
+    if operation == CLEANUP_AUDIT_LOGS {
         let days = body["daysToKeep"]
             .as_i64()
             .filter(|days| (1..=365_000).contains(days))
             .ok_or_else(|| invalid("保留天数必须为有效的正整数。"))?;
         criteria.end = Some(Timestamp::now() - jiff::SignedDuration::from_hours((days) * 24));
-        200_000
-    } else if operation == DELETE_AUDIT_LOGS_BY_CRITERIA && criteria.has_filter() {
-        50_000
-    } else {
+    } else if operation != DELETE_AUDIT_LOGS_BY_CRITERIA || !criteria.has_filter() {
         return Err(invalid("删除筛选结果前请至少设置一个筛选条件。"));
     };
+    // Keep one atomic, cancellable command within a short write-coordinator hold.
+    let hard_limit = 2_000;
     let limit = body["maxCount"]
         .as_u64()
         .filter(|value| *value > 0)
         .unwrap_or(hard_limit)
         .min(hard_limit) as usize;
-    let count = service
-        .store
-        .transaction_for(actor, operation, query, |tx, actor| {
-            let mut count = 0;
-            let mut before = i64::MAX;
-            while count < limit {
+    let (count, remaining) =
+        service
+            .store
+            .transaction_for(actor, operation, query, |tx, actor| {
                 crate::operation::check()?;
-                let ids = tx.query_audit_ids(&criteria.query(
-                    0,
-                    (limit - count).min(2000),
-                    false,
-                    Some(before),
-                ))?;
-                let Some(&next) = ids.last() else { break };
-                if next <= 0 || next >= before {
-                    return Err(super::error::unavailable("审计清理游标损坏。"));
+                let ids = tx.query_audit_ids(&criteria.query(0, limit, false, None))?;
+                let remaining = ids.len() == limit
+                    && !tx
+                        .query_audit_ids(&criteria.query(0, 1, false, ids.last().copied()))?
+                        .is_empty();
+                let count = tx.delete_audits(&ids)?;
+                if count > 0 {
+                    tx.append_audit_details(
+                        &AuditWrite {
+                            kind: "audit-maintenance",
+                            record_id: 0,
+                            version: 1,
+                            action: operation.id,
+                            actor_id: actor.id,
+                            occurred_at: &Timestamp::now()
+                                .strftime("%Y-%m-%dT%H:%M:%S.%3fZ")
+                                .to_string(),
+                            note: "",
+                        },
+                        &json!({"newValues":{"affectedCount":count}}),
+                    )?;
                 }
-                count += tx.delete_audits(&ids)?;
-                before = next;
-            }
-            if count > 0 {
-                tx.append_audit_details(
-                    &AuditWrite {
-                        kind: "audit-maintenance",
-                        record_id: 0,
-                        version: 1,
-                        action: operation.id,
-                        actor_id: actor.id,
-                        occurred_at: &Timestamp::now()
-                            .strftime("%Y-%m-%dT%H:%M:%S.%3fZ")
-                            .to_string(),
-                        note: "",
-                    },
-                    &json!({"newValues":{"affectedCount":count}}),
-                )?;
-            }
-            Ok(count)
-        })?;
-    serde_json::to_vec(&command(count, "", "审计记录已清理")).map_err(Into::into)
+                Ok((count, remaining))
+            })?;
+    let message = if remaining {
+        "本批审计记录已清理，仍有匹配记录；可继续执行清理"
+    } else {
+        "审计记录已清理"
+    };
+    serde_json::to_vec(&command(count, "", message)).map_err(Into::into)
 }

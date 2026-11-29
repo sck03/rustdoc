@@ -3,6 +3,7 @@ use export_doc_contracts::timestamp;
 use jiff::Timestamp;
 mod access;
 mod analytics;
+mod approvers;
 pub(super) use analytics::summary as workflow_summary;
 mod context;
 mod dispatch;
@@ -24,7 +25,7 @@ use super::{
     store::{self, Actor},
 };
 use crate::engine::store::Connection;
-pub(super) use access::{approvers, directory, save};
+pub(super) use access::{directory, save};
 pub(super) use context::{
     actors_for_operation, business_actors, contexts, for_operation, resolve,
     selected_appointment_id,
