@@ -20,12 +20,10 @@ pub(super) fn is_last_active_administrator(
 }
 
 pub(super) fn ensure_handover_complete(tx: &store::Connection, account: &Value) -> Result<()> {
-    if super::office_queries::account_clearance(tx, account)?["isClear"] != true {
-        return Err(conflict(
-            "仍有未结申请、审批、办理职责或业务资料，请先完成交接。",
-        ));
-    }
-    Ok(())
+    super::personnel_clearance::ensure(
+        &super::personnel_clearance::account_clearance(tx, account)?,
+        false,
+    )
 }
 
 pub(super) fn validate_deletion(
@@ -172,16 +170,15 @@ pub fn save(store: &Store, actor: &Actor, id: i64, mut body: Value) -> Result<Va
                 && previous
                     .as_ref()
                     .is_some_and(|user| user["isActive"] == true)
-                && super::office_queries::clearance(
-                    tx,
-                    &super::personnel_accounts::person_for_account(tx, id)?
-                        .ok_or_else(|| invalid("人员关联失效。"))?,
-                )?["canDepart"]
-                    != true
             {
-                return Err(conflict(
-                    "账号仍承担申请、审批、办理或组织负责人职责，请先交接再停用。",
-                ));
+                super::personnel_clearance::ensure(
+                    &super::personnel_clearance::clearance(
+                        tx,
+                        &super::personnel_accounts::person_for_account(tx, id)?
+                            .ok_or_else(|| invalid("人员关联失效。"))?,
+                    )?,
+                    true,
+                )?;
             }
         }
         body["organizationDepartments"] = json!(match &person {

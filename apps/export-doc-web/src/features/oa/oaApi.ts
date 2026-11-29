@@ -1,3 +1,4 @@
+import { downloadOfficeFile } from "../office/downloadOfficeFile.ts";
 import type { ApiRequestInit, ExportDocManagerApiClient, OaRequestSave, OaWorkflowCommandSave } from "../../api/index.ts";
 import { acknowledgedCommands, officeCommand, type OfficeActionInput } from "../office/officeCommands.ts";
 import type { OaActionName, OaKind } from "./oaModel.ts";
@@ -32,11 +33,12 @@ export function oaApi(client: ExportDocManagerApiClient, kind: OaKind) {
     decisions:(id:number,pageNumber:number,init?:ApiRequestInit)=>client[`listDecisionsOf${name}Request`]({id,pageNumber,pageSize:20},init),
     submissions: (id: number, pageNumber: number, init?: ApiRequestInit) => client[`listSubmissionsOf${name}Request`]({ id, pageNumber, pageSize: 20 }, init),
     submission: (id: number, submissionId: number, init?: ApiRequestInit) => client[`getSubmissionOf${name}Request`]({ id, submissionId }, init),
-    approvalPdf: (id: number, submissionId: number, init?: ApiRequestInit) => client[`downloadApprovalOf${name}Request`]({ id, submissionId }, init),
-    materials: (id: number, submissionId: number, init?: ApiRequestInit) => client[`downloadMaterialsOf${name}Request`]({ id, submissionId }, init),
+    approvalPdf: (id: number, submissionId: number, init?: ApiRequestInit) => client[`downloadApprovalOf${name}Request`]({ id, submissionId }, { ...init, maxBlobBytes: 16 * 1024 * 1024 }),
+    approvalDownload: (id: number, submissionId: number, fileName: string, init?: ApiRequestInit) => downloadOfficeFile(client, { operationId: `DownloadApprovalOf${name}Request`, id, submissionId }, fileName, init),
+    materials: (id: number, submissionId: number, fileName: string, init?: ApiRequestInit) => downloadOfficeFile(client, { operationId: `DownloadMaterialsOf${name}Request`, id, submissionId }, fileName, init),
     generateApproval: (id: number, submissionId: number, init?: ApiRequestInit) => client[`generateApprovalOf${name}Request`]({ id, submissionId }, init),
     upload: (id: number, body: FormData, init?: ApiRequestInit) => client[`uploadAttachmentTo${name}Request`]({ id, body }, init),
-    download: (id: number, attachmentId: number, init?: ApiRequestInit) => client[`downloadAttachmentOf${name}Request`]({ id, attachmentId }, init),
+    download: (id: number, attachmentId: number, fileName: string, init?: ApiRequestInit) => downloadOfficeFile(client, { operationId: `DownloadAttachmentOf${name}Request`, id, attachmentId }, fileName, init),
     remove: (id: number, attachmentId: number, body: OfficeActionInput, init?: ApiRequestInit) => client[`deleteAttachmentOf${name}Request`]({ id, attachmentId, body:officeCommand(client,`${kind}:${id}:remove:${attachmentId}`,body) }, init),
   };
 }

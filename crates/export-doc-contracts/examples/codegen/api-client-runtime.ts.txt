@@ -1,5 +1,5 @@
 export type AccessTokenProvider = string | ((signal?: AbortSignal) => string | undefined | Promise<string | undefined>);
-export type ApiRequestInit = RequestInit & { timeoutMs?: number };
+export type ApiRequestInit = RequestInit & { timeoutMs?: number; maxBlobBytes?: number };
 type QueryValue = string | number | boolean | null | undefined;
 const desktopAccessTokenHeaderName = "X-ExportDocManager-Desktop-Token";
 
@@ -93,7 +93,7 @@ export class ExportDocManagerApiClient {
     path: string,
     options: { query?: Record<string, QueryValue>; body?: unknown; init?: ApiRequestInit } = {},
   ): Promise<T> {
-    const { headers: initHeaders, body: _ignoredBody, signal: callerSignal, timeoutMs, ...restInit } = options.init ?? {};
+    const { headers: initHeaders, body: _ignoredBody, signal: callerSignal, timeoutMs, maxBlobBytes, ...restInit } = options.init ?? {};
     const timeout = createRequestTimeout(callerSignal, timeoutMs ?? this.defaultTimeoutMs);
     try {
       this.checkCurrent?.();
@@ -143,7 +143,7 @@ export class ExportDocManagerApiClient {
           throw this.responseError(response, await response.text(), requestSignal, token);
         }
 
-        return await response.blob() as T;
+        return await readBlob(response, maxBlobBytes, requestSignal) as T;
       }
 
       const responseText = await response.text();
@@ -161,6 +161,37 @@ export class ExportDocManagerApiClient {
       throwIfAborted(timeout.signal);
       this.checkCurrent?.();
     }
+  }
+}
+
+async function readBlob(response: Response, limit: number | undefined, signal: AbortSignal | undefined): Promise<Blob> {
+  if (limit === undefined) return response.blob();
+  if (!Number.isSafeInteger(limit) || limit <= 0) {
+    await response.body?.cancel();
+    throw new RangeError("文件预览容量上限无效。");
+  }
+  const overflow = () => new Error("文件超过页面预览容量，请下载后打开。");
+  if (Number(response.headers.get("content-length")) > limit) {
+    await response.body?.cancel();
+    throw overflow();
+  }
+  if (!response.body) return new Blob([], { type: response.headers.get("content-type") ?? "" });
+  const reader = response.body.getReader();
+  const chunks: BlobPart[] = [];
+  let size = 0;
+  try {
+    while (true) {
+      throwIfAborted(signal);
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > limit) throw overflow();
+      chunks.push(value);
+    }
+    return new Blob(chunks, { type: response.headers.get("content-type") ?? "" });
+  } finally {
+    try { await reader.cancel(); } catch { /* Preserve the read or cancellation error. */ }
+    finally { reader.releaseLock(); }
   }
 }
 

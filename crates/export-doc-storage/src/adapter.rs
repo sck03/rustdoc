@@ -223,6 +223,12 @@ pub(crate) trait Adapter: Send {
             )?
             .is_empty())
     }
+    fn personnel_resource_clearance(
+        &self,
+        query: &PersonnelResourceClearance<'_>,
+    ) -> Result<(i64, Vec<Value>)> {
+        personnel_clearance_query::query(self, query)
+    }
 
     fn supplier_overview(
         &self,

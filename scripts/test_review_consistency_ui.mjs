@@ -79,7 +79,7 @@ try {
   assert.equal(await page.getByRole('button', { name: '重试', exact: true }).count(), 1);
   await page.evaluate(() => window.render('jobs'));
   await page.waitForFunction(() => Boolean(window.permissions));
-  assert.equal(await page.evaluate(() => window.permissions.canRetryJob({ retryOperation: 'StartExcelTemplateExportJob', canRetry: true })), true);
+  assert.equal(await page.evaluate(() => window.permissions.canRetryJob({ canRetry: true })), true);
   assert.equal(await page.evaluate(() => window.permissions.canRetryJob({ canRetry: false })), false);
   await page.evaluate(() => window.render('jobs', 1, []));
   await page.waitForFunction(() => !window.permissions.jobPermission.canOperate);

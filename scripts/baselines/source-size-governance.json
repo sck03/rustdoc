@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "capturedAt": "2026-09-13",
   "updatedAt": "2026-11-29",
-  "reviewNotes": "2026-11-29 reviewed consistency fixes: shared HS lifecycle, authoritative retry capability, tracked terminal receipts, common OA catalog, target-bound capacity samples, independent scheduler budgets and four bounded catalog readers with propagated cancellation. Removed empty retryRequestJson and duplicate frontend retry rules. Separated S3 response parsing with allowlisted actionable dependency errors and receipt checks; PostgreSQL All includes isolated correctness and recovery UI suites. Native production 127887 and tests/examples 40912. Preserve all existing per-file ceilings, other aggregate baselines and 75/120 future-growth allowances. Current evidence: docs/archive/2026-11/2026-11-29一致性性能重构与清理.md. Earlier baseline decisions remain in Git and the dated implementation records.",
+  "reviewNotes": "2026-11-29 reviewed resource and contract refactor: extracted personnel clearance storage/query/use-case/view modules; added OA session-bound browser tickets and atomic desktop saves using the shared authorized download service; bounded preview reads and separated accepted job receipts from automatic download observation. Removed unused canViewAllBusinessData/retryOperation projections and retry aliases. Nine explicit contract deltas preserve unrelated endpoints. Native production 128325, tests/examples 41215, automation 34375; preserve all per-file ceilings and 75/120/150 future-growth allowances. Current evidence: docs/archive/2026-11/2026-11-29资源契约重构与定向清理.md. Prior evidence remains in Git and dated records.",
   "rules": [
     {
       "name": "repository web production default",
@@ -38,9 +38,9 @@
       "filePattern": "^.+\\.rs$",
       "excludePattern": "/(?:tests|examples)/|/generated_api\\.rs$",
       "maximumLines": 900,
-      "baselineAggregateLines": 127887,
+      "baselineAggregateLines": 128325,
       "maximumAggregateGrowthLines": 75,
-      "maximumAggregateLines": 127962,
+      "maximumAggregateLines": 128400,
       "reportFiles": false
     },
     {
@@ -52,9 +52,9 @@
       "filePattern": "^.+\\.rs$",
       "relativePathPattern": "/(?:tests|examples)/",
       "maximumLines": 1200,
-      "baselineAggregateLines": 40912,
+      "baselineAggregateLines": 41215,
       "maximumAggregateGrowthLines": 120,
-      "maximumAggregateLines": 41032,
+      "maximumAggregateLines": 41335,
       "reportFiles": false
     },
     {
@@ -67,9 +67,9 @@
       "filePattern": "^.+\\.(?:mjs|ps1|cmd|yml|yaml)$",
       "excludePattern": "^(?:scripts/[^/]*native[^/]*\\.(?:mjs|ps1|cmd)$|deploy/rust-native/|\\.github/workflows/rust-native-validation\\.yml$)",
       "maximumLines": 2300,
-      "baselineAggregateLines": 34169,
+      "baselineAggregateLines": 34375,
       "maximumAggregateGrowthLines": 150,
-      "maximumAggregateLines": 34319,
+      "maximumAggregateLines": 34525,
       "reportFiles": false
     },
     {

@@ -2,13 +2,14 @@ import { useState } from "react";
 import type { ApiInvoiceListItemDto, ApiReportTemplateDto, BackgroundJobSnapshot, ExportDocManagerApiClient } from "../../api/index.ts";
 import { queryKeys } from "../../api/queryKeys.ts";
 import { useConfirmation } from "../../ui/confirmationContext.ts";
-import { downloadCompletedJobResult, downloadJobResultWhenReady } from "../../ui/downloadJobResult.ts";
+import { downloadCompletedJobResult } from "../../ui/downloadJobResult.ts";
 import { readApiError } from "../../ui/formUtils.ts";
 import { useScopedMutation } from "../../ui/useScopedMutation.ts";
 import { useScopedSave } from "../../ui/useScopedSave.ts";
 import { isAbortError } from "../../ui/useAbortableOperation.ts";
 import { fileNameFromPath, isTerminalJob, readPathLines } from "./jobPresentation.ts";
 import { createInvoiceReportExport } from "./invoiceReportExport.ts";
+import { useJobAutoDownload } from "./useJobAutoDownload.ts";
 import { invoiceReportBatchIssue, useInvoiceReportBatchOptions } from "./useInvoiceReportBatchOptions.ts";
 
 type Options = {
@@ -41,6 +42,7 @@ export function useJobCenterOperations({ client, canOperate, canManage, canCreat
   function showSuccess(nextMessage: string) { setMessage(nextMessage); setMessageTone("success"); }
   function showError(nextMessage: string) { setMessage(nextMessage); setMessageTone("error"); }
   function handleChildMessage(nextMessage: string | null) { nextMessage ? showError(nextMessage) : clearFeedback(); }
+  const autoDownload = useJobAutoDownload(client, canOperate && !desktopAvailable, showError);
 
   const refreshKeys = () => [queryKeys.jobsRoot()];
   const cancelMutation = useScopedMutation("jobs", client, {
@@ -72,13 +74,11 @@ export function useJobCenterOperations({ client, canOperate, canManage, canCreat
       if (!desktopAvailable) {
         const form = new FormData();
         pdfUploadFiles.forEach((file) => form.append("files", file, file.name));
-        const job = await client.uploadAndStartPdfMergeDownloadJob({ body: form }, { signal });
-        await downloadJobResultWhenReady(client, job, "merged.pdf", { signal });
-        return job;
+        return client.uploadAndStartPdfMergeDownloadJob({ body: form }, { signal });
       }
       return client.startPdfMergeSaveToPathJob({ body: { sourceFiles: readPathLines(pdfSources), destinationPath: pdfDestination.trim() } }, { signal });
     },
-    onSuccess: (job) => { focusJob(job.jobId, `已创建 PDF 合并任务：${job.jobId}`); setPdfDestination(""); setPdfUploadFiles([]); },
+    onSuccess: (job) => { focusJob(job.jobId, `已创建 PDF 合并任务：${job.jobId}`); setPdfDestination(""); setPdfUploadFiles([]); autoDownload(job, "merged.pdf"); },
     refreshKeys,
     onError: (error) => showError(readApiError(error)),
   });
@@ -87,7 +87,7 @@ export function useJobCenterOperations({ client, canOperate, canManage, canCreat
       const body = { invoiceIds: reportInvoices.map((invoice) => invoice.id), reportType: "ExportDocument", templatePath: "", templatePaths: reportTemplatePaths, withSeal: reportWithSeal, destinationPath: desktopAvailable ? reportZipDestination.trim() : "" };
       return createInvoiceReportExport(client, body, desktopAvailable, signal);
     },
-    onSuccess: (job) => { focusJob(job.jobId, `已创建批量报表 ZIP 任务：${job.jobId}`); setReportZipDestination(""); },
+    onSuccess: (job) => { focusJob(job.jobId, `已创建批量报表 ZIP 任务：${job.jobId}`); setReportZipDestination(""); autoDownload(job, "invoice-reports.zip"); },
     refreshKeys,
     onError: (error) => showError(readApiError(error)),
   });

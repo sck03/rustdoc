@@ -4,7 +4,6 @@ import type { ApiUserDto, ExportDocManagerApiClient, ResourceSubmission } from "
 import { InlineNotice } from "../../ui/PageState.tsx";
 import { readApiError } from "../../ui/formUtils.ts";
 import { formatBusinessDateTime } from "../../ui/businessTime.ts";
-import { downloadBlob } from "../../ui/downloadBlob.ts";
 import { Pagination } from "../../ui/primitives/Pagination.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { useServerPageNumber } from "../../ui/useServerPageNumber.ts";
@@ -52,7 +51,7 @@ function Snapshot({ document, api, row, user }: { document: ResourceSubmission; 
       : <><p>{request.quantity ?? "数量受限"} {request.unit}</p><p>{request.purpose}</p></>}
     <OaApprovalSteps plan={request.approvalPlan} user={user} />
     <ul>{request.attachments.map(file => <li key={file.id}>{file.fileName} <Button variant="secondary" disabled={operation.busy}
-      onClick={() => void operation.run(signal => api.download(row.id, file.id, { signal }), blob => downloadBlob(blob, file.fileName), false)}>下载该版本原文件</Button></li>)}</ul>
+      onClick={() => void operation.run(signal => api.download(row.id, file.id, file.fileName, { signal }), () => {}, false)}>下载该版本原文件</Button></li>)}</ul>
     {operation.error && <InlineNotice tone="error">{operation.error}</InlineNotice>}
   </article>;
 }

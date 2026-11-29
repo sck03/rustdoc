@@ -372,11 +372,11 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
         ("unitCodes",a(s())),("departments",a(r("ApiPermissionDepartmentScopeDto"))),("projectIds",a(s()))
     ]).required(vec!["resourceKey","action","mode","unitCodes","departments","projectIds"])),
     ("ApiUserCapabilitiesDto",o(vec![
-        ("canManageSettings",b()),("canManageUsers",b()),("canViewAllBusinessData",b()),
+        ("canManageSettings",b()),("canManageUsers",b()),
         ("canUseDocumentWorkspace",b()),("canUseSalesWorkspace",b()),("productEdition",s()),
         ("enabledModules",a(s())),("moduleAccess",a(r("ApiModuleAccessDto"))),("permissions",a(r("ApiPermissionGrantDto"))),("scopeRestrictions",a(r("ApiPermissionScopeRestrictionDto"))),
         ("oaAssignedOnly",b().default_value(serde_json::json!(false)).description("Restrict office requests to the user's own requests and explicitly assigned approval/handling work, within the ordinary data scopes.")),("availableFeatures",a(s())),("unitManagement",r("UnitManagement"))
-    ]).required(vec!["canManageSettings","canManageUsers","canViewAllBusinessData","canUseDocumentWorkspace","canUseSalesWorkspace","productEdition","enabledModules","moduleAccess","permissions","scopeRestrictions","availableFeatures"])),
+    ]).required(vec!["canManageSettings","canManageUsers","canUseDocumentWorkspace","canUseSalesWorkspace","productEdition","enabledModules","moduleAccess","permissions","scopeRestrictions","availableFeatures"])),
     ("ApiUserDto",o(vec![
         ("id",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("username",s()),("fullName",s()),
         ("role",s()),("departmentId",s()),("companyScope",s()),
@@ -409,8 +409,8 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
         ("detailText",s()),("requestedBy",s()),("requestedByUserId",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),
         ("createdAt",s().format("date-time")),("startedAt",Schema::default().kind(Types::Many(vec![Primitive::Null,Primitive::String])).format("date-time")),("completedAt",Schema::default().kind(Types::Many(vec![Primitive::Null,Primitive::String])).format("date-time")),
         ("updatedAt",s().format("date-time")),("outputPath",s()),("errorMessage",s()),("failure",r("ApiErrorResponse")),
-        ("canCancel",b()),("canRetry",b()),("retryOperation",s())
-    ]).required(vec!["jobId","kind","title","status","statusText","detailText","requestedBy","requestedByUserId","createdAt","updatedAt","outputPath","errorMessage","canCancel","canRetry","retryOperation"])),
+        ("canCancel",b()),("canRetry",b())
+    ]).required(vec!["jobId","kind","title","status","statusText","detailText","requestedBy","requestedByUserId","createdAt","updatedAt","outputPath","errorMessage","canCancel","canRetry"])),
     ("BatchExportItem",o(vec![
         ("showSeal",b()),("name",s()),("templatePath",s()),
         ("isEnabled",b()),("reportType",s())

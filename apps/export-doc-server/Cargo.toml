@@ -7,7 +7,16 @@ publish.workspace = true
 description = "Shared Rust HTTP adapter for Tauri, React and PostgreSQL editions"
 
 [features]
-default = ["postgres", "s3-backup"]
+default = ["postgres", "business", "s3-backup"]
+business = ["excel", "invoice-transfer", "exchange-rates", "hs-remote", "mail", "ocr", "ai", "single-window"]
+excel = ["export-doc-engine/excel"]
+invoice-transfer = ["export-doc-engine/invoice-transfer"]
+exchange-rates = ["export-doc-engine/exchange-rates"]
+hs-remote = ["export-doc-engine/hs-remote"]
+mail = ["export-doc-engine/mail"]
+ocr = ["export-doc-engine/ocr"]
+ai = ["export-doc-engine/ai"]
+single-window = ["export-doc-engine/single-window"]
 s3-backup = ["export-doc-engine/s3-backup"]
 postgres = ["export-doc-engine/postgres", "export-doc-storage/postgres"]
 
@@ -18,7 +27,7 @@ required-features = ["postgres"]
 
 [dependencies]
 export-doc-contracts = { path = "../../crates/export-doc-contracts" }
-export-doc-engine = { path = "../../crates/export-doc-engine", features = ["excel", "invoice-transfer", "exchange-rates", "hs-remote", "mail", "ocr", "ai", "single-window"] }
+export-doc-engine = { path = "../../crates/export-doc-engine" }
 export-doc-storage = { path = "../../crates/export-doc-storage" }
 axum = { version = "=0.8.9", default-features = false, features = ["http1", "json", "multipart", "tokio"] }
 tokio = { workspace = true, features = ["rt-multi-thread", "net", "signal", "time", "sync", "macros", "fs", "io-util"] }

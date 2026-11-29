@@ -87,13 +87,11 @@ pub fn validate(
                         || value["jobTitle"] != previous["jobTitle"]
                         || super::personnel_organization::organization(value)?
                             != super::personnel_organization::organization(previous)?;
-                    if changing_job
-                        && super::office_queries::clearance(connection, previous)?["isClear"]
-                            != true
-                    {
-                        return Err(conflict(
-                            "仍有未结申请或办理职责，请完成交接后再纠正任职信息。",
-                        ));
+                    if changing_job {
+                        super::personnel_clearance::ensure(
+                            &super::personnel_clearance::clearance(connection, previous)?,
+                            false,
+                        )?;
                     }
                     required(value, "employeeNumber", "工号", 50)?;
                     required(value, "jobTitle", "职位", 120)?;

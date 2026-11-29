@@ -10,10 +10,10 @@ import { OfficePager, OfficeQueryState } from "./OfficeUi.tsx";
 import { useRouteQuery } from "../../ui/useRouteQuery.ts";
 import { readRouteChoice } from "../../ui/routeQueryState.ts";
 import { useUnsavedChangesGuard } from "../../ui/unsavedChangesGuard.tsx";
-import { officeAccess, officeStatusLabels } from "./officeModel.ts";
+import { PersonnelClearancePanel } from "./PersonnelClearancePanel.tsx";
 import { employmentStatusLabels, employmentTypeLabels, personnelHistoryLabels, personnelReminders, personnelWorkflows } from "./personnelModel.ts";
 import { oaAccess, personnelChangeLabels } from "../oa/oaModel.ts";
-import { usePersonnelClearance, usePersonnelHistory, usePersonnelOperation, usePersonnelRecord } from "./usePersonnelData.ts";
+import { usePersonnelHistory, usePersonnelOperation, usePersonnelRecord } from "./usePersonnelData.ts";
 import { PersonnelFormDialog } from "./PersonnelFormDialog.tsx";
 import { PersonnelAccountDialog } from "./PersonnelAccountDialog.tsx";
 import { PersonnelUnlinkAccountDialog } from "./PersonnelUnlinkAccountDialog.tsx";
@@ -130,37 +130,4 @@ function PersonnelHistory({ client, user, id }: { client: ExportDocManagerApiCli
     </li>)}</ol>}
     <OfficePager page={model.query.data} paging={model.paging} busy={model.query.isFetching} />
   </>;
-}
-
-function PersonnelClearancePanel({ client, user, record }: { client: ExportDocManagerApiClient; user: ApiUserDto; record: PersonnelRecord }) {
-  const query = usePersonnelClearance(client, user, record.employee.id);
-  if (query.isPending) return <PageState tone="loading" title="正在核对交接事项" />;
-  if (query.isError) return <PageState tone="error" title="交接核对失败" description={readApiError(query.error)} action={<button className="command-button secondary" type="button" onClick={() => void query.refetch()}>重新核对</button>} />;
-  const data = query.data;
-  return <div className="personnel-clearance">
-    {(data.isCompanyExecutive || (data.reportingCount ?? 0) > 0) && <InlineNotice tone="warning">{data.isCompanyExecutive && "该人员仍是公司领导审批负责人。"}仍有 {data.reportingCount ?? 0} 位人员向其直属或职能汇报；离职、停用或解除账号绑定前须先交接。</InlineNotice>}
-    {[
-      { names: data.managedDepartments.map(department => department.name), title: "离职前需调整部门负责人", href: "/system/organization", label: "前往组织架构" },
-      { names: data.handlingServices ?? [], title: "需移交印章、证明或物品保管职责", href: "/office/approval-settings", label: "前往办理分工设置" },
-    ].filter(item => item.names.length).map(item => <InlineNotice key={item.href} tone="warning" title={item.title}>{item.names.join("、")}仍由该人员负责，请管理员先指定接任人员。{user.capabilities.canManageUsers && <> <Link to={item.href}>{item.label}</Link></>}</InlineNotice>)}
-    <InlineNotice tone={data.isClear ? "success" : "warning"} title={data.isClear ? "行政交接已结清" : "还有事项需要处理"}>
-      {data.isClear ? "目前没有未结清的行政或人事事项。" : `预约 ${data.meetingCount} 笔，物品申请／借用 ${data.supplyCount} 笔，行政与人事申请 ${data.approvalCount ?? 0} 笔。请先完成办理或取消申请。`}
-      {(data.approvalCount ?? 0) > 0 && <> <Link to="/office/approvals">前往申请与审批中心</Link></>}
-    </InlineNotice>
-    {(data.businessDataCount ?? 0) > 0 && <InlineNotice tone="warning" title="业务资料待交接">
-      发票 {data.invoiceCount ?? 0} 条、付款报销 {data.paymentCount ?? 0} 条、其他业务资料 {data.otherBusinessDataCount ?? 0} 条。
-      {user.capabilities.canManageUsers && <> <Link to="/system/maintenance?section=ownership">改派业务归属</Link></>}
-    </InlineNotice>}
-    {data.items.length > 0 && <ul>{data.items.map((item) => {
-      const kind = item.kind === "rooms" ? "rooms" : "supplies";
-      const path = kind === "rooms" ? "/office/meeting-rooms" : "/office/supplies";
-      const label = `${item.resourceName} · #${item.requestId} · ${officeStatusLabels[item.status] ?? item.status}${item.outstandingQuantity ? ` · 待归还 ${item.outstandingQuantity}` : ""}`;
-      return <li key={`${kind}-${item.requestId}`}>{officeAccess(user, kind).canSeeOthers ? <Link to={`${path}?requestId=${item.requestId}`}>{label}</Link> : label}</li>;
-    })}</ul>}
-    {(data.meetingCount > 20 || data.supplyCount > 20) && <p className="office-muted">每类显示前 20 笔，请在相应行政页面按申请人查看全部记录。</p>}
-    <div className="office-card-actions"><button type="button" className="command-button secondary" disabled={query.isFetching} onClick={() => void query.refetch()}>重新核对</button>
-      {(["rooms", "supplies"] as const).filter((kind) => officeAccess(user, kind).canSeeOthers).map((kind) =>
-        <Link key={kind} to={`/office/${kind === "rooms" ? "meeting-rooms" : "supplies"}?employeeId=${record.employee.id}`}>{kind === "rooms" ? "全部预约记录" : "全部物品记录"}</Link>)}
-    </div>
-  </div>;
 }

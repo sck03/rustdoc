@@ -11,12 +11,33 @@ use crate::generated_api::{
     Operation,
 };
 mod generated;
+mod office_save;
 
 #[cfg(test)]
 #[path = "downloads/tests/buffered.rs"]
 mod tests;
 
 impl NativeService {
+    pub fn authorize_office_download(
+        &self,
+        operation_id: &str,
+        parameters: &[(&str, String)],
+        token: &str,
+    ) -> Result<Operation> {
+        let operation = crate::generated_api::ALL_OPERATIONS
+            .iter()
+            .copied()
+            .find(|operation| operation.id == operation_id && super::oa::is_download(*operation))
+            .ok_or_else(|| super::error::invalid("未声明此办公材料下载操作。"))?;
+        if super::oa::metadata(operation).is_some_and(|meta| meta["action"] == "download") {
+            self.authorize_file_download(operation, parameters, token)?;
+        } else {
+            self.with_download_access(operation, token, |actor| {
+                super::oa::authorize_document_download(self, actor, operation, parameters)
+            })?;
+        }
+        Ok(operation)
+    }
     fn with_download_access<T>(
         &self,
         operation: Operation,

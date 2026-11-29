@@ -18746,9 +18746,6 @@
           "canUseSalesWorkspace": {
             "type": "boolean"
           },
-          "canViewAllBusinessData": {
-            "type": "boolean"
-          },
           "enabledModules": {
             "type": "array",
             "items": {
@@ -18788,7 +18785,6 @@
         "required": [
           "canManageSettings",
           "canManageUsers",
-          "canViewAllBusinessData",
           "canUseDocumentWorkspace",
           "canUseSalesWorkspace",
           "productEdition",
@@ -19428,9 +19424,6 @@
             "format": "int32",
             "pattern": "^-?(?:0|[1-9]\\d*)$"
           },
-          "retryOperation": {
-            "type": "string"
-          },
           "startedAt": {
             "type": [
               "null",
@@ -19466,8 +19459,7 @@
           "outputPath",
           "errorMessage",
           "canCancel",
-          "canRetry",
-          "retryOperation"
+          "canRetry"
         ]
       },
       "BatchExportItem": {
@@ -28799,6 +28791,51 @@
           "commandKey"
         ]
       },
+      "OfficeDownloadTicketRequest": {
+        "type": "object",
+        "properties": {
+          "attachmentId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "operationId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "submissionId": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "operationId",
+          "id"
+        ]
+      },
+      "OfficeFileSaveRequest": {
+        "type": "object",
+        "properties": {
+          "destinationPath": {
+            "type": "string",
+            "minLength": 1
+          },
+          "source": {
+            "$ref": "#/components/schemas/OfficeDownloadTicketRequest"
+          }
+        },
+        "required": [
+          "source",
+          "destinationPath"
+        ]
+      },
       "OfficeHandlingCommand": {
         "type": "object",
         "properties": {
@@ -31020,6 +31057,12 @@
             "type": "integer",
             "format": "int64"
           },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonnelClearanceBlocker"
+            }
+          },
           "businessDataCount": {
             "type": "integer",
             "format": "int64",
@@ -31098,7 +31141,49 @@
           "items",
           "managedDepartments",
           "isClear",
-          "canDepart"
+          "canDepart",
+          "blockers"
+        ]
+      },
+      "PersonnelClearanceBlocker": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "departureOnly": {
+            "type": "boolean"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "meetings",
+              "supplies",
+              "approvals",
+              "handling",
+              "business",
+              "departments",
+              "reporting",
+              "executive"
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "otherUnitCount": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "kind",
+          "count",
+          "otherUnitCount",
+          "departureOnly",
+          "message"
         ]
       },
       "PersonnelClearanceItem": {
@@ -68970,6 +69055,133 @@
         }
       }
     },
+    "/api/office/download-tickets": {
+      "post": {
+        "x-exportdoc-json-response-limit-bytes": 65536,
+        "x-exportdoc-timeout-seconds": 30,
+        "x-exportdoc-processing-slot": false,
+        "tags": [
+          "Office approvals"
+        ],
+        "operationId": "CreateOfficeDownloadTicket",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiDownloadTicket"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-exportdoc-policy": {
+          "requiresAuthentication": true,
+          "requiresDesktopAccess": true,
+          "requiresLicense": true,
+          "access": {
+            "bypass": true
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": [],
+            "DesktopAccess": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfficeDownloadTicketRequest"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/office/expense-requests": {
       "get": {
         "x-exportdoc-json-response-limit-bytes": 67108864,
@@ -73565,6 +73777,133 @@
           "action": "workflow-command",
           "resource": "office.expenses",
           "permission": "view"
+        }
+      }
+    },
+    "/api/office/files/save-to-path": {
+      "post": {
+        "x-exportdoc-json-response-limit-bytes": 65536,
+        "x-exportdoc-timeout-seconds": 86400,
+        "x-exportdoc-processing-slot": false,
+        "tags": [
+          "Office approvals"
+        ],
+        "operationId": "SaveOfficeFileToPath",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiCommandResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-exportdoc-policy": {
+          "requiresAuthentication": true,
+          "requiresDesktopAccess": true,
+          "requiresLicense": true,
+          "access": {
+            "bypass": true
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": [],
+            "DesktopAccess": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfficeFileSaveRequest"
+              }
+            }
+          }
         }
       }
     },
@@ -130645,6 +130984,157 @@
             "DesktopAccess": []
           }
         ],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "name": "Range",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/downloads/office/{token}": {
+      "get": {
+        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-timeout-seconds": 86400,
+        "x-exportdoc-processing-slot": false,
+        "tags": [
+          "Office approvals"
+        ],
+        "operationId": "DownloadOfficeFileWithTicket",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "Partial Content",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "416": {
+            "description": "Range Not Satisfiable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-exportdoc-policy": {
+          "requiresAuthentication": false,
+          "requiresDesktopAccess": false,
+          "requiresLicense": false,
+          "access": {
+            "bypass": true
+          }
+        },
+        "security": [],
         "parameters": [
           {
             "name": "token",

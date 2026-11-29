@@ -55,6 +55,7 @@ pub fn seconds(operation: &str) -> u64 {
         "StageServerMigrationRestore"
         | "UploadAndRestorePostgreSqlPhysicalBackup"
         | "DownloadJobResult"
+        | "SaveOfficeFileToPath"
         | "DownloadJobResultWithTicket"
         | "DownloadBusinessAttachmentWithTicket"
         | "DownloadRetainedFileWithTicket"

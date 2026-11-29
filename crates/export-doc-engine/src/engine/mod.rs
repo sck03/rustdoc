@@ -81,6 +81,7 @@ mod pdf_merge;
 mod permission_templates;
 mod personnel;
 mod personnel_accounts;
+mod personnel_clearance;
 mod personnel_files;
 mod personnel_labels;
 mod personnel_organization;
@@ -236,6 +237,12 @@ impl NativeService {
                 self.health()?;
             }
             return Ok(Vec::new());
+        }
+        if operation == SAVE_OFFICE_FILE_TO_PATH {
+            return crate::json_response::encode(
+                operation,
+                &self.save_office_file(body.as_ref().unwrap_or(&Value::Null), token)?,
+            );
         }
         #[cfg(feature = "excel")]
         if operation == EXPORT_HS_CODE_KNOWLEDGE {

@@ -85,46 +85,40 @@ enum Handler {
     Email,
 }
 // Persistence, public retry availability and execution use the same registry.
-fn registration(operation: &str) -> Option<(Handler, &'static str)> {
+fn registration(operation: &str) -> Option<Handler> {
     Some(match operation {
         #[cfg(feature = "excel")]
         "StartExcelTemplateDownloadJob"
         | "StartExcelTemplateSaveToPathJob"
         | "StartSingleWindowExcelTemplateDownloadJob"
-        | "StartSingleWindowExcelTemplateSaveToPathJob" => {
-            (Handler::Excel, "StartExcelTemplateExportJob")
-        }
+        | "StartSingleWindowExcelTemplateSaveToPathJob" => Handler::Excel,
         #[cfg(feature = "excel")]
         "StartBlankBookingSheetDownloadJob" | "StartBlankBookingSheetSaveToPathJob" => {
-            (Handler::Excel, "StartBlankBookingSheetExportJob")
+            Handler::Excel
         }
         #[cfg(feature = "excel")]
         "StartInvoiceBookingSheetDownloadJob" | "StartInvoiceBookingSheetSaveToPathJob" => {
-            (Handler::Excel, "StartInvoiceBookingSheetExportJob")
+            Handler::Excel
         }
         #[cfg(feature = "excel")]
         "UploadAndStartBookingSheetConvertDownloadJob"
-        | "StartBookingSheetConvertSaveToPathJob" => {
-            (Handler::Excel, "StartBookingSheetConvertJob")
-        }
+        | "StartBookingSheetConvertSaveToPathJob" => Handler::Excel,
         "StartInvoiceReportPdfDownloadJob" | "StartInvoiceReportPdfSaveToPathJob" => {
-            (Handler::Report, "StartInvoiceReportPdfJob")
+            Handler::Report
         }
         "StartPaymentVoucherPdfDownloadJob" | "StartPaymentVoucherPdfSaveToPathJob" => {
-            (Handler::Report, "StartPaymentVoucherPdfJob")
+            Handler::Report
         }
         "StartInvoiceReportPdfZipDownloadJob" | "StartInvoiceReportPdfZipSaveToPathJob" => {
-            (Handler::Report, "StartInvoiceReportPdfZipJob")
+            Handler::Report
         }
         #[cfg(feature = "excel")]
-        "DownloadQueriedInvoices" | "SaveQueriedInvoicesToPath" => {
-            (Handler::InvoiceQuery, "StartQueryInvoiceExportJob")
-        }
+        "DownloadQueriedInvoices" | "SaveQueriedInvoicesToPath" => Handler::InvoiceQuery,
         "StartInvoiceDocumentPackageDownloadJob" | "StartInvoiceDocumentPackageSaveToPathJob" => {
-            (Handler::DocumentPackage, "StartInvoiceDocumentPackageJob")
+            Handler::DocumentPackage
         }
         #[cfg(feature = "mail")]
-        "StartInvoiceDocumentEmailJob" => (Handler::Email, "StartInvoiceDocumentEmailJob"),
+        "StartInvoiceDocumentEmailJob" => Handler::Email,
         _ => return None,
     })
 }
@@ -192,9 +186,7 @@ impl Replay {
             return Err(invalid("任务重试参数超过容量上限。"));
         }
         job["_retry"] = descriptor;
-        let (_, public_operation) = registration(&self.operation)
-            .ok_or_else(|| invalid("此文件任务没有已声明的重试合同。"))?;
-        job["retryOperation"] = serde_json::json!(public_operation);
+        registration(&self.operation).ok_or_else(|| invalid("此文件任务没有已声明的重试合同。"))?;
         if let Some(input) = &self.input {
             if input.content.is_empty()
                 || input.content.len() > MAX_INPUT
@@ -323,7 +315,7 @@ pub(crate) fn execute(service: &NativeService, actor: &Actor, id: &str) -> Resul
     if service.provider()? != "SQLite" && NativeService::requires_local_transport(operation) {
         return Err(error(403, "服务器不能重试本机路径操作。"));
     }
-    let (handler, _) = registration(operation.id)
+    let handler = registration(operation.id)
         .ok_or_else(|| conflict("此任务不能自动重试，请回到原功能重新提交。"))?;
     let result = with_source(source, || match handler {
         #[cfg(feature = "excel")]

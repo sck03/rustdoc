@@ -4096,7 +4096,6 @@ export interface ApiUserCapabilitiesDto {
   canManageUsers: boolean;
   canUseDocumentWorkspace: boolean;
   canUseSalesWorkspace: boolean;
-  canViewAllBusinessData: boolean;
   enabledModules: string[];
   moduleAccess: ApiModuleAccessDto[];
   oaAssignedOnly?: boolean;
@@ -4249,7 +4248,6 @@ export interface BackgroundJobSnapshot {
   progressPercent?: number | null;
   requestedBy: string;
   requestedByUserId: number;
-  retryOperation: string;
   startedAt?: string | null;
   status: string;
   statusText: string;
@@ -6205,6 +6203,18 @@ export interface OfficeDecisionRequest {
   verificationValues?: Record<string, string | boolean>;
 }
 
+export interface OfficeDownloadTicketRequest {
+  attachmentId?: number;
+  id: number;
+  operationId: string;
+  submissionId?: number;
+}
+
+export interface OfficeFileSaveRequest {
+  destinationPath: string;
+  source: OfficeDownloadTicketRequest;
+}
+
 export interface OfficeHandlingCommand {
   commandKey: string;
   service: OfficeHandlingService;
@@ -6651,6 +6661,7 @@ export interface PersonnelAttachmentPage {
 
 export interface PersonnelClearance {
   approvalCount?: number;
+  blockers: PersonnelClearanceBlocker[];
   businessDataCount?: number;
   canDepart: boolean;
   handlingCount?: number;
@@ -6665,6 +6676,14 @@ export interface PersonnelClearance {
   paymentCount?: number;
   reportingCount?: number;
   supplyCount: number;
+}
+
+export interface PersonnelClearanceBlocker {
+  count: number;
+  departureOnly: boolean;
+  kind: "meetings" | "supplies" | "approvals" | "handling" | "business" | "departments" | "reporting" | "executive";
+  message: string;
+  otherUnitCount: number;
 }
 
 export interface PersonnelClearanceItem {
@@ -8459,6 +8478,10 @@ export interface CreateMeetingRoomRequest {
   body: MeetingRoomSaveRequest;
 }
 
+export interface CreateOfficeDownloadTicketRequest {
+  body: OfficeDownloadTicketRequest;
+}
+
 export interface CreateOfficeSupplyRequest {
   body: OfficeSupplySaveRequest;
 }
@@ -9106,6 +9129,11 @@ export interface DownloadMaterialsOfPurchaseRequestRequest {
 export interface DownloadMaterialsOfTravelRequestRequest {
   id: number;
   submissionId: number;
+  Range?: string;
+}
+
+export interface DownloadOfficeFileWithTicketRequest {
+  token: string;
   Range?: string;
 }
 
@@ -11094,6 +11122,10 @@ export interface SaveInvoiceTransferPackageToPathRequest {
 
 export interface SaveOaApprovalSettingsRequest {
   body: OaSettingsPatch;
+}
+
+export interface SaveOfficeFileToPathRequest {
+  body: OfficeFileSaveRequest;
 }
 
 export interface SavePositionRequest {

@@ -53,11 +53,21 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
     ("PersonnelAccountRequest",o(vec![("expectedVersion",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("userId",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("expectedAccountVersion",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$"))]).required(vec!["expectedVersion","userId","expectedAccountVersion"])),
     ("PersonnelClearance",o(vec![
         ("meetingCount",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("supplyCount",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("items",a(r("PersonnelClearanceItem"))),
-        ("managedDepartments",a(r("PersonnelManagedDepartment"))),("isClear",b()),("canDepart",b()),
+        ("managedDepartments",a(r("PersonnelManagedDepartment"))),("isClear",b()),("canDepart",b()),("blockers",a(r("PersonnelClearanceBlocker"))),
         ("approvalCount",i().format("int64")),("handlingCount",i().format("int64")),("handlingServices",a(s())),
         ("reportingCount",i().minimum(num("0"))),("isCompanyExecutive",b()),("businessDataCount",i().minimum(num("0")).format("int64")),
         ("invoiceCount",i().minimum(num("0")).format("int64")),("paymentCount",i().minimum(num("0")).format("int64")),("otherBusinessDataCount",i().minimum(num("0")).format("int64"))
-    ]).required(vec!["meetingCount","supplyCount","items","managedDepartments","isClear","canDepart"])),
+    ]).required(vec!["meetingCount","supplyCount","items","managedDepartments","isClear","canDepart","blockers"])),
+    ("OfficeDownloadTicketRequest",o(vec![
+        ("operationId",s().min_length(1).max_length(128)),("id",i().format("int64").minimum(num("1"))),
+        ("submissionId",i().format("int64").minimum(num("1"))),("attachmentId",i().format("int64").minimum(num("1")))
+    ]).required(vec!["operationId","id"])),
+    ("OfficeFileSaveRequest",o(vec![("source",r("OfficeDownloadTicketRequest")),("destinationPath",s().min_length(1))]).required(vec!["source","destinationPath"])),
+    ("PersonnelClearanceBlocker",o(vec![
+        ("kind",s().enumeration(Enumeration::Values(["meetings","supplies","approvals","handling","business","departments","reporting","executive"].map(|value| serde_json::json!(value)).into()))),
+        ("count",i().format("int64").minimum(num("1"))),("otherUnitCount",i().format("int64").minimum(num("0"))),
+        ("departureOnly",b()),("message",s())
+    ]).required(vec!["kind","count","otherUnitCount","departureOnly","message"])),
     ("PersonnelClearanceItem",o(vec![
         ("kind",s()),("requestId",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("resourceName",s()),
         ("status",s()),("outstandingQuantity",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$"))

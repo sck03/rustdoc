@@ -38,9 +38,11 @@ mod ordered_query;
 mod organization_query;
 pub use ordered_query::RecordOrder;
 pub use organization_query::OrganizationReference;
+mod personnel_clearance_query;
 mod personnel_links;
 mod personnel_memberships;
 mod personnel_query;
+pub use personnel_clearance_query::PersonnelResourceClearance;
 mod resource_open_query;
 mod supplier_overview_query;
 pub use job_query::{JobOutputRetention, JobQuery, JobRetention};
@@ -384,6 +386,7 @@ impl Connection {
     }
 }
 delegate! {
+    personnel_resource_clearance(query:&PersonnelResourceClearance<'_>)->(i64,Vec<Value>);
     scan_dashboard(scope:&DataScope<'_>,fields:&[(&str,&str)],before:Option<i64>,window:Option<(&str,&str)>,status:&str,limit:i64)->Vec<Value>;
     dashboard_counts(scope:&DataScope<'_>)->DashboardCounts;
     party_candidates(kind:&str,company:&str,keys:&[(&str,String)])->Vec<Value>;

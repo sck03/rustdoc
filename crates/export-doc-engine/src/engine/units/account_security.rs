@@ -40,7 +40,7 @@ pub(super) fn handle(store: &store::Store, actor: &Actor, body: &Value) -> Resul
         }
         store::check_version(&user,store::expected(body))?;
         if super::super::accounts::is_last_active_administrator(tx,&user)?{return Err(conflict("停用此维护管理员前须建立另一位启用的维护管理员。"));}
-        let clearance=super::super::office_queries::account_clearance(tx,&user)?;
+        let clearance=super::super::personnel_clearance::account_clearance(tx,&user)?;
         let receipt=user[command_receipts::FIELD].clone();user.as_object_mut().map(|v|v.remove(command_receipts::FIELD));
         clear_grants(&mut user);user["expectedVersion"]=user["versionNumber"].clone();
         let username=text(&user,"username");let scope=user.clone();

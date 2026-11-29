@@ -13,22 +13,7 @@ pub(in crate::engine) fn prepare(
     parameters: &[(&str, String)],
 ) -> Result<Download> {
     let meta = metadata(operation).ok_or_else(|| invalid("未知审批材料下载。"))?;
-    let partial = service.store.read(|tx| {
-        let (actor, row) = current(tx, actor, meta, records::id(parameters)?)?;
-        let snapshot = submissions::checked(tx, &row, submissions::id(parameters)?)?;
-        if snapshot["status"] != "Approved" {
-            return Err(conflict("提交版本尚未批准或已作废。"));
-        }
-        if super::super::materials::full(tx, &actor, &row, &snapshot)? {
-            return Ok(None);
-        }
-        if meta["action"] != "document-download" {
-            return Err(error(403, "完整归档需要完整材料权限。"));
-        }
-        Ok(Some(super::super::materials::snapshot(
-            tx, &actor, &row, snapshot,
-        )?))
-    })?;
+    let partial = capture(service, actor, meta, parameters)?;
     if let Some(snapshot) = partial {
         let mut reservation = service.jobs.reserve_download(PDF_LIMIT * 2, true)?;
         let cancelled = crate::operation::cancellation_flag();
@@ -241,4 +226,55 @@ fn gather(
         file_name,
         manifest,
     })
+}
+
+fn capture(
+    service: &NativeService,
+    actor: &Actor,
+    meta: &Value,
+    parameters: &[(&str, String)],
+) -> Result<Option<Value>> {
+    service.store.read(|tx| {
+        let (actor, row) = current(tx, actor, meta, records::id(parameters)?)?;
+        let snapshot = submissions::checked(tx, &row, submissions::id(parameters)?)?;
+        if snapshot["status"] != "Approved" {
+            return Err(conflict("提交版本尚未批准或已作废。"));
+        }
+        if super::super::materials::full(tx, &actor, &row, &snapshot)? {
+            return Ok(None);
+        }
+        if meta["action"] != "document-download" {
+            return Err(error(403, "完整归档需要完整材料权限。"));
+        }
+        Ok(Some(super::super::materials::snapshot(
+            tx, &actor, &row, snapshot,
+        )?))
+    })
+}
+pub(in crate::engine) fn authorize(
+    service: &NativeService,
+    actor: &Actor,
+    operation: Operation,
+    parameters: &[(&str, String)],
+) -> Result<Value> {
+    let meta = metadata(operation).ok_or_else(|| invalid("未知审批材料下载。"))?;
+    if let Some(snapshot) = capture(service, actor, meta, parameters)? {
+        return Ok(json!({"request":snapshot["request"],"approvalPlan":snapshot["approvalPlan"]}));
+    }
+    let source = service
+        .store
+        .read(|tx| gather(tx, actor, meta, parameters))?;
+    Ok(json!(
+        source
+            .files
+            .iter()
+            .map(|entry| json!([
+                entry.id,
+                entry.kind,
+                entry.info.file_name,
+                entry.info.digest,
+                entry.info.size
+            ]))
+            .collect::<Vec<_>>()
+    ))
 }

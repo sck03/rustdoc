@@ -84,7 +84,6 @@ function BaselineApp() {
       canManageSettings: true,
       canManageUsers: true,
       availableFeatures: baselineFeatures,
-      canViewAllBusinessData: true,
       canUseDocumentWorkspace: true,
       canUseSalesWorkspace: true,
       productEdition: "Full",

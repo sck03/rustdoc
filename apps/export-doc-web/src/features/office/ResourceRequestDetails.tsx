@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import type { ApiUserDto, ExportDocManagerApiClient } from "../../api/index.ts";
 import { readApiError } from "../../ui/formUtils.ts";
 import { InlineNotice } from "../../ui/PageState.tsx";
-import { downloadBlob } from "../../ui/downloadBlob.ts";
 import { AttachmentUploadPanel } from "../../ui/AttachmentUploadPanel.tsx";
 import { AttachmentDraftFields } from "../../ui/AttachmentDraftFields.tsx";
 import { useAttachmentDraft } from "../../ui/useAttachmentDraft.ts";
@@ -48,7 +47,7 @@ function Details({client,user,kind,row}: {client: ExportDocManagerApiClient;user
     {"reservationState" in current && current.reservationState === "Insufficient" && <InlineNotice tone="warning" title="批准已保留，库存待协调">当前尚未预留库存。补充库存后，办理人可重新尝试发放，系统会再次核对数量。</InlineNotice>}
     {editable && <AttachmentUploadPanel record={current} operation={operation} upload={(record,body,signal)=>{body.set("purpose","Supporting");return api.upload(record.id,body,{signal});}} />}
     {current.materialAccess?.omittedFields.includes("attachments") && <p className="office-muted">附件未在当前材料权限内展示。</p>}
-    <ul>{(current.attachments ?? []).map(file=><li className="office-card-actions" key={file.id}><span>{file.fileName} · {Math.ceil(file.sizeBytes/1024)} KiB</span><button type="button" className="command-button secondary" disabled={operation.busy} onClick={()=>void operation.run(signal=>api.download(current.id,file.id,{signal}),blob=>downloadBlob(blob,file.fileName),false)}>下载附件</button>{editable && <button type="button" className="text-button" onClick={()=>{setRemoving(file.id);setNote("");}}>移除附件</button>}</li>)}</ul>
+    <ul>{(current.attachments ?? []).map(file=><li className="office-card-actions" key={file.id}><span>{file.fileName} · {Math.ceil(file.sizeBytes/1024)} KiB</span><button type="button" className="command-button secondary" disabled={operation.busy} onClick={()=>void operation.run(signal=>api.download(current.id,file.id,file.fileName,{signal}),()=>{},false)}>下载附件</button>{editable && <button type="button" className="text-button" onClick={()=>{setRemoving(file.id);setNote("");}}>移除附件</button>}</li>)}</ul>
     <ApprovalDocument api={api} user={user} row={current} scope={kind} />
     <ResourceSubmissionHistory client={client} user={user} kind={kind} row={current}/>
     <WorkflowOperations client={client} row={current} disabled={query.isFetching}/>

@@ -20,14 +20,24 @@ const LIFETIME: Duration = Duration::from_secs(300);
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Target {
     Job(String),
+    Office {
+        operation: Operation,
+        parameters: Vec<(String, String)>,
+    },
     RetainedFile(String),
     PostgreSqlBackup(String),
-    BusinessAttachment { id: String, revision: String },
+    BusinessAttachment {
+        id: String,
+        revision: String,
+    },
 }
 impl Target {
     fn operation(&self) -> Operation {
         match self {
             Self::Job(_) => DOWNLOAD_JOB_RESULT_WITH_TICKET,
+            Self::Office { .. } => {
+                export_doc_contracts::generated_api::DOWNLOAD_OFFICE_FILE_WITH_TICKET
+            }
             Self::RetainedFile(_) => DOWNLOAD_RETAINED_FILE_WITH_TICKET,
             Self::PostgreSqlBackup(_) => DOWNLOAD_POSTGRE_SQL_PHYSICAL_BACKUP_WITH_TICKET,
             Self::BusinessAttachment { .. } => DOWNLOAD_BUSINESS_ATTACHMENT_WITH_TICKET,
@@ -40,6 +50,16 @@ impl Target {
     ) -> Result<export_doc_engine::engine::backup_io::Download, ApiError> {
         match self {
             Self::Job(id) => service.prepare_job_download(id, session),
+            Self::Office {
+                operation,
+                parameters,
+            } => {
+                let parameters = parameters
+                    .iter()
+                    .map(|(key, value)| (key.as_str(), value.clone()))
+                    .collect::<Vec<_>>();
+                service.prepare_file_download(*operation, &parameters, session)
+            }
             Self::RetainedFile(id) => service.prepare_file_download(
                 DOWNLOAD_RETAINED_FILE,
                 &[("id", id.clone())],
@@ -62,10 +82,77 @@ pub fn is_ticket_download(operation: Operation) -> bool {
     matches!(
         operation,
         DOWNLOAD_JOB_RESULT_WITH_TICKET
+            | export_doc_contracts::generated_api::DOWNLOAD_OFFICE_FILE_WITH_TICKET
             | DOWNLOAD_POSTGRE_SQL_PHYSICAL_BACKUP_WITH_TICKET
             | DOWNLOAD_BUSINESS_ATTACHMENT_WITH_TICKET
             | DOWNLOAD_RETAINED_FILE_WITH_TICKET
     )
+}
+pub fn is_ticket_creation(operation: Operation) -> bool {
+    use export_doc_contracts::generated_api::*;
+    matches!(
+        operation,
+        CREATE_JOB_DOWNLOAD_TICKET
+            | CREATE_OFFICE_DOWNLOAD_TICKET
+            | CREATE_BUSINESS_ATTACHMENT_DOWNLOAD_TICKET
+            | CREATE_RETAINED_FILE_DOWNLOAD_TICKET
+    )
+}
+pub fn capture_target(
+    service: &NativeService,
+    operation: Operation,
+    parameters: &[(&str, String)],
+    body: Option<&Value>,
+    token: &str,
+) -> Result<Target, ApiError> {
+    use export_doc_contracts::generated_api::*;
+    let value = |key| {
+        parameters
+            .iter()
+            .find(|(name, _)| *name == key)
+            .map(|(_, value)| value.clone())
+            .unwrap_or_default()
+    };
+    match operation {
+        CREATE_OFFICE_DOWNLOAD_TICKET => {
+            let input = body.ok_or_else(|| error(400, "缺少办公下载参数。"))?;
+            let parameters = ["id", "submissionId", "attachmentId"]
+                .into_iter()
+                .filter_map(|key| input[key].as_i64().map(|value| (key, value.to_string())))
+                .collect::<Vec<_>>();
+            // The generic ticket has no business grant. Source endpoint metadata
+            // and the material scope authorize issuance; prepare rechecks both.
+            let operation = service.authorize_office_download(
+                input["operationId"].as_str().unwrap_or(""),
+                &parameters,
+                token,
+            )?;
+            Ok(Target::Office {
+                operation,
+                parameters: parameters
+                    .into_iter()
+                    .map(|(key, value)| (key.into(), value))
+                    .collect(),
+            })
+        }
+        CREATE_JOB_DOWNLOAD_TICKET => {
+            let id = value("jobId");
+            service.authorize_job_download(&id, token)?;
+            Ok(Target::Job(id))
+        }
+        CREATE_RETAINED_FILE_DOWNLOAD_TICKET => {
+            service.authorize_file_download(DOWNLOAD_RETAINED_FILE, parameters, token)?;
+            Ok(Target::RetainedFile(value("id")))
+        }
+        CREATE_BUSINESS_ATTACHMENT_DOWNLOAD_TICKET => {
+            service.authorize_file_download(DOWNLOAD_BUSINESS_ATTACHMENT, parameters, token)?;
+            Ok(Target::BusinessAttachment {
+                id: value("id"),
+                revision: value("revision"),
+            })
+        }
+        _ => Err(error(400, "未声明此下载票据操作。")),
+    }
 }
 struct Ticket {
     target: Target,
@@ -287,6 +374,14 @@ mod tests {
         let binding = "a".repeat(64);
         for target in [
             Target::Job("job".into()),
+            Target::Office {
+                operation:
+                    export_doc_contracts::generated_api::DOWNLOAD_ATTACHMENT_OF_GENERAL_REQUEST,
+                parameters: vec![
+                    ("id".into(), "17".into()),
+                    ("attachmentId".into(), "3".into()),
+                ],
+            },
             Target::PostgreSqlBackup("backup-token".into()),
             Target::BusinessAttachment {
                 id: "17".into(),

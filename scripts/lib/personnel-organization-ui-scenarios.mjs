@@ -134,7 +134,7 @@ export async function runPersonnelOrganizationUi({page,open,read,waitFor,clickTe
   await read(page,"document.querySelector('.organization-managers button').click()");await clickText(page,"保存部门");
   await waitFor(page,"!document.querySelector('[data-dialog-purpose=content]')");await clickText(page,"人员档案","a");
   await waitFor(page,"document.querySelector('.personnel-card')");await clickText(page,"人员档案");await waitFor(page,"document.querySelector('.personnel-facts')");
-  await read(page,"window.__personnelClear=true");await clickText(page,"交接事项");await waitFor(page,"document.body.innerText.includes('离职前需调整部门负责人')");
+  await read(page,"window.__personnelClear=true");await clickText(page,"交接事项");await waitFor(page,"document.body.innerText.includes('部门负责人职责待交接') && !document.body.innerText.includes('交接已结清')");
   assert(await read(page,"document.querySelector('a[href*=\"change=Depart\"]') !== null"));
   assert.equal(await read(page,"[...document.querySelectorAll('button')].some(item=>item.textContent.trim()==='办理离职')"),false);
   await audit(page,"personnel-manager-departure-guard");

@@ -43,6 +43,9 @@ async fn json_response(
     (status, headers, value)
 }
 
+#[path = "files/office_tickets.rs"]
+mod office_tickets;
+
 #[tokio::test]
 async fn directory_upload_preview_commit_and_xlsx_download_use_the_existing_browser_contract() {
     let workspace = PathBuf::from(env!("CARGO_MANIFEST_DIR"))

@@ -3,7 +3,6 @@ import { useQuery } from "@tanstack/react-query";
 import type { ApiUserDto, ExportDocManagerApiClient, OaRequest, OaSubmission } from "../../api/index.ts";
 import { InlineNotice } from "../../ui/PageState.tsx";
 import { readApiError } from "../../ui/formUtils.ts";
-import { downloadBlob } from "../../ui/downloadBlob.ts";
 import { formatBusinessDateTime } from "../../ui/businessTime.ts";
 import { useServerPageNumber } from "../../ui/useServerPageNumber.ts";
 import { oaApi } from "./oaApi.ts";
@@ -35,7 +34,7 @@ function Snapshot({ document, api, row, user }: { document: OaSubmission; api: R
   return <article aria-label="提交时的申请资料"><h4>{document.formName} · {snapshot.title}</h4><p>{snapshot.employeeName} · {document.departmentName}</p>
       <OaRequestContent row={snapshot} user={user} />
       <OaApprovalSteps plan={snapshot.approvalPlan} notes={snapshot.approvalRoutingNotes} user={user} />
-      <ul>{snapshot.attachments.map(file=><li key={file.id}>{file.fileName} <button type="button" className="command-button secondary" disabled={operation.busy} onClick={()=>void operation.run(signal=>api.download(row.id,file.id,{signal}),blob=>downloadBlob(blob,file.fileName),false)}>下载该版本原文件</button></li>)}</ul>
+      <ul>{snapshot.attachments.map(file=><li key={file.id}>{file.fileName} <button type="button" className="command-button secondary" disabled={operation.busy} onClick={()=>void operation.run(signal=>api.download(row.id,file.id,file.fileName,{signal}),()=>{},false)}>下载该版本原文件</button></li>)}</ul>
     {operation.error&&<InlineNotice tone="error">{operation.error}</InlineNotice>}
   </article>;
 }

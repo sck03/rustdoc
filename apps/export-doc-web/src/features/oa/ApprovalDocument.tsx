@@ -4,7 +4,6 @@ import { useQuery } from "@tanstack/react-query";
 import type { ApiRequestInit, ApiUserDto } from "../../api/index.ts";
 import { approvalSubmissionOptions, type ApprovalDocumentData } from "./approvalSubmissionQuery.ts";
 import { useBlobUrl } from "../../ui/useBlobUrl.ts";
-import { downloadBlob } from "../../ui/downloadBlob.ts";
 import { InlineNotice } from "../../ui/PageState.tsx";
 import { readApiError } from "../../ui/formUtils.ts";
 import { OfficeDialog } from "../office/OfficeUi.tsx";
@@ -15,7 +14,8 @@ export type ApprovalDocumentApi<T extends Document = Document> = {
   submission: (id: number, submissionId: number, init?: ApiRequestInit) => Promise<T>;
   generateApproval: (id: number, submissionId: number, init?: ApiRequestInit) => Promise<T>;
   approvalPdf: (id: number, submissionId: number, init?: ApiRequestInit) => Promise<Blob>;
-  materials: (id: number, submissionId: number, init?: ApiRequestInit) => Promise<Blob>;
+  approvalDownload: (id: number, submissionId: number, fileName: string, init?: ApiRequestInit) => Promise<void>;
+  materials: (id: number, submissionId: number, fileName: string, init?: ApiRequestInit) => Promise<void>;
 };
 export function ApprovalDocument<T extends Document>({api,user,row,scope,submissionId = row.submissionId,renderContent}: {api: ApprovalDocumentApi<T>;user:ApiUserDto;row:{id:number;status:string;versionNumber:number;submissionId?:number};scope:string;submissionId?:number;renderContent?:(document:T)=>ReactNode}) {
   const operation = useOfficeOperation([["office","approval-document",scope,user.id,user.contextId,row.id]],false);
@@ -40,8 +40,8 @@ export function ApprovalDocument<T extends Document>({api,user,row,scope,submiss
       {document?.documentStatus === "Failed" && !partial && <Button type="button" variant="primary" disabled={operation.busy} onClick={()=>void operation.run(signal=>api.generateApproval(row.id,submissionId,{signal}),()=>{void query.refetch();})}>重试生成审批单</Button>}
       {available && <>
         <Button type="button" disabled={operation.busy} onClick={()=>void operation.run(signal=>api.approvalPdf(row.id,submissionId,{signal}),blob=>setPreview(new Blob([blob],{type:"application/pdf"})),false)}>预览／打印审批单</Button>
-        <Button type="button" variant="primary" disabled={operation.busy} onClick={()=>void operation.run(signal=>api.approvalPdf(row.id,submissionId,{signal}),blob=>downloadBlob(blob,name),false)}>下载审批单 PDF</Button>
-        <Button type="button" disabled={operation.busy || partial} onClick={()=>void operation.run(signal=>api.materials(row.id,submissionId,{signal}),blob=>downloadBlob(blob,`审批材料-${row.id}-v${document?.submissionNumber ?? 1}.zip`),false)}>下载审批单及原始附件</Button>
+        <Button type="button" variant="primary" disabled={operation.busy} onClick={()=>void operation.run(signal=>api.approvalDownload(row.id,submissionId,name,{signal}),()=>{},false)}>下载审批单 PDF</Button>
+        <Button type="button" disabled={operation.busy || !document?.materialAccess?.canDownloadArchive} onClick={()=>void operation.run(signal=>api.materials(row.id,submissionId,`审批材料-${row.id}-v${document?.submissionNumber ?? 1}.zip`,{signal}),()=>{},false)}>下载审批单及原始附件</Button>
       </>}
     </div>
     {operation.error && <InlineNotice tone="error">{operation.error}</InlineNotice>}

@@ -377,59 +377,25 @@ async fn execute(
                         .prepare(&state.service, &session)
                         .map(response::Reply::download);
                 }
-                if [
-                    DOWNLOAD_JOB_RESULT,
-                    CREATE_JOB_DOWNLOAD_TICKET,
-                    CREATE_BUSINESS_ATTACHMENT_DOWNLOAD_TICKET,
-                    CREATE_RETAINED_FILE_DOWNLOAD_TICKET,
-                ]
-                .contains(&operation)
-                {
+                if operation == DOWNLOAD_JOB_RESULT {
                     let id = parameters
                         .iter()
-                        .find(|(name, _)| *name == "jobId")
+                        .find(|(key, _)| *key == "jobId")
                         .map(|(_, value)| value.as_str())
                         .unwrap_or("");
-                    if operation == DOWNLOAD_JOB_RESULT {
-                        return state
-                            .service
-                            .prepare_job_download(id, &token)
-                            .map(response::Reply::download);
-                    }
-                    let target = if operation == CREATE_JOB_DOWNLOAD_TICKET {
-                        state.service.authorize_job_download(id, &token)?;
-                        downloads::Target::Job(id.into())
-                    } else if operation == CREATE_RETAINED_FILE_DOWNLOAD_TICKET {
-                        state.service.authorize_file_download(
-                            DOWNLOAD_RETAINED_FILE,
-                            &parameters,
-                            &token,
-                        )?;
-                        downloads::Target::RetainedFile(
-                            parameters
-                                .iter()
-                                .find(|(name, _)| *name == "id")
-                                .map(|(_, v)| v.clone())
-                                .unwrap_or_default(),
-                        )
-                    } else {
-                        state.service.authorize_file_download(
-                            DOWNLOAD_BUSINESS_ATTACHMENT,
-                            &parameters,
-                            &token,
-                        )?;
-                        let value = |key| {
-                            parameters
-                                .iter()
-                                .find(|(name, _)| *name == key)
-                                .map(|(_, value)| value.clone())
-                                .unwrap_or_default()
-                        };
-                        downloads::Target::BusinessAttachment {
-                            id: value("id"),
-                            revision: value("revision"),
-                        }
-                    };
+                    return state
+                        .service
+                        .prepare_job_download(id, &token)
+                        .map(response::Reply::download);
+                }
+                if downloads::is_ticket_creation(operation) {
+                    let target = downloads::capture_target(
+                        &state.service,
+                        operation,
+                        &parameters,
+                        body.as_ref(),
+                        &token,
+                    )?;
                     let (ticket, cookie) =
                         state
                             .tickets
@@ -473,6 +439,7 @@ async fn execute(
                         .map(response::Reply::bytes);
                 }
                 if let Some((name, bytes)) = upload {
+                    #[cfg(feature = "ocr")]
                     if operation == PREVIEW_UPLOADED_OCR_IMAGE {
                         return state
                             .service

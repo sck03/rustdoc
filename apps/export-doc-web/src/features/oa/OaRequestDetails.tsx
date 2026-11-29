@@ -5,7 +5,6 @@ import { requestPersonLabel } from "../office/requestIdentity.ts";
 import { useQuery } from "@tanstack/react-query";
 import type { ApiUserDto, ExportDocManagerApiClient, OaRequest } from "../../api/index.ts";
 import { formatBusinessDateTime } from "../../ui/businessTime.ts";
-import { downloadBlob } from "../../ui/downloadBlob.ts";
 import { readApiError } from "../../ui/formUtils.ts";
 import { InlineNotice } from "../../ui/PageState.tsx";
 import { Button } from "../../ui/Button.tsx";
@@ -70,7 +69,7 @@ export function OaRequestDetails({ client, user, row, onEdit, onDeleted }: { cli
       {operation.error && <InlineNotice tone="error">{operation.error}</InlineNotice>}
       {!row.attachments.length && <p className="office-muted">{row.materialAccess?.omittedFields.includes("attachments") ? "附件未在当前材料权限内展示。" : "尚未上传附件。"}</p>}
       <ul>{row.attachments.map((file) => <li key={file.id} className="office-card-actions"><span>{file.fileName} · {Math.ceil(file.sizeBytes / 1024)} KiB</span>
-        <span>{{ReimbursementForm:"付款报销单",Voucher:"发票／凭证",Supporting:"补充资料"}[file.purpose??"Voucher"]}</span><button className="command-button secondary" type="button" disabled={operation.busy} onClick={() => void operation.run((signal) => api.download(row.id, file.id, { signal }), (blob) => downloadBlob(blob, file.fileName), false)}>下载</button>
+        <span>{{ReimbursementForm:"付款报销单",Voucher:"发票／凭证",Supporting:"补充资料"}[file.purpose??"Voucher"]}</span><button className="command-button secondary" type="button" disabled={operation.busy} onClick={() => void operation.run((signal) => api.download(row.id, file.id, file.fileName, { signal }), () => {}, false)}>下载</button>
         {editable && <button className="command-button secondary" type="button" disabled={operation.busy} onClick={() => setAction(file.id)}>移除</button>}
       </li>)}</ul>
     </section>

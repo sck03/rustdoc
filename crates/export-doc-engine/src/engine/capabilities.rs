@@ -30,6 +30,7 @@ impl NativeService {
                 START_PDF_MERGE_SAVE_TO_PATH_JOB
                     | SAVE_QUERIED_INVOICES_TO_PATH
                     | SAVE_BUSINESS_ATTACHMENT_TO_PATH
+                    | SAVE_OFFICE_FILE_TO_PATH
                     | IMPORT_LETTER_OF_CREDIT_DOCUMENT
                     | RECOGNIZE_OCR_IMAGE
                     | PREVIEW_OCR_IMAGE
@@ -66,6 +67,9 @@ impl NativeService {
             || product_options::OPERATIONS.contains(&operation)
             || [
                 CREATE_JOB_DOWNLOAD_TICKET,
+                CREATE_OFFICE_DOWNLOAD_TICKET,
+                SAVE_OFFICE_FILE_TO_PATH,
+                DOWNLOAD_OFFICE_FILE_WITH_TICKET,
                 DOWNLOAD_JOB_RESULT_WITH_TICKET,
                 CREATE_BUSINESS_ATTACHMENT_DOWNLOAD_TICKET,
                 DOWNLOAD_BUSINESS_ATTACHMENT_WITH_TICKET,

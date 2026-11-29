@@ -18,7 +18,7 @@ serde_json.workspace = true
 [dependencies]
 export-doc-single-window = { path = "../../../crates/export-doc-single-window" }
 export-doc-engine = { path = "../../../crates/export-doc-engine", features = ["s3-backup"] }
-export-doc-server = { path = "../../export-doc-server", default-features = false }
+export-doc-server = { path = "../../export-doc-server", default-features = false, features = ["business"] }
 fs2 = "=0.4.3"
 libloading = "=0.9.0"
 getrandom.workspace = true

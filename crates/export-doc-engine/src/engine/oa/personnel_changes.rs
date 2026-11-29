@@ -9,18 +9,8 @@ pub(in crate::engine) fn ensure_clearance(
     person: &Value,
     departure: bool,
 ) -> Result<()> {
-    let check = super::super::office_queries::clearance(tx, person)?;
-    if check["isClear"] != true {
-        return Err(conflict(
-            "仍有未结申请、审批、办理或业务归属，请先交接后重新办理。",
-        ));
-    }
-    if departure && check["canDepart"] != true {
-        return Err(conflict(
-            "请先移交部门、公司领导审批负责人及直属/职能汇报职责。",
-        ));
-    }
-    Ok(())
+    let check = super::super::personnel_clearance::clearance(tx, person)?;
+    super::super::personnel_clearance::ensure(&check, departure)
 }
 pub(super) fn prepare(
     tx: &Connection,
