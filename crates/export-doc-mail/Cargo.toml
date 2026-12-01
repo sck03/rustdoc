@@ -7,6 +7,7 @@ publish.workspace = true
 description = "Native MIME, SMTP and safe email template rendering"
 
 [dependencies]
+export-doc-contracts = { path = "../export-doc-contracts" }
 lettre = { version = "=0.11.24", default-features = false, features = ["builder", "smtp-transport", "tokio1-native-tls"] }
 tokio = { version = "=1.54.1", features = ["rt", "time", "net", "macros"] }
 scraper = { version = "=0.29.0", default-features = false }

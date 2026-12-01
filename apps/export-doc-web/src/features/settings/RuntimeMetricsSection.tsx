@@ -38,6 +38,17 @@ export function RuntimeMetricsSection({ client }: { client: ExportDocManagerApiC
     {Boolean(http?.downloadReadErrors) && <InlineNotice tone="warning">文件下载读取失败累计 {http?.downloadReadErrors} 次。请核对文件库连接与原件状态，结合支持包定位失败对象。</InlineNotice>}
     {Boolean(http?.logWriteErrors) && <InlineNotice tone="error">日志写入失败累计 {http?.logWriteErrors} 次。请检查日志目录的剩余空间和写入权限。</InlineNotice>}
     <p className="section-description">显示每个服务实例的请求名额与缓冲预算，程序总内存需单独监测。</p>
+    <details className="settings-section">
+      <summary>请求与连接诊断</summary>
+      <dl className="detail-grid">
+        <div className="detail-item"><dt>连接获取超时</dt><dd>{storage.acquireTimeouts}</dd></div>
+        {http && <>
+          <div className="detail-item"><dt>请求准入拒绝</dt><dd>{http.admissionRejected}</dd></div>
+          <div className="detail-item"><dt>批量请求拒绝</dt><dd>{http.bulkRejected}</dd></div>
+          <div className="detail-item"><dt>日志丢弃</dt><dd>{http.logsDropped}</dd></div>
+        </>}
+      </dl>
+    </details>
     <dl className="detail-grid">{values.map(([name, value]) => <div className="detail-item" key={name}><dt>{name}</dt><dd>{value}</dd></div>)}</dl>
   </section>;
 }

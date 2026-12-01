@@ -182,6 +182,9 @@ export function InvoiceReportAdvancedExportPanel({
         </div>
 
         <InvoiceDocumentEmailPanel
+          validationMessage={documentPackage.emailValidationMessage}
+          needsRecipientConfirmation={documentPackage.needsRecipientConfirmation}
+          onConfirmRecipient={documentPackage.confirmEmailRecipient}
           body={documentPackage.emailBody}
           canSend={canSendDocumentEmail}
           includeMergedPdf={documentPackage.emailIncludeMergedPdf}

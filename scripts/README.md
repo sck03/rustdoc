@@ -379,6 +379,8 @@ OA 真实界面回归先执行 `cargo build --locked -p export-doc-server --exam
 
 同一宿主构建后，`node scripts/test_personnel_accounts_ui.mjs` 验证人员与账号双向入口、启停和改名同步、同名工号选择、窄屏、继承权限时模块开闭，以及人事直接办理、管理员启用离职审批、人事提交和批准后停用账号。Rust 人员契约在 SQLite 与 `test-native-postgres.ps1 -Scope All` 的真实 PostgreSQL 18 中共用审批策略、版本回滚、交接、身份隔离和权限测试。
 
+单据邮件与输出专项：`npm --prefix apps/export-doc-web run test:document-output-ui` 验证客户切换、手动地址确认、跨日、字面模板、附件限制和版本请求；`cargo test --locked -p export-doc-engine --features mail --test document_package_workflow` 使用隔离 SQLite、实际 PDF／ZIP 和本地模拟 SMTP 验证输出、命名、限额、版本及幂等投递。它们不代表全量或生产 SMTP 验收。
+
 发票印章与模板预览回归复用该隔离宿主：先构建 React 和 `office_review`，再运行 `node scripts/test_invoice_report_ui.mjs`，验证无出口商关联的上传按钮、图片保存回读及样例/真实单据的原生排版。该入口还使用真实 Rust 输出组合 A4、A5 与横向页面，检查 CSS/SVG 标识不重复，并核对浏览器打印 PDF 的各页尺寸。`test:abortable-operations-ui` 验证发票/单据包迟到响应、预览缓存释放和目录刷新保留选择。
 
 实际 PDF 页图专项使用 `node scripts/test_invoice_report_ui.mjs --with-native-pdf`，验证多页翻页、修订变化、越界及未登录拒绝和真实 React 翻页。优先将 `EXPORTDOCMANAGER_REVIEW_APP_ROOT` 指向 `build-native.ps1` 组装的当前平台/架构测试包，直接读取包内 `Resources/Pdf`（Windows 为 `pdfium.dll`，Linux 为 `libpdfium.so`，macOS 为 `libpdfium.dylib`）。未设置时使用仓库 AppRoot，其资源也必须来自本项目锁定摘要的原生包；不要求复制或清理包内原生库。缺库时该专项明确失败；普通 SVG/krilla 回归不要求 PDFium。

@@ -1584,6 +1584,7 @@ name = "export-doc-mail"
 version = "0.1.2"
 dependencies = [
  "ego-tree",
+ "export-doc-contracts",
  "lettre",
  "scraper",
  "tokio",

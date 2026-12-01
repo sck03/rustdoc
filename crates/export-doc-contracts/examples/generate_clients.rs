@@ -42,6 +42,12 @@ fn main() -> Result<(), Box<dyn Error>> {
         .collect();
     files.extend([
         (
+            web_root.join("documentOutput.ts"),
+            format!("// Generated from OpenAPI x-exportdoc-document-output; do not edit.\nexport const documentOutputLimits = {} as const;\n", serde_json::to_string_pretty(
+                &document["x-exportdoc-document-output"]
+            )?),
+        ),
+        (
             web_root.join("generalCategories.ts"),
             format!("// Generated from native_contract; do not edit.\nexport const generalCategories = {} as const;\n", serde_json::to_string_pretty(
                 &export_doc_contracts::native_contract::general_categories::CATEGORIES.iter().copied().collect::<std::collections::BTreeMap<_, _>>()

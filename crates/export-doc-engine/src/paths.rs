@@ -183,8 +183,13 @@ pub fn valid_file_name(name: &str) -> bool {
 }
 
 pub fn suggested_pdf_name(invoice_no: &str) -> String {
+    suggested_file_name(invoice_no, ".pdf")
+}
+
+/// Normalize a suggested basename; the extension is supplied by the output adapter.
+pub fn suggested_file_name(value: &str, extension: &str) -> String {
     let mut name = String::new();
-    for ch in invoice_no
+    for ch in value
         .nfc()
         .map(|ch| {
             if ch.is_control() || "<>:\"/\\|?*".contains(ch) {
@@ -196,16 +201,16 @@ pub fn suggested_pdf_name(invoice_no: &str) -> String {
         .take(120)
     {
         // UTF-8 also bounds UTF-16 here; reserve four bytes for the extension.
-        if name.len() + ch.len_utf8() > 251 {
+        if name.len() + ch.len_utf8() + extension.len() > 255 {
             break;
         }
         name.push(ch);
     }
-    let name = format!("{}.pdf", name.trim_end_matches(['.', ' ']));
+    let name = format!("{}{extension}", name.trim_end_matches(['.', ' ']));
     if valid_file_name(&name) {
         name
     } else {
-        "Invoice.pdf".into()
+        format!("Invoice{extension}")
     }
 }
 

@@ -107,9 +107,9 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
         (&["useEntryPrintRows"], b().default_value(serde_json::json!(false)).description("明细表按货项内录入的打印行顺序输出；模板须指定录入说明列。")),
     ]).required(vec!["id","departmentId","companyScope","invoiceNo","contractNo","invoiceDate","letterOfCreditNo","letterOfCreditSourcePath","letterOfCreditContent","issuingBank","customsBrokerName","customsBrokerCode","spare1","spare2","spare3","spare4","spare5","spare6","spare7","spare8","spare9","spare10","customFieldsJson","paymentTerms","portOfLoading","portOfDestination","destinationCountry","shippingMarks","shippingMarksType","shippingMarksImage","tradeTerms","transportMode","shipmentDate","exporterId","customerId","totalCartons","totalQuantity","totalGrossWeight","totalNetWeight","totalVolume","totalAmount","totalPurchaseAmount","totalTaxRefundAmount","totalProfit","currency","specialTerms","type","supervisionMode","customerNameEN","customerAddressEN","notifyPartyMode","notifyPartyName","notifyPartyAddress","exporterNameEN","exporterNameCN","exporterAddressEN","exporterAddressCN","exporterCreditCode","exporterCustomsCode","bankName","bankAccount","swiftCode","status","rowVersion","items","pendingHsFeedback"])),
     ("ApiInvoiceDocumentEmailRequest",o(vec![
-        ("items",a(r("ApiInvoiceDocumentPackageItemRequest"))),("includeMergedPdf",b()),("toAddress",s()),
-        ("subject",s()),("body",s())
-    ])),
+        ("items",a(r("ApiInvoiceDocumentPackageItemRequest")).min_items(1).max_items(crate::document_output::MAX_EMAIL_ATTACHMENTS as u64)),("includeMergedPdf",b()),("toAddress",s()),
+        ("subject",s()),("body",s()),("rowVersion",s().min_length(1).description("提交时已保存发票的版本；排队、生成或发送前版本变化均拒绝发送。"))
+    ]).required(vec!["items","rowVersion"])),
     ("ApiInvoiceDocumentPackageItemRequest",o(vec![
         ("name",s()),("reportType",s()),("templatePath",s()),
         ("withSeal",b())

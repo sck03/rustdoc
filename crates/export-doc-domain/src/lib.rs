@@ -16,6 +16,7 @@ pub mod business_calendar;
 pub mod business_date;
 pub mod crm;
 pub mod designer;
+pub mod document_output;
 pub mod document_text;
 pub mod hs;
 pub mod hs_import;

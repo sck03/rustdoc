@@ -4,6 +4,7 @@ import { SlidersHorizontal } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { ApiInvoiceDetailDto, ExportDocManagerApiClient } from "../../api/index.ts";
 import { queryKeys } from "../../api/queryKeys.ts";
+import { documentOutputLimits } from "../../api/generated/documentOutput.ts";
 import { useModulePermission, usePermission, usePermissionCapabilities } from "../../app/PermissionAccessContext.tsx";
 import { permissionActions, permissionResources } from "../../app/permissionCatalog.ts";
 import { useWorkspaceDeviceProfile } from "../../app/workspaceDevice.ts";
@@ -25,6 +26,7 @@ import { useInvoiceDocumentPackageWorkspace } from "./useInvoiceDocumentPackageW
 import { useInvoiceFileExportOperations } from "./useInvoiceFileExportOperations.ts";
 
 type Props = {
+  businessDate: string;
   client: ExportDocManagerApiClient;
   invoiceId: number;
   invoiceDraft?: ApiInvoiceDetailDto;
@@ -36,6 +38,7 @@ type Props = {
 const EMPTY_TEMPLATES: NonNullable<Awaited<ReturnType<ExportDocManagerApiClient["listReportTemplates"]>>> = [];
 
 export function InvoiceReportPreviewPanel({
+  businessDate,
   client,
   invoiceId,
   invoiceDraft,
@@ -149,6 +152,9 @@ export function InvoiceReportPreviewPanel({
     feedback,
   });
   const documentPackage = useInvoiceDocumentPackageWorkspace({
+    businessDate,
+    customerId: invoiceDraft?.customerId ?? 0,
+    rowVersion: invoiceDraft?.rowVersion ?? "",
     client,
     invoiceId,
     invoiceNo,
@@ -196,7 +202,7 @@ export function InvoiceReportPreviewPanel({
     && hasPreviewSource
     && (templates.length === 0 || Boolean(selectedTemplatePath));
   const selectedTemplateCount = documentPackage.selectedTemplates.length;
-  const hasValidPackageSelection = selectedTemplateCount > 0 && selectedTemplateCount <= 20;
+  const hasValidPackageSelection = selectedTemplateCount > 0 && selectedTemplateCount <= documentOutputLimits.maxTemplates;
   const canPreviewPackage = previewPermission.allowed && canUseSavedInvoiceOutput && hasValidPackageSelection && !isBusy;
   const canPrintPreview = printPermission.allowed && workspaceDeviceCapabilities.canImportExport
     && (Boolean(preview?.html) || Boolean(documentPackage.preview?.items.some((item) => item.html)))
@@ -221,6 +227,7 @@ export function InvoiceReportPreviewPanel({
     && emailSendPermission.allowed
     && canUseSavedInvoiceOutput
     && hasValidPackageSelection
+    && !documentPackage.emailValidationMessage
     && Boolean(documentPackage.emailToAddress.trim())
     && !isBusy;
   const canOpenTemplateManagement = (templateViewPermission.allowed || canManageSettings) && !isBusy;

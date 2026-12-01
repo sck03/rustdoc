@@ -22,6 +22,29 @@ pub struct Document {
 }
 const MAX_SVG_PAGE: usize = 64 * 1024 * 1024;
 const MAX_SVG_DOCUMENT: usize = 128 * 1024 * 1024;
+const MAX_PAGES: usize = 500;
+/// Tracks combined source size before retaining or converting another report.
+#[derive(Default)]
+pub struct DocumentBudget {
+    pages: usize,
+    svg_bytes: usize,
+}
+impl DocumentBudget {
+    pub fn include(&mut self, document: &Document) -> Result<()> {
+        let pages = self.pages.saturating_add(document.pages.len());
+        let bytes = document.pages.iter().fold(self.svg_bytes, |sum, page| {
+            sum.saturating_add(page.svg.len())
+        });
+        if pages > MAX_PAGES || bytes > MAX_SVG_DOCUMENT {
+            return Err(invalid(
+                "报表页数须为 1–500 且 SVG 累计不超过 128 MiB，请减少单据或取消合并 PDF。",
+            ));
+        }
+        self.pages = pages;
+        self.svg_bytes = bytes;
+        Ok(())
+    }
+}
 const MAX_HTML: usize = 96 * 1024 * 1024;
 static HTML_SEQUENCE: AtomicU64 = AtomicU64::new(0);
 pub(crate) fn check_svg_size(svg: &str) -> Result<()> {
@@ -35,7 +58,7 @@ pub(crate) fn check_svg_size(svg: &str) -> Result<()> {
 }
 pub(crate) fn push_svg(pages: &mut Vec<String>, svg: String) -> Result<()> {
     check_svg_size(&svg)?;
-    if pages.len() >= 500
+    if pages.len() >= MAX_PAGES
         || pages
             .iter()
             .map(String::len)
@@ -54,17 +77,10 @@ struct Conversion<'a> {
 }
 impl<'a> Conversion<'a> {
     fn new(document: &Document, cancelled: &'a AtomicBool) -> Result<Self> {
-        if document.pages.is_empty()
-            || document.pages.len() > 500
-            || document
-                .pages
-                .iter()
-                .map(|page| page.svg.len())
-                .sum::<usize>()
-                > MAX_SVG_DOCUMENT
-        {
+        if document.pages.is_empty() {
             return Err(invalid("报表页数须为 1–500 且 SVG 累计不超过 128 MiB。"));
         }
+        DocumentBudget::default().include(document)?;
         let control = Self {
             cancelled,
             started: Instant::now(),
@@ -241,6 +257,28 @@ pub fn pdf_document(
 #[cfg(test)]
 mod conversion_tests {
     use super::*;
+    #[test]
+    fn combined_budget_rejects_before_retaining_excess_pages_or_bytes() {
+        let document = Document {
+            pages: (0..300)
+                .map(|_| Page {
+                    width_mm: 210.,
+                    height_mm: 297.,
+                    svg: "<svg/>".into(),
+                })
+                .collect(),
+        };
+        let mut budget = DocumentBudget::default();
+        budget.include(&document).unwrap();
+        assert!(budget.include(&document).is_err());
+        assert_eq!(budget.pages, 300);
+        let mut bytes = DocumentBudget {
+            pages: 0,
+            svg_bytes: MAX_SVG_DOCUMENT - 1,
+        };
+        assert!(bytes.include(&document).is_err());
+        assert_eq!(bytes.pages, 0);
+    }
     #[test]
     fn cancelled_preview_exits_before_loading_fonts_and_capacity_checks_precede_append() {
         let document = Document {

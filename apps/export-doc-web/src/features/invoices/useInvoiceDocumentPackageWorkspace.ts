@@ -11,14 +11,13 @@ import { readApiError } from "../../ui/formUtils.ts";
 import { useTransientPreview } from "../../ui/useTransientPreview.ts";
 import { useScopedMutation } from "../../ui/useScopedMutation.ts";
 import { createRequestKey } from "../../ui/createRequestKey.ts";
+import { documentOutputLimits } from "../../api/generated/documentOutput.ts";
+import { useDocumentEmailDraft } from "./useDocumentEmailDraft.ts";
 import {
   buildBatchExportConfigDraft,
-  buildDocumentEmailBody,
-  buildDocumentEmailSubject,
   buildDocumentPackageDefaultFileName,
   buildPackageTemplateViewsFromItems,
   fileNameFromPath,
-  formatDateForBatchExport,
 } from "./invoiceReportPreviewModel.ts";
 
 type PackageTemplateState = { selected: boolean; withSeal: boolean };
@@ -29,6 +28,9 @@ type Feedback = {
   showStatus(message: string): void;
 };
 type Options = {
+  businessDate: string;
+  customerId: number;
+  rowVersion: string;
   client: ExportDocManagerApiClient;
   invoiceId: number;
   sourceRevision?: unknown;
@@ -53,7 +55,6 @@ export function useInvoiceDocumentPackageWorkspace(options: Options) {
     invoiceId,
     invoiceNo,
     customerName,
-    defaultToAddress,
     templates,
     settingsResponse,
     desktopAvailable,
@@ -67,11 +68,8 @@ export function useInvoiceDocumentPackageWorkspace(options: Options) {
   const [includeMergedPdf, setIncludeMergedPdf] = useState(true);
   const [mergePdfTouched, setMergePdfTouched] = useState(false);
   const [templateState, setTemplateState] = useState<Record<string, PackageTemplateState>>({});
-  const [emailToAddress, setEmailToAddress] = useState(defaultToAddress ?? "");
-  const [emailSubject, setEmailSubject] = useState("");
-  const [emailSubjectTouched, setEmailSubjectTouched] = useState(false);
-  const [emailBody, setEmailBody] = useState("");
-  const [emailBodyTouched, setEmailBodyTouched] = useState(false);
+  const emailDraft = useDocumentEmailDraft({ ...options, settings: settingsResponse?.settings });
+  const { toAddress: emailToAddress, subject: emailSubject, body: emailBody } = emailDraft;
   const [emailIncludeMergedPdf, setEmailIncludeMergedPdf] = useState(false);
 
   const configDefaults = useMemo(
@@ -81,15 +79,6 @@ export function useInvoiceDocumentPackageWorkspace(options: Options) {
   const packageTemplates = useMemo(
     () => buildPackageTemplateViewsFromItems(templates, configDefaults.items),
     [configDefaults.items, templates],
-  );
-  const documentEmailDate = useMemo(() => formatDateForBatchExport(new Date()), [invoiceId]);
-  const defaultEmailSubject = useMemo(
-    () => buildDocumentEmailSubject(settingsResponse?.settings, invoiceNo, customerName, documentEmailDate),
-    [customerName, documentEmailDate, invoiceNo, settingsResponse?.settings],
-  );
-  const defaultEmailBody = useMemo(
-    () => buildDocumentEmailBody(settingsResponse?.settings, invoiceNo, customerName, documentEmailDate),
-    [customerName, documentEmailDate, invoiceNo, settingsResponse?.settings],
   );
 
   useEffect(() => {
@@ -105,16 +94,7 @@ export function useInvoiceDocumentPackageWorkspace(options: Options) {
     });
   }, [packageTemplates]);
 
-  useEffect(() => {
-    const nextAddress = defaultToAddress?.trim() ?? "";
-    if (nextAddress) setEmailToAddress((current) => current || nextAddress);
-  }, [defaultToAddress]);
-  useEffect(() => {
-    if (!emailSubjectTouched) setEmailSubject(defaultEmailSubject);
-  }, [defaultEmailSubject, emailSubjectTouched]);
-  useEffect(() => {
-    if (!emailBodyTouched) setEmailBody(defaultEmailBody);
-  }, [defaultEmailBody, emailBodyTouched]);
+
   useEffect(() => {
     if (!mergePdfTouched) setIncludeMergedPdf(configDefaults.mergePdf);
   }, [configDefaults.mergePdf, mergePdfTouched]);
@@ -135,8 +115,14 @@ export function useInvoiceDocumentPackageWorkspace(options: Options) {
     templatePath: template.templatePath,
     withSeal: templateState[template.templatePath]?.withSeal ?? template.withSealDefault,
   }));
-  const defaultFileName = buildDocumentPackageDefaultFileName(configDefaults, invoiceNo, customerName, invoiceId);
+  const defaultFileName = buildDocumentPackageDefaultFileName(configDefaults, invoiceNo, customerName, options.businessDate);
 
+  const emailAttachmentCount = selectedItems.length + Number(emailIncludeMergedPdf);
+  const emailValidationMessage = emailDraft.needsRecipientConfirmation
+    ? "客户或默认邮箱已变化，请核对并确认收件人。"
+    : emailAttachmentCount > documentOutputLimits.maxEmailAttachments
+      ? `邮件最多 ${documentOutputLimits.maxEmailAttachments} 个附件，当前 ${emailAttachmentCount} 个；请减少模板或取消合并 PDF。`
+      : !options.rowVersion ? "请保存并刷新发票后发送邮件。" : null;
   const selectionKey = JSON.stringify(selectedItems);
   const previewScope = useMemo(() => ({}), [client, invoiceId, options.sourceRevision,
     options.catalogRevision, options.previewAllowed, selectionKey, templates]);
@@ -150,7 +136,7 @@ export function useInvoiceDocumentPackageWorkspace(options: Options) {
   const autoDownload = useJobAutoDownload(client, options.exportAllowed && !desktopAvailable, feedback.showError, { scope: exportScope });
   const packageMutation = useScopedMutation(`invoice-package:${invoiceId}`, exportScope, {
     mutationFn: async (mode: "pick" | "generate", signal, { checkCurrent }) => {
-      if (!options.exportAllowed || !selectedItems.length || selectedItems.length > 20) return null;
+      if (!options.exportAllowed || !selectedItems.length || selectedItems.length > documentOutputLimits.maxTemplates) return null;
       feedback.clear();
       if (mode === "pick") {
         const selected = createZip
@@ -194,16 +180,15 @@ export function useInvoiceDocumentPackageWorkspace(options: Options) {
   if (deliveryAttempt.current.scope !== emailScope) deliveryAttempt.current = { scope: emailScope, id: createRequestKey() };
   const emailMutation = useScopedMutation(`invoice-email:${invoiceId}`, emailScope, {
     mutationFn: async (_: void, signal) => {
-      if (!options.emailAllowed || !selectedItems.length || selectedItems.length > 20) return null;
+      if (!options.emailAllowed || !selectedItems.length || emailValidationMessage) return null;
       return client.startInvoiceDocumentEmailJob({
       invoiceId,
       "Idempotency-Key": deliveryAttempt.current.id,
       body: {
         items: selectedItems,
         includeMergedPdf: emailIncludeMergedPdf,
-        toAddress: emailToAddress.trim(),
-        subject: emailSubject.trim(),
-        body: emailBody,
+        rowVersion: options.rowVersion,
+        ...emailDraft.request,
       },
     }, { signal });
     },
@@ -229,6 +214,9 @@ export function useInvoiceDocumentPackageWorkspace(options: Options) {
     selectedTemplates,
     defaultFileName,
     emailToAddress,
+    emailValidationMessage,
+    needsRecipientConfirmation: emailDraft.needsRecipientConfirmation,
+    confirmEmailRecipient: emailDraft.confirmRecipient,
     emailSubject,
     emailBody,
     emailIncludeMergedPdf,
@@ -267,17 +255,15 @@ export function useInvoiceDocumentPackageWorkspace(options: Options) {
       clearGeneratedOutput();
     },
     changeEmailToAddress(value: string) {
-      setEmailToAddress(value);
+      emailDraft.changeRecipient(value);
       feedback.clear();
     },
     changeEmailSubject(value: string) {
-      setEmailSubject(value);
-      setEmailSubjectTouched(true);
+      emailDraft.changeSubject(value);
       feedback.clear();
     },
     changeEmailBody(value: string) {
-      setEmailBody(value);
-      setEmailBodyTouched(true);
+      emailDraft.changeBody(value);
       feedback.clear();
     },
     changeEmailIncludeMergedPdf(value: boolean) {

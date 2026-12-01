@@ -38,6 +38,7 @@
     "test:directory-import-organization-ui": "node ../../scripts/test_directory_import_and_organization_ui.mjs",
     "test:crm-export-lifecycle-ui": "node ../../scripts/test_crm_export_lifecycle_ui.mjs",
     "test:sales-opportunity-lifecycle-ui": "node ../../scripts/test_sales_opportunity_lifecycle_ui.mjs",
+    "test:document-output-ui": "node ../../scripts/test_document_output_ui.mjs",
     "test:invoice-report-ui": "node ../../scripts/test_invoice_report_ui.mjs",
     "test:batch-file-ui": "node ../../scripts/test_batch_file_workflows_ui.mjs",
     "test:print-preview-document": "node ../../scripts/test_print_report_preview_document.mjs",

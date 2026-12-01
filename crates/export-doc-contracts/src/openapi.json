@@ -8523,7 +8523,14 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ApiInvoiceDocumentPackageItemRequest"
-            }
+            },
+            "minItems": 1,
+            "maxItems": 10
+          },
+          "rowVersion": {
+            "type": "string",
+            "description": "提交时已保存发票的版本；排队、生成或发送前版本变化均拒绝发送。",
+            "minLength": 1
           },
           "subject": {
             "type": "string"
@@ -8531,7 +8538,11 @@
           "toAddress": {
             "type": "string"
           }
-        }
+        },
+        "required": [
+          "items",
+          "rowVersion"
+        ]
       },
       "ApiInvoiceDocumentPackageItemRequest": {
         "type": "object",
@@ -43604,6 +43615,12 @@
       "ai.apiKey": "AI API Key",
       "ai.modelName": "AI 模型名称"
     }
+  },
+  "x-exportdoc-document-output": {
+    "maxTemplates": 20,
+    "maxEmailAttachments": 10,
+    "maxEmailAttachmentBytes": 10485760,
+    "maxEmailTotalBytes": 18874368
   },
   "x-exportdoc-shared-schemas": [
     "ApiReportTemplateV3LimitsContract",
@@ -140192,6 +140209,16 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {

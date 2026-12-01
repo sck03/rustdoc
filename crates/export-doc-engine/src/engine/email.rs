@@ -13,6 +13,7 @@ use crate::{contracts, generated_api::*, operation, paths};
 use export_doc_mail::{attachment, recipient, transport};
 use serde_json::{Value, json};
 use std::{collections::BTreeSet, path::PathBuf, time::Duration};
+mod documents;
 pub const OPERATIONS: &[Operation] = &[
     GET_EMAIL_TOOL_STATUS,
     LIST_EMAIL_DELIVERIES,
@@ -61,7 +62,7 @@ pub fn handle(
     body: &Value,
 ) -> Result<Value> {
     if operation == START_INVOICE_DOCUMENT_EMAIL_JOB {
-        return document_email(service, actor, parameters, body);
+        return documents::send(service, actor, parameters, body);
     }
     if operation == LIST_EMAIL_DELIVERIES {
         let keyword = super::hs::read(query, "keyword").trim();
@@ -236,7 +237,7 @@ fn deliver(
     kind: &str,
     config: &transport::Config,
     parameters: &[(&str, String)],
-    invoice_id: Option<i64>,
+    invoice_version: Option<(i64, &str)>,
 ) -> Result<Value> {
     let count = files.len();
     let digests: Vec<_> = files
@@ -255,10 +256,11 @@ fn deliver(
         } else {
             auth::authorize_operation(actor, SEND_EMAIL, &[])?;
         }
-        if let Some(id) = invoice_id {
+        if let Some((id, version)) = invoice_version {
             auth::authorize_operation(actor, START_INVOICE_DOCUMENT_EMAIL_JOB, &[])?;
             let invoice = store::get(tx,"invoices",id)?;
             if !auth::visible(actor,"document.invoice-output","send-email",&invoice) { return Err(error(403,"发送前单据权限已变化。")); }
+            super::reports::output::check_version(&text(&invoice, "rowVersion"), version)?;
         }
         if let Some(row)=tx.find_identity(KIND,&store::normalize(&identity))?{
             if row["requestFingerprint"]!=fingerprint{return Err(conflict("此幂等标识已用于其他邮件内容。"));}
@@ -331,221 +333,20 @@ fn delivery_key(parameters: &[(&str, String)]) -> Result<String> {
 const DEFAULT_DOCUMENT_EMAIL_BODY: &str =
     "Dear Customer,\r\n\r\nPlease find the attached export documents.\r\n\r\nBest regards,";
 
-fn document_email(
-    service: &NativeService,
-    actor: &Actor,
-    parameters: &[(&str, String)],
-    body: &Value,
-) -> Result<Value> {
-    let invoice_id = super::records::id(parameters)?;
-    let items = super::document_packages::items(body)?;
-    let invoice = service.store.get("invoices", invoice_id)?;
-    if !auth::visible(actor, "document.invoice-output", "send-email", &invoice) {
-        return Err(error(403, "单据不在当前账号的邮件输出范围内。"));
-    }
-    let to = text(body, "toAddress").trim().to_owned();
-    if !to.is_empty() {
-        recipient::mailbox(&to).map_err(invalid)?;
-    }
-    let subject = text(body, "subject").trim().to_owned();
-    let html = text(body, "body");
-    let merged = body["includeMergedPdf"] == true;
-    let invoice_no = invoice["invoiceNo"].as_str().unwrap_or("").to_owned();
-    let customer_id = invoice["customerId"].as_i64().unwrap_or(0);
-    let task_actor = actor.clone();
-    let idempotency = delivery_key(parameters)?;
-    let mut retry_parameters: Vec<_> = parameters
-        .iter()
-        .filter(|(key, _)| !key.eq_ignore_ascii_case("Idempotency-Key"))
-        .cloned()
-        .collect();
-    retry_parameters.push(("Idempotency-Key", idempotency.clone()));
-    let store = service.store.clone();
-    let paths = service.paths.clone();
-    let fonts = service.report_fonts.clone();
-    let clock = service.clock.clone();
-    let protector = service.protector.clone();
-    let (email_check, _) = config(&service.store, &service.protector)?;
-    if text(&email_check, "smtpHost").trim().is_empty()
-        || text(&email_check, "fromAddress").trim().is_empty()
-            && text(&email_check, "userName").trim().is_empty()
-    {
-        return Err(invalid(
-            "邮件服务尚未配置，请先在设置中填写 SMTP 服务器和发件人。",
-        ));
-    }
-    service.jobs.start_replayable(
-        actor,
-        START_INVOICE_DOCUMENT_EMAIL_JOB,
-        "ReportDocumentEmail",
-        "发票单据邮件发送",
-        Some(
-            Replay::new(START_INVOICE_DOCUMENT_EMAIL_JOB, &retry_parameters, body)
-                .with_sensitive_fields(&["body"])?,
-        ),
-        move |cancelled| {
-            let actor = auth::refresh_actor(&store, &task_actor)?;
-            auth::authorize_operation(&actor, START_INVOICE_DOCUMENT_EMAIL_JOB, &[])?;
-            let invoice = store.get("invoices", invoice_id)?;
-            if !auth::visible(&actor, "document.invoice-output", "send-email", &invoice) {
-                return Err(error(403, "生成期间单据邮件权限发生变化。"));
-            }
-            let files = super::document_packages::files(
-                &store,
-                &paths,
-                &fonts,
-                &actor,
-                invoice_id,
-                &items,
-                merged,
-                "send-email",
-                cancelled,
-            )?;
-            let attachments: Vec<attachment::Attachment> = files
-                .into_iter()
-                .map(|(name, bytes)| attachment::Attachment {
-                    name,
-                    mime: "application/pdf",
-                    bytes,
-                })
-                .collect();
-            if attachments.is_empty() {
-                return Err(conflict("未能生成任何单据附件。"));
-            }
-            let customer = if customer_id > 0 {
-                store.connection()?.get("customers", customer_id)?
-            } else {
-                None
-            };
-            let customer_name = customer
-                .as_ref()
-                .map(|c| text(c, "customerNameEN"))
-                .filter(|value| !value.is_empty())
-                .or_else(|| customer.as_ref().map(|c| text(c, "customerNameCN")))
-                .unwrap_or_default();
-            let date_text = clock
-                .now()
-                .map_err(unavailable)?
-                .today
-                .strftime("%Y%m%d")
-                .to_string();
-            let (email, config) = config(&store, &protector)?;
-            let subject = if subject.is_empty() {
-                let template = text(&email, "documentEmailSubjectTemplate");
-                apply_template(
-                    if template.trim().is_empty() {
-                        DEFAULT_DOCUMENT_EMAIL_SUBJECT
-                    } else {
-                        template.as_str()
-                    },
-                    &invoice_no,
-                    &customer_name,
-                    &date_text,
-                )
-            } else {
-                subject.clone()
-            };
-            let body_html = if html.trim().is_empty() {
-                let template = text(&email, "documentEmailBodyTemplate");
-                apply_template(
-                    if template.trim().is_empty() {
-                        DEFAULT_DOCUMENT_EMAIL_BODY
-                    } else {
-                        template.as_str()
-                    },
-                    &invoice_no,
-                    &customer_name,
-                    &date_text,
-                )
-            } else {
-                html.clone()
-            };
-            let recipient = if to.is_empty() {
-                customer
-                    .as_ref()
-                    .map(|c| text(c, "email"))
-                    .filter(|value| !value.trim().is_empty())
-                    .ok_or_else(|| invalid("收件人地址不能为空，且当前发票客户档案没有邮箱。"))?
-            } else {
-                to.clone()
-            };
-            let mailbox = recipient::mailbox(&recipient).map_err(invalid)?;
-            if !recipient::allowed(
-                &mailbox,
-                &text(&email, "recipientAllowList"),
-                &text(&email, "recipientBlockList"),
-            )
-            .map_err(invalid)?
-            {
-                return Err(error(403, "收件人被邮件外发规则禁止。"));
-            }
-            let recipient = mailbox.email.to_string();
-            let delivered = deliver(
-                &store,
-                &actor,
-                &recipient,
-                &subject,
-                &body_html,
-                attachments,
-                "ReportDocumentEmail",
-                &config,
-                &[("Idempotency-Key", idempotency)],
-                Some(invoice_id),
-            )?;
-            let count = delivered["attachmentCount"].as_u64().unwrap_or_default();
-            Ok(TaskOutput {
-                committed: true,
-                file: None,
-                destination: None,
-                detail: format!(
-                    "单据邮件已发送至 {}，共 {} 个附件。",
-                    delivered["toAddress"].as_str().unwrap_or(&recipient),
-                    count
-                ),
-                directory: None,
-                managed_file: None,
-                publication: None,
-                archive: None,
-            })
-        },
-    )
-}
-
 fn apply_template(
     template: &str,
     invoice_no: &str,
     customer_name: &str,
     date_text: &str,
 ) -> String {
-    let lowered = template.to_ascii_lowercase();
-    let mut output = String::with_capacity(template.len());
-    let mut cursor = 0;
-    while let Some(open) = lowered[cursor..].find('{') {
-        let start = cursor + open;
-        output.push_str(&template[cursor..start]);
-        match lowered[start..].find('}').map(|close| start + close) {
-            Some(end) if end > start => {
-                let value = match &lowered[start + 1..end] {
-                    "invoiceno" => invoice_no,
-                    "customer" => customer_name,
-                    "date" => date_text,
-                    _ => "",
-                };
-                if value.is_empty() {
-                    output.push_str(&template[start..=end]);
-                } else {
-                    output.push_str(value);
-                }
-                cursor = end + 1;
-            }
-            _ => {
-                output.push_str(&template[start..]);
-                return output;
-            }
-        }
-    }
-    output.push_str(&template[cursor..]);
-    output
+    export_doc_domain::document_output::expand(
+        template,
+        &[
+            ("InvoiceNo", invoice_no),
+            ("Customer", customer_name),
+            ("Date", date_text),
+        ],
+    )
 }
 
 #[cfg(test)]

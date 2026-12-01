@@ -1861,7 +1861,8 @@ export interface ApiInvoiceDetailDto {
 export interface ApiInvoiceDocumentEmailRequest {
   body?: string;
   includeMergedPdf?: boolean;
-  items?: ApiInvoiceDocumentPackageItemRequest[];
+  items: ApiInvoiceDocumentPackageItemRequest[];
+  rowVersion: string;
   subject?: string;
   toAddress?: string;
 }

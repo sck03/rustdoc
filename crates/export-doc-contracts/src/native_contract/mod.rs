@@ -229,6 +229,7 @@ pub(super) fn document() -> Value {
         );
     }
     let mut document = metadata::root();
+    document["x-exportdoc-document-output"] = crate::document_output::policy();
     document["x-exportdoc-shared-schemas"] = serde_json::json!([
         "ApiReportTemplateV3LimitsContract",
         "ApiReportTemplateV3PageContract"

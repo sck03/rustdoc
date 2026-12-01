@@ -1,6 +1,13 @@
 //! Explicit reviewed changes to the frozen served contract; never copy live output.
 use serde_json::{Value, json};
 pub(super) fn reviewed_versioning(baseline: &mut Value) {
+    baseline["x-exportdoc-document-output"] = json!({"maxTemplates":20,"maxEmailAttachments":10,"maxEmailAttachmentBytes":10485760,"maxEmailTotalBytes":18874368});
+    let email = &mut baseline["components"]["schemas"]["ApiInvoiceDocumentEmailRequest"];
+    email["properties"]["items"]["minItems"] = json!(1);
+    email["properties"]["items"]["maxItems"] = json!(10);
+    email["properties"]["rowVersion"] = json!({"type":"string","minLength":1,"description":"提交时已保存发票的版本；排队、生成或发送前版本变化均拒绝发送。"});
+    email["required"] = json!(["items", "rowVersion"]);
+    baseline["paths"]["/api/reports/invoices/{invoiceId}/document-email"]["post"]["responses"]["409"] = json!({"description":"Conflict","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiErrorResponse"}}}});
     reviewed_status_history_and_email_status(baseline);
     reviewed_profile_versions_and_product_identity(baseline);
     reviewed_email_pagination(baseline);

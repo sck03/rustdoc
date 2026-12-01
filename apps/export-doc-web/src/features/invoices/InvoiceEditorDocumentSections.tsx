@@ -25,6 +25,7 @@ import { formatAmount } from "../../ui/formUtils.ts";
 import { InlineNotice } from "../../ui/PageState.tsx";
 
 type InvoiceEditorDocumentSectionsProps = {
+  businessDate: string;
   client: ExportDocManagerApiClient;
   invoice: ApiInvoiceDetailDto;
   invoiceId: number;
@@ -75,6 +76,7 @@ type InvoiceEditorDocumentSectionsProps = {
 };
 
 export function InvoiceEditorDocumentSections({
+  businessDate,
   client,
   invoice,
   invoiceId,
@@ -228,6 +230,7 @@ export function InvoiceEditorDocumentSections({
 
       <InvoiceEditorSection id="report" activeSection={activeSection}>
         <InvoiceReportPreviewPanel
+          businessDate={businessDate}
           client={client}
           invoiceId={reportInvoiceId}
           invoiceDraft={invoiceDraft}

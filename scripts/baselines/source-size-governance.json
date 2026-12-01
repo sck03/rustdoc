@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "capturedAt": "2026-09-13",
   "updatedAt": "2026-12-01",
-  "reviewNotes": "2026-12-01 reviewed growth since d481a70a: import-preview receipts, workflow qualification/fulfillment and their regressions in 16e83592/95fa10ca; this batch shares paged reference selection and bounds incremental HS preview reads. Refresh only the four affected aggregate baselines to measured totals, retaining per-file ceilings and future-growth allowances. No minification, generated-code inclusion or removed assertions. Evidence: docs/archive/2026-12/2026-12-01候选选择税则预检与资源清理.md. Prior baselines retained in Git.",
+  "reviewNotes": "2026-12-01 reviewed growth since d481a70a: import-preview receipts, workflow qualification/fulfillment and their regressions in 16e83592/95fa10ca; this batch shares paged reference selection and bounds incremental HS preview reads. Refresh only the four affected aggregate baselines to measured totals, retaining per-file ceilings and future-growth allowances. No minification, generated-code inclusion or removed assertions. Evidence: docs/archive/2026-12/2026-12-01候选选择税则预检与资源清理.md. Prior baselines retained in Git. Document-output batch: reviewed +295 Rust production lines for shared output context, version checks, aggregate rendering budget and regression assertions; invoice mail moved out of the SMTP module. Refresh only Rust native production to measured 130204, retaining the 900-line file ceiling and 75-line growth allowance. Evidence: docs/archive/2026-12/2026-12-01单据输出邮件一致性与定向清理.md.",
   "rules": [
     {
       "name": "repository web production default",
@@ -38,9 +38,9 @@
       "filePattern": "^.+\\.rs$",
       "excludePattern": "/(?:tests|examples)/|/generated_api\\.rs$",
       "maximumLines": 900,
-      "baselineAggregateLines": 129909,
+      "baselineAggregateLines": 130204,
       "maximumAggregateGrowthLines": 75,
-      "maximumAggregateLines": 129984,
+      "maximumAggregateLines": 130279,
       "reportFiles": false
     },
     {

@@ -43,9 +43,11 @@ mod tests {
             json!({"reportType":"ExportDocument","templatePath":Builtin::Invoice.path(),"withSeal":false}),
             json!({"reportType":"ExportDocument","templatePath":Builtin::PackingList.path(),"withSeal":false}),
         ];
-        let prepared =
-            prepare_batch(&store, &paths, &actor, id, &requests, false, "export-pdf").unwrap();
+        let (prepared, output) =
+            prepare_output_batch(&store, &paths, &actor, id, &requests, "export-pdf", None)
+                .unwrap();
         assert!(Arc::ptr_eq(&prepared[0].data, &prepared[1].data));
+
         store
             .transaction(|tx| {
                 let mut current = super::super::super::store::get(tx, "invoices", id)?;
@@ -56,6 +58,20 @@ mod tests {
                 Ok(())
             })
             .unwrap();
+
+        assert_eq!(output.invoice_no, "SNAPSHOT-OLD");
+        assert!(
+            prepare_output_batch(
+                &store,
+                &paths,
+                &actor,
+                id,
+                &requests,
+                "export-pdf",
+                Some(saved["rowVersion"].as_str().unwrap())
+            )
+            .is_err()
+        );
         for report in prepared {
             assert!(report.file_name(id).contains("SNAPSHOT-OLD"));
             let document = report
@@ -115,8 +131,58 @@ pub(in crate::engine) fn prepare_batch(
     payment: bool,
     action: &str,
 ) -> Result<Vec<PreparedReport>> {
+    Ok(prepare_with_context(
+        store,
+        paths,
+        actor,
+        id,
+        requests,
+        payment,
+        action,
+        |_, _, _| Ok(()),
+    )?
+    .0)
+}
+
+pub(in crate::engine) fn prepare_output_batch(
+    store: &Store,
+    paths: &crate::paths::RuntimePaths,
+    actor: &Actor,
+    id: i64,
+    requests: &[Value],
+    action: &str,
+    expected_version: Option<&str>,
+) -> Result<(Vec<PreparedReport>, super::output::OutputContext)> {
+    prepare_with_context(
+        store,
+        paths,
+        actor,
+        id,
+        requests,
+        false,
+        action,
+        |tx, source, party| {
+            if let Some(version) = expected_version {
+                super::output::check_version(&text(source, "rowVersion"), version)?;
+            }
+            super::output::OutputContext::capture(tx, source, party)
+        },
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn prepare_with_context<T>(
+    store: &Store,
+    paths: &crate::paths::RuntimePaths,
+    actor: &Actor,
+    id: i64,
+    requests: &[Value],
+    payment: bool,
+    action: &str,
+    capture: impl FnOnce(&Connection, &Value, &Value) -> Result<T>,
+) -> Result<(Vec<PreparedReport>, T)> {
     let _lock = report_template_files::storage_lock(paths)?;
-    let (mut groups, plans, templates) = store.read(|tx| {
+    let (mut groups, plans, templates, output) = store.read(|tx| {
         let actor = auth::refresh_actor_in(tx, actor)?;
         let source = subject_in(
             tx,
@@ -133,6 +199,7 @@ pub(in crate::engine) fn prepare_batch(
                 party_in(tx, &actor, "exporters", source["exporterId"].as_i64())?,
             ]
         };
+        let output = capture(tx, &source, &related[0])?;
         let invoice = if payment {
             None
         } else {
@@ -194,7 +261,7 @@ pub(in crate::engine) fn prepare_batch(
             plans.entry(seal).or_default().extend(plan);
             templates.push((seal, template));
         }
-        Ok((groups, plans, templates))
+        Ok((groups, plans, templates, output))
     })?;
     for (seal, plan) in plans {
         report_assets::load_plan(store, groups.get_mut(&seal).expect("prepared data"), plan)?;
@@ -214,13 +281,16 @@ pub(in crate::engine) fn prepare_batch(
         .into_iter()
         .map(|(seal, data)| (seal, Arc::new(data)))
         .collect();
-    Ok(templates
-        .into_iter()
-        .map(|(seal, template)| PreparedReport {
-            data: groups[&seal].clone(),
-            template,
-        })
-        .collect())
+    Ok((
+        templates
+            .into_iter()
+            .map(|(seal, template)| PreparedReport {
+                data: groups[&seal].clone(),
+                template,
+            })
+            .collect(),
+        output,
+    ))
 }
 
 pub(super) fn validate_access(

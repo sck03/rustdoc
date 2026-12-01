@@ -171,6 +171,7 @@ function InvoiceEditor({
           onKeyDownCapture={handleEnterAsTabFormKeyDown}
         >
           <InvoiceEditorDocumentSections
+            businessDate={businessDate}
             key={isNew ? "new" : parsedInvoiceId}
             client={client}
             invoice={invoice}

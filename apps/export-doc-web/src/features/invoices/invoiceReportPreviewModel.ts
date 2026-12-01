@@ -6,10 +6,10 @@ export { fileNameFromPath };
 
 export type PackageTemplateView = { template: ApiReportTemplateDto; displayName: string; withSealDefault: boolean; initiallySelected: boolean };
 export type BatchExportItemSetting = BatchExportItem;
-export type BatchExportConfigDraft = { fileNamePattern: string; folderPattern: string; mergePdf: boolean; zipAfterExport: boolean; items: BatchExportItemSetting[] };
+export type BatchExportConfigDraft = { folderPattern: string; mergePdf: boolean; zipAfterExport: boolean; items: BatchExportItemSetting[] };
 const DEFAULT_DOCUMENT_EMAIL_SUBJECT_TEMPLATE = "Export Documents for Invoice {InvoiceNo}";
 const DEFAULT_DOCUMENT_EMAIL_BODY_TEMPLATE = "Dear Customer,\r\n\r\nPlease find the attached export documents.\r\n\r\nBest regards,";
-const DEFAULT_BATCH_EXPORT_FILE_NAME_PATTERN = "{InvoiceNo}_{DocType}";
+
 const DEFAULT_BATCH_EXPORT_FOLDER_PATTERN = "{InvoiceNo}_Docs_{Date}";
 
 export function buildDocumentPackagePrintHtml(packagePreview: ApiInvoiceDocumentPackagePreviewResponse) {
@@ -56,7 +56,6 @@ export function buildBatchExportConfigDraft(
   const items = resolveBatchExportItems(batchExport?.items.filter(item => item.reportType === "ExportDocument") ?? [], templates);
 
   return {
-    fileNamePattern: batchExport?.outputFileNamePattern.trim() ? batchExport.outputFileNamePattern : DEFAULT_BATCH_EXPORT_FILE_NAME_PATTERN,
     folderPattern: batchExport?.outputFolderPattern.trim() ? batchExport.outputFolderPattern : DEFAULT_BATCH_EXPORT_FOLDER_PATTERN,
     mergePdf: batchExport?.mergePdf ?? true,
     zipAfterExport: batchExport?.zipAfterExport ?? true,
@@ -92,25 +91,8 @@ export function buildDocumentEmailBody(
   );
 }
 
-function applyDocumentEmailTemplate(
-  template: string,
-  invoiceNo: string | undefined,
-  customerName: string | undefined,
-  dateText: string,
-) {
-  return replaceBatchExportPlaceholder(
-    replaceBatchExportPlaceholder(
-      replaceBatchExportPlaceholder(
-        template,
-        "InvoiceNo",
-        sanitizeFileNamePart(invoiceNo ?? ""),
-      ),
-      "Customer",
-      sanitizeFileNamePart(customerName ?? ""),
-    ),
-    "Date",
-    dateText,
-  );
+function applyDocumentEmailTemplate(template: string, invoiceNo: string | undefined, customerName: string | undefined, dateText: string) {
+  return expandOutputPattern(template, { invoiceno: invoiceNo ?? "", customer: customerName ?? "", date: dateText });
 }
 
 export function buildPackageTemplateViewsFromItems(
@@ -185,11 +167,15 @@ export function buildDocumentPackageDefaultFileName(
   draft: BatchExportConfigDraft,
   invoiceNo: string | undefined,
   customerName: string | undefined,
-  invoiceId: number,
+  businessDate: string,
 ) {
-  const fallback = `invoice-${invoiceId}-documents`;
-  const dateText = formatDateForBatchExport(new Date());
-  const fileName = applyBatchExportPattern(draft.folderPattern, invoiceNo, customerName, "Docs", dateText) || fallback;
+  const dateText = businessDate.replaceAll("-", "");
+  const expanded = applyBatchExportPattern(draft.folderPattern, invoiceNo, customerName, "Docs", dateText);
+  let fileName = Array.from(expanded).slice(0, 120).join("");
+  const encoder = new TextEncoder();
+  while (encoder.encode(fileName).length > 240) fileName = Array.from(fileName).slice(0, -1).join("");
+  fileName = fileName.replace(/[. ]+$/g, "");
+  if (!fileName || /^(?:CON|PRN|AUX|NUL|CONIN\$|CONOUT\$|COM[1-9¹²³]|LPT[1-9¹²³])(?:\.|$)/i.test(fileName)) fileName = "Invoice";
   return `${fileName}.zip`;
 }
 
@@ -198,46 +184,17 @@ export function buildInvoiceBookingSheetDefaultFileName(invoiceNo: string | unde
   return `${invoiceName || `invoice-${invoiceId}`}_订舱托单.xlsx`;
 }
 
-function applyBatchExportPattern(
-  pattern: string,
-  invoiceNo: string | undefined,
-  customerName: string | undefined,
-  documentName: string,
-  dateText: string,
-) {
-  const normalizedPattern = pattern.trim() || DEFAULT_BATCH_EXPORT_FOLDER_PATTERN;
-  return replaceBatchExportPlaceholder(
-    replaceBatchExportPlaceholder(
-      replaceBatchExportPlaceholder(
-        replaceBatchExportPlaceholder(
-          sanitizeFileNamePart(normalizedPattern),
-          "InvoiceNo",
-          sanitizeFileNamePart(invoiceNo ?? ""),
-        ),
-        "Customer",
-        sanitizeFileNamePart(customerName ?? ""),
-      ),
-      "DocType",
-      sanitizeFileNamePart(documentName),
-    ),
-    "Date",
-    dateText,
-  )
-    .replace(/\s+/g, " ")
-    .trim();
+function applyBatchExportPattern(pattern: string, invoiceNo: string | undefined, customerName: string | undefined, documentName: string, dateText: string) {
+  return sanitizeFileNamePart(expandOutputPattern(pattern.trim() || DEFAULT_BATCH_EXPORT_FOLDER_PATTERN, {
+    invoiceno: invoiceNo ?? "", customer: customerName ?? "", doctype: documentName, date: dateText,
+  }));
 }
 
-function replaceBatchExportPlaceholder(value: string, placeholder: string, replacement: string) {
-  return value.replace(new RegExp(`\\{${placeholder}\\}`, "gi"), replacement);
+function expandOutputPattern(pattern: string, values: Record<string, string>) {
+  return pattern.replace(/\{([^}]+)\}/g, (token, name: string) => values[name.toLowerCase()] ?? token);
 }
 
-export function formatDateForBatchExport(value: Date) {
-  const year = value.getFullYear();
-  const month = `${value.getMonth() + 1}`.padStart(2, "0");
-  const day = `${value.getDate()}`.padStart(2, "0");
-  return `${year}${month}${day}`;
-}
 
 export function sanitizeFileNamePart(value: string) {
-  return value.replace(/[<>:"/\\|?*\u0000-\u001F]/g, "_").replace(/^_+|_+$/g, "");
+  return value.normalize("NFC").replace(/[<>:"/\\|?*\u0000-\u001F\u007F-\u009F]/g, "_");
 }

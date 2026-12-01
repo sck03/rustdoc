@@ -1,5 +1,6 @@
 pub mod contracts;
 pub mod decimal_text;
+pub mod document_output;
 pub mod generated_api;
 pub mod hs_maintenance;
 pub mod invoice_editing;

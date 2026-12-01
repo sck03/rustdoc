@@ -8,6 +8,7 @@ use super::{
     tasks::{DirectoryOutput, FileOutput, TaskOutput, retry::Replay},
 };
 use crate::{generated_api::*, paths};
+use export_doc_contracts::{document_output, report_batches};
 use serde_json::{Value, json};
 use std::{path::PathBuf, sync::atomic::AtomicBool};
 pub const OPERATIONS: &[Operation] = &[
@@ -19,7 +20,7 @@ const POLICY: &str = "单据组合复用原生报表排版，文件任务保存�
 pub(crate) fn items(body: &Value) -> Result<Vec<Value>> {
     let items = body["items"]
         .as_array()
-        .filter(|v| !v.is_empty() && v.len() <= 20)
+        .filter(|v| !v.is_empty() && v.len() <= report_batches::MAX_TEMPLATES)
         .ok_or_else(|| invalid("请选择 1–20 个单据模板。"))?;
     for item in items {
         if item["reportType"] != "ExportDocument"
@@ -31,6 +32,23 @@ pub(crate) fn items(body: &Value) -> Result<Vec<Value>> {
     }
     Ok(items.clone())
 }
+pub(super) struct PackageOutput {
+    pub files: Vec<(String, Vec<u8>)>,
+    pub context: reports::output::OutputContext,
+}
+
+pub(super) fn validate_email_count(count: usize, merged: bool) -> Result<()> {
+    let attachments = count + usize::from(merged);
+    if attachments > document_output::MAX_EMAIL_ATTACHMENTS {
+        return Err(invalid(format!(
+            "邮件最多 {} 个附件，当前将生成 {attachments} 个（含合并 PDF）；请减少模板或取消合并 PDF。",
+            document_output::MAX_EMAIL_ATTACHMENTS
+        )));
+    }
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
 pub(super) fn files(
     store: &Store,
     paths: &crate::paths::RuntimePaths,
@@ -40,45 +58,74 @@ pub(super) fn files(
     items: &[Value],
     merged: bool,
     action: &str,
+    expected_version: Option<&str>,
     cancelled: &AtomicBool,
-) -> Result<Vec<(String, Vec<u8>)>> {
+) -> Result<PackageOutput> {
+    let email = action == "send-email";
+    if email {
+        validate_email_count(items.len(), merged)?;
+    }
     let _rendering = reports::resources::acquire_for_job()?;
+    let (prepared, context) = reports::prepare_output_batch(
+        store,
+        paths,
+        actor,
+        invoice,
+        items,
+        action,
+        expected_version,
+    )?;
     let mut files = vec![];
     let mut combined = export_doc_report::Document { pages: vec![] };
+    let mut budget = export_doc_report::DocumentBudget::default();
     let mut total = 0usize;
-    for (index, prepared) in
-        reports::prepare_batch(store, paths, actor, invoice, items, false, action)?
-            .into_iter()
-            .enumerate()
-    {
+    let total_limit = if email {
+        document_output::MAX_EMAIL_TOTAL_BYTES
+    } else {
+        report_batches::MAX_ARCHIVE_BYTES
+    };
+    for (index, prepared) in prepared.into_iter().enumerate() {
         crate::operation::check()?;
         let item = &items[index];
         let document = prepared.render(fonts, cancelled)?;
         let fallback = prepared.file_name(invoice);
         let name = text(item, "name");
-        let name = if name.is_empty() {
-            fallback
-        } else {
-            paths::suggested_pdf_name(&name)
-        };
-        let name = format!("{:02}-{name}", index + 1);
+        let label = if name.is_empty() { fallback } else { name };
+        let name = context.file_name(label.trim_end_matches(".pdf"), index);
+        if merged {
+            budget.include(&document)?;
+        }
         let bytes = export_doc_report::pdf_document(&document, fonts, cancelled)?;
-        total = total
-            .checked_add(bytes.len())
-            .filter(|n| *n <= 64 * 1024 * 1024)
-            .ok_or_else(|| invalid("组合单据超过 64 MiB，请减少模板。"))?;
+        check_file_budget(&mut total, bytes.len(), total_limit, email)?;
         if merged {
             combined.pages.extend(document.pages);
         }
         files.push((name, bytes));
     }
     if merged {
-        files.push((
-            "合并单据.pdf".into(),
-            export_doc_report::pdf_document(&combined, fonts, cancelled)?,
+        let bytes = export_doc_report::pdf_document(&combined, fonts, cancelled)?;
+        check_file_budget(&mut total, bytes.len(), total_limit, email)?;
+        files.push(("合并单据.pdf".into(), bytes));
+    }
+    Ok(PackageOutput { files, context })
+}
+
+fn check_file_budget(total: &mut usize, size: usize, limit: usize, email: bool) -> Result<()> {
+    if email && size > document_output::MAX_EMAIL_ATTACHMENT_BYTES {
+        return Err(invalid(
+            "邮件单个附件超过 10 MiB，请减少单据内容或改用单据包下载。",
         ));
     }
-    Ok(files)
+    *total = total
+        .checked_add(size)
+        .filter(|n| *n <= limit)
+        .ok_or_else(|| {
+            invalid(format!(
+                "单据输出总计超过 {} MiB（含合并 PDF），请减少模板。",
+                limit / 1024 / 1024
+            ))
+        })?;
+    Ok(())
 }
 
 pub fn handle(
@@ -161,11 +208,7 @@ pub fn handle(
             if !selected.is_dir() {
                 return Err(invalid("请选择存在的输出文件夹。"));
             }
-            Some(selected.join(format!(
-                "单据-{}-{}",
-                jiff::Timestamp::now().strftime("%Y%m%d-%H%M%S"),
-                &paths::nonce().map_err(unavailable)?[..8]
-            )))
+            Some(selected)
         }
     } else {
         None
@@ -188,7 +231,7 @@ pub fn handle(
         move |cancelled| {
             let actor = auth::refresh_actor(&store, &task_actor)?;
             auth::authorize_operation(&actor, operation, &[])?;
-            let files = files(
+            let package = files(
                 &store,
                 &paths,
                 &fonts,
@@ -197,8 +240,11 @@ pub fn handle(
                 &items,
                 merged,
                 "export-zip",
+                None,
                 cancelled,
             )?;
+            let name = package.context.folder_name();
+            let files = package.files;
             let actor = auth::refresh_actor(&store, &task_actor)?;
             auth::authorize_operation(&actor, operation, &[])?;
             if !auth::visible(
@@ -211,7 +257,7 @@ pub fn handle(
             }
             if zip {
                 let mut output = TaskOutput::file(
-                    "单据组合.zip".into(),
+                    format!("{name}.zip"),
                     "application/zip",
                     export_doc_report::zip_documents(files)?,
                 );
@@ -224,7 +270,12 @@ pub fn handle(
                     "export-zip",
                 )?))
             } else {
-                let path = destination.ok_or_else(|| invalid("缺少输出文件夹。"))?;
+                let parent = destination.ok_or_else(|| invalid("缺少输出文件夹。"))?;
+                // A unique batch suffix avoids overwriting an earlier export.
+                let path = parent.join(format!(
+                    "{name}-{}",
+                    &paths::nonce().map_err(unavailable)?[..8]
+                ));
                 Ok(TaskOutput {
                     committed: false,
                     managed_file: None,

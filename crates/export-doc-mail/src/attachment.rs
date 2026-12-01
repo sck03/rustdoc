@@ -1,7 +1,8 @@
+pub use export_doc_contracts::document_output::{
+    MAX_EMAIL_ATTACHMENT_BYTES as MAX_SINGLE, MAX_EMAIL_ATTACHMENTS as MAX_COUNT,
+    MAX_EMAIL_TOTAL_BYTES as MAX_TOTAL,
+};
 use std::{io::Cursor, path::Path};
-pub const MAX_COUNT: usize = 10;
-pub const MAX_SINGLE: usize = 10 * 1024 * 1024;
-pub const MAX_TOTAL: usize = 18 * 1024 * 1024;
 pub struct Attachment {
     pub name: String,
     pub mime: &'static str,

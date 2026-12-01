@@ -28,6 +28,8 @@ fn provision_font(fixture: &native_fixture::Fixture) {
 
 fn configure(fixture: &native_fixture::Fixture, port: u16) -> Value {
     let mut settings = fixture.request(GET_SETTINGS, None, None)["settings"].clone();
+    settings["batchExport"]["outputFileNamePattern"] = json!("{Customer}-{InvoiceNo}-{DocType}");
+    settings["batchExport"]["outputFolderPattern"] = json!("{InvoiceNo}-CUSTOM-{Date}");
     settings["email"]["smtpHost"] = json!("127.0.0.1");
     settings["email"]["smtpPort"] = json!(port);
     settings["email"]["enableSsl"] = json!(false);
@@ -53,8 +55,15 @@ fn start_job(
     fixture: &native_fixture::Fixture,
     op: Operation,
     invoice_id: i64,
-    body: Value,
+    mut body: Value,
 ) -> BackgroundJobSnapshot {
+    if op == START_INVOICE_DOCUMENT_EMAIL_JOB {
+        let invoice: Value = fixture
+            .client()
+            .json(GET_INVOICE, &[("id", invoice_id.to_string())], &[], None)
+            .unwrap();
+        body["rowVersion"] = invoice["rowVersion"].clone();
+    }
     serde_json::from_value(
         fixture
             .client()
@@ -84,6 +93,7 @@ fn document_packages_preview_export_and_email_share_template_rendering() {
     draft.customer_id = customer_id;
     let saved = fixture.create(CREATE_INVOICE, json!(draft));
     let invoice_id = saved["invoice"]["id"].as_i64().unwrap();
+    let version = saved["invoice"]["rowVersion"].clone();
     let parameters = [("invoiceId", invoice_id.to_string())];
     let items = package_items();
 
@@ -115,6 +125,14 @@ fn document_packages_preview_export_and_email_share_template_rendering() {
             .status,
         Some(400)
     );
+    let mut settings = fixture.request(GET_SETTINGS, None, None)["settings"].clone();
+    settings["batchExport"]["outputFileNamePattern"] = json!("{InvoiceNo}-CUSTOM-{DocType}");
+    settings["batchExport"]["outputFolderPattern"] = json!("{InvoiceNo}-CUSTOM-{Date}");
+    fixture.request(
+        UPDATE_SETTINGS,
+        None,
+        Some(json!({"settings":settings,"updateSecrets":false})),
+    );
     let download = start_job(
         &fixture,
         START_INVOICE_DOCUMENT_PACKAGE_DOWNLOAD_JOB,
@@ -136,6 +154,11 @@ fn document_packages_preview_export_and_email_share_template_rendering() {
         .unwrap();
     assert!(archive.starts_with(b"PK"));
     let mut package = zip::ZipArchive::new(std::io::Cursor::new(&archive)).unwrap();
+    assert!(
+        package
+            .by_name("01-PKG-EMAIL-001-CUSTOM-商业发票.pdf")
+            .is_ok()
+    );
     let mut signature = [0; 5];
     package
         .by_name("合并单据.pdf")
@@ -157,6 +180,13 @@ fn document_packages_preview_export_and_email_share_template_rendering() {
     assert_eq!(saved_folder.status, "Succeeded");
     let mut exported = fs::read_dir(&folder).unwrap();
     let batch = exported.next().unwrap().unwrap().path();
+    assert!(
+        batch
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .starts_with("PKG-EMAIL-001-CUSTOM-")
+    );
     assert!(exported.next().is_none(), "导出目录应只包含一个批次子目录");
     let pdfs: Vec<_> = fs::read_dir(&batch).unwrap().collect();
     assert!(pdfs.len() >= 2);
@@ -213,6 +243,21 @@ fn document_packages_preview_export_and_email_share_template_rendering() {
         Some(400)
     );
 
+    for (count, merged) in [(11, false), (10, true)] {
+        let result = fixture.client().json::<Value>(START_INVOICE_DOCUMENT_EMAIL_JOB, &parameters, &[], Some(json!({
+            "rowVersion":version, "items":vec![items[0].clone();count], "includeMergedPdf":merged,
+            "toAddress":"package@example.invalid", "subject":"", "body":""
+        })));
+        assert_eq!(
+            result.unwrap_err().status,
+            Some(400),
+            "reject impossible attachments before SMTP configuration/rendering"
+        );
+    }
+    let stale = fixture.client().json::<Value>(START_INVOICE_DOCUMENT_EMAIL_JOB, &parameters, &[], Some(json!({
+        "rowVersion":"stale", "items":items, "includeMergedPdf":false, "toAddress":"package@example.invalid", "subject":"", "body":""
+    })));
+    assert_eq!(stale.unwrap_err().status, Some(409));
     let peer = smtp::Smtp::start(true);
     configure(&fixture, peer.port);
     let email_job = start_job(
@@ -253,7 +298,7 @@ fn document_packages_preview_export_and_email_share_template_rendering() {
     peer.body
         .recv_timeout(std::time::Duration::from_secs(6))
         .unwrap();
-    let body = json!({"items":items,"includeMergedPdf":false,"toAddress":"package@example.invalid","subject":"explicit attempt","body":"PRIVATE-DOCUMENT-BODY-CANARY"});
+    let body = json!({"rowVersion":version,"items":items,"includeMergedPdf":false,"toAddress":"package@example.invalid","subject":"explicit attempt","body":"PRIVATE-DOCUMENT-BODY-CANARY"});
     for _ in 0..2 {
         let job: BackgroundJobSnapshot = fixture
             .client()
