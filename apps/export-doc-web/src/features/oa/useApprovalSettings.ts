@@ -51,6 +51,7 @@ export function useApprovalSettingsDraft(client: ExportDocManagerApiClient, init
   const operation = useOfficeOperation(
     [
       ["office", "approval-settings"],
+      ["office", "approval-activations"],
       ["office", "oa-applications"],
       ["office", "oa", "hub"],
       ["unit-workflow-tasks"],
@@ -315,9 +316,8 @@ export function useApprovalSettingsDraft(client: ExportDocManagerApiClient, init
           },
           { signal },
         ),
-      (saved) => {
+      () => {
         cancelAttempts.current.delete(entry.id);
-        setDraft((value) => ({ ...value, activations: saved.activations }));
       },
     );
   };

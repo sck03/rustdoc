@@ -153,7 +153,7 @@ pub(super) fn office_request_page() -> Vec<Parameter> { vec![p("pageNumber","que
 #[rustfmt::skip]
 pub(super) fn submission_id64() -> Vec<Parameter> { vec![p("id","path",Some(true),i().minimum(num("1")).format("int64")),p("submissionId","path",Some(true),i().minimum(num("1")).format("int64"))] }
 #[rustfmt::skip]
-pub(super) fn workflow_candidates_cursor() -> Vec<Parameter> { vec![p("id","path",Some(true),i().minimum(num("1")).format("int64")),p("beforeId","query",Some(false),i().minimum(num("1")).format("int64"))] }
+pub(super) fn workflow_candidates_cursor() -> Vec<Parameter> { vec![p("id","path",Some(true),i().minimum(num("1")).format("int64")),p("targetNodeKey","query",Some(true),s().min_length(1).max_length(180)),p("beforeId","query",Some(false),i().minimum(num("1")).format("int64"))] }
 #[rustfmt::skip]
 pub(super) fn command_key() -> Vec<Parameter> { vec![p("id","path",Some(true),i().minimum(num("1")).format("int64")),p("commandKey","path",Some(true),s().min_length(8).max_length(128))] }
 #[rustfmt::skip]

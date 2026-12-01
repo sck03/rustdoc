@@ -73,15 +73,34 @@ pub(in crate::engine) fn reviewer_for(
     action: &str,
     forbid_subject: bool,
 ) -> Result<Actor> {
-    let resource = resource(&text(row, "kind")).ok_or_else(|| invalid("未知申请类型。"))?;
-    let reviewers = super::super::units::actors_for_operation(
+    reviewer_with_directory(
+        &mut super::super::units::BusinessDirectory::default(),
         tx,
+        actor,
         id,
-        actor.edition,
-        &actor.company,
-        resource,
+        row,
         action,
-    )?;
+        forbid_subject,
+    )
+}
+pub(super) fn reviewer_with_directory(
+    directory: &mut super::super::units::BusinessDirectory,
+    tx: &Connection,
+    actor: &Actor,
+    id: i64,
+    row: &Value,
+    action: &str,
+    forbid_subject: bool,
+) -> Result<Actor> {
+    let resource = resource(&text(row, "kind")).ok_or_else(|| invalid("未知申请类型。"))?;
+    let reviewers = directory
+        .candidates(tx, id, actor.edition, &actor.company)?
+        .into_iter()
+        .map(|candidate| candidate.actor)
+        .filter(|candidate| {
+            auth::authorize(candidate, resource, "view").is_ok()
+                && auth::authorize(candidate, resource, action).is_ok()
+        });
     let mut denial = None;
     for reviewer in reviewers {
         match qualified_person_for(tx, &reviewer, row, action, forbid_subject) {

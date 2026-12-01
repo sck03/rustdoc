@@ -9,14 +9,20 @@ import { readApiError } from "../../../ui/formUtils.ts";
 import { readDefaultExportDirectory } from "../../settings/settingsPaths.ts";
 import { type AuditLogFilters, describeAuditLogFilters, hasActiveAuditLogFilters } from "../auditLogMaintenanceModel.ts";
 import { useAuditLogCommands } from "./useAuditLogCommands.ts";
-import { loadAuditLogViewState, saveAuditLogViewState, createCommittedAuditLogFilters, entityLabels, actionLabels } from "../auditLogViewState.ts";
+import { loadAuditLogViewState, saveAuditLogViewState, createCommittedAuditLogFilters, createAuditLogFilterRequest, entityLabels, actionLabels } from "../auditLogViewState.ts";
 export { entityLabels, actionLabels, entityOptions, actionOptions } from "../auditLogViewState.ts";
 
-export function useAuditLogWorkspace({ client, canManageAuditLogs = false }: {
+export function useAuditLogWorkspace({ client, businessTimeZone, canManageAuditLogs = false }: {
   client: ExportDocManagerApiClient;
+  businessTimeZone: string;
   canManageAuditLogs?: boolean;
 }) {
-  const [initialViewState] = useState(() => loadAuditLogViewState());
+  const [initialViewState] = useState(() => loadAuditLogViewState(businessTimeZone));
+  const [initialFilters] = useState(() => {
+    try { return { filters: createCommittedAuditLogFilters(initialViewState, businessTimeZone), error: null }; }
+    catch (error) { return { filters: createCommittedAuditLogFilters({ ...initialViewState, enableDateRange: false }, businessTimeZone), error: readApiError(error) }; }
+  });
+  const [filterError, setFilterError] = useState<string | null>(initialFilters.error);
   const [invoiceKeyword, setInvoiceKeyword] = useState(initialViewState.invoiceKeyword);
   const [entityName, setEntityName] = useState(initialViewState.entityName);
   const [action, setAction] = useState(initialViewState.action);
@@ -27,26 +33,23 @@ export function useAuditLogWorkspace({ client, canManageAuditLogs = false }: {
   const [endTime, setEndTime] = useState(initialViewState.endTime);
   const [pageNumber, setPageNumber] = useState(1);
   const [pageSize, setPageSize] = useState(initialViewState.pageSize);
-  const [committedFilters, setCommittedFilters] = useState<AuditLogFilters>(() => createCommittedAuditLogFilters(initialViewState));
+  const [committedFilters, setCommittedFilters] = useState<AuditLogFilters>(initialFilters.filters);
   const [selectedLogId, setSelectedLogId] = useState<number | null>(null);
   const [exportPath, setExportPath] = useState("");
   const [retentionDays, setRetentionDays] = useState(initialViewState.retentionDays);
   const [actionMessage, setActionMessage] = useState<{ kind: "success" | "error"; text: string } | null>(null);
 
   const logsQuery = useQuery({
+    enabled: !filterError,
     queryKey: queryKeys.auditLogs(pageNumber, pageSize, committedFilters),
-    queryFn: ({ signal }) =>
-      client.listAuditLogs({
+    queryFn: ({ signal }) => {
+      if (filterError) throw new Error(filterError);
+      return client.listAuditLogs({
         pageNumber,
         pageSize,
-        invoiceKeyword: committedFilters.invoiceKeyword || undefined,
-        entityName: committedFilters.entityName || undefined,
-        action: committedFilters.action || undefined,
-        userId: committedFilters.userId || undefined,
-        keyword: committedFilters.keyword || undefined,
-        startTime: committedFilters.startTime || undefined,
-        endTime: committedFilters.endTime || undefined,
-      }, { signal }),
+        ...createAuditLogFilterRequest(committedFilters),
+      }, { signal });
+    },
     placeholderData: keepPreviousData,
   });
 
@@ -82,7 +85,7 @@ export function useAuditLogWorkspace({ client, canManageAuditLogs = false }: {
     [logs, selectedLogId],
   );
   const isBusy = logsQuery.isFetching;
-  const message = logsQuery.isError ? readApiError(logsQuery.error) : null;
+  const message = filterError || (logsQuery.isError ? readApiError(logsQuery.error) : null);
   const parsedRetentionDays = Number(retentionDays);
   const cleanupDaysNumber = Number.isInteger(parsedRetentionDays) && parsedRetentionDays > 0 ? parsedRetentionDays : 0;
   const activeFilterSummary = useMemo(
@@ -94,42 +97,47 @@ export function useAuditLogWorkspace({ client, canManageAuditLogs = false }: {
 
   const defaultExportDirectory = readDefaultExportDirectory(settingsQuery.data?.settings);
   const commands = useAuditLogCommands({
-    client, canManageAuditLogs, committedFilters, exportPath, cleanupDaysNumber,
+    client, canManageAuditLogs: canManageAuditLogs && !filterError, committedFilters, exportPath, cleanupDaysNumber,
     defaultExportDirectory, setExportPath,
     setActionMessage, clearSelection: () => setSelectedLogId(null),
   });
   const isActionBusy = commands.isPending;
-  const hasExportRows = (page?.totalCount ?? 0) > 0;
+  const hasExportRows = !filterError && (page?.totalCount ?? 0) > 0;
   const canExport = canManageAuditLogs && isDesktopRuntime && hasExportRows && Boolean(exportPath.trim()) && !isActionBusy;
   const canDownload = canManageAuditLogs && !isDesktopRuntime && hasExportRows && !isActionBusy;
   const canDeleteCurrent =
     canManageAuditLogs &&
+    !filterError &&
     hasActiveFilters &&
     (page?.totalCount ?? 0) > 0 &&
     !isActionBusy;
   const canCleanup =
     canManageAuditLogs &&
+    !filterError &&
     cleanupDaysNumber > 0 &&
     !isActionBusy;
 
   function handleSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setCommittedFilters(
-      createCommittedAuditLogFilters({
-        invoiceKeyword,
-        entityName,
-        action,
-        userId,
-        keyword,
-        enableDateRange,
-        startTime,
-        endTime,
-        retentionDays,
-        pageSize,
-      }),
-    );
-    setSelectedLogId(null);
-    setPageNumber(1);
+    try {
+      setCommittedFilters(
+        createCommittedAuditLogFilters({
+          invoiceKeyword,
+          entityName,
+          action,
+          userId,
+          keyword,
+          enableDateRange,
+          startTime,
+          endTime,
+          retentionDays,
+          pageSize,
+        }, businessTimeZone),
+      );
+      setSelectedLogId(null);
+      setPageNumber(1);
+      setFilterError(null);
+    } catch (error) { setFilterError(readApiError(error)); }
   }
 
   function handlePageSizeChange(nextPageSize: number) {

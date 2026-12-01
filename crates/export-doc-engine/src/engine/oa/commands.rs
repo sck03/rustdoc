@@ -5,15 +5,6 @@ use export_doc_domain::approval::{ApprovalStep, RevisionKind};
 use jiff::Timestamp;
 use serde::Deserialize;
 
-pub(super) fn actions(tx: &Connection, actor: &Actor, row: &Value) -> Result<Vec<String>> {
-    let review = approval::ReviewSnapshot::read(tx, actor, row)?;
-    Ok(actions_for(
-        actor,
-        row,
-        review.plan.as_ref(),
-        &review.task_keys(),
-    ))
-}
 pub(super) fn actions_for(
     actor: &Actor,
     row: &Value,
@@ -145,12 +136,14 @@ pub(super) fn candidates(
     row: &Value,
     query: &[(&str, String)],
 ) -> Result<Value> {
-    if !actions(tx, actor, row)?
-        .iter()
-        .any(|a| a.starts_with("Add"))
-    {
-        return Err(error(403, "当前没有可加签的审批任务。"));
-    }
+    let review = approval::ReviewSnapshot::read(tx, actor, row)?;
+    let plan = review
+        .plan
+        .as_ref()
+        .ok_or_else(|| conflict("申请没有流程实例。"))?;
+    let target = crate::engine::request_values::find(query, "targetNodeKey")
+        .ok_or_else(|| invalid("请选择加签的目标节点。"))?;
+    let action = signer_action(actor, plan, &review.task_keys(), target)?;
     let today = super::super::units::today(tx)?.to_string();
     let before = query
         .iter()
@@ -170,19 +163,44 @@ pub(super) fn candidates(
         None
     };
     let mut users = vec![];
+    let mut directory = super::super::units::BusinessDirectory::default();
     for account in accounts {
         crate::operation::check()?;
         let id = records::positive(&account, "id", "候选人")?;
         if row["ownerUserId"] == id || row["applicantAccountId"] == id {
             continue;
         }
-        match approval::reviewer(tx, actor, id, row) {
+        match approval::reviewer_with_directory(&mut directory, tx, actor, id, row, action, true) {
             Ok(reviewer) => users.push(json!({"id":id,"fullName":reviewer.name})),
             Err(cause) if matches!(cause.status, Some(400 | 401 | 403 | 404)) => {}
             Err(cause) => return Err(cause),
         }
     }
     Ok(json!({"users":users,"nextCursor":next}))
+}
+fn signer_action(
+    actor: &Actor,
+    plan: &export_doc_domain::approval::ApprovalPlan,
+    tasks: &[String],
+    target: &str,
+) -> Result<&'static str> {
+    let manager =
+        super::super::units::demand(actor, &actor.company, "organization.workflows").is_ok();
+    let node = controlled_nodes(plan, tasks, manager)
+        .into_iter()
+        .map(|index| &plan.nodes[index])
+        .find(|node| node.key == target && node.revision_policy.allow_add_signers)
+        .ok_or_else(|| {
+            error(
+                403,
+                "目标节点不是当前负责且允许加签的节点，请刷新申请后重新选择。",
+            )
+        })?;
+    Ok(super::actor_binding::node_action(
+        node.phase,
+        node.kind,
+        node.handling_action,
+    ))
 }
 pub(super) fn execute(
     tx: &Connection,
@@ -443,18 +461,18 @@ pub(super) fn execute(
                 revision,
                 RevisionKind::AddBefore | RevisionKind::AddAfter | RevisionKind::AddParallel
             ) {
+                let action = signer_action(actor, &plan, &review_tasks, target)?;
+                let mut directory = super::super::units::BusinessDirectory::default();
                 for id in ids {
-                    let target_node = plan
-                        .nodes
-                        .iter()
-                        .find(|n| n.key == target)
-                        .ok_or_else(|| invalid("目标节点不存在。"))?;
-                    let action = super::actor_binding::node_action(
-                        target_node.phase,
-                        target_node.kind,
-                        target_node.handling_action,
-                    );
-                    let reviewer = approval::reviewer_for(tx, actor, *id, &row, action, true)?;
+                    let reviewer = approval::reviewer_with_directory(
+                        &mut directory,
+                        tx,
+                        actor,
+                        *id,
+                        &row,
+                        action,
+                        true,
+                    )?;
                     if row["ownerUserId"] == *id || row["applicantAccountId"] == *id {
                         return Err(error(403, "申请人与代填人不能被加入审批。"));
                     }

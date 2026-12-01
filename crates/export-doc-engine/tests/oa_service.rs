@@ -104,6 +104,26 @@ fn revisions_preserve_task_authority_signatures_and_command_receipts() {
 }
 
 #[test]
+fn add_signer_candidates_match_fulfillment_action_permissions() {
+    let mut fixture = native_fixture::Fixture::new();
+    fixture.client.take();
+    let service = NativeService::open(fixture.paths.clone()).unwrap();
+    let login = oa_contract::call(
+        &service,
+        "",
+        LOGIN,
+        0,
+        Some(json!({"username":"admin","password":""})),
+    )
+    .unwrap();
+    workflow_operations_contract::fulfillment_candidates(
+        &service,
+        login["accessToken"].as_str().unwrap(),
+    );
+    service.close().unwrap();
+}
+
+#[test]
 fn material_projection_protects_details_inboxes_history_and_archives() {
     let mut fixture = native_fixture::Fixture::new();
     fixture.client.take();

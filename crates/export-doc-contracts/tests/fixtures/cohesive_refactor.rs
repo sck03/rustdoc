@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 pub fn apply(baseline: &mut Value) {
     permission_targets(baseline);
     workflow_versions(baseline);
+    workflow_consistency(baseline);
     let codes = baseline["components"]["schemas"]["ApiErrorCode"]["enum"]
         .as_array_mut()
         .unwrap();
@@ -72,6 +73,44 @@ pub fn apply(baseline: &mut Value) {
         json!({"$ref":"#/components/schemas/PagedResultOfUnitUserOption"});
     options["parameters"].as_array_mut().unwrap().push(json!({"name":"selectedUserId","in":"query","schema":{"type":"integer","format":"int64","minimum":1}}));
     baseline["paths"]["/api/organization/unit-access/users"] = json!({"get":options});
+}
+
+fn workflow_consistency(baseline: &mut Value) {
+    for (path, methods) in baseline["paths"].as_object_mut().unwrap() {
+        if path.ends_with("/workflow-candidates") {
+            methods["get"]["parameters"].as_array_mut().unwrap().insert(1,
+                json!({"name":"targetNodeKey","in":"query","required":true,"schema":{"type":"string","minLength":1,"maxLength":180}}));
+        }
+    }
+    let schemas = &mut baseline["components"]["schemas"];
+    schemas["OaApprovalSettings"]["properties"]
+        .as_object_mut()
+        .unwrap()
+        .remove("activations")
+        .unwrap();
+    let activation = &mut schemas["OaActivation"];
+    activation["properties"]
+        .as_object_mut()
+        .unwrap()
+        .remove("errorCode")
+        .unwrap();
+    activation["properties"]["failure"] =
+        json!({"anyOf":[{"$ref":"#/components/schemas/ApiErrorResponse"},{"type":"null"}]});
+    for field in activation["required"].as_array_mut().unwrap() {
+        if field == "errorCode" {
+            *field = json!("failure");
+        }
+    }
+    let mut page = schemas["OaDefinitionVersions"].clone();
+    page["properties"]["items"]["items"] = json!({"$ref":"#/components/schemas/OaActivation"});
+    schemas["OaActivationPage"] = page;
+    let mut operation = baseline["paths"]["/api/office/approval-settings/versions"]["get"].clone();
+    operation["operationId"] = json!("ListOaActivations");
+    operation["parameters"].as_array_mut().unwrap().remove(0);
+    operation["x-exportdoc-office"]["action"] = json!("settings-activations");
+    operation["responses"]["200"]["content"]["application/json"]["schema"] =
+        json!({"$ref":"#/components/schemas/OaActivationPage"});
+    baseline["paths"]["/api/office/approval-settings/activations"] = json!({"get":operation});
 }
 
 fn workflow_versions(baseline: &mut Value) {

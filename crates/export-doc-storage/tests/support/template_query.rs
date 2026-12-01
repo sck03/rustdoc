@@ -129,6 +129,16 @@ pub fn exercise(c: &Connection) {
     q.usable_only = true;
     let usable = c.query_report_templates(&q).unwrap();
     assert_eq!(usable.0, 5);
+    let options = c.report_template_options(&q).unwrap();
+    assert_eq!(options.len(), usable.1.len());
+    for (option, row) in options.iter().zip(&usable.1) {
+        assert_eq!(option, &json!({"id":row["id"],"name":row["name"]}));
+    }
+    q.limit = 2;
+    q.offset = 2;
+    assert_eq!(c.report_template_options(&q).unwrap(), options[2..4]);
+    q.limit = 200;
+    q.offset = 0;
     assert!(usable.1.iter().any(|row| row["id"] == ids[0]));
     assert!(
         usable

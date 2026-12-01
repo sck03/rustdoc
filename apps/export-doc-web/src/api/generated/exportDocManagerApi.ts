@@ -509,6 +509,7 @@ const operationDomains: Record<string, Domain> = {
   listMeetingBookings: "office",
   listMeetingRooms: "office",
   listNotifications: "communication",
+  listOaActivations: "workflow",
   listOaApplications: "office",
   listOaDefinitionVersions: "workflow",
   listOaFormReferences: "office",

@@ -4,7 +4,7 @@ use export_doc_contracts::timestamp::format_utc;
 pub(super) fn tick(service: &NativeService, now: jiff::Timestamp) -> Result<()> {
     let entries = service
         .store
-        .read(|tx| Ok(tx.workflow_activation_list("", Some(&format_utc(now)))?))?;
+        .read(|tx| Ok(tx.workflow_activation_due(&format_utc(now))?))?;
     for entry in entries {
         crate::operation::check()?;
         let id = text(&entry, "id")
@@ -14,10 +14,7 @@ pub(super) fn tick(service: &NativeService, now: jiff::Timestamp) -> Result<()> 
             .as_i64()
             .ok_or_else(|| super::super::error::unavailable("发布调度版本损坏。"))?;
         let result = service.store.transaction(|tx| {
-            let current = tx
-                .workflow_activation_list(&text(&entry, "companyCode"), Some(&format_utc(now)))?
-                .into_iter()
-                .find(|e| e["id"] == entry["id"]);
+            let current = tx.workflow_activation_get(&text(&entry, "companyCode"), id)?;
             if current
                 .as_ref()
                 .is_none_or(|e| e["versionNumber"] != expected || e["state"] != "Pending")
@@ -31,7 +28,7 @@ pub(super) fn tick(service: &NativeService, now: jiff::Timestamp) -> Result<()> 
                 &text(&entry, "contextId"),
             )?;
             super::definitions::activate_scheduled(tx, &actor, &entry)?;
-            if !tx.workflow_activation_state(id, expected, "Applied", "")? {
+            if !tx.workflow_activation_state(id, expected, "Applied", &Value::Null)? {
                 return Err(conflict("发布调度已被其他操作处理。"));
             }
             Ok(())
@@ -43,7 +40,7 @@ pub(super) fn tick(service: &NativeService, now: jiff::Timestamp) -> Result<()> 
                         id,
                         expected,
                         "Blocked",
-                        &format!("Activation{}", cause.status.unwrap_or(409)),
+                        &cause.public_body(&format!("activation:{id}")),
                     )?;
                     Ok(())
                 })?;

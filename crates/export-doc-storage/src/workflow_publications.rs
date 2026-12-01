@@ -71,35 +71,24 @@ fn projection(pg: bool) -> String {
         "json(CASE expected_active_enabled WHEN 1 THEN 'true' ELSE 'false' END)"
     };
     format!(
-        "{}('id',CAST(id AS TEXT),'companyCode',company,'definitionKey',definition_key,'definitionRecordId',definition_record_id,'definitionVersion',definition_version,'expectedActiveVersion',expected_active_version,'expectedActiveEnabled',{enabled},'actorId',actor_id,'contextId',context_id,'activateAt',activate_at,'state',state,'errorCode',error_code,'versionNumber',version)",
-        object(pg)
+        "{}('id',CAST(id AS TEXT),'companyCode',company,'definitionKey',definition_key,'definitionRecordId',definition_record_id,'definitionVersion',definition_version,'expectedActiveVersion',expected_active_version,'expectedActiveEnabled',{enabled},'actorId',actor_id,'contextId',context_id,'activateAt',activate_at,'state',state,'failure',{},'versionNumber',version)",
+        object(pg),
+        if pg {
+            "failure::jsonb"
+        } else {
+            "json(failure)"
+        }
     )
 }
-pub(crate) fn list(
-    db: &(impl Adapter + ?Sized),
-    company: &str,
-    due: Option<&str>,
-) -> Result<Vec<Value>> {
+pub(crate) fn due(db: &(impl Adapter + ?Sized), due: &str) -> Result<Vec<Value>> {
     let pg = db.provider() == "PostgreSQL";
     let mut values = vec![];
-    let mut clauses = vec![];
-    if !company.is_empty() {
-        clauses.push(format!("company={}", sql::bind(&mut values, company, pg)));
-    }
-    if let Some(due) = due {
-        let due = sql::bind(&mut values, due, pg);
-        clauses.push(format!(
-            "state='Pending' AND {}<={}",
-            sql::timestamp("activate_at", pg),
-            sql::timestamp(&due, pg)
-        ));
-    } else {
-        clauses.push("state IN ('Pending','Blocked')".into());
-    }
+    let due = sql::bind(&mut values, due, pg);
     let select = format!(
-        "SELECT {} AS body FROM workflow_activations WHERE {} ORDER BY activate_at,id LIMIT 100",
+        "SELECT {} AS body FROM workflow_activations WHERE state='Pending' AND {}<={} ORDER BY activate_at,id LIMIT 100",
         projection(pg),
-        clauses.join(" AND ")
+        sql::timestamp("activate_at", pg),
+        sql::timestamp(&due, pg)
     );
     let aggregate = if pg {
         "COALESCE(jsonb_agg(body),'[]'::jsonb)"
@@ -111,6 +100,53 @@ pub(crate) fn list(
         format!("SELECT {aggregate} FROM ({select}) q"),
         values,
     )?)?)
+}
+pub(crate) fn get(db: &(impl Adapter + ?Sized), company: &str, id: i64) -> Result<Option<Value>> {
+    let pg = db.provider() == "PostgreSQL";
+    let mut values = vec![];
+    let company = sql::bind(&mut values, company, pg);
+    let id = sql::bind(&mut values, id, pg);
+    let null = if pg { "'null'::jsonb" } else { "'null'" };
+    let value = query(
+        db,
+        format!(
+            "SELECT COALESCE((SELECT {} FROM workflow_activations WHERE company={company} AND id=CAST({id} AS BIGINT)),{null})",
+            projection(pg)
+        ),
+        values,
+    )?;
+    Ok((!value.is_null()).then_some(value))
+}
+pub(crate) fn page(
+    db: &(impl Adapter + ?Sized),
+    company: &str,
+    offset: i64,
+    limit: i64,
+) -> Result<Value> {
+    let pg = db.provider() == "PostgreSQL";
+    let mut values = vec![];
+    let company = sql::bind(&mut values, company, pg);
+    let predicate = format!("company={company} AND state IN ('Pending','Blocked')");
+    let limit = sql::bind(&mut values, limit.clamp(1, 100), pg);
+    let offset = sql::bind(&mut values, offset.max(0), pg);
+    let aggregate = if pg {
+        "COALESCE(jsonb_agg(body),'[]'::jsonb)"
+    } else {
+        "json_group_array(json(body))"
+    };
+    let items = format!(
+        "(SELECT {aggregate} FROM (SELECT {} AS body FROM workflow_activations WHERE {predicate} ORDER BY activate_at,id LIMIT CAST({limit} AS BIGINT) OFFSET CAST({offset} AS BIGINT)) q)",
+        projection(pg)
+    );
+    let items = if pg { items } else { format!("json({items})") };
+    query(
+        db,
+        format!(
+            "SELECT {}('totalCount',(SELECT COUNT(*) FROM workflow_activations WHERE {predicate}),'items',{items})",
+            object(pg)
+        ),
+        values,
+    )
 }
 pub(crate) fn save(db: &(impl Adapter + ?Sized), entry: &Value) -> Result<Value> {
     let pg = db.provider() == "PostgreSQL";
@@ -157,15 +193,15 @@ pub(crate) fn state(
     id: i64,
     expected: i64,
     state: &str,
-    error: &str,
+    failure: &Value,
 ) -> Result<bool> {
     let pg = db.provider() == "PostgreSQL";
     let mut values = vec![];
     let id = sql::bind(&mut values, id, pg);
     let expected = sql::bind(&mut values, expected, pg);
     let state = sql::bind(&mut values, state, pg);
-    let error = sql::bind(&mut values, error, pg);
-    Ok(db.execute_statement(&format!("UPDATE workflow_activations SET state={state},error_code={error},version=version+1 WHERE id=CAST({id} AS BIGINT) AND version=CAST({expected} AS BIGINT) AND state IN ('Pending','Blocked')"),&values)?==1)
+    let failure = sql::bind(&mut values, failure.to_string(), pg);
+    Ok(db.execute_statement(&format!("UPDATE workflow_activations SET state={state},failure={failure},version=version+1 WHERE id=CAST({id} AS BIGINT) AND version=CAST({expected} AS BIGINT) AND state IN ('Pending','Blocked')"),&values)?==1)
 }
 pub(crate) fn receipt(
     db: &(impl Adapter + ?Sized),

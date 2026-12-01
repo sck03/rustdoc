@@ -41,6 +41,34 @@ pub(super) fn append_groups(
         let rank = auth::scope_rank(actor, resource, "view")
             .max(auth::scope_rank(actor, resource, "complete"));
         let mut cursor = None;
+        // Keep authorization fields and the immutable approval plan, but do not
+        // load request materials, attachments or business form bodies for a queue.
+        let fields: Vec<_> = [
+            "id",
+            "kind",
+            "status",
+            "title",
+            "employeeName",
+            "employeeId",
+            "applicantAccountId",
+            "serviceId",
+            "approvalPlan",
+        ]
+        .into_iter()
+        .chain(auth::RECORD_SCOPE_FIELDS.iter().copied())
+        .map(|field| (field, field))
+        .chain([
+            (
+                "worklistEndsOn",
+                if kind == "oa-leave" {
+                    "leave.endsOn"
+                } else {
+                    "travel.endsOn"
+                },
+            ),
+            ("worklistEndsAt", "overtime.endsAt"),
+        ])
+        .collect();
         loop {
             crate::operation::check()?;
             let (next, rows) = tx.scan_records(
@@ -60,6 +88,7 @@ pub(super) fn append_groups(
                     handling_keys: (kind == "oa-general").then_some(keys.as_slice()),
                     handling_states: handling::GENERAL_STATES,
                     limit: 100,
+                    fields: &fields,
                     ..Default::default()
                 },
                 cursor,
@@ -98,8 +127,7 @@ pub(super) fn append_groups(
                 };
                 let date = if status == "Approved" {
                     match kind {
-                        "oa-leave" => row["leave"]["endsOn"].clone(),
-                        "oa-travel" => row["travel"]["endsOn"].clone(),
+                        "oa-leave" | "oa-travel" => row["worklistEndsOn"].clone(),
                         _ => Value::Null,
                     }
                 } else {
@@ -126,7 +154,7 @@ pub(super) fn append_groups(
                         .unwrap_or_default();
                     json!(deadline.map(format_utc))
                 } else if status == "Approved" && kind == "oa-overtime" {
-                    row["overtime"]["endsAt"].clone()
+                    row["worklistEndsAt"].clone()
                 } else {
                     Value::Null
                 };

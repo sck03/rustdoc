@@ -23271,15 +23271,22 @@
             "type": "integer",
             "format": "int64"
           },
-          "errorCode": {
-            "type": "string"
-          },
           "expectedActiveEnabled": {
             "type": "boolean"
           },
           "expectedActiveVersion": {
             "type": "integer",
             "format": "int64"
+          },
+          "failure": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApiErrorResponse"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "id": {
             "type": "string"
@@ -23304,7 +23311,7 @@
           "definitionVersion",
           "activateAt",
           "state",
-          "errorCode",
+          "failure",
           "versionNumber"
         ]
       },
@@ -23328,6 +23335,26 @@
           "expectedVersion",
           "definitionKey",
           "commandKey"
+        ]
+      },
+      "OaActivationPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OaActivation"
+            },
+            "maxItems": 100
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "items",
+          "totalCount"
         ]
       },
       "OaActorBinding": {
@@ -24052,13 +24079,6 @@
       "OaApprovalSettings": {
         "type": "object",
         "properties": {
-          "activations": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OaActivation"
-            },
-            "maxItems": 100
-          },
           "calendar": {
             "$ref": "#/components/schemas/OaBusinessCalendar"
           },
@@ -63277,6 +63297,159 @@
         }
       }
     },
+    "/api/office/approval-settings/activations": {
+      "get": {
+        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-timeout-seconds": 30,
+        "x-exportdoc-processing-slot": false,
+        "tags": [
+          "Office approvals"
+        ],
+        "operationId": "ListOaActivations",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OaActivationPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-exportdoc-policy": {
+          "requiresAuthentication": true,
+          "requiresDesktopAccess": true,
+          "requiresLicense": true,
+          "access": {
+            "match": "All",
+            "resources": [
+              {
+                "resourceKey": "organization.workflows",
+                "actions": [
+                  "manage"
+                ],
+                "administratorOnly": false
+              }
+            ]
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": [],
+            "DesktopAccess": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "pageNumber",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "required": false
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            },
+            "required": false
+          }
+        ],
+        "x-exportdoc-office": {
+          "kind": "approval-settings",
+          "action": "settings-activations",
+          "resource": "organization.workflows",
+          "permission": "manage"
+        }
+      }
+    },
     "/api/office/approval-settings/activations/{activationId}/cancel": {
       "post": {
         "x-exportdoc-json-response-limit-bytes": 67108864,
@@ -69245,6 +69418,16 @@
             "required": true
           },
           {
+            "name": "targetNodeKey",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "required": true
+          },
+          {
             "name": "beforeId",
             "in": "query",
             "schema": {
@@ -73966,6 +74149,16 @@
               "type": "integer",
               "format": "int64",
               "minimum": 1
+            },
+            "required": true
+          },
+          {
+            "name": "targetNodeKey",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
             },
             "required": true
           },
@@ -78878,6 +79071,16 @@
             "required": true
           },
           {
+            "name": "targetNodeKey",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "required": true
+          },
+          {
             "name": "beforeId",
             "in": "query",
             "schema": {
@@ -83318,6 +83521,16 @@
               "type": "integer",
               "format": "int64",
               "minimum": 1
+            },
+            "required": true
+          },
+          {
+            "name": "targetNodeKey",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
             },
             "required": true
           },
@@ -88327,6 +88540,16 @@
               "type": "integer",
               "format": "int64",
               "minimum": 1
+            },
+            "required": true
+          },
+          {
+            "name": "targetNodeKey",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
             },
             "required": true
           },
@@ -95742,6 +95965,16 @@
             "required": true
           },
           {
+            "name": "targetNodeKey",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "required": true
+          },
+          {
             "name": "beforeId",
             "in": "query",
             "schema": {
@@ -100182,6 +100415,16 @@
               "type": "integer",
               "format": "int64",
               "minimum": 1
+            },
+            "required": true
+          },
+          {
+            "name": "targetNodeKey",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
             },
             "required": true
           },
@@ -106038,6 +106281,16 @@
             "required": true
           },
           {
+            "name": "targetNodeKey",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
+            },
+            "required": true
+          },
+          {
             "name": "beforeId",
             "in": "query",
             "schema": {
@@ -110478,6 +110731,16 @@
               "type": "integer",
               "format": "int64",
               "minimum": 1
+            },
+            "required": true
+          },
+          {
+            "name": "targetNodeKey",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 180
             },
             "required": true
           },

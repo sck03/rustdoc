@@ -103,14 +103,17 @@ pub fn exercise(service: &NativeService, admin: &str) {
         }))).unwrap()
     };
     let mut row = create();
-    let candidates = fixture::call(
-        service,
-        &first,
-        op("workflow-candidates"),
-        row["id"].as_i64().unwrap(),
-        None,
-    )
-    .unwrap();
+    let candidates_for = |token: &str, row: &Value, target: &str| {
+        fixture::query(
+            service,
+            token,
+            op("workflow-candidates"),
+            &[("id", row["id"].to_string())],
+            &[("targetNodeKey", target.to_owned())],
+            None,
+        )
+    };
+    let candidates = candidates_for(&first, &row, "first").unwrap();
     assert!(
         candidates["users"]
             .as_array()
@@ -126,15 +129,7 @@ pub fn exercise(service: &NativeService, admin: &str) {
             .any(|u| u["id"] == row["ownerUserId"])
     );
     assert_eq!(
-        fixture::call(
-            service,
-            &last,
-            op("workflow-candidates"),
-            row["id"].as_i64().unwrap(),
-            None
-        )
-        .unwrap_err()
-        .status,
+        candidates_for(&last, &row, "first").unwrap_err().status,
         Some(403)
     );
     // An approver cannot alter the other parallel branch merely because it is active.
@@ -365,6 +360,132 @@ pub fn exercise(service: &NativeService, admin: &str) {
         (first_id, &first),
         (parallel_id, &parallel),
         (last_id, &last),
+    );
+}
+
+pub fn fulfillment_candidates(service: &NativeService, admin: &str) {
+    let (approver_id, approver_token) = fixture::reviewer(service, admin);
+    let (handler_id, handler_token) = fixture::reviewer(service, admin);
+    let approver = (approver_id, approver_token.as_str());
+    let handler = (handler_id, handler_token.as_str());
+    fixture::configure_handling_services(service, admin, handler.0, &["Other"]);
+    let applicant = fixture::request(
+        service,
+        admin,
+        CREATE_PERSONNEL,
+        Some(json!({
+            "requestKey":nonce().unwrap(),"employeeNumber":nonce().unwrap(),"departmentId":"GENERAL",
+            "jobTitle":"申请人","hireDate":"2026-01-01","employmentType":"FullTime","profile":{"fullName":"加签申请人"}
+        })),
+    );
+    let user = fixture::request(
+        service,
+        admin,
+        CREATE_USER_ACCOUNT,
+        Some(json!({
+            "username":format!("complete-only-{}", nonce().unwrap()), "fullName":"仅办理候选",
+            "role":"OfficeEmployee", "companyScope":"DEFAULT", "departmentId":"GENERAL",
+            "permissionGrants":[
+                {"resourceKey":"office.general","action":"view","dataScope":"company"},
+                {"resourceKey":"office.general","action":"complete","dataScope":"company"}
+            ], "isActive":true, "resetPassword":"Workflow-Review-2026"
+        })),
+    )["user"]
+        .clone();
+    let person = fixture::request(
+        service,
+        admin,
+        CREATE_PERSONNEL,
+        Some(json!({
+            "requestKey":nonce().unwrap(),"employeeNumber":nonce().unwrap(),"departmentId":"GENERAL",
+            "jobTitle":"办理员","hireDate":"2026-01-01","employmentType":"FullTime","profile":{"fullName":"仅办理候选"}
+        })),
+    );
+    fixture::call(service,admin,LINK_PERSONNEL_ACCOUNT,person["employee"]["id"].as_i64().unwrap(),Some(json!({
+        "expectedVersion":person["versionNumber"],"userId":user["id"],"expectedAccountVersion":user["versionNumber"]
+    }))).unwrap();
+    let mut decision = fixture::node("decision", &[], "Named", json!([approver.0]));
+    decision["revisionPolicy"] = json!({"allowAddSigners":true});
+    let mut delivery = fixture::node("delivery", &["decision"], "Named", json!([handler.0]));
+    delivery["phase"] = json!("Fulfillment");
+    delivery["kind"] = json!("Approval");
+    delivery["handlingAction"] = json!("Acceptance");
+    delivery["revisionPolicy"] = json!({"allowAddSigners":true});
+    let mut completion = fixture::node("complete", &["delivery"], "Named", json!([handler.0]));
+    completion["phase"] = json!("Fulfillment");
+    completion["kind"] = json!("Handling");
+    let mut settings = fixture::request(service, admin, GET_OA_APPROVAL_SETTINGS, None);
+    settings["rules"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|r| r["key"] == "general")
+        .unwrap()["stages"] = json!([decision, delivery, completion]);
+    settings["expectedVersion"] = settings["versionNumber"].clone();
+    let saved = fixture::save_settings(service, admin, settings).unwrap();
+    fixture::request(
+        service,
+        admin,
+        PUBLISH_OA_DEFINITION,
+        Some(json!({"expectedVersion":saved["versionNumber"],"definitionKey":"general"})),
+    );
+    let draft = fixture::request(
+        service,
+        admin,
+        CREATE_GENERAL_REQUEST,
+        Some(json!({
+            "requestKey":nonce().unwrap(),"employeeId":applicant["employee"]["id"],"title":"办理节点加签资格",
+            "reason":"候选和执行使用同一目标节点动作","category":"Other","serviceId":"fixture-Other"
+        })),
+    );
+    let row = fixture::call(service,admin,SUBMIT_GENERAL_REQUEST,draft["id"].as_i64().unwrap(),Some(json!({"commandKey":nonce().unwrap(),"expectedVersion":draft["versionNumber"],"note":"提交"}))).unwrap();
+    let candidates = |token: &str, row: &Value, target: &str| {
+        fixture::query(
+            service,
+            token,
+            op("workflow-candidates"),
+            &[("id", row["id"].to_string())],
+            &[("targetNodeKey", target.into())],
+            None,
+        )
+        .unwrap_or_else(|error| {
+            panic!(
+                "candidates for {target}: {error:?}; tasks={}; nodes={}",
+                row["workflowTasks"], row["approvalPlan"]["nodes"]
+            )
+        })
+    };
+    assert!(
+        !candidates(approver.1, &row, "decision")["users"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["id"] == user["id"])
+    );
+    let row = sign(service, approver.1, &row, false);
+    assert_eq!(row["status"], "Approved");
+    assert!(
+        candidates(handler.1, &row, "delivery")["users"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["id"] == user["id"])
+    );
+    let added = execute(
+        service,
+        handler.1,
+        &row,
+        "AddParallel",
+        "delivery",
+        &[user["id"].as_i64().unwrap()],
+    )
+    .unwrap();
+    assert!(
+        added["approvalPlan"]["steps"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|s| s["approverUserId"] == user["id"] && s["status"] == "Waiting")
     );
 }
 

@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 
 #[rustfmt::skip]
 pub(super) fn entries() -> Vec<Endpoint> { vec![
+    route("get","/api/office/approval-settings/activations","ListOaActivations",super::responses::secured_json(r("OaActivationPage")),super::policies::action("organization.workflows","manage"),Some(vec![p("pageNumber","query",Some(false),i().minimum(num("1"))),p("pageSize","query",Some(false),i().minimum(num("1")).maximum(num("100")))]),None).tags(vec!["Office approvals"]).office("approval-settings","settings-activations","organization.workflows","manage"),
     route("post","/api/office/files/save-to-path","SaveOfficeFileToPath",super::responses::secured_json(r("ApiCommandResponse")),super::policies::rule((true,true,true),Access::Bypass{bypass:true}),None,Some(r("OfficeFileSaveRequest"))).tags(vec!["Office approvals"]),
     route("post","/api/office/download-tickets","CreateOfficeDownloadTicket",super::responses::secured_json(r("ApiDownloadTicket")),super::policies::rule((true,true,true),Access::Bypass{bypass:true}),None,Some(r("OfficeDownloadTicketRequest"))).tags(vec!["Office approvals"]),
     ep("get","/downloads/office/{token}","DownloadOfficeFileWithTicket",super::responses::reply("200","application/octet-stream",Some(s().format("binary")),&["400","401","403","404","409","429","503","504"],&[]),super::policies::rule((false,false,false),Access::Bypass{bypass:true})).security(vec![]).parameters(super::route_parameters::download_token()).tags(vec!["Office approvals"]),

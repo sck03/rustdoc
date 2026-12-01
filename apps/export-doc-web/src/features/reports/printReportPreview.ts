@@ -79,7 +79,6 @@ export function printReportPreviewHtml(html: string, title: string, signal: Abor
       window.clearTimeout(timeoutTimer);
       window.clearTimeout(fallbackLoadTimer);
       void withTimeout(waitForPrintReady(frame, readiness.signal), 5000, signal)
-        .catch(() => { signal.throwIfAborted(); })
         .finally(() => readiness.abort())
         .then(() => {
           try {
@@ -111,8 +110,8 @@ export function printReportPreviewHtml(html: string, title: string, signal: Abor
       settle(new Error("打印预览载入超时。"));
     }, 10000);
 
-    document.body.appendChild(frame);
     frame.srcdoc = buildPrintSourceHtml(html);
+    document.body.appendChild(frame);
     fallbackLoadTimer = window.setTimeout(printLoadedFrame, 800);
   });
 }
@@ -122,7 +121,7 @@ async function waitForPrintReady(frame: HTMLIFrameElement, signal: AbortSignal) 
   const previewWindow = frame.contentWindow;
   const previewDocument = frame.contentDocument;
   if (!previewWindow || !previewDocument) {
-    return;
+    throw new Error("无法读取打印预览，请重新生成预览后重试。");
   }
 
   previewDocument.title = "";
@@ -136,11 +135,7 @@ async function waitForPrintReady(frame: HTMLIFrameElement, signal: AbortSignal) 
     });
   }
 
-  try {
-    await previewDocument.fonts?.ready;
-  } catch {
-    // Printing can continue even if a browser rejects font readiness.
-  }
+  if (previewDocument.fonts) await withTimeout(previewDocument.fonts.ready, 5000, signal);
   signal.throwIfAborted();
 
   const imageTasks = Array.from(previewDocument.images || []).map((image) => waitForImageReady(image, signal));
@@ -157,31 +152,36 @@ async function waitForPrintReady(frame: HTMLIFrameElement, signal: AbortSignal) 
 
 function waitForImageReady(image: HTMLImageElement, signal: AbortSignal) {
   signal.throwIfAborted();
-  if (image.complete && image.naturalWidth > 0) {
-    return typeof image.decode === "function" ? image.decode().catch(() => undefined) : Promise.resolve();
+  const failure = () => new Error("打印图片未能完整载入，请重新生成预览后重试。");
+  if (image.complete) {
+    if (!image.naturalWidth) return Promise.reject(failure());
+    return typeof image.decode === "function" ? image.decode().catch(() => { throw failure(); }) : Promise.resolve();
   }
 
-  return new Promise<void>((resolve) => {
+  return new Promise<void>((resolve, reject) => {
     let settled = false;
     let timer = 0;
 
-    function finish() {
+    function finish(error?: unknown) {
       if (settled) {
         return;
       }
 
       settled = true;
       window.clearTimeout(timer);
-      image.removeEventListener("load", finish);
-      image.removeEventListener("error", finish);
-      signal.removeEventListener("abort", finish);
-      resolve();
+      image.removeEventListener("load", loaded);
+      image.removeEventListener("error", failed);
+      signal.removeEventListener("abort", aborted);
+      if (error) reject(error); else resolve();
     }
 
-    image.addEventListener("load", finish, { once: true });
-    image.addEventListener("error", finish, { once: true });
-    signal.addEventListener("abort", finish, { once: true });
-    timer = window.setTimeout(finish, 1500);
+    const loaded = () => finish(image.naturalWidth ? undefined : failure());
+    const failed = () => finish(failure());
+    const aborted = () => finish(signal.reason);
+    image.addEventListener("load", loaded, { once: true });
+    image.addEventListener("error", failed, { once: true });
+    signal.addEventListener("abort", aborted, { once: true });
+    timer = window.setTimeout(failed, 4000);
   });
 }
 

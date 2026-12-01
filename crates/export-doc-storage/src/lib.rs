@@ -471,8 +471,10 @@ delegate! {
     single_window_submission_version(source:i64,business:&str)->i64;
     workflow_versions(company:&str,key:&str,offset:i64,limit:i64)->Value;
     workflow_activation_save(entry:&Value)->Value;
-    workflow_activation_list(company:&str,due:Option<&str>)->Vec<Value>;
-    workflow_activation_state(id:i64,expected:i64,state:&str,error:&str)->bool;
+    workflow_activation_due(due:&str)->Vec<Value>;
+    workflow_activation_get(company:&str,id:i64)->Option<Value>;
+    workflow_activation_page(company:&str,offset:i64,limit:i64)->Value;
+    workflow_activation_state(id:i64,expected:i64,state:&str,failure:&Value)->bool;
     workflow_activation_receipt(actor:i64,context:&str,key:&str)->Option<Value>;
     foundation_catalog(kind:&str,unit:i64,offset:i64,limit:i64)->Value;
     foundation_project_options(unit:i64,appointment:&str,day:&str,offset:i64,limit:i64)->Value;
@@ -532,6 +534,7 @@ delegate! {
     query_personnel(query:&PersonnelQuery<'_>)->(i64, Vec<Value>);
     query_office(query:&OfficeQuery<'_>)->(i64, Vec<Value>);
     query_report_templates(query: &ReportTemplateQuery<'_>)->(i64, Vec<Value>);
+    report_template_options(query: &ReportTemplateQuery<'_>)->Vec<Value>;
     report_template_metadata(id:i64)->Option<Value>;
     query_template_versions(query: &TemplateVersionQuery<'_>)->(i64, Vec<Value>);
     template_history_usage(query:&TemplateVersionQuery<'_>,keep:i64)->TemplateHistoryUsage;

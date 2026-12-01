@@ -12,7 +12,8 @@ export function RuntimeMetricsSection({ client }: { client: ExportDocManagerApiC
     refetchInterval: current => queryPollingInterval(current, 10_000), refetchIntervalInBackground: false });
   if (query.isPending) return <PageState tone="loading" title="正在读取资源使用情况" />;
   if (query.isError) return <PageState tone="error" title="运行指标读取失败" description={readApiError(query.error)} action={<Button onClick={() => void query.refetch()}>重试</Button>} />;
-  const { storage, jobs, http } = query.data;
+  const { storage, jobs, http, workflowSchedule } = query.data;
+  const schedules = [["流程调度", workflowSchedule], ["汇率调度", workflowSchedule.exchange]] as const;
   const values = [
     ["数据库连接", `${storage.leased} / ${storage.capacity}`],
     ["数据库状态", storage.failed || storage.writeCoordinatorFailed ? "异常" : "正常"],
@@ -26,6 +27,11 @@ export function RuntimeMetricsSection({ client }: { client: ExportDocManagerApiC
       ["JSON 缓冲拒绝", String(http.responseMemory.rejections)], ["文件下载超时", String(http.downloadTimeouts)]] : []),
   ];
   return <section aria-label="运行资源指标"><div className="toolbar-actions"><Button aria-label="刷新资源使用" disabled={query.isFetching} onClick={() => void query.refetch()}>刷新</Button></div>
+    {schedules.map(([name, status]) => status && (status.blocked || status.threadAlive === false || status.lastErrorStatus) ?
+      <InlineNotice key={name} tone="error" title={`${name}异常`}>
+        {status.blocked ? "调度已停止自动执行，请核查数据库和支持包后重启服务。" : status.threadAlive === false ? "调度线程已停止，请检查服务状态并重启。" : `最近一次执行失败（${status.lastErrorStatus}），请核查待处理事项和支持包。`}
+        {status.lastSuccessAt && ` 最近成功：${status.lastSuccessAt}。`}
+      </InlineNotice> : null)}
     {jobs.failed && <InlineNotice tone="error">文件任务服务异常。请下载支持包核查任务失败原因；恢复前不要重复提交文件任务。</InlineNotice>}
     {jobs.stopping && <InlineNotice tone="warning">文件任务服务正在停止，请等待关闭完成后再启动。</InlineNotice>}
     {jobs.retentionFailure && <InlineNotice tone="error">任务清理失败：{jobs.retentionFailure} 请检查运行目录的空间和访问权限。</InlineNotice>}

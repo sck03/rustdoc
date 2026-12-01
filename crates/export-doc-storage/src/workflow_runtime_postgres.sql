@@ -148,10 +148,11 @@ CREATE TABLE workflow_activations (
  actor_id BIGINT NOT NULL REFERENCES records(id),context_id TEXT NOT NULL,command_key TEXT NOT NULL,
  request_digest TEXT NOT NULL CHECK(length(request_digest)=64),activate_at TEXT NOT NULL,
  state TEXT NOT NULL CHECK(state IN('Pending','Applied','Blocked','Cancelled')),
- error_code TEXT NOT NULL DEFAULT '',version BIGINT NOT NULL DEFAULT 1,
+ failure TEXT NOT NULL DEFAULT 'null' CHECK(failure::jsonb IS NOT NULL),version BIGINT NOT NULL DEFAULT 1,
  UNIQUE(actor_id,context_id,command_key)
 );
 CREATE INDEX workflow_activations_due ON workflow_activations(state,activate_at,id);
+CREATE INDEX workflow_activations_company ON workflow_activations(company,activate_at,id) WHERE state IN('Pending','Blocked');
 CREATE VIEW workflow_current_tasks AS SELECT t.* FROM workflow_tasks t JOIN workflow_instances w ON w.request_id=t.request_id AND w.revision=t.submission AND w.generation=t.generation;
 CREATE FUNCTION exportdoc_immutable_workflow() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN

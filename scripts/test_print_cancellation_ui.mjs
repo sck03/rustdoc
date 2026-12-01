@@ -27,6 +27,7 @@ function Output({id}){window.output=usePaymentReportOutput(client,{paymentId:id,
 const cache=new QueryClient({defaultOptions:{queries:{retry:false}}}),root=createRoot(document.getElementById('root'));
 window.render=(id=1,members=false)=>root.render(<QueryClientProvider client={cache}><MemoryRouter>{members?<UnitMembersPanel client={client} user={{capabilities:{canManageUsers:false,permissions:[]}}} company='C'/>:<Output id={id}/>}</MemoryRouter></QueryClientProvider>);
 window.startDirect=()=>{window.controller=new AbortController();window.pending=printReportPreviewHtml('<p>print</p>','test',window.controller.signal).then(()=>window.done=true,error=>{if(error.name==='AbortError')window.cancelled=true;else window.failures.push(error.message);});};
+window.startBroken=()=>{window.controller=new AbortController();window.pending=printReportPreviewHtml('<img alt="票面印章" src="data:image/png;base64,AA==">','test',window.controller.signal).catch(error=>window.failures.push(error.message));};
 window.render();
 ` }, outfile: bundle, bundle: true, platform: 'browser', format: 'iife', jsx: 'automatic', logLevel: 'silent' });
 const browser=await launch();
@@ -43,6 +44,15 @@ try {
  await page.waitForFunction(()=>Boolean(window.releasePrint));await page.evaluate(()=>window.releasePrint());
  await page.waitForFunction(()=>window.done && document.querySelectorAll('iframe').length===0);
  assert.equal(await page.evaluate(()=>window.printCalls),1);
+  await page.evaluate(()=>{window.releasePrint=null;window.startBroken();});
+  await page.waitForFunction(()=>Boolean(window.releasePrint));await page.evaluate(()=>window.releasePrint());
+  await page.waitForFunction(()=>window.failures.some(message=>message.includes('图片未能完整载入')));
+  assert.equal(await page.evaluate(()=>window.printCalls),1,'a broken required image must not print');
+  await page.evaluate(()=>{window.releasePrint=null;window.startDirect();});
+  await page.waitForFunction(()=>window.failures.some(message=>message.includes('资源超时')));
+  assert.equal(await page.evaluate(()=>window.printCalls),1,'unready resources must not print after timeout');
+  assert.equal(await page.locator('iframe').count(),0);
+  await page.evaluate(()=>window.failures=[]);
  await page.evaluate(()=>window.releasePrint=null);await page.getByRole('button',{name:'打印测试'}).click();
  await page.waitForFunction(()=>Boolean(window.releasePrint));await page.evaluate(()=>window.render(2));
  await page.waitForFunction(()=>document.querySelectorAll('iframe').length===0);await page.evaluate(()=>window.releasePrint());

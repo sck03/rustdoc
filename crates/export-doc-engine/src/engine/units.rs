@@ -27,7 +27,7 @@ use super::{
 use crate::engine::store::Connection;
 pub(super) use access::{directory, save};
 pub(super) use context::{
-    actors_for_operation, business_actors, contexts, for_operation, resolve,
+    BusinessDirectory, actors_for_operation, business_actors, contexts, for_operation, resolve,
     selected_appointment_id,
 };
 use export_doc_domain::{

@@ -27,7 +27,7 @@ window.records={1:record(1),2:record(2),3:record(3)};
 const paged=(items,r={})=>({items,totalCount:items.length,pageNumber:r.pageNumber||1,pageSize:r.pageSize||20,totalPages:1,hasNextPage:false,hasPreviousPage:false});
 const deferred=(kind,request,init)=>new Promise((resolve,reject)=>window.requests.push({kind,request,signal:init.signal,resolve,reject}));
 const base={querySalesOpportunities:async r=>paged(Object.values(window.records).filter(x=>r.includeArchived||!x.isArchived),r),
- getRuntimeMetrics:async()=>{window.metricReads++;return {storage:{capacity:4,leased:1,failed:false,writeCoordinatorFailed:false,writeWait:{p95UpperBoundMicroseconds:1000}},
+ getRuntimeMetrics:async()=>{window.metricReads++;return {workflowSchedule:{ticks:1,lastErrorStatus:null,threadAlive:true},storage:{capacity:4,leased:1,failed:false,writeCoordinatorFailed:false,writeWait:{p95UpperBoundMicroseconds:1000}},
  jobs:{active:0,retainedInputBytes:1024,retainedOutputBytes:2048,downloadMemory:{reservedBytes:0,capacityBytes:134217728}},
  http:{requestCapacity:16,availableRequestSlots:14,queuedRequests:3,queueCapacity:16,responseMemory:{reservedBytes:33554432,capacityBytes:134217728,rejections:1},downloadTimeouts:2}};},
  getSalesOpportunity:async({id})=>{window.reads.push(id);if(window.failRecord===id)throw new Error("record load failed");return {...window.records[id]};},

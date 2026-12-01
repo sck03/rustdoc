@@ -12,9 +12,11 @@ import { useAuditLogWorkspace, entityLabels, actionLabels, entityOptions, action
 
 export function AuditLogPage({
   client,
+  businessTimeZone,
   canManageAuditLogs = false,
 }: {
   client: ExportDocManagerApiClient;
+  businessTimeZone: string;
   canManageAuditLogs?: boolean;
 }) {
   const {
@@ -28,7 +30,7 @@ export function AuditLogPage({
     isActionBusy, canExport, canDownload, canDeleteCurrent, canCleanup,
     handleSearch, handlePageSizeChange, handleSelectExportPath, handleExport, handleDownload,
     handleDeleteCurrent, handleCleanup,
-  } = useAuditLogWorkspace({ client, canManageAuditLogs });
+  } = useAuditLogWorkspace({ client, businessTimeZone, canManageAuditLogs });
 
   return (
     <ListWorkspace className="audit-log-surface" aria-label="审计日志">
@@ -73,7 +75,7 @@ export function AuditLogPage({
               checked={enableDateRange}
               onChange={(event) => setEnableDateRange(event.target.checked)}
             />
-            <span>时间范围</span>
+            <span>时间范围（{businessTimeZone}）</span>
           </label>
           <Field label="开始" className="audit-log-time-filter">
             <input

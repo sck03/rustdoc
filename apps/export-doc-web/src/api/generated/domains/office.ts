@@ -1316,6 +1316,7 @@ export default function createApi(transport: ApiTransport) {
     const path = `/api/office/expense-requests/${encodePath(request.id)}/workflow-candidates`;
     return transport.request<OaWorkflowCandidates>("GET", path, {
       query: {
+        "targetNodeKey": request.targetNodeKey,
         "beforeId": request.beforeId,
       },
       init,
@@ -1357,6 +1358,7 @@ export default function createApi(transport: ApiTransport) {
     const path = `/api/office/general-requests/${encodePath(request.id)}/workflow-candidates`;
     return transport.request<OaWorkflowCandidates>("GET", path, {
       query: {
+        "targetNodeKey": request.targetNodeKey,
         "beforeId": request.beforeId,
       },
       init,
@@ -1459,6 +1461,7 @@ export default function createApi(transport: ApiTransport) {
     const path = `/api/office/leave-requests/${encodePath(request.id)}/workflow-candidates`;
     return transport.request<OaWorkflowCandidates>("GET", path, {
       query: {
+        "targetNodeKey": request.targetNodeKey,
         "beforeId": request.beforeId,
       },
       init,
@@ -1469,6 +1472,7 @@ export default function createApi(transport: ApiTransport) {
     const path = `/api/office/bookings/${encodePath(request.id)}/workflow-candidates`;
     return transport.request<OaWorkflowCandidates>("GET", path, {
       query: {
+        "targetNodeKey": request.targetNodeKey,
         "beforeId": request.beforeId,
       },
       init,
@@ -1545,6 +1549,7 @@ export default function createApi(transport: ApiTransport) {
     const path = `/api/office/supply-requests/${encodePath(request.id)}/workflow-candidates`;
     return transport.request<OaWorkflowCandidates>("GET", path, {
       query: {
+        "targetNodeKey": request.targetNodeKey,
         "beforeId": request.beforeId,
       },
       init,
@@ -1591,6 +1596,7 @@ export default function createApi(transport: ApiTransport) {
     const path = `/api/office/overtime-requests/${encodePath(request.id)}/workflow-candidates`;
     return transport.request<OaWorkflowCandidates>("GET", path, {
       query: {
+        "targetNodeKey": request.targetNodeKey,
         "beforeId": request.beforeId,
       },
       init,
@@ -1615,6 +1621,7 @@ export default function createApi(transport: ApiTransport) {
     const path = `/api/office/personnel-requests/${encodePath(request.id)}/workflow-candidates`;
     return transport.request<OaWorkflowCandidates>("GET", path, {
       query: {
+        "targetNodeKey": request.targetNodeKey,
         "beforeId": request.beforeId,
       },
       init,
@@ -1640,6 +1647,7 @@ export default function createApi(transport: ApiTransport) {
     const path = `/api/office/purchase-requests/${encodePath(request.id)}/workflow-candidates`;
     return transport.request<OaWorkflowCandidates>("GET", path, {
       query: {
+        "targetNodeKey": request.targetNodeKey,
         "beforeId": request.beforeId,
       },
       init,
@@ -1794,6 +1802,7 @@ export default function createApi(transport: ApiTransport) {
     const path = `/api/office/travel-requests/${encodePath(request.id)}/workflow-candidates`;
     return transport.request<OaWorkflowCandidates>("GET", path, {
       query: {
+        "targetNodeKey": request.targetNodeKey,
         "beforeId": request.beforeId,
       },
       init,

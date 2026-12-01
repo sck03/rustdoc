@@ -202,9 +202,9 @@ fn catalog(
     super::report_templates::policy::demand_catalog(actor, kind)?;
     let mut rows:Vec<_>=render::BUILTINS.iter().filter(|v|v.report_type()==kind).map(|v|json!({"reportType":kind,"displayName":v.label(),"templatePath":v.path(),"withSealDefault":false})).collect();
     rows.extend(super::report_template_files::catalog_entries(paths, kind)?);
-    for saved in super::report_templates::queries::usable(store, actor, kind)? {
+    super::report_templates::queries::visit_usable(store, actor, kind, |saved| {
         rows.push(json!({"reportType":kind,"displayName":saved["name"],"templatePath":format!("user-template:{}",saved["id"]),"withSealDefault":false}));
-    }
+    })?;
     Ok(json!(rows))
 }
 fn subject(store: &Store, actor: &Actor, kind: &str, id: i64, action: &str) -> Result<Value> {

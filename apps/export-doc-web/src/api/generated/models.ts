@@ -5003,9 +5003,9 @@ export interface OaActivation {
   definitionKey: string;
   definitionRecordId?: number;
   definitionVersion: number;
-  errorCode: string;
   expectedActiveEnabled?: boolean;
   expectedActiveVersion?: number;
+  failure: ApiErrorResponse | null;
   id: string;
   state: "Pending" | "Applied" | "Blocked" | "Cancelled";
   versionNumber: number;
@@ -5015,6 +5015,11 @@ export interface OaActivationCancel {
   commandKey: string;
   definitionKey: string;
   expectedVersion: number;
+}
+
+export interface OaActivationPage {
+  items: OaActivation[];
+  totalCount: number;
 }
 
 export interface OaActorBinding {
@@ -5152,7 +5157,6 @@ export interface OaApprovalRule {
 }
 
 export interface OaApprovalSettings {
-  activations?: OaActivation[];
   calendar?: OaBusinessCalendar;
   delegations: OaApprovalDelegation[];
   expectedVersion?: number;
@@ -10073,6 +10077,7 @@ export interface ListExpenseRequestRequest {
 
 export interface ListExpenseRequestWorkflowCandidatesRequest {
   id: number;
+  targetNodeKey: string;
   beforeId?: number;
 }
 
@@ -10103,6 +10108,7 @@ export interface ListGeneralRequestRequest {
 
 export interface ListGeneralRequestWorkflowCandidatesRequest {
   id: number;
+  targetNodeKey: string;
   beforeId?: number;
 }
 
@@ -10206,6 +10212,7 @@ export interface ListLeaveRequestRequest {
 
 export interface ListLeaveRequestWorkflowCandidatesRequest {
   id: number;
+  targetNodeKey: string;
   beforeId?: number;
 }
 
@@ -10224,6 +10231,7 @@ export interface ListManagedHandlingServicesRequest {
 
 export interface ListMeetingBookingWorkflowCandidatesRequest {
   id: number;
+  targetNodeKey: string;
   beforeId?: number;
 }
 
@@ -10255,6 +10263,11 @@ export interface ListNotificationsRequest {
   unreadOnly?: boolean;
 }
 
+export interface ListOaActivationsRequest {
+  pageNumber?: number;
+  pageSize?: number;
+}
+
 export interface ListOaDefinitionVersionsRequest {
   definitionKey: string;
   pageNumber?: number;
@@ -10283,6 +10296,7 @@ export interface ListOfficeSuppliesRequest {
 
 export interface ListOfficeSupplyRequestWorkflowCandidatesRequest {
   id: number;
+  targetNodeKey: string;
   beforeId?: number;
 }
 
@@ -10319,6 +10333,7 @@ export interface ListOvertimeRequestRequest {
 
 export interface ListOvertimeRequestWorkflowCandidatesRequest {
   id: number;
+  targetNodeKey: string;
   beforeId?: number;
 }
 
@@ -10365,6 +10380,7 @@ export interface ListPersonnelChangeRequestRequest {
 
 export interface ListPersonnelChangeRequestWorkflowCandidatesRequest {
   id: number;
+  targetNodeKey: string;
   beforeId?: number;
 }
 
@@ -10416,6 +10432,7 @@ export interface ListPurchaseRequestRequest {
 
 export interface ListPurchaseRequestWorkflowCandidatesRequest {
   id: number;
+  targetNodeKey: string;
   beforeId?: number;
 }
 
@@ -10558,6 +10575,7 @@ export interface ListTravelRequestRequest {
 
 export interface ListTravelRequestWorkflowCandidatesRequest {
   id: number;
+  targetNodeKey: string;
   beforeId?: number;
 }
 

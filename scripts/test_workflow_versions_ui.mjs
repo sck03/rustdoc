@@ -14,7 +14,7 @@ const definition={key:"child",name:"子流程",stages:[{key:"verify",name:"历�
 const client={listOaDefinitionVersions:async r=>({items:summaries.slice((r.pageNumber-1)*r.pageSize,r.pageNumber*r.pageSize),totalCount:105}),
 getOaDefinitionVersion:async(r,{signal})=>{window.versionReads.push(r.version);signal.addEventListener("abort",()=>window.detailAborted=true);if(window.failDetail)throw new Error("发布详情暂时不可用");if(window.holdDetail)await new Promise(resolve=>window.releaseDetail=resolve);window.detailAborted=signal.aborted;return {id:r.version,version:r.version,definition,publishedAt:"2026-11-29T00:00:00Z",publishedBy:1}},
 diffOaDefinitions:async()=>({changes:[]}),
-getRuntimeMetrics:async()=>({storage:{leased:1,capacity:4,failed:false,writeCoordinatorFailed:false,writeWait:{p95UpperBoundMicroseconds:1000}},jobs:{active:0,retainedInputBytes:0,retainedOutputBytes:0,downloadMemory:{reservedBytes:0,capacityBytes:100},failed:true,stopping:true,retentionFailure:"输出目录不可写"},http:{requestCapacity:4,availableRequestSlots:4,queuedRequests:0,queueCapacity:8,responseMemory:{reservedBytes:0,capacityBytes:100,rejections:0},downloadTimeouts:0,downloadReadErrors:2,logWriteErrors:3}})};
+getRuntimeMetrics:async()=>({workflowSchedule:{ticks:3,lastErrorStatus:503,blocked:true,threadAlive:true,lastSuccessAt:"2026-12-01T00:00:00Z"},storage:{leased:1,capacity:4,failed:false,writeCoordinatorFailed:false,writeWait:{p95UpperBoundMicroseconds:1000}},jobs:{active:0,retainedInputBytes:0,retainedOutputBytes:0,downloadMemory:{reservedBytes:0,capacityBytes:100},failed:true,stopping:true,retentionFailure:"输出目录不可写"},http:{requestCapacity:4,availableRequestSlots:4,queuedRequests:0,queueCapacity:8,responseMemory:{reservedBytes:0,capacityBytes:100,rejections:0},downloadTimeouts:0,downloadReadErrors:2,logWriteErrors:3}})};
 function App(){const [value,setValue]=React.useState({definitionKey:"child",version:1,outputs:[{nodeKey:"verify",verificationKey:"amount",target:"amount",required:true}]});const [owner,setOwner]=React.useState(client);window.changeClient=()=>setOwner({...client});window.cache=cache;return <><form id="subflow"><ApprovalSubflowEditor client={owner} value={value} onChange={setValue} definitionKeys={[{key:"child",name:"子流程"}]}/></form><div id="history"><ApprovalDefinitionHistory client={owner} definitionKey="child" onCopy={d=>window.copied=d}/></div><RuntimeMetricsSection client={owner}/></>;}
 createRoot(document.getElementById("root")).render(<QueryClientProvider client={cache}><App/></QueryClientProvider>);
 ` }, outfile: bundle, bundle: true, platform: "browser", format: "iife", jsx: "automatic", logLevel: "silent" });
@@ -56,6 +56,7 @@ try {
   assert(queries.every(page=>page.items.length<=20&&page.items.every(row=>!row.definition)));
   await page.getByText(/文件任务服务异常/).waitFor();await page.getByText(/任务清理失败：输出目录不可写/).waitFor();
   await page.getByText(/日志写入失败累计 3/).waitFor();await page.getByText(/文件下载读取失败累计 2/).waitFor();
+  await page.getByText(/调度已停止自动执行/).waitFor();
   assert.deepEqual(errors,[]);
   console.log('Workflow version UI passed: bound version outside first 100, retry, bounded pages, copy cancellation and diagnostics; '+output);
 } finally { await context.close(); }

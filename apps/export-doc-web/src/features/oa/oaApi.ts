@@ -15,7 +15,7 @@ export function oaApi(client: ExportDocManagerApiClient, kind: OaKind) {
     previewApproval: (id: number, init?: ApiRequestInit) => client[`previewApprovalOf${name}Request`]({ id }, init),
     workflow: (id:number,body:OaWorkflowCommandSave,init?:ApiRequestInit)=>execute(id,body,init,(request,options)=>client[`execute${name}RequestWorkflow`](request,options)),
     fulfillment:(id:number,input:OfficeActionInput,init?:ApiRequestInit)=>execute(id,officeCommand(client,`${kind}:${id}:fulfillment`,input),init,(request,options)=>client[`execute${name}RequestFulfillment`](request,options)),
-    workflowCandidates: (id:number,beforeId?:number,init?:ApiRequestInit)=>client[`list${name}RequestWorkflowCandidates`]({id,beforeId},init),
+    workflowCandidates: (id:number,targetNodeKey:string,beforeId?:number,init?:ApiRequestInit)=>client[`list${name}RequestWorkflowCandidates`]({id,targetNodeKey,beforeId},init),
     create: (body: OaRequestSave, init?: ApiRequestInit) => client[`create${name}Request`]({ body }, init),
     update: (id: number, body: OaRequestSave, init?: ApiRequestInit) => client[`update${name}Request`]({ id, body }, init),
     action: (action: OaActionName, id: number, input: OfficeActionInput, init?: ApiRequestInit) => {

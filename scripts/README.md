@@ -1,5 +1,7 @@
 # 脚本使用说明
 
+2026-12-01 流程一致性专项：`node scripts/test_workflow_consistency_ui.mjs`（纳入 `test:settings-models`）覆盖过期草稿、资格消失、节点参数、第 101 条调度与严格日期；`node scripts/test_workflow_schedule_http_ui.mjs` 使用当前 `office_review` 夹具和 Web 构建验证真实 React 请求、401／403、分页与取消。先串行执行 `cargo build --locked -p export-doc-server --example office_review --no-default-features` 和 `npm --prefix apps/export-doc-web run build`；Cargo 使用仓库 `CARGO_HOME`。现有 `-Scope WorkflowVersions` 双库夹具新增调度分页／精确查找／失败回读，`-Scope RefactorQueries` 新增模板轻量目录投影。打印、审计和运行指标沿用既有专项脚本；必要验证与清理见[记录](../docs/archive/2026-12/2026-12-01流程一致性与资源优化清理.md)。
+
 2026-11-29 流程版本专项：`node scripts/test_workflow_versions_ui.mjs` 验证绑定版本位于前 100 条之外、失败重试、跨页比较、按需复制与取消及诊断提示；与扩展后的 `test_permission_publication_ui.mjs` 一起纳入 `test:settings-models`。`test-native-postgres.ps1 -Scope WorkflowVersions -PostgresBin <PostgreSQL18/bin>` 只执行版本摘要的隔离实库合同，与 `cargo test --locked -p export-doc-storage --test contract sqlite_workflow_version_summaries` 共用夹具。必要验证见[记录](../docs/archive/2026-11/2026-11-29流程版本权限预览与定向清理.md)。
 
 2026-11-29 专项入口：`node scripts/test_permission_publication_ui.mjs`（已纳入 `test:settings-models`）验证目标加载失败／重试、跨页身份与版本快照、超过 20 个发布版本的选择。`test-native-postgres.ps1 -Scope PermissionTargets -PostgresBin <PostgreSQL18/bin>` 仅运行权限目标查询的真实 PostgreSQL 合同，与 `cargo test --locked -p export-doc-storage --test contract sqlite_permission_targets` 共用夹具。发票反馈、撤销和年度复核纳入现有 `test_invoice_editing_contracts.mjs`／`test_invoice_save_workspace_ui.mjs`，不另建用户入口。GitHub 旧断言与本批必要验证见[记录](../docs/archive/2026-11/2026-11-29发票反馈权限分页与CI修复清理.md)。

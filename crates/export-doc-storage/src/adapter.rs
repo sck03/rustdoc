@@ -101,8 +101,10 @@ pub(crate) trait Adapter: Send {
         single_window_submission_version(source: i64, business: &str) -> i64 => single_window_query::latest_version;
         workflow_versions(company: &str, key: &str, offset: i64, limit: i64) -> Value => workflow_publications::versions;
         workflow_activation_save(entry: &Value) -> Value => workflow_publications::save;
-        workflow_activation_list(company: &str, due: Option<&str>) -> Vec<Value> => workflow_publications::list;
-        workflow_activation_state(id: i64, expected: i64, state: &str, error: &str) -> bool => workflow_publications::state;
+        workflow_activation_due(due: &str) -> Vec<Value> => workflow_publications::due;
+        workflow_activation_get(company: &str, id: i64) -> Option<Value> => workflow_publications::get;
+        workflow_activation_page(company: &str, offset: i64, limit: i64) -> Value => workflow_publications::page;
+        workflow_activation_state(id: i64, expected: i64, state: &str, failure: &Value) -> bool => workflow_publications::state;
         workflow_activation_receipt(actor: i64, context: &str, key: &str) -> Option<Value> => workflow_publications::receipt;
         foundation_catalog(kind: &str, unit: i64, offset: i64, limit: i64) -> Value => foundation::catalog;
         foundation_project_options(unit: i64, appointment: &str, day: &str, offset: i64, limit: i64) -> Value => foundation::project_options;
@@ -604,6 +606,15 @@ pub(crate) trait Adapter: Send {
             &template_query::metadata(pg, false),
             query.offset,
             query.limit,
+        )
+    }
+    fn report_template_options(&self, query: &ReportTemplateQuery<'_>) -> Result<Vec<Value>> {
+        let pg = self.provider() == "PostgreSQL";
+        self.query_slice(
+            &template_query::catalog(query, pg),
+            &sql::projection(&[("id", "id"), ("name", "name")], pg)?,
+            query.offset,
+            query.limit.clamp(1, 200),
         )
     }
     fn report_template_metadata(&self, id: i64) -> Result<Option<Value>> {

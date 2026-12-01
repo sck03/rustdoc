@@ -322,7 +322,7 @@ pub(in crate::engine) fn business_actors(
         .collect())
 }
 
-pub(super) struct BusinessIdentity {
+pub(in crate::engine) struct BusinessIdentity {
     pub actor: Actor,
     pub name: String,
     pub selectable: bool,
@@ -330,7 +330,7 @@ pub(super) struct BusinessIdentity {
 
 /// Reuse the organization tree within one read transaction, never across requests.
 #[derive(Default)]
-pub(super) struct BusinessDirectory {
+pub(in crate::engine) struct BusinessDirectory {
     snapshot: Option<Snapshot>,
 }
 impl BusinessDirectory {

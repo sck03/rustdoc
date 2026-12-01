@@ -53,4 +53,74 @@ pub fn exercise(c: &Connection) {
             .is_empty()
     );
     c.rollback().unwrap();
+    activations(c);
+}
+
+fn activations(c: &Connection) {
+    c.begin().unwrap();
+    super::organization_fixture::unit(c, "ACTIVATION-Q", &[]);
+    let definition = c
+        .insert(&RecordWrite::unkeyed(
+            "oa-definition-version",
+            &json!({"versionNumber":1,"version":1,"companyScope":"ACTIVATION-Q","ownerUserId":0}),
+        ))
+        .unwrap();
+    let actor = c
+        .insert(&RecordWrite::unkeyed(
+            "users",
+            &json!({"versionNumber":1,"companyScope":"ACTIVATION-Q","ownerUserId":0}),
+        ))
+        .unwrap();
+    let mut last = json!(null);
+    for index in 0..101 {
+        last = c.workflow_activation_save(&json!({"company":"ACTIVATION-Q","definitionKey":"general","definitionRecordId":definition,"definitionVersion":1,"expectedActiveVersion":0,"expectedActiveEnabled":false,"actorId":actor,"contextId":"","commandKey":format!("activation-{index}"),"requestDigest":"a".repeat(64),"activateAt":"2026-12-02T00:00:00.000000000Z"})).unwrap();
+    }
+    let page = c.workflow_activation_page("ACTIVATION-Q", 100, 20).unwrap();
+    assert_eq!(page["totalCount"], 101);
+    assert_eq!(page["items"].as_array().unwrap().len(), 1);
+    assert_eq!(page["items"][0]["id"], last["id"]);
+    assert!(page["items"][0]["failure"].is_null());
+    let id = last["id"].as_str().unwrap().parse().unwrap();
+    assert!(c.workflow_activation_get("OTHER", id).unwrap().is_none());
+    assert_eq!(
+        c.workflow_activation_get("ACTIVATION-Q", id)
+            .unwrap()
+            .unwrap(),
+        last
+    );
+    let failure = json!({"code":"PUBLICATION_STALE","message":"办理分工已变化，请重新仿真发布。"});
+    assert!(
+        c.workflow_activation_state(id, 1, "Blocked", &failure)
+            .unwrap()
+    );
+    assert_eq!(
+        c.workflow_activation_get("ACTIVATION-Q", id)
+            .unwrap()
+            .unwrap()["failure"],
+        failure
+    );
+    assert!(
+        !c.workflow_activation_state(id, 1, "Cancelled", &json!(null))
+            .unwrap()
+    );
+    assert!(
+        c.workflow_activation_state(id, 2, "Cancelled", &json!(null))
+            .unwrap()
+    );
+    assert_eq!(
+        c.workflow_activation_page("ACTIVATION-Q", 0, 20).unwrap()["totalCount"],
+        100
+    );
+    assert!(
+        c.workflow_activation_due("2026-12-01T00:00:00Z")
+            .unwrap()
+            .is_empty()
+    );
+    assert_eq!(
+        c.workflow_activation_due("2026-12-03T00:00:00Z")
+            .unwrap()
+            .len(),
+        100
+    );
+    c.rollback().unwrap();
 }

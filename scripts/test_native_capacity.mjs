@@ -134,8 +134,8 @@ async function phase(size,key) {
     const definition=settings.rules.find(rule=>rule.key==='expense');
     definition.stages=[{...approvalStage('capacity-review',reviewers.map(reviewer=>reviewer.id)),decision:'Any'},...definition.stages.filter(node=>node.phase==='Fulfillment').map(node=>({...node,dependsOn:['capacity-review'],...(node.kind==='Handling'?{source:'Named',approverUserIds:[finance.id]}:{})}))];
     const activePolicy=await publishDefinitions(invoke,token,settings,['expense']);
-    const scheduled=await api('ScheduleOaDefinition',token,{expectedVersion:activePolicy.versionNumber,expectedRevision:activePolicy.revisions['rule:expense']??0,definitionKey:'expense',commandKey:randomUUID(),activateAt:new Date(Date.now()+10000).toISOString(),samples:[{employeeId:person.employee.id,appointmentId:person.organization.primaryAssignmentId,amount:'12.34',currency:'CNY',duration:'1',category:'Other',isReturnable:true}]});
-    const activation=scheduled.activations.find(row=>row.definitionKey==='expense'&&row.state==='Pending');
+    await api('ScheduleOaDefinition',token,{expectedVersion:activePolicy.versionNumber,expectedRevision:activePolicy.revisions['rule:expense']??0,definitionKey:'expense',commandKey:randomUUID(),activateAt:new Date(Date.now()+10000).toISOString(),samples:[{employeeId:person.employee.id,appointmentId:person.organization.primaryAssignmentId,amount:'12.34',currency:'CNY',duration:'1',category:'Other',isReturnable:true}]});
+    const activation=(await api('ListOaActivations',token,undefined,{}, {pageNumber:1,pageSize:20})).items.find(row=>row.definitionKey==='expense'&&row.state==='Pending');
     assert(activation,'Scheduled publication must persist a pending activation');
     // The existing shared worker checks each 60s; allow one check plus its
     // bounded 30s operation. HTTP/job deadlines below remain unchanged.
@@ -145,7 +145,8 @@ async function phase(size,key) {
     while(!activated&&Date.now()<activationDeadline){
       await delay(250);
       const current=await api('GetOaApprovalSettings',token);
-      assert.notEqual(current.activations.find(row=>row.id===activation.id)?.state,'Blocked','Scheduled publication must not fail its authority/version checks');
+      const pending=await api('ListOaActivations',token,undefined,{}, {pageNumber:1,pageSize:20});
+      assert.notEqual(pending.items.find(row=>row.id===activation.id)?.state,'Blocked','Scheduled publication must not fail its authority/version checks');
       activated=current.publications.some(row=>row.key==='expense'&&row.version===activation.definitionVersion&&row.enabled);
     }
     assert(activated,'The real PostgreSQL HTTP scheduler must enable the fixed version; completed activations leave the pending list');

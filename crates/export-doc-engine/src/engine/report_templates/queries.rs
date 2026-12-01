@@ -95,27 +95,36 @@ pub(super) fn versions(
     }
     Ok(crate::contracts::page(rows, total as usize, page, size))
 }
-pub(crate) fn usable(store: &store::Store, actor: &Actor, kind: &str) -> Result<Vec<Value>> {
+pub(crate) fn visit_usable(
+    store: &store::Store,
+    actor: &Actor,
+    kind: &str,
+    mut consume: impl FnMut(Value),
+) -> Result<()> {
     policy::demand_catalog(actor, kind)?;
-    let connection = store.connection()?;
-    let mut rows = Vec::new();
-    loop {
-        crate::operation::check()?;
-        let (total, page) = connection.query_report_templates(&ReportTemplateQuery {
-            audience: audience(actor, true),
-            report_type: kind,
-            include_archived: false,
-            keyword: "",
-            exact_name: false,
-            status: "",
-            usable_only: true,
-            offset: rows.len() as i64,
-            limit: 200,
-        })?;
-        let finished = page.is_empty();
-        rows.extend(page);
-        if finished || rows.len() as i64 >= total {
-            return Ok(rows);
+    store.read(|connection| {
+        let mut offset = 0;
+        loop {
+            crate::operation::check()?;
+            let page = connection.report_template_options(&ReportTemplateQuery {
+                audience: audience(actor, true),
+                report_type: kind,
+                include_archived: false,
+                keyword: "",
+                exact_name: false,
+                status: "",
+                usable_only: true,
+                offset,
+                limit: 200,
+            })?;
+            let count = page.len();
+            offset += count as i64;
+            for row in page {
+                consume(row);
+            }
+            if count < 200 {
+                return Ok(());
+            }
         }
-    }
+    })
 }

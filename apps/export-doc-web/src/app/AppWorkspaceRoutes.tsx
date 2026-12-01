@@ -190,7 +190,7 @@ export function AppWorkspaceRoutes({
         <Route path="/system/license" element={<LicensePage client={client} />} />
         <Route path="/system/about" element={<AboutPage client={client} product={activeProduct} />} />
         <Route path="/access-denied" element={<NoModuleAccessPage />} />
-        <Route path="/audit-logs" element={<AuditLogPage client={client} canManageAuditLogs={canManageAuditLogs} />} />
+        <Route path="/audit-logs" element={<AuditLogPage key={user.businessTimeZone} client={client} businessTimeZone={user.businessTimeZone} canManageAuditLogs={canManageAuditLogs} />} />
         <Route path="/system/organization" element={<OrganizationDirectoryPage client={client} user={user} />} />
         <Route
           path="/system/access-control"

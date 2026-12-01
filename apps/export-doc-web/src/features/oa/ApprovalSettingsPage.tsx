@@ -350,8 +350,9 @@ function ApprovalSettingsEditor({
           <UnitWorkflowTasksPanel client={client} user={user} />
           <WorkflowExceptionsPanel client={client} />
           <ApprovalActivationsPanel
+            client={client}
+            timeZone={user.businessTimeZone}
             rules={draft.rules}
-            activations={draft.activations}
             busy={operation.busy}
             onCancel={(entry) => void cancelActivation(entry)}
           />

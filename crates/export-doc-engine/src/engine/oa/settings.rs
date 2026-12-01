@@ -12,13 +12,12 @@ pub(in crate::engine) fn revoke_delegations(
 ) -> Result<()> {
     super::settings_store::revoke_delegations(tx, actor, account)
 }
-pub(super) fn response(tx: &Connection, company: &str, mut settings: Value) -> Result<Value> {
+pub(super) fn response(mut settings: Value) -> Result<Value> {
     if !settings["revisions"].is_object() {
         settings["revisions"] = json!({});
     }
     settings["sheetFieldCatalog"] = sheet_templates::catalog();
     settings["sheetDefaultContent"] = json!(sheet_templates::default_content()?);
-    settings["activations"] = json!(tx.workflow_activation_list(company, None)?);
     Ok(contracts::dto(
         contracts::schema("OaApprovalSettings"),
         settings,
@@ -95,6 +94,10 @@ pub(super) fn handle(
     query: &[(&str, String)],
 ) -> Result<Value> {
     super::super::units::demand(actor, &actor.company, "organization.workflows")?;
+    if action == "settings-activations" {
+        let (page, size) = paging(query)?;
+        return Ok(tx.workflow_activation_page(&actor.company, (page - 1) * size, size)?);
+    }
     if action == "settings-exceptions" {
         let (page, size) = paging(query)?;
         return Ok(tx.workflow_exceptions(&actor.company, (page - 1) * size, size)?);
@@ -123,15 +126,19 @@ pub(super) fn handle(
             &format!("CancelOaActivation:{id}"),
             body,
         )? {
-            return response(tx, &actor.company, previous);
+            return response(previous);
         }
         let entry = tx
-            .workflow_activation_list(&actor.company, None)?
-            .into_iter()
-            .find(|e| e["id"] == id.to_string())
+            .workflow_activation_get(&actor.company, id)?
+            .filter(|entry| matches!(entry["state"].as_str(), Some("Pending" | "Blocked")))
             .ok_or_else(|| error(404, "没有可取消的发布调度。"))?;
         if entry["definitionKey"] != body["definitionKey"]
-            || !tx.workflow_activation_state(id, store::expected(body), "Cancelled", "")?
+            || !tx.workflow_activation_state(
+                id,
+                store::expected(body),
+                "Cancelled",
+                &Value::Null,
+            )?
         {
             return Err(crate::engine::error::concurrency(
                 "发布调度已变化，请刷新后重试。",
@@ -142,7 +149,7 @@ pub(super) fn handle(
             .and_then(|r| r.remove(super::super::command_receipts::FIELD))
             .ok_or_else(|| super::super::error::unavailable("取消调度回执缺失。"))?;
         tx.put_command_receipt(&receipt, &previous)?;
-        return response(tx, &actor.company, previous);
+        return response(previous);
     }
     if action == "settings-schedule" {
         let key = text(body, "commandKey");
@@ -156,14 +163,14 @@ pub(super) fn handle(
             {
                 return Err(conflict("同一调度操作编号不能用于不同发布内容。"));
             }
-            return response(tx, &actor.company, previous);
+            return response(previous);
         }
     }
     if previous.get("sheetTemplates").is_none() {
         previous["sheetTemplates"] = sheet_templates::defaults()?;
     }
     if action == "settings-get" {
-        return response(tx, &actor.company, previous);
+        return response(previous);
     }
     let patch = body;
     let patched = if action == "settings-save" {
@@ -183,7 +190,7 @@ pub(super) fn handle(
             "PublishOaDefinition",
             body,
         )? {
-            return response(tx, &actor.company, load(tx, &actor.company)?);
+            return response(load(tx, &actor.company)?);
         }
     }
     if previous["versionNumber"] == 0 {
@@ -215,7 +222,7 @@ pub(super) fn handle(
             )?;
         }
         let saved = super::settings_store::save_registry(tx, actor, previous, action)?;
-        return response(tx, &actor.company, saved);
+        return response(saved);
     }
     let rules = body["rules"]
         .as_array()
@@ -339,7 +346,7 @@ pub(super) fn handle(
     }
     value["versionNumber"] = previous["versionNumber"].clone();
     let saved = super::settings_store::save(tx, actor, patch, &value)?;
-    response(tx, &actor.company, saved)
+    response(saved)
 }
 pub(super) fn principals(tx: &Connection, actor: &Actor) -> Result<Vec<(i64, String)>> {
     Ok(active_delegations(tx, &actor.company)?

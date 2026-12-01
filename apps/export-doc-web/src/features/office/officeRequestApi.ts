@@ -11,7 +11,7 @@ export function officeRequestApi(client: ExportDocManagerApiClient, kind: Office
     submit: (id: number, body: OfficeActionInput, init?: ApiRequestInit): Promise<OfficeRequestRow> => execute(id,officeCommand(client,`${kind}:${id}:submit`,body),init,(request,options)=>client[`submit${name}`](request,options)),
     workflow:(id:number,body:OaWorkflowCommandSave,init?:ApiRequestInit)=>execute(id,body,init,(request,options)=>client[`execute${name}Workflow`](request,options)),
     fulfillment:(id:number,input:OfficeActionInput,init?:ApiRequestInit)=>execute(id,officeCommand(client,`${kind}:${id}:fulfillment`,input),init,(request,options)=>client[`execute${name}Fulfillment`](request,options)),
-    workflowCandidates:(id:number,beforeId?:number,init?:ApiRequestInit)=>client[`list${name}WorkflowCandidates`]({id,beforeId},init),
+    workflowCandidates:(id:number,targetNodeKey:string,beforeId?:number,init?:ApiRequestInit)=>client[`list${name}WorkflowCandidates`]({id,targetNodeKey,beforeId},init),
     upload: (id: number, body: FormData, init?: ApiRequestInit): Promise<OfficeRequestRow> => client[`uploadAttachmentTo${name}`]({id,body},init),
     download: (id: number, attachmentId: number, fileName: string, init?: ApiRequestInit) => downloadOfficeFile(client, { operationId: `DownloadAttachmentOf${name}`, id, attachmentId }, fileName, init),
     remove: (id: number, attachmentId: number, body: OfficeActionInput, init?: ApiRequestInit): Promise<OfficeRequestRow> => client[`deleteAttachmentOf${name}`]({id,attachmentId,body:officeCommand(client,`${kind}:${id}:remove:${attachmentId}`,body)},init),

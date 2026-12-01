@@ -116,7 +116,6 @@ pub(super) fn save_registry(
         "sheetTemplates",
         "sheetFieldCatalog",
         "sheetDefaultContent",
-        "activations",
     ] {
         value.as_object_mut().unwrap().remove(key);
     }

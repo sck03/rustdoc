@@ -460,6 +460,7 @@ fn sqlite_refactor_query_regressions() {
         let connection = Connection::sqlite(&root.join("store.db")).unwrap();
         oa_period_query::exercise(&connection);
         refactor_queries::exercise(&connection);
+        template_query::exercise(&connection);
     }
     test_workspace::remove(&root).unwrap();
 }
@@ -476,4 +477,5 @@ fn postgres_refactor_query_regressions() {
     let connection = Connection::postgres(&app).unwrap();
     oa_period_query::exercise(&connection);
     refactor_queries::exercise(&connection);
+    template_query::exercise(&connection);
 }

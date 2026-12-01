@@ -138,7 +138,7 @@ pub(super) fn apply(tx: &Connection, actor: &Actor, body: &Value) -> Result<Valu
         "DeployOaDefinitions",
         body,
     )? {
-        return settings::response(tx, &actor.company, settings);
+        return settings::response(settings);
     }
     if original_version != body["expectedVersion"] {
         return Err(conflict("流程发布状态已变化，请重新预检后执行。"));
@@ -171,5 +171,5 @@ pub(super) fn apply(tx: &Connection, actor: &Actor, body: &Value) -> Result<Valu
         }
     }
     let saved = settings_store::save_registry(tx, actor, settings, "deploy-oa-definitions")?;
-    settings::response(tx, &actor.company, saved)
+    settings::response(saved)
 }

@@ -306,7 +306,9 @@ fn scheduled_publication_and_hierarchical_escalation_are_durable_and_never_sign(
     let scheduled = workflow::request(&service, admin, SCHEDULE_OA_DEFINITION, Some(body.clone()));
     let replayed = workflow::request(&service, admin, SCHEDULE_OA_DEFINITION, Some(body));
     assert_eq!(replayed["versionNumber"], scheduled["versionNumber"]);
-    assert_eq!(scheduled["activations"].as_array().unwrap().len(), 1);
+    let activations = workflow::request(&service, admin, LIST_OA_ACTIVATIONS, None);
+    assert_eq!(activations["totalCount"], 1);
+    assert_eq!(activations["items"][0]["failure"], Value::Null);
     service.close().unwrap();
     drop(service);
     let service = NativeService::open(paths).unwrap();
@@ -316,7 +318,10 @@ fn scheduled_publication_and_hierarchical_escalation_are_durable_and_never_sign(
     let admin = session["accessToken"].as_str().unwrap();
     let settings = workflow::request(&service, admin, GET_OA_APPROVAL_SETTINGS, None);
     assert_eq!(settings["publications"][0]["enabled"], true);
-    assert!(settings["activations"].as_array().unwrap().is_empty());
+    assert_eq!(
+        workflow::request(&service, admin, LIST_OA_ACTIVATIONS, None)["totalCount"],
+        0
+    );
     let draft = workflow::request(
         &service,
         admin,
@@ -379,8 +384,15 @@ fn scheduled_publication_and_hierarchical_escalation_are_durable_and_never_sign(
         blocked["publications"][0]["enabled"], false,
         "scheduled activation must respect subsequent disabling"
     );
-    let entry = &blocked["activations"][0];
+    let activations = workflow::request(&service, admin, LIST_OA_ACTIVATIONS, None);
+    let entry = &activations["items"][0];
     assert_eq!(entry["state"], "Blocked");
+    assert_eq!(entry["failure"]["outcome"], "NotCommitted");
+    assert!(entry["failure"]["message"].as_str().unwrap().contains("变"));
+    assert_eq!(
+        entry["failure"]["requestId"],
+        format!("activation:{}", entry["id"].as_str().unwrap())
+    );
     let cancellation = json!({"expectedVersion":entry["versionNumber"],"definitionKey":"general","commandKey":nonce().unwrap()});
     let parameters = [("activationId", entry["id"].as_str().unwrap().to_string())];
     for _ in 0..2 {

@@ -125,7 +125,7 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
         ("expectedVersion",i().format("int64")),("rules",a(r("OaApprovalRule")).min_items(13)),("delegations",a(r("OaApprovalDelegation"))),
         ("versionNumber",i().format("int64")),("revisions",ty(Primitive::Object).additional(Additional::Schema(Box::new(i().format("int64"))))),("publications",a(r("OaPublication"))),
         ("sheetTemplates",a(r("OaSheetTemplate")).max_items(18)),("sheetFieldCatalog",r("ApiReportTemplateFieldCatalogResponse")),("sheetDefaultContent",s()),
-        ("calendar",r("OaBusinessCalendar")),("activations",a(r("OaActivation")).max_items(100))
+        ("calendar",r("OaBusinessCalendar"))
     ]).required(vec!["versionNumber","rules","delegations","publications"])),
     ("OaDefinitionAction",o(vec![("expectedVersion",i().format("int64")),("expectedRevision",i().minimum(num("0"))),("definitionKey",s())]).required(vec!["expectedVersion","expectedRevision","definitionKey"])),
     ("OaSubmittedRequest",o(vec![
@@ -276,9 +276,10 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
         ("id",s()),("companyCode",s()),("definitionKey",s()),
         ("definitionRecordId",i().format("int64")),("definitionVersion",i().format("int64")),("expectedActiveVersion",i().format("int64")),
         ("actorId",i().format("int64")),("contextId",s()),("activateAt",s().format("date-time")),
-        ("state",s().enumeration(Enumeration::Values(vec![serde_json::json!("Pending"),serde_json::json!("Applied"),serde_json::json!("Blocked"),serde_json::json!("Cancelled")]))),("errorCode",s()),("versionNumber",i().format("int64")),
+        ("state",s().enumeration(Enumeration::Values(vec![serde_json::json!("Pending"),serde_json::json!("Applied"),serde_json::json!("Blocked"),serde_json::json!("Cancelled")]))),("failure",Schema::default().any_of(vec![r("ApiErrorResponse"),ty(Primitive::Null)])),("versionNumber",i().format("int64")),
         ("expectedActiveEnabled",b())
-    ]).required(vec!["id","definitionKey","definitionVersion","activateAt","state","errorCode","versionNumber"])),
+    ]).required(vec!["id","definitionKey","definitionVersion","activateAt","state","failure","versionNumber"])),
+    ("OaActivationPage",super::schema_shapes::counted_collection("OaActivation")),
     ("OaDefinitionVersion",o(vec![
         ("id",i().format("int64")),("version",i().format("int64")),("definition",r("OaApprovalRule")),
         ("publishedAt",s()),("publishedBy",i().format("int64"))

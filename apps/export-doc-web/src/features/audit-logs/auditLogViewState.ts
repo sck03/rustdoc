@@ -1,6 +1,7 @@
 import { readStoredJsonObject, writeStoredJson } from "../../ui/browserStorage.ts";
 import { normalizeListPageSize } from "../../ui/listViewState.ts";
 import { type AuditLogFilters } from "./auditLogMaintenanceModel.ts";
+import { businessDateTimeLocalInputToIso, toBusinessDateTimeLocalInput } from "../../ui/businessTime.ts";
 export const entityLabels: Record<string, string> = {
   Invoice: "发票",
   Customer: "单证客户",
@@ -31,7 +32,7 @@ export const entityLabels: Record<string, string> = {
 
 export const actionLabels: Record<string, string> = { Added: "新增", Modified: "修改", Deleted: "删除" };
 
-export function loadAuditLogViewState(): AuditLogViewState {
+export function loadAuditLogViewState(timeZone: string): AuditLogViewState {
   const parsed = readStoredJsonObject(auditLogViewStateStorageKey);
   return {
     invoiceKeyword: readStoredString(parsed.invoiceKeyword),
@@ -40,8 +41,8 @@ export function loadAuditLogViewState(): AuditLogViewState {
     userId: readStoredString(parsed.userId),
     keyword: readStoredString(parsed.keyword),
     enableDateRange: parsed.enableDateRange === true,
-    startTime: readStoredString(parsed.startTime) || readDateTimeLocalValue(addDays(new Date(), -7)),
-    endTime: readStoredString(parsed.endTime) || readDateTimeLocalValue(new Date()),
+    startTime: readStoredString(parsed.startTime) || toBusinessDateTimeLocalInput(new Date(Date.now() - 7 * 86400000).toISOString(), timeZone),
+    endTime: readStoredString(parsed.endTime) || toBusinessDateTimeLocalInput(new Date().toISOString(), timeZone),
     retentionDays: readPositiveIntegerText(parsed.retentionDays, "180"),
     pageSize: normalizeListPageSize(parsed.pageSize),
   };
@@ -62,15 +63,19 @@ export function saveAuditLogViewState(state: AuditLogViewState) {
   });
 }
 
-export function createCommittedAuditLogFilters(state: AuditLogViewState): AuditLogFilters {
+export function createCommittedAuditLogFilters(state: AuditLogViewState, timeZone: string): AuditLogFilters {
+  const startTime = state.enableDateRange ? businessDateTimeLocalInputToIso(state.startTime, timeZone) : "";
+  const endTime = state.enableDateRange ? businessDateTimeLocalInputToIso(state.endTime, timeZone) : "";
+  if (state.enableDateRange && (!startTime || !endTime)) throw new Error("请填写完整的审计开始和结束时间。");
+  if (startTime && endTime && startTime > endTime) throw new Error("审计开始时间不能晚于结束时间。");
   return {
     invoiceKeyword: state.invoiceKeyword.trim(),
     entityName: state.entityName,
     action: state.action,
     userId: state.userId.trim(),
     keyword: state.keyword.trim(),
-    startTime: state.enableDateRange ? readIsoDateTime(state.startTime) : "",
-    endTime: state.enableDateRange ? readIsoDateTime(state.endTime) : "",
+    startTime: startTime || "",
+    endTime: endTime || "",
   };
 }
 
@@ -90,22 +95,6 @@ function readPositiveIntegerText(value: unknown, fallback: string) {
   }
 
   return String(Math.max(1, Math.trunc(numericValue)));
-}
-
-function readIsoDateTime(value: string) {
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? "" : date.toISOString();
-}
-
-function readDateTimeLocalValue(value: Date) {
-  const pad = (number: number) => String(number).padStart(2, "0");
-  return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}T${pad(value.getHours())}:${pad(value.getMinutes())}`;
-}
-
-function addDays(value: Date, days: number) {
-  const next = new Date(value);
-  next.setDate(next.getDate() + days);
-  return next;
 }
 
 export function createAuditLogFilterRequest(filters: AuditLogFilters) {

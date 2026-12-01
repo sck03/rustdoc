@@ -21,19 +21,19 @@ import {entityLabels} from ${src('features/audit-logs/auditLogViewState.ts')};
 import {CustomsCooProducerProfileDialog} from ${src('features/single-window/CustomsCooProducerProfileDialog.tsx')};
 import {ConfirmationProvider} from ${src('ui/ConfirmationProvider.tsx')};
 import {UnsavedChangesProvider} from ${src('ui/unsavedChangesGuard.tsx')};
-window.calls=[]; window.downloads=0; window.applied=[];
+window.calls=[]; window.downloads=0; window.applied=[]; window.listReads=0;
 window.entityLabels=entityLabels;
 window.cache=new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}});
 const original=URL.createObjectURL; URL.createObjectURL=blob=>{window.downloads++;return original(blob)};
 const deferred=(kind,request,{signal})=>new Promise((resolve,reject)=>window.calls.push({kind,request,signal,resolve,reject}));
 const profiles=[{id:1,versionNumber:1,ciqRegNo:'A01',prdcEtpsName:'企业甲'},{id:2,versionNumber:1,ciqRegNo:'B02',prdcEtpsName:'企业乙'}];
-const client={listAuditLogs:async()=>({items:[],totalCount:3,totalPages:1,pageNumber:1,pageSize:50}),
+const client={listAuditLogs:async()=>{window.listReads++;return {items:[],totalCount:3,totalPages:1,pageNumber:1,pageSize:50}},
 getSettings:async()=>({settings:{system:{defaultExportDirectory:''}}}),
 downloadAuditLogs:(r,i)=>deferred('download',r,i),cleanupAuditLogs:(r,i)=>deferred('cleanup',r,i),deleteAuditLogsByCriteria:(r,i)=>deferred('delete',r,i),
 listCustomsCooProducerProfiles:async()=>({items:profiles,totalCount:2,totalPages:1,pageNumber:1,pageSize:50}),
 updateCustomsCooProducerProfile:(r,i)=>deferred('save',r,i),deleteCustomsCooProducerProfile:(r,i)=>deferred('delete',r,i)};
 const replacement={...client};
-function Audit({owner}){const model=useAuditLogWorkspace({client:owner,canManageAuditLogs:true});window.audit=model;
+function Audit({owner}){const model=useAuditLogWorkspace({client:owner,businessTimeZone:"Asia/Shanghai",canManageAuditLogs:true});window.audit=model;
 return <><button disabled={!model.canDownload} onClick={model.handleDownload}>下载</button><output>{model.actionMessage?.text}</output></>}
 function Harness({mode,changed}){return mode==='audit'?<Audit owner={changed?replacement:client}/>:
 mode==='producer'?<CustomsCooProducerProfileDialog client={client} currentProfile={{}} rowLabel="货项一" onApply={p=>window.applied.push(p)} onClose={()=>window.render('closed')}/>:<div>closed</div>}
@@ -52,6 +52,17 @@ async function scenario(mode, check) {
   } finally { await page.close(); }
 }
 try {
+  await scenario('audit', async page => {
+    await page.waitForFunction(()=>window.listReads===1);
+    await page.evaluate(()=>{window.audit.setEnableDateRange(true);window.audit.setStartTime('');});
+    await page.waitForFunction(()=>window.audit.enableDateRange && window.audit.startTime==='');
+    await page.evaluate(()=>window.audit.handleSearch({preventDefault(){}}));
+    await page.waitForFunction(()=>Boolean(window.audit.message));
+    assert.match(await page.evaluate(()=>window.audit.message), /完整/);
+    await page.evaluate(()=>window.audit.logsQuery.refetch());
+    assert.equal(await page.evaluate(()=>window.listReads),1,'invalid date range cannot refetch an unbounded query');
+    assert.equal(await page.evaluate(()=>window.audit.canDownload || window.audit.canDeleteCurrent || window.audit.canCleanup),false);
+  });
   await scenario('audit', async page => {
     assert.deepEqual(await page.evaluate(() => window.entityLabels), nativeEntities, 'audit filters cover the current entity catalog');
     for (let count = 1; count <= 3; count++) {
