@@ -108,6 +108,7 @@ fn prior_policy(id: &str) -> &'static Value {
             (GET_PERMISSION_SCHEME_TARGETS, "organization.roles"),
             (GET_UNIT_ACCESS_USER_OPTIONS, "organization.roles"),
             (GET_OA_DEFINITION_VERSION, "organization.workflows"),
+            (LIST_OA_ACTIVATIONS, "organization.workflows"),
         ] {
             policies.insert(
                 operation.id.into(),
