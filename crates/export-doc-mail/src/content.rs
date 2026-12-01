@@ -135,6 +135,15 @@ fn visit(
     }
     Ok(())
 }
+/// Encode a plain-text editor's contents before sending through the HTML pipeline.
+/// Escape first so literal tags/entities stay text, then preserve every line break.
+pub fn from_plain_text(value: &str) -> String {
+    escape(value)
+        .replace("\r\n", "\n")
+        .replace('\r', "\n")
+        .replace('\n', "<br>")
+}
+
 pub fn sanitize(value: &str) -> Result<(String, String), String> {
     if value.len() > 2 * 1024 * 1024 {
         return Err("邮件正文超过 2 MiB。".into());

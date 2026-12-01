@@ -611,9 +611,6 @@ impl NativeService {
                         &body_value
                     ));
                 }
-                if operation == DOWNLOAD_PERSONNEL_ATTACHMENT {
-                    return Ok(personnel_files::download(&self.store, &actor, parameters)?.content);
-                }
                 if operation == DELETE_PERSONNEL_ATTACHMENT {
                     return crate::json_response::encode(
                         operation,

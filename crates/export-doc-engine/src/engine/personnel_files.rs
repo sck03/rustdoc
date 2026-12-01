@@ -2,9 +2,8 @@
 use super::{
     auth,
     error::{Result, conflict, error, invalid},
-    media, personnel, personnel_queries, records,
+    personnel, personnel_queries, records,
     store::{self, Actor, Store},
-    tasks::FileOutput,
 };
 use crate::generated_api::*;
 use serde_json::{Value, json};
@@ -126,14 +125,6 @@ pub fn remove(
             &format!("{}：{}", file.file_name, records::text(body, "note")),
         )
     })
-}
-pub fn download(store: &Store, actor: &Actor, parameters: &[(&str, String)]) -> Result<FileOutput> {
-    let info = download_info(store, actor, parameters)?;
-    let output = store.files.load(&info, media::DOCUMENT_LIMIT)?;
-    if download_info(store, actor, parameters)? != info {
-        return Err(super::error::conflict("人员附件已变化，请重新读取。"));
-    }
-    Ok(output)
 }
 pub fn download_info(
     store: &Store,

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { Announcement, ApiUserDto, ExportDocManagerApiClient } from "../../api/index.ts";
 import { formatBusinessDateTime } from "../../ui/businessTime.ts";
-import { downloadBlob } from "../../ui/downloadBlob.ts";
+import { downloadOfficeFile } from "../office/downloadOfficeFile.ts";
 import { InlineNotice } from "../../ui/PageState.tsx";
 import { OfficeDialog, OfficeField, OfficeQueryState, OfficeSubmit } from "../office/OfficeUi.tsx";
 import { useCommunicationOperation } from "./useCommunication.ts";
@@ -11,7 +11,7 @@ import { Pagination } from "../../ui/primitives/Pagination.tsx";
 import { useServerPageNumber } from "../../ui/useServerPageNumber.ts";
 
 export function AnnouncementDetails({ client, user, row, onEdit, onDeleted }: { client: ExportDocManagerApiClient; user: ApiUserDto; row: Announcement; onEdit: () => void; onDeleted: () => void }) {
-  const operation = useCommunicationOperation();
+  const operation = useCommunicationOperation(client, row.id);
   const [action, setAction] = useState<"publish" | "withdraw" | "archive" | "delete" | number | null>(null);
   const [receipts, setReceipts] = useState(false);
   const editable = communicationAccess(user, "announcements", "manage") && ["Draft", "Withdrawn"].includes(row.status);
@@ -26,7 +26,7 @@ export function AnnouncementDetails({ client, user, row, onEdit, onDeleted }: { 
       {communicationAccess(user, "announcements", "manage") && row.publishVersion > 0 && <p className="office-muted">已发布公告保留发布历史与阅读回执；不再使用时可归档。</p>}
     </header>
     <section className="oa-detail-content" aria-label="公告正文"><p className="communication-body">{row.body}</p></section>
-    <section className="oa-attachments" aria-label="公告附件"><h3>公告附件</h3>{!row.attachments.length && <p className="office-muted">无附件</p>}<ul>{row.attachments.map(file => <li key={file.id} className="office-card-actions"><span>{file.fileName}</span><button type="button" className="command-button secondary" disabled={operation.busy} onClick={() => void operation.run(signal => client.downloadAnnouncementAttachment({ id: row.id, attachmentId: file.id }, { signal }), blob => downloadBlob(blob, file.fileName))}>下载</button>{editable && <button type="button" className="command-button secondary" onClick={() => setAction(file.id)}>移除</button>}</li>)}</ul></section>
+    <section className="oa-attachments" aria-label="公告附件"><h3>公告附件</h3>{!row.attachments.length && <p className="office-muted">无附件</p>}<ul>{row.attachments.map(file => <li key={file.id} className="office-card-actions"><span>{file.fileName}</span><button type="button" className="command-button secondary" disabled={operation.busy} onClick={() => void operation.run(signal => downloadOfficeFile(client, { operationId: "DownloadAnnouncementAttachment", id: row.id, attachmentId: file.id }, file.fileName, { signal }), () => {}, false)}>下载</button>{editable && <button type="button" className="command-button secondary" onClick={() => setAction(file.id)}>移除</button>}</li>)}</ul></section>
     {operation.error && <InlineNotice tone="error">{operation.error}</InlineNotice>}
     {active && <section className="oa-detail-content" aria-label="阅读确认">{row.readAt ? <p role="status">已确认阅读 · {formatBusinessDateTime(row.readAt, user.businessTimeZone)}</p> : <button type="button" className="command-button" disabled={operation.busy} onClick={() => void operation.run(signal => client.confirmAnnouncementRead({ id: row.id, body: { publishVersion: row.publishVersion } }, { signal }), () => {})}>我已阅读并确认</button>}</section>}
     {communicationAccess(user, "announcements", "receipts") && <details className="oa-detail-history" onToggle={e => setReceipts(e.currentTarget.open)}><summary>阅读回执</summary>{receipts && <AnnouncementReceipts client={client} user={user} row={row} />}</details>}
@@ -34,7 +34,7 @@ export function AnnouncementDetails({ client, user, row, onEdit, onDeleted }: { 
   </article>;
 }
 function AnnouncementAction({ client, row, action, onClose, onDeleted }: { client: ExportDocManagerApiClient; row: Announcement; action: "publish" | "withdraw" | "archive" | "delete" | number; onClose: () => void; onDeleted: () => void }) {
-  const operation = useCommunicationOperation();
+  const operation = useCommunicationOperation(client, row.id);
   const [note, setNote] = useState("");
   const label = typeof action === "number" ? "移除附件" : { publish: "发布公告", withdraw: "撤回公告", archive: "归档公告", delete: "删除草稿" }[action];
   return <OfficeDialog title={label} onClose={onClose} {...operation} protectChanges><p>{row.title}</p>{action === "publish" && <p>发布后内容冻结，读者需要确认本次发布的内容。有效期未开始时将定时生效。</p>}

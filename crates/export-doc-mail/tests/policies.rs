@@ -37,6 +37,17 @@ fn html_keeps_business_formatting_but_removes_active_content_and_unsafe_urls() {
     assert_eq!(preview.unresolved, vec!["{{Unknown}}"]);
 }
 #[test]
+fn plain_text_mail_preserves_lines_entities_and_literal_markup() {
+    let text = "Dear <Customer> & Co.\r\n\r\n2 < 3; &lt;literal&gt;\n<script>visible text</script>\rThanks";
+    let encoded = content::from_plain_text(text);
+    let (html, plain) = content::sanitize(&encoded).unwrap();
+    assert_eq!(plain, text.replace("\r\n", "\n").replace('\r', "\n"));
+    assert!(html.contains("<br><br>"));
+    assert!(!html.contains("<script>"));
+    assert!(html.contains("&amp;lt;literal&amp;gt;"));
+}
+
+#[test]
 fn attachment_type_and_capacity_are_checked_without_opening_host_paths() {
     assert_eq!(
         attachment::inspect("note.txt", "中文备注".as_bytes()).unwrap(),

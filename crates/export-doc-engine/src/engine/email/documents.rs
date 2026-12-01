@@ -24,7 +24,7 @@ pub(super) fn send(
         recipient::mailbox(&to).map_err(invalid)?;
     }
     let subject = text(body, "subject").trim().to_owned();
-    let html = text(body, "body");
+    let body_text = text(body, "body");
     let merged = body["includeMergedPdf"] == true;
     let task_actor = actor.clone();
     let idempotency = delivery_key(parameters)?;
@@ -104,7 +104,7 @@ pub(super) fn send(
             } else {
                 subject.clone()
             };
-            let body_html = if html.trim().is_empty() {
+            let body_text = if body_text.trim().is_empty() {
                 let template = text(&email, "documentEmailBodyTemplate");
                 apply_template(
                     if template.trim().is_empty() {
@@ -117,8 +117,9 @@ pub(super) fn send(
                     date_text,
                 )
             } else {
-                html.clone()
+                body_text.clone()
             };
+            let body_html = export_doc_mail::content::from_plain_text(&body_text);
             let recipient = if to.is_empty() {
                 if context.recipient.trim().is_empty() {
                     return Err(invalid("收件人地址不能为空，且当前发票客户档案没有邮箱。"));

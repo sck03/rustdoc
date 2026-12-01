@@ -19,6 +19,9 @@ mod browser_downloads;
 #[path = "../tests/fixtures/cohesive_refactor.rs"]
 mod cohesive_refactor;
 #[cfg(test)]
+#[path = "../tests/fixtures/download_mail.rs"]
+mod download_mail;
+#[cfg(test)]
 #[path = "../tests/fixtures/license_validity.rs"]
 mod license_validity;
 #[cfg(test)]
@@ -326,6 +329,7 @@ mod tests {
         file_storage::apply_publication(&mut baseline);
         cohesive_refactor::apply(&mut baseline);
         refinement::apply(&mut baseline);
+        download_mail::apply(&mut baseline);
         if let Some(change) = difference("contract", &document(), &baseline) {
             panic!("undeclared contract change: {change}");
         }

@@ -8,7 +8,7 @@ import { useDirectoryLocation } from "../../ui/useDirectoryLocation.ts";
 import { useRouteQuery } from "../../ui/useRouteQuery.ts";
 import { useServerPageNumber } from "../../ui/useServerPageNumber.ts";
 
-export const usePersonnelOperation = () => useOfficeOperation(identityQueryRoots);
+export const usePersonnelOperation = (client?: ExportDocManagerApiClient, id = 0) => useOfficeOperation(identityQueryRoots, true, `personnel:${id}`, client);
 
 export function usePersonnelAttachments(client: ExportDocManagerApiClient, id: number, version: number) {
   const [cursors, setCursors] = useState<string[]>([""]);

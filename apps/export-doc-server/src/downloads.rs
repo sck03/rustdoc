@@ -117,17 +117,9 @@ pub fn capture_target(
     match operation {
         CREATE_OFFICE_DOWNLOAD_TICKET => {
             let input = body.ok_or_else(|| error(400, "缺少办公下载参数。"))?;
-            let parameters = ["id", "submissionId", "attachmentId"]
-                .into_iter()
-                .filter_map(|key| input[key].as_i64().map(|value| (key, value.to_string())))
-                .collect::<Vec<_>>();
             // The generic ticket has no business grant. Source endpoint metadata
             // and the material scope authorize issuance; prepare rechecks both.
-            let operation = service.authorize_office_download(
-                input["operationId"].as_str().unwrap_or(""),
-                &parameters,
-                token,
-            )?;
+            let (operation, parameters) = service.authorize_office_download(input, token)?;
             Ok(Target::Office {
                 operation,
                 parameters: parameters

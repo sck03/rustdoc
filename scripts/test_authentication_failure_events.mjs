@@ -113,7 +113,7 @@ const logout = revokeSession({ baseUrl: "http://localhost", accessToken: activeT
   desktopAccessToken: () => desktopReady,
   fetch: async (url, init) => {
     logoutFetches += 1;
-    assert(url.pathname === "/api/auth/logout", "logout must reach the server endpoint");
+    assert(new URL(url).pathname === "/api/auth/logout", "logout must reach the server endpoint");
     assert(new Headers(init.headers).get("authorization") === "Bearer revoked-session", "revocation must retain the submitted session identity");
     return new Response(null, { status: 204 });
   },

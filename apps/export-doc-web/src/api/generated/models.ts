@@ -6229,7 +6229,7 @@ export interface OfficeDecisionRequest {
 }
 
 export interface OfficeDownloadTicketRequest {
-  attachmentId?: number;
+  attachmentId?: number | string;
   id: number;
   operationId: string;
   submissionId?: number;

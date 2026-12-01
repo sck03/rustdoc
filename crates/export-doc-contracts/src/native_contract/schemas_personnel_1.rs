@@ -60,7 +60,7 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
     ]).required(vec!["meetingCount","supplyCount","items","managedDepartments","isClear","canDepart","blockers"])),
     ("OfficeDownloadTicketRequest",o(vec![
         ("operationId",s().min_length(1).max_length(128)),("id",i().format("int64").minimum(num("1"))),
-        ("submissionId",i().format("int64").minimum(num("1"))),("attachmentId",i().format("int64").minimum(num("1")))
+        ("submissionId",i().format("int64").minimum(num("1"))),("attachmentId",Schema::default().one_of(vec![i().format("int64").minimum(num("1")),s().pattern("^[a-fA-F0-9]{64}$").min_length(64).max_length(64)]))
     ]).required(vec!["operationId","id"])),
     ("OfficeFileSaveRequest",o(vec![("source",r("OfficeDownloadTicketRequest")),("destinationPath",s().min_length(1))]).required(vec!["source","destinationPath"])),
     ("PersonnelClearanceBlocker",o(vec![

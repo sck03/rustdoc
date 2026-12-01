@@ -31,6 +31,7 @@ await require('esbuild').build({ stdin: { loader: 'tsx', resolveDir: web, conten
   import { SalesOpportunityPage } from ${source('features/opportunities/SalesOpportunityPage.tsx')};
   import { useReportTemplatePreview } from ${source('features/reports/useReportTemplatePreview.ts')};
   import { InvoiceReportPreviewPanel } from ${source('features/invoices/InvoiceReportPreviewPanel.tsx')};
+  import { documentOutputContext, documentPackageOptions } from ${JSON.stringify(path.join(web, 'tests/fixtures/documentOutput.ts').replaceAll('\\', '/'))};
   import { useInvoiceDocumentPackageWorkspace } from ${source('features/invoices/useInvoiceDocumentPackageWorkspace.ts')};
   import { useInvoiceListSingleWindowOperations } from ${source('features/invoices/useInvoiceListSingleWindowOperations.ts')};
   import { useInvoiceListWorkspace } from ${source('features/invoices/hooks/useInvoiceListWorkspace.ts')};
@@ -78,12 +79,12 @@ await require('esbuild').build({ stdin: { loader: 'tsx', resolveDir: web, conten
   }
   function Invoice({ scope }) {
     const draft = useMemo(() => ({id:7,invoiceNo:'draft-'+scope}), [scope]);
-    return <InvoiceReportPreviewPanel client={client} invoiceId={7} invoiceDraft={draft}/>;
+    return <InvoiceReportPreviewPanel businessDate={documentOutputContext.businessDate} client={client} invoiceId={7} invoiceDraft={draft}/>;
   }
   function Package({ scope }) {
     const [revision, setRevision] = useState(0);
     const templates = useMemo(() => Array.from({length:revision+1}, (_, index) => ({templatePath:'template-'+index,displayName:'模板'+index,withSealDefault:true})), [revision]);
-    const workspace = useInvoiceDocumentPackageWorkspace({client, invoiceId:7,sourceRevision:scope,previewAllowed:true,exportAllowed:true,emailAllowed:true, templates,desktopAvailable:false,defaultExportDirectory:'',feedback:{clear(){},showError(message){window.results.push(message)},showJob(){},showStatus(){}},onPreviewGenerated(){}});
+    const workspace = useInvoiceDocumentPackageWorkspace(documentPackageOptions({client,sourceRevision:scope,templates,feedback:{clear(){},showError(message){window.results.push(message)},showJob(){},showStatus(){}}}));
     window.packageState = workspace.templateState;
     return <><button onClick={() => workspace.changeTemplateSelected('template-0',false)}>取消第一份</button>
       <button onClick={() => workspace.changeTemplateSeal('template-0',false)}>取消第一枚章</button>

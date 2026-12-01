@@ -275,6 +275,7 @@ fn document_packages_preview_export_and_email_share_template_rendering() {
         .unwrap();
     assert!(mime.contains("application/pdf"));
     assert!(mime.contains("Export Documents for Invoice PKG-EMAIL-001"));
+    assert!(mime.contains("<br><br>Please find the attached export documents.<br><br>"));
 
     let deliveries = fixture.request(LIST_EMAIL_DELIVERIES, None, None);
     export_doc_contracts::validation::response(LIST_EMAIL_DELIVERIES.id, &deliveries).unwrap();
@@ -298,7 +299,7 @@ fn document_packages_preview_export_and_email_share_template_rendering() {
     peer.body
         .recv_timeout(std::time::Duration::from_secs(6))
         .unwrap();
-    let body = json!({"rowVersion":version,"items":items,"includeMergedPdf":false,"toAddress":"package@example.invalid","subject":"explicit attempt","body":"PRIVATE-DOCUMENT-BODY-CANARY"});
+    let body = json!({"rowVersion":version,"items":items,"includeMergedPdf":false,"toAddress":"package@example.invalid","subject":"explicit attempt","body":"PRIVATE-DOCUMENT-BODY-CANARY\n<Customer> &lt;literal&gt;"});
     for _ in 0..2 {
         let job: BackgroundJobSnapshot = fixture
             .client()
@@ -314,9 +315,11 @@ fn document_packages_preview_export_and_email_share_template_rendering() {
             .unwrap();
         jobs::wait_for_completion(fixture.client(), job, &AtomicBool::new(false)).unwrap();
     }
-    peer.body
+    let literal_mime = peer
+        .body
         .recv_timeout(std::time::Duration::from_secs(6))
         .unwrap();
+    assert!(literal_mime.contains("&lt;Customer&gt; &amp;lt;literal&amp;gt;"));
     assert!(
         peer.body.try_recv().is_err(),
         "same attempt must not deliver twice"

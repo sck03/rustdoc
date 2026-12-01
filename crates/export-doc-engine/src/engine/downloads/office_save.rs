@@ -19,16 +19,9 @@ impl NativeService {
             return Err(unsupported("办公材料保存仅支持本机桌面。"));
         }
         let source = &body["source"];
-        let parameters = ["id", "submissionId", "attachmentId"]
-            .into_iter()
-            .filter_map(|key| source[key].as_i64().map(|value| (key, value.to_string())))
-            .collect::<Vec<_>>();
-        let operation_id = source["operationId"].as_str().unwrap_or("");
-        let operation = self.authorize_office_download(operation_id, &parameters, token)?;
+        let (operation, parameters) = self.authorize_office_download(source, token)?;
         let capture = || {
-            if super::super::oa::metadata(operation)
-                .is_some_and(|meta| meta["action"] == "download")
-            {
+            if is_stored_file(operation) {
                 self.capture_file_download(operation, &parameters, token)
                     .map(Access::Attachment)
             } else {

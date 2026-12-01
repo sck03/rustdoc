@@ -1,6 +1,6 @@
 {
   "source": "official /openapi/v1.json",
-  "digest": "5a23857c0d77e5ec3775ac6182b881598e5459f136d6a41c96f16a13f1b18913",
+  "digest": "59c00df0db898e33498c81f16a9c4617d21629ba1383210bcaa78a7b247d303c",
   "configuration": {
     "defaults": {
       "revision": 0,
@@ -138161,7 +138161,8 @@
       "type": "object",
       "properties": {
         "body": {
-          "type": "string"
+          "type": "string",
+          "description": "纯文本正文，保留换行；HTML 标记与实体按原文显示。空白时使用设置中的单据邮件正文模板。"
         },
         "includeMergedPdf": {
           "type": "boolean"
@@ -149700,7 +149701,7 @@
       "properties": {
         "documentEmailBodyTemplate": {
           "type": "string",
-          "description": "从发票页发送单据附件时的默认正文，支持占位符：{InvoiceNo} {Customer} {Date}"
+          "description": "从发票页发送单据附件时的默认纯文本正文，保留换行，支持占位符：{InvoiceNo} {Customer} {Date}"
         },
         "documentEmailSubjectTemplate": {
           "type": "string",
@@ -158257,9 +158258,19 @@
       "type": "object",
       "properties": {
         "attachmentId": {
-          "type": "integer",
-          "format": "int64",
-          "minimum": 1
+          "oneOf": [
+            {
+              "type": "integer",
+              "format": "int64",
+              "minimum": 1
+            },
+            {
+              "type": "string",
+              "pattern": "^[a-fA-F0-9]{64}$",
+              "minLength": 64,
+              "maxLength": 64
+            }
+          ]
         },
         "id": {
           "type": "integer",

@@ -7,8 +7,8 @@ import { communicationAccess } from "./communicationModel.ts";
 import { useServerPageNumber } from "../../ui/useServerPageNumber.ts";
 import { useOfficeOperation } from "../office/useOfficeData.ts";
 
-export function useCommunicationOperation() {
-  return useOfficeOperation([["office", "communication"], ["office", "receipts"]], false);
+export function useCommunicationOperation(client?: ExportDocManagerApiClient, id = 0) {
+  return useOfficeOperation([["office", "communication"], ["office", "receipts"]], false, `communication:${id}`, client);
 }
 
 function useFilters(defaultManage = false) {

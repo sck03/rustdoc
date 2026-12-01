@@ -52,9 +52,9 @@
       "filePattern": "^.+\\.rs$",
       "relativePathPattern": "/(?:tests|examples)/",
       "maximumLines": 1200,
-      "baselineAggregateLines": 42842,
+      "baselineAggregateLines": 43041,
       "maximumAggregateGrowthLines": 120,
-      "maximumAggregateLines": 42962,
+      "maximumAggregateLines": 43161,
       "reportFiles": false
     },
     {

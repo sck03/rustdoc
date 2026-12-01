@@ -196,6 +196,122 @@ async fn office_tickets_authorize_sources_stream_ranges_and_revoke_sessions() {
         .await
         .unwrap();
     assert!(!response.status().is_success());
+    // Personnel digest IDs and announcement numeric IDs share this same ticket,
+    // streaming and desktop publication path, without a buffered download branch.
+    let person_id = person["employee"]["id"].to_string();
+    let person = service
+        .upload(
+            UPLOAD_PERSONNEL_ATTACHMENT,
+            &[("id", person_id.clone())],
+            json!({"expectedVersion":result["versionNumber"]}),
+            "person.pdf",
+            &content,
+            admin_token,
+        )
+        .unwrap();
+    let (status, _, attachments) = json_response(
+        &app,
+        "GET",
+        &LIST_PERSONNEL_ATTACHMENTS.path.replace("{id}", &person_id),
+        admin_token,
+        Value::Null,
+    )
+    .await;
+    assert_eq!(status, StatusCode::OK, "{attachments}");
+    let now = jiff::Timestamp::now();
+    let (status, _, announcement) = json_response(&app, "POST", CREATE_ANNOUNCEMENT.path, admin_token,
+        json!({"requestKey":nonce().unwrap(),"title":"下载测试","body":"附件","audienceDepartment":"GENERAL","isPinned":false,
+            "startsAt":export_doc_contracts::timestamp::format_utc(now),
+            "expiresAt":export_doc_contracts::timestamp::format_utc(now + jiff::SignedDuration::from_hours(24))})).await;
+    assert_eq!(status, StatusCode::OK, "{announcement}");
+    let announcement = service
+        .upload(
+            UPLOAD_ANNOUNCEMENT_ATTACHMENT,
+            &[("id", announcement["id"].to_string())],
+            json!({"expectedVersion":announcement["versionNumber"]}),
+            "announcement.pdf",
+            &content,
+            admin_token,
+        )
+        .unwrap();
+    let mut tickets = Vec::new();
+    for source in [
+        json!({"operationId":DOWNLOAD_PERSONNEL_ATTACHMENT.id,"id":person["employee"]["id"],"attachmentId":attachments["items"][0]["id"]}),
+        json!({"operationId":DOWNLOAD_ANNOUNCEMENT_ATTACHMENT.id,"id":announcement["id"],"attachmentId":announcement["attachments"][0]["id"]}),
+    ] {
+        let (status, _, _) = json_response(
+            &app,
+            "POST",
+            CREATE_OFFICE_DOWNLOAD_TICKET.path,
+            reader["accessToken"].as_str().unwrap(),
+            source.clone(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::FORBIDDEN);
+        let (status, headers, ticket) = json_response(
+            &app,
+            "POST",
+            CREATE_OFFICE_DOWNLOAD_TICKET.path,
+            admin_token,
+            source.clone(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{ticket}");
+        let cookie = headers["set-cookie"]
+            .to_str()
+            .unwrap()
+            .split(';')
+            .next()
+            .unwrap()
+            .to_owned();
+        let url = ticket["downloadUrl"].as_str().unwrap().to_owned();
+        let response = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri(&url)
+                    .header("cookie", &cookie)
+                    .header("range", "bytes=1000-1999")
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert_eq!(response.status(), StatusCode::PARTIAL_CONTENT);
+        assert_eq!(
+            to_bytes(response.into_body(), 1000).await.unwrap().as_ref(),
+            &content[1000..2000]
+        );
+        let destination = root.join(format!("{}.pdf", source["operationId"].as_str().unwrap()));
+        service
+            .save_office_file(
+                &json!({"source":source,"destinationPath":destination}),
+                admin_token,
+            )
+            .unwrap();
+        assert_eq!(std::fs::read(&destination).unwrap(), content);
+        tickets.push((url, cookie));
+    }
+    assert_eq!(
+        json_response(&app, "POST", LOGOUT.path, admin_token, json!({}))
+            .await
+            .0,
+        StatusCode::OK
+    );
+    for (url, cookie) in tickets {
+        let response = app
+            .clone()
+            .oneshot(
+                Request::builder()
+                    .uri(url)
+                    .header("cookie", cookie)
+                    .body(Body::empty())
+                    .unwrap(),
+            )
+            .await
+            .unwrap();
+        assert!(!response.status().is_success());
+    }
     service.close().unwrap();
     drop(app);
     drop(service);

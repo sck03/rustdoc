@@ -8,6 +8,8 @@ import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {ConfirmationContext} from ${src('ui/confirmationContext.ts')};
 import {useJobCenterOperations} from ${src('features/jobs/useJobCenterOperations.ts')};
 import {PersonnelClearancePanel} from ${src('features/office/PersonnelClearancePanel.tsx')};
+import {PersonnelAttachments} from ${src('features/office/PersonnelAttachments.tsx')};
+import {AnnouncementDetails} from ${src('features/communication/AnnouncementDetails.tsx')};
 import {ApprovalDocument} from ${src('features/oa/ApprovalDocument.tsx')};
 import {oaApi} from ${src('features/oa/oaApi.ts')};
 import {officeRequestApi} from ${src('features/office/officeRequestApi.ts')};
@@ -24,7 +26,7 @@ window.previewBounds=async()=>{
  return {results,size:blob.size};
 };
 const cache=new QueryClient({defaultOptions:{queries:{retry:false}}});
-window.created=[];window.focused=[];window.polls=[];window.tickets=[];window.downloads=[];window.refreshes=0;
+window.created=[];window.focused=[];window.polls=[];window.tickets=[];window.downloads=[];window.refreshes=0;window.pendingTickets=[];window.deferTickets=false;
 cache.invalidateQueries=async()=>{window.refreshes++;};
 const accepted=async()=>{const job={jobId:'accepted-'+(window.created.length+1),status:'Pending'};window.created.push(job);return job;};
 const client={uploadAndStartPdfMergeDownloadJob:accepted,startInvoiceReportPdfZipDownloadJob:accepted,
@@ -33,14 +35,17 @@ const client={uploadAndStartPdfMergeDownloadJob:accepted,startInvoiceReportPdfZi
  getPersonnelClearance:async()=>({canDepart:false,isClear:true,items:[],managedDepartments:[],meetingCount:0,supplyCount:0,blockers:[{kind:'departments',count:1,otherUnitCount:1,departureOnly:true,message:'部门负责人职责 1 项；请指定接任人。'}]}),
  getSubmissionOfLeaveRequest:async()=>({id:3,submissionNumber:1,documentStatus:'Ready',materialAccess:{isPartial:false,canDownloadArchive:true}}),
  downloadApprovalOfLeaveRequest:async()=>{throw Error('Downloads must not fetch a full Blob');},
- createOfficeDownloadTicket:async({body})=>{window.tickets.push(body);return {downloadUrl:'/downloads/office/ticket',token:'ticket'};},
+ createOfficeDownloadTicket:async({body},{signal}={})=>{window.tickets.push(body);if(window.deferTickets)return new Promise(resolve=>window.pendingTickets.push({resolve,signal}));return {downloadUrl:'/downloads/office/ticket',token:'ticket'};},
+ listPersonnelAttachments:async()=>({items:[{id:'a'.repeat(64),fileName:'档案.pdf',sizeBytes:100}],totalCount:1,nextCursor:null}),
+ downloadPersonnelAttachment:async()=>{throw Error('Personnel downloads must stream');},
+ downloadAnnouncementAttachment:async()=>{throw Error('Announcement downloads must stream');},
  resolveUrl:path=>'http://resource.test'+path};
-const user={id:1,companyScope:'A',capabilities:{permissions:[],canManageUsers:false}};
+const user={id:1,companyScope:'A',businessTimeZone:'UTC',capabilities:{permissions:[],canManageUsers:false}};
 HTMLAnchorElement.prototype.click=function(){window.downloads.push(this.href);};
 function Jobs({enabled}){window.ops=useJobCenterOperations({client,canOperate:enabled,canManage:true,canCreateInvoiceReportZip:true,desktopAvailable:false,defaultExportDirectory:'',jobsCount:0,reportTemplates:[],configuredReportTemplatePath:'',focusJob:id=>window.focused.push(id),clearFocusedJob:()=>{}});return <div>{window.ops.message}</div>;}
 const root=createRoot(document.getElementById('root'));
 window.render=(mode='jobs',enabled=true)=>root.render(<QueryClientProvider client={cache}><MemoryRouter><ConfirmationContext.Provider value={async()=>true}>
- {mode==='jobs'?<Jobs enabled={enabled}/>:mode==='clearance'?<PersonnelClearancePanel client={client} user={user} record={{employee:{id:1}}}/>:<ApprovalDocument api={oaApi(client,'leave')} user={user} row={{id:7,status:'Approved',versionNumber:1,submissionId:3}} scope='leave'/>}
+ {mode==='personnel'?<PersonnelAttachments client={client} record={{employee:{id:Number(enabled)},versionNumber:1,canEdit:false}}/>:mode==='announcement'?<AnnouncementDetails client={client} user={user} row={{id:Number(enabled),status:'Draft',versionNumber:1,body:'公告',startsAt:'2026-12-01T00:00:00Z',expiresAt:'2026-12-02T00:00:00Z',attachments:[{id:3,fileName:'公告.pdf'}]}} onEdit={()=>{}} onDeleted={()=>{}}/>:mode==='jobs'?<Jobs enabled={enabled}/>:mode==='clearance'?<PersonnelClearancePanel client={client} user={user} record={{employee:{id:1}}}/>:<ApprovalDocument api={oaApi(client,'leave')} user={user} row={{id:7,status:'Approved',versionNumber:1,submissionId:3}} scope='leave'/>}
  </ConfirmationContext.Provider></MemoryRouter></QueryClientProvider>);
 window.resourceApi=officeRequestApi(client,'rooms');window.render();
 ` }, outfile: bundle, bundle: true, platform: 'browser', format: 'iife', jsx: 'automatic', logLevel: 'silent', loader: { '.css': 'empty' } });
@@ -83,6 +88,25 @@ try {
     {operationId:'DownloadMaterialsOfLeaveRequest',id:7,submissionId:3},
     {operationId:'DownloadAttachmentOfMeetingBooking',id:9,attachmentId:11},
   ]);
+  const refreshes = await page.evaluate(() => window.refreshes);
+  for (const mode of ['personnel', 'announcement']) {
+    await page.evaluate(mode => window.render(mode, 7), mode);
+    await page.getByRole('button', { name: '下载', exact: true }).click();
+    await page.waitForFunction(() => window.downloads.length === window.tickets.length);
+  }
+  assert.deepEqual(await page.evaluate(() => window.tickets.slice(-2)), [
+    {operationId:'DownloadPersonnelAttachment',id:7,attachmentId:'a'.repeat(64)},
+    {operationId:'DownloadAnnouncementAttachment',id:7,attachmentId:3},
+  ]);
+  assert.equal(await page.evaluate(() => window.refreshes), refreshes, 'read-only downloads do not invalidate business queries');
+  await page.evaluate(() => {window.deferTickets=true;window.render('announcement',7);});
+  const downloads = await page.evaluate(() => window.downloads.length);
+  await page.getByRole('button', { name: '下载', exact: true }).click();
+  await page.waitForFunction(() => window.pendingTickets.length === 1);
+  await page.evaluate(() => window.render('announcement',8));
+  await page.waitForFunction(() => window.pendingTickets[0].signal.aborted);
+  await page.evaluate(async () => {window.pendingTickets[0].resolve({downloadUrl:'/downloads/office/stale',token:'stale'});await new Promise(requestAnimationFrame);});
+  assert.equal(await page.evaluate(() => window.downloads.length), downloads);
   assert.deepEqual(errors, []);
   console.log('PASS: accepted job receipts, download cancellation, global clearance and office ticket downloads');
 } finally { await browser.close(); }

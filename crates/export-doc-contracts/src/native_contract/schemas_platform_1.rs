@@ -465,7 +465,7 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
     ("EmailConfig",o(vec![
         ("smtpHost",s().description("邮件服务器地址，例如 smtp.qq.com")),("smtpPort",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$").description("邮件服务器端口，通常为 587 (TLS) 或 465 (SSL)")),("userName",s().description("登录邮箱的用户名或完整邮箱地址")),
         ("password",s().description("邮箱密码或应用授权码 (推荐使用授权码)")),("enableSsl",b().description("是否启用安全连接 (SSL/TLS)")),("fromAddress",s().description("邮件显示的发送方地址")),
-        ("fromDisplayName",s().description("邮件显示的发送方名称，例如 '单证部'")),("documentEmailSubjectTemplate",s().description("从发票页发送单据附件时的默认主题，支持占位符：{InvoiceNo} {Customer} {Date}")),("documentEmailBodyTemplate",s().description("从发票页发送单据附件时的默认正文，支持占位符：{InvoiceNo} {Customer} {Date}")),
+        ("fromDisplayName",s().description("邮件显示的发送方名称，例如 '单证部'")),("documentEmailSubjectTemplate",s().description("从发票页发送单据附件时的默认主题，支持占位符：{InvoiceNo} {Customer} {Date}")),("documentEmailBodyTemplate",s().description("从发票页发送单据附件时的默认纯文本正文，保留换行，支持占位符：{InvoiceNo} {Customer} {Date}")),
         ("recipientAllowList",s().description("可选；每行填写一个完整邮箱或域名。填写后只允许向名单内收件人发送，域名规则同时包含其子域名。")),("recipientBlockList",s().description("可选；每行填写一个完整邮箱或域名。黑名单优先于白名单，域名规则同时包含其子域名。"))
     ]).required(vec!["smtpHost","smtpPort","userName","password","enableSsl","fromAddress","fromDisplayName","documentEmailSubjectTemplate","documentEmailBodyTemplate","recipientAllowList","recipientBlockList"])),
     ("EmploymentStatus",Schema::default().enumeration(Enumeration::Values(vec![serde_json::json!("Probation"),serde_json::json!("Active"),serde_json::json!("Departed")]))),

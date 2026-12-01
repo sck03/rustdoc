@@ -12,6 +12,19 @@ use crate::generated_api::{
 };
 mod generated;
 mod office_save;
+mod office_source;
+
+fn is_stored_file(operation: Operation) -> bool {
+    use crate::generated_api::{DOWNLOAD_BUSINESS_ATTACHMENT, DOWNLOAD_PERSONNEL_ATTACHMENT};
+    [
+        DOWNLOAD_BUSINESS_ATTACHMENT,
+        DOWNLOAD_PERSONNEL_ATTACHMENT,
+        DOWNLOAD_RETAINED_FILE,
+    ]
+    .contains(&operation)
+        || super::oa::metadata(operation).is_some_and(|m| m["action"] == "download")
+        || super::communication::is_download(operation)
+}
 
 #[cfg(test)]
 #[path = "downloads/tests/buffered.rs"]
@@ -20,23 +33,18 @@ mod tests;
 impl NativeService {
     pub fn authorize_office_download(
         &self,
-        operation_id: &str,
-        parameters: &[(&str, String)],
+        source: &serde_json::Value,
         token: &str,
-    ) -> Result<Operation> {
-        let operation = crate::generated_api::ALL_OPERATIONS
-            .iter()
-            .copied()
-            .find(|operation| operation.id == operation_id && super::oa::is_download(*operation))
-            .ok_or_else(|| super::error::invalid("未声明此办公材料下载操作。"))?;
-        if super::oa::metadata(operation).is_some_and(|meta| meta["action"] == "download") {
-            self.authorize_file_download(operation, parameters, token)?;
+    ) -> Result<(Operation, Vec<(&'static str, String)>)> {
+        let (operation, parameters) = office_source::parse(source)?;
+        if is_stored_file(operation) {
+            self.authorize_file_download(operation, &parameters, token)?;
         } else {
             self.with_download_access(operation, token, |actor| {
-                super::oa::authorize_document_download(self, actor, operation, parameters)
+                super::oa::authorize_document_download(self, actor, operation, &parameters)
             })?;
         }
-        Ok(operation)
+        Ok((operation, parameters))
     }
     fn with_download_access<T>(
         &self,
@@ -95,17 +103,7 @@ impl NativeService {
             .files
             .archive_access
             .read(std::time::Duration::from_secs(30))?;
-        use crate::generated_api::{DOWNLOAD_BUSINESS_ATTACHMENT, DOWNLOAD_PERSONNEL_ATTACHMENT};
-        if [
-            DOWNLOAD_BUSINESS_ATTACHMENT,
-            DOWNLOAD_PERSONNEL_ATTACHMENT,
-            DOWNLOAD_RETAINED_FILE,
-        ]
-        .contains(&operation)
-            || super::oa::is_download(operation)
-                && super::oa::metadata(operation).is_some_and(|m| m["action"] == "download")
-            || super::communication::is_download(operation)
-        {
+        if is_stored_file(operation) {
             let capture = || self.capture_file_download(operation, parameters, token);
             let info = capture()?;
             let download = self.store.files.download(&info)?;

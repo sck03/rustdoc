@@ -18,6 +18,7 @@ import {MemoryRouter,useNavigate,useLocation} from 'react-router-dom';
 import {CustomerFollowUpPage} from ${source('features/crm/CustomerFollowUpPage.tsx')};
 import {useInvoiceFileExportOperations} from ${source('features/invoices/useInvoiceFileExportOperations.ts')};
 import {useInvoiceDocumentPackageWorkspace} from ${source('features/invoices/useInvoiceDocumentPackageWorkspace.ts')};
+import {documentPackageOptions} from ${JSON.stringify(path.join(web, 'tests/fixtures/documentOutput.ts').replaceAll('\\', '/'))};
 import {PermissionAccessProvider} from ${source('app/PermissionAccessContext.tsx')};
 import {ConfirmationProvider} from ${source('ui/ConfirmationProvider.tsx')};
 import {UnsavedChangesProvider,useHasUnsavedChanges} from ${source('ui/unsavedChangesGuard.tsx')};
@@ -39,7 +40,7 @@ const base={
 const templates=[{templatePath:'builtin:invoice_template.dtpl',displayName:'发票',withSealDefault:true}];
 const feedback={clear(){},showError:message=>window.messages.push(message),showJob:message=>window.messages.push(message),showStatus(){}};
 function Exports({client,revision,allowed}){
- const common={client,invoiceId:revision,sourceRevision:revision,templates,desktopAvailable:true,defaultExportDirectory:'',feedback};
+ const common=documentPackageOptions({client,invoiceId:revision,sourceRevision:revision,templates,desktopAvailable:true,feedback});
  const files=useInvoiceFileExportOperations({...common,selectedTemplatePath:templates[0].templatePath,withSeal:true,pdfAllowed:allowed,bookingAllowed:allowed});
  const pack=useInvoiceDocumentPackageWorkspace({...common,previewAllowed:allowed,exportAllowed:allowed,emailAllowed:allowed,onPreviewGenerated(){}});
  window.files=files;window.pack=pack;
