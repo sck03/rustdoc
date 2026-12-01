@@ -49,6 +49,32 @@ fn tariff_preview_is_single_use_detects_stale_changes_and_roundtrips_knowledge()
         .json::<Value>(UPDATE_HS_CODE, &code, &[], Some(current))
         .unwrap();
     assert_eq!(commit(&stale["token"]).unwrap_err().status, Some(409));
+    let partial = "HS编码,商品名称\n6109.10.0000,棉制针织T恤衫（复核）\n";
+    let incremental = client
+        .upload(
+            PREVIEW_HS_CODES_IMPORT_UPLOAD,
+            &[],
+            json!({"mode":"Incremental","sourceName":"回归税则","effectiveYear":2026}),
+            "局部税则.csv",
+            partial.as_bytes(),
+        )
+        .unwrap();
+    assert_eq!(incremental["updateCount"], 1);
+    assert_eq!(incremental["suspectedObsoleteCount"], 0);
+    assert_eq!(commit(&incremental["token"]).unwrap()["updatedCount"], 1);
+    let preserved: Value = client.json(GET_HS_CODE, &code, &[], None).unwrap();
+    assert_eq!(preserved["notes"], "年度复核");
+    assert_eq!(preserved["unit"], "件");
+    let complete = client
+        .upload(
+            PREVIEW_HS_CODES_IMPORT_UPLOAD,
+            &[],
+            json!({"mode":"CompleteSnapshot","sourceName":"回归税则","effectiveYear":2026}),
+            "完整税则.csv",
+            partial.as_bytes(),
+        )
+        .unwrap();
+    assert_eq!(complete["suspectedObsoleteCount"], 1);
     let query = [("query", "610910".into())];
     let response: Value = client
         .json(SEARCH_HS_CODE_KNOWLEDGE, &[], &query, None)

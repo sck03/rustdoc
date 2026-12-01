@@ -22,7 +22,7 @@ export function CustomerFollowUpPage({ businessTimeZone, client }: CustomerFollo
     canDeactivateCustomer, canDeleteCustomer, canImportCustomer, canExportCustomer, canCreateContact,
     canEditContact, canSetPrimaryContact, canDeleteContact, canCreateFollowUp, canEditFollowUp,
     canCompleteFollowUp, canRestoreFollowUp, canAssignFollowUp, canDeleteFollowUp, updateRoute,
-    focusedFollowUpId, customers, setCustomers, contacts, customerId,
+    focusedFollowUpId, customers, acceptCustomer, customerOptions, contacts, customerId,
     setCustomerId, customerKeyword, setCustomerKeyword, includeCompleted, setIncludeCompleted,
     followUpPageNumber, setFollowUpPageNumber, followUpPageSize, setFollowUpPageSize, saving,
     feedback, setFeedback, editFollowUpId, editingFollowUp, setEditingFollowUp,
@@ -47,6 +47,7 @@ export function CustomerFollowUpPage({ businessTimeZone, client }: CustomerFollo
       </div>}
 
       <OperationFeedback feedback={feedback} />
+      {customerOptions.query.isError && <OperationFeedback feedback={errorFeedback(readApiError(customerOptions.query.error))} />}
       {contactsPage.query.isError && <OperationFeedback feedback={errorFeedback(readApiError(contactsPage.query.error))} />}
       {focusedFollowUpId && <InlineNotice tone="info">正在查看指定跟进事项。<button type="button" className="command-button secondary" onClick={() => updateRoute({ view: "followups", followUpId: null, followupPage: null })}>返回全部跟进</button></InlineNotice>}
       {!canCreateCustomer && !canEditCustomer && !canCreateContact && !canEditContact && !canCreateFollowUp && !canEditFollowUp
@@ -89,7 +90,7 @@ export function CustomerFollowUpPage({ businessTimeZone, client }: CustomerFollo
         canExport={canExportCustomer}
         canImport={canImportCustomer} onImport={() => void changeView("import")}
         onCreateCustomer={() => { setCustomerId(0); void changeView("profile"); }}
-        onSelectCustomer={(customer) => { setCustomers((current) => [customer, ...current.filter((item) => item.id !== customer.id)]); setCustomerId(customer.id); changeView("profile"); }}
+        onSelectCustomer={(customer) => { acceptCustomer(customer); setCustomerId(customer.id); changeView("profile"); }}
       /></div> : null}
       {view === "import" && canImportCustomer ? <div aria-label="导入客户"><CrmCustomerImportPanel client={client} canImport={canImportCustomer} onImported={signal => reloadCustomers(undefined, signal)} /></div> : null}
 
@@ -97,7 +98,7 @@ export function CustomerFollowUpPage({ businessTimeZone, client }: CustomerFollo
       {view === "followup-editor" && (!editFollowUpId || editingFollowUp) ? <form className="form-grid" onSubmit={transferMode ? transferFollowUp : handleCreate} aria-label="跟进记录编辑">
         <div className="section-heading-row"><h3>{transferMode ? "转移跟进" : editingFollowUp ? canEditFollowUp ? "编辑跟进" : "查看跟进" : "新增跟进"}</h3>
         </div>
-        {!customers.length ? <FormGuidance className="form-field-wide" title="先建立一位销售客户" description="跟进记录必须归属客户。客户资料与原单证客户相互独立。" action={canCreateCustomer ? <button className="primary-button" type="button" onClick={() => changeView("profile")}>建立客户资料</button> : undefined} /> : null}
+        {customerOptions.query.isSuccess && !customers.length && !customerKeyword ? <FormGuidance className="form-field-wide" title="先建立一位销售客户" description="跟进记录必须归属客户。客户资料与原单证客户相互独立。" action={canCreateCustomer ? <button className="primary-button" type="button" onClick={() => changeView("profile")}>建立客户资料</button> : undefined} /> : null}
         <fieldset className="permission-fieldset form-field-wide" disabled={transferMode ? !canAssignFollowUp || saving : editingFollowUp ? !canEditFollowUp : !canCreateFollowUp}>
         <label>
           客户
@@ -113,6 +114,7 @@ export function CustomerFollowUpPage({ businessTimeZone, client }: CustomerFollo
             {customers.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
           </select>
         </label>
+        {(!editingFollowUp || transferMode) && <div className="form-field-wide"><Pagination {...customerOptions.pagination} /></div>}
         <label>
           联系人
           <select

@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "capturedAt": "2026-09-13",
-  "updatedAt": "2026-11-29",
-  "reviewNotes": "2026-11-29 reviewed workflow summaries/detail, exact overtime and permission preview: production remains within its existing aggregate budgets. Move HS capture tests out of the production module; add shared SQLite/PostgreSQL version projection regression and narrow UI lifecycle coverage. Refresh only test/example and native delivery automation aggregate baselines to measured totals; keep per-file ceilings and future-growth allowances unchanged. No minification or removed assertions. Evidence: docs/archive/2026-11/2026-11-29流程版本权限预览与定向清理.md. Prior baselines retained in Git.",
+  "updatedAt": "2026-12-01",
+  "reviewNotes": "2026-12-01 reviewed growth since d481a70a: import-preview receipts, workflow qualification/fulfillment and their regressions in 16e83592/95fa10ca; this batch shares paged reference selection and bounds incremental HS preview reads. Refresh only the four affected aggregate baselines to measured totals, retaining per-file ceilings and future-growth allowances. No minification, generated-code inclusion or removed assertions. Evidence: docs/archive/2026-12/2026-12-01候选选择税则预检与资源清理.md. Prior baselines retained in Git.",
   "rules": [
     {
       "name": "repository web production default",
@@ -10,9 +10,9 @@
       "filePattern": "^.+\\.(?:ts|tsx|css)$",
       "excludePattern": "^apps/export-doc-web/src/api/generated/",
       "maximumLines": 900,
-      "baselineAggregateLines": 90594,
+      "baselineAggregateLines": 90840,
       "maximumAggregateGrowthLines": 200,
-      "maximumAggregateLines": 90794,
+      "maximumAggregateLines": 91040,
       "reportFiles": false
     },
     {
@@ -38,9 +38,9 @@
       "filePattern": "^.+\\.rs$",
       "excludePattern": "/(?:tests|examples)/|/generated_api\\.rs$",
       "maximumLines": 900,
-      "baselineAggregateLines": 129330,
+      "baselineAggregateLines": 129909,
       "maximumAggregateGrowthLines": 75,
-      "maximumAggregateLines": 129405,
+      "maximumAggregateLines": 129984,
       "reportFiles": false
     },
     {
@@ -52,9 +52,9 @@
       "filePattern": "^.+\\.rs$",
       "relativePathPattern": "/(?:tests|examples)/",
       "maximumLines": 1200,
-      "baselineAggregateLines": 42184,
+      "baselineAggregateLines": 42842,
       "maximumAggregateGrowthLines": 120,
-      "maximumAggregateLines": 42304,
+      "maximumAggregateLines": 42962,
       "reportFiles": false
     },
     {
@@ -67,9 +67,9 @@
       "filePattern": "^.+\\.(?:mjs|ps1|cmd|yml|yaml)$",
       "excludePattern": "^(?:scripts/[^/]*native[^/]*\\.(?:mjs|ps1|cmd)$|deploy/rust-native/|\\.github/workflows/rust-native-validation\\.yml$)",
       "maximumLines": 2300,
-      "baselineAggregateLines": 34655,
+      "baselineAggregateLines": 35043,
       "maximumAggregateGrowthLines": 150,
-      "maximumAggregateLines": 34805,
+      "maximumAggregateLines": 35193,
       "reportFiles": false
     },
     {

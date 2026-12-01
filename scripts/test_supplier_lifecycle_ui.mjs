@@ -13,6 +13,10 @@ const pending=(kind,input,{signal})=>new Promise((resolve,reject)=>window.pendin
 client.exportSuppliers=(input,options)=>pending('export',input,options);
 client.updateSupplier=(input,options)=>pending('save',input,options);
 client.createSupplierContact=(input,options)=>pending('contact',input,options);
+const products=Array.from({length:125},(_,i)=>({id:i+1,productCode:'P-'+(i+1),nameCN:'商品 '+(i+1),nameEN:''}));
+client.querySupplierProductLinks=input=>call('productLinks',input,page([],input));
+client.searchSupplierProductOptions=input=>call('productOptions',input,page(products.filter(row=>!input.keyword||row.nameCN.includes(input.keyword)),input));
+client.createSupplierProductLink=(input,options)=>pending('productLink',input,options);
 client.querySupplierContacts=(input,options)=>window.pauseContacts?pending('contacts',input,options):call('supplierContacts',input,page([{...supplierContact,supplierCompanyId:input.supplierId}],input));
 `;
 await require('esbuild').build({ stdin: { loader: 'tsx', resolveDir: web, contents: navigationReorganizationUiFixture(source, setup) },
@@ -40,6 +44,25 @@ const open = async (page, id, view = 'profile') => {
   await page.getByRole('heading', { name: `示例单位 ${String(id).padStart(3,'0')}`, exact: true }).waitFor();
 };
 try {
+  await scenario(async page => {
+    await open(page, 1, 'products');
+    await page.getByRole('button', { name: '新增供货关系', exact: true }).click();
+    const product=page.locator('select[name="productId"]');
+    await product.selectOption('1');
+    await page.getByPlaceholder('输入产品货号或名称').fill('125');
+    await page.getByRole('button',{name:'查找',exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector('select[name="productId"] option[value="125"]'));
+    assert.equal(await product.inputValue(),'1');
+    await page.getByPlaceholder('输入产品货号或名称').fill('');
+    await page.getByRole('button',{name:'查找',exact:true}).click();
+    await page.getByRole('button',{name:'下一页',exact:true}).click();
+    await page.waitForFunction(()=>window.__calls.some(call=>call.name==='productOptions'&&call.input.pageNumber===2));
+    assert.equal(await product.inputValue(),'1');
+    await page.getByRole('button',{name:'保存供货关系',exact:true}).click();
+    await page.waitForFunction(()=>window.pending.length===1);
+    assert.equal(await page.evaluate(()=>window.pending[0].input.body.productId),1);
+    await page.waitForFunction(()=>window.cache.getQueryCache().getAll().filter(query=>query.queryKey[0]==='supplier-product-options').length===1);
+  });
   await scenario(async page => {
     for (let id = 1; id <= 12; id++) await open(page, id);
     await page.waitForFunction(() => window.cache.getQueryCache().getAll().filter(q => q.queryKey[0] === 'supplier').length === 1);

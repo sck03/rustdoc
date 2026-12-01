@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { AssignmentOptionPicker } from "./AssignmentOptionPicker.tsx";
 import type { ExportDocManagerApiClient, IdentityAssignment, IdentityCandidatePage, IdentityEffectivePeriod, IdentityPositionSave, IdentityProjectSave, IdentityResponsibilitySave } from "../../api/index.ts";
 import { OfficeField } from "../office/OfficeUi.tsx";
@@ -7,7 +8,12 @@ function PeriodFields({ value, onChange }: { value: IdentityEffectivePeriod; onC
 }
 function AppointmentField({ value, options, onChange, disabled = false, label = "承担任职" }: { value: string; options: IdentityCandidatePage; onChange: (id: string) => void; disabled?: boolean; label?: string }) {
   const rows = options.items.flatMap(person => person.appointments.map(appointment => ({ id: appointment.id, label: `${person.name} · ${person.employeeNumber} · ${appointment.jobTitle}` })));
-  return <OfficeField label={label}><select required disabled={disabled} value={value} onChange={event => onChange(event.target.value)}><option value="">选择人员与任职</option>{value && !rows.some(row => row.id === value) && <option value={value}>保留已保存任职</option>}{rows.map(row => <option key={row.id} value={row.id}>{row.label}</option>)}</select></OfficeField>;
+  const [retained, setRetained] = useState<{ id: string; label: string }>();
+  const current = rows.find(row => row.id === value);
+  useEffect(() => {
+    if (current) setRetained(previous => previous?.id === current.id && previous.label === current.label ? previous : current);
+  }, [current?.id, current?.label]);
+  return <OfficeField label={label}><select required disabled={disabled} value={value} onChange={event => onChange(event.target.value)}><option value="">选择人员与任职</option>{value && !rows.some(row => row.id === value) && <option value={value}>{retained?.id === value ? retained.label : "任职 #" + value + "（未核验）"}</option>}{rows.map(row => <option key={row.id} value={row.id}>{row.label}</option>)}</select></OfficeField>;
 }
 export function PositionFields({ value, client, patch }: { client: ExportDocManagerApiClient; value: IdentityPositionSave; patch: (value: Partial<IdentityPositionSave>) => void }) {
   return <AssignmentOptionPicker client={client} unitId={value.unitId} kind="departments" label="所属部门（选填）" values={value.departmentId ? [value.departmentId] : []} onChange={ids => patch({ departmentId: ids[0] ?? null })} />;

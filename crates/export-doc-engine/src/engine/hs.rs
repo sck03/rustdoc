@@ -58,9 +58,15 @@ pub fn read<'a>(query: &'a [(&str, String)], key: &str) -> &'a str {
     crate::engine::request_values::find(query, key).unwrap_or("")
 }
 #[cfg(feature = "excel")]
-pub fn codes(tx: &Connection) -> Result<BTreeMap<String, ApiHsCodeDto>> {
-    store::all(tx, CODES)?
-        .into_iter()
+pub(super) fn codes(
+    tx: &Connection,
+    imported: Option<&[String]>,
+) -> Result<BTreeMap<String, ApiHsCodeDto>> {
+    let rows = match imported {
+        Some(codes) => tx.records_by_identities(CODES, codes, &[])?,
+        None => store::all(tx, CODES)?,
+    };
+    rows.into_iter()
         .map(|row| {
             let dto: ApiHsCodeDto =
                 serde_json::from_value(contracts::project(contracts::schema("ApiHsCodeDto"), row))?;

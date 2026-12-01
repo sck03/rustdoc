@@ -29,7 +29,7 @@ const customer=id=>({id,name:'Customer '+id,versionNumber:1});
 const record=id=>({id,crmCustomerId:1,customerName:'Customer 1',crmContactId:121,contactName:'Contact 121',type:'邮件',summary:'Original '+id,nextAction:'Next',followedUpAt:'2026-11-17T00:00:00Z',nextFollowUpAt:null,versionNumber:1});
 const pending=(kind,request,init)=>new Promise((resolve,reject)=>window.calls.push({kind,request,signal:init.signal,resolve,reject}));
 const base={
- queryCrmCustomers:async r=>page([customer(1),customer(2)],r),getCrmCustomer:async r=>customer(r.id),
+ queryCrmCustomers:async r=>{window.customerRead=r;const rows=Array.from({length:125},(_,i)=>customer(i+1)).filter(item=>!r.keyword||item.name.includes(r.keyword));return page(rows.slice((r.pageNumber-1)*r.pageSize,r.pageNumber*r.pageSize),r,rows.length)},getCrmCustomer:async r=>customer(r.id),
  queryCrmContacts:async r=>{window.contactReads.push(r);return page(Array.from({length:Math.max(0,Math.min(r.pageSize,125-(r.pageNumber-1)*r.pageSize))},(_,i)=>({id:(r.pageNumber-1)*r.pageSize+i+1,crmCustomerId:r.customerId,name:'Contact '+((r.pageNumber-1)*r.pageSize+i+1),versionNumber:1})),r,125)},
  queryCrmFollowUps:async r=>page(r.followUpId?[record(r.followUpId)]:[],r),
  createCrmFollowUp:(r,i)=>pending('save',r,i),updateCrmFollowUp:(r,i)=>pending('save',r,i),transferCrmFollowUp:(r,i)=>pending('transfer',r,i),
@@ -71,6 +71,21 @@ const editor = '/crm/follow-ups?view=followup-editor&customerId=1';
 const summary = p => p.locator('input[name=summary]');
 const submit = p => p.getByRole('form',{name:'跟进记录编辑'}).evaluate(form=>{form.requestSubmit();form.requestSubmit()});
 try {
+  await scenario('customer reference pagination retains selection','crm',editor,async p=>{
+    const customerSelect=p.getByRole('form',{name:'跟进记录编辑'}).locator('select').first();
+    await customerSelect.selectOption('2');
+    const pager=p.getByRole('form',{name:'跟进记录编辑'}).getByRole('navigation',{name:'分页'}).first();
+    await pager.getByRole('button',{name:'下一页',exact:true}).click();
+    await p.waitForFunction(()=>window.customerRead.pageNumber===2);
+    await customerSelect.locator('option[value="41"]').waitFor({state:'attached'});
+    assert.equal(await customerSelect.inputValue(),'2');
+    await p.getByRole('textbox',{name:'搜索跟进客户',exact:true}).fill('125');
+    await p.getByRole('button',{name:'查找',exact:true}).click();
+    await customerSelect.locator('option[value="125"]').waitFor({state:'attached'});
+    assert.equal(await customerSelect.inputValue(),'2');
+    await summary(p).fill('Paged customer');await submit(p);await p.waitForFunction(()=>window.calls.length===1);
+    assert.equal(await p.evaluate(()=>window.calls[0].request.body.crmCustomerId),2);
+  });
   for (const existing of [false,true]) await scenario('preserve concurrent draft: '+existing,'crm',editor+(existing?'&editFollowUpId=9':''),async p=>{
     await summary(p).fill('Submitted'); await submit(p); await p.waitForFunction(()=>window.calls.length===1);
     await summary(p).fill('Typed during save');

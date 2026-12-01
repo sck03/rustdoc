@@ -76,6 +76,16 @@ const changeScope = (page, change) => page.evaluate(change => {
   if (change === "client") window.switchClient(); if (change === "permission") window.revoke(); if (change === "unmount") window.hide();
 }, change);
 try {
+  await scenario("reload retains server-selected references outside candidate page", {}, async page => {
+    await title(page).waitFor();
+    await page.evaluate(()=>{window.records[1]={...window.records[1],versionNumber:2,crmCustomerId:201,customerName:'更新客户',productId:202,productCode:'P-202',productName:'更新商品'};});
+    await page.getByRole('button',{name:'重新加载',exact:true}).click();
+    await page.waitForFunction(()=>document.querySelector('select[name="productId"]')?.value==='202');
+    assert.equal(await page.locator('[name="crmCustomerId"] option:checked').textContent(),'更新客户');
+    assert.equal(await page.locator('[name="productId"] option:checked').textContent(),'P-202 · 更新商品');
+    await submit(page); await page.waitForFunction(()=>window.requests.length===1);
+    assert.deepEqual(await page.evaluate(()=>[window.requests[0].request.body.crmCustomerId,window.requests[0].request.body.productId]),[201,202]);
+  });
   await scenario("restricted quotation fields survive save", { quote: false }, async page => {
     await title(page).fill("修改基础资料"); await submit(page); await page.waitForFunction(() => window.requests.length === 1);
     assert.deepEqual(await page.evaluate(() => { const b=window.requests[0].request.body;return [b.productId,b.expectedCloseDate,b.estimatedAmount,b.quotationNo]; }), [7,"2026-12-15","10000000000000.0001","Q-1"]);

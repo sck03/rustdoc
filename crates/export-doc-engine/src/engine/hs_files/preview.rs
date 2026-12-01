@@ -11,6 +11,29 @@ pub(super) struct Input<'a> {
     pub complete: bool,
 }
 
+/// Invalid codes remain preview errors; only normalized, distinct keys are read.
+pub(super) fn imported_codes(
+    table: &export_doc_excel::TableData,
+    header: usize,
+    mapping: &[(&str, usize)],
+) -> Result<Vec<String>> {
+    let column = mapping
+        .iter()
+        .find(|(field, _)| *field == "code")
+        .map(|(_, column)| *column)
+        .ok_or_else(|| invalid("税则缺少 HS 编码列。"))?;
+    let mut codes = BTreeSet::new();
+    for row in table.rows.iter().skip(header + 1) {
+        operation::check()?;
+        if let Some(value) = row.get(column)
+            && let Ok(code) = rules::code(value)
+        {
+            codes.insert(code);
+        }
+    }
+    Ok(codes.into_iter().collect())
+}
+
 pub(super) fn items(
     input: &Input<'_>,
     existing: &BTreeMap<String, ApiHsCodeDto>,

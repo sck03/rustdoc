@@ -5,13 +5,13 @@ import { readRouteId } from "../../../ui/routeQueryState.ts";
 import { useDirectoryLocation } from "../../../ui/useDirectoryLocation.ts";
 import type { ApiCrmCustomerDto, ApiCrmFollowUpDto, ExportDocManagerApiClient } from "../../../api/index.ts";
 import { queryKeys } from "../../../api/queryKeys.ts";
-import { readApiError } from "../../../ui/formUtils.ts";
-import { errorFeedback, requestErrorFeedback, type OperationFeedbackState } from "../../../ui/OperationFeedback.tsx";
+import { requestErrorFeedback, type OperationFeedbackState } from "../../../ui/OperationFeedback.tsx";
 import { usePermission } from "../../../app/PermissionAccessContext.tsx";
 import { permissionActions, permissionResources } from "../../../app/permissionCatalog.ts";
 import { usePagedDirectoryQuery } from "../../../ui/usePagedDirectoryQuery.ts";
 import { useConfirmUnsavedChanges, useUnsavedChangesGuard } from "../../../ui/unsavedChangesGuard.tsx";
-import { isAbortError, useAbortableOperation } from "../../../ui/useAbortableOperation.ts";
+import { usePagedReferenceOptions } from "../../../ui/usePagedReferenceOptions.ts";
+import { createRequestKey } from "../../../ui/createRequestKey.ts";
 import { useFollowUpCommands } from "./useFollowUpCommands.ts";
 import { useCrmContactsPage } from "./useCrmContactsPage.ts";
 export type CustomerFollowUpPageProps = {
@@ -53,10 +53,11 @@ export function useCustomerFollowUpWorkspace({ businessTimeZone, client }: Custo
   const queryClient = useQueryClient();
   const { params: searchParams, update: updateRoute } = useRouteQuery();
   const focusedFollowUpId = readRouteId(searchParams.get("followUpId")) ?? undefined;
-  const [customers, setCustomers] = useState<ApiCrmCustomerDto[]>([]);
+  const [customerSelection, setCustomerSelection] = useState<{ client: ExportDocManagerApiClient; record: ApiCrmCustomerDto }>();
+  const queryScope = useMemo(createRequestKey, [client]);
+  const acceptCustomer = (record: ApiCrmCustomerDto) => setCustomerSelection({ client, record });
   const customerId = readRouteId(searchParams.get("customerId")) ?? 0;
-  const setCustomerId = (id: number) => updateRoute({ customerId: id || null, contactsPage: null });
-  const [customerKeyword, setCustomerKeyword] = useState("");
+  const setCustomerId = (id: number) => { customerOptions.select(id); updateRoute({ customerId: id || null, contactsPage: null }); };
   const includeCompleted = searchParams.get("completed") === "true";
   const setIncludeCompleted = (value: boolean) => updateRoute({ completed: value, followupPage: null });
   const { pageNumber: followUpPageNumber, setPageNumber: setFollowUpPageNumber, pageSize: followUpPageSize, setPageSize: setFollowUpPageSize } = useDirectoryLocation("followup");
@@ -69,8 +70,14 @@ export function useCustomerFollowUpWorkspace({ businessTimeZone, client }: Custo
   const transferMode = searchParams.get("followUpAction") === "transfer";
   const setTransferMode = (value: boolean) => updateRoute({ followUpAction: value ? "transfer" : null });
   const view = readCustomerView(searchParams.get("view") ?? (focusedFollowUpId || !canViewCustomers ? "followups" : null));
-  const readScope = useMemo(() => ({}), [client, view, customerId, canViewCustomers]);
-  const runAbortableOperation = useAbortableOperation(readScope, { cancelPrevious: true });
+  const customerOptions = usePagedReferenceOptions({
+    queryKey: ["crm-customer-options", queryScope, canViewCustomers], value: customerId,
+    selected: canViewCustomers && customerSelection?.client === client ? customerSelection.record : undefined,
+    enabled: canViewCustomers && view === "followup-editor",
+    load: (pageNumber, pageSize, keyword, signal) => client.queryCrmCustomers({ keyword, pageNumber, pageSize }, { signal }),
+  });
+  const customers = customerOptions.options;
+  const selectedCustomer = customerOptions.chosen;
   const contactsPage = useCrmContactsPage(client, customerId, canViewContacts && (view === "contacts" || view === "followup-editor"));
   const { contacts, reloadContacts } = contactsPage;
   const commands = useFollowUpCommands({
@@ -114,11 +121,6 @@ export function useCustomerFollowUpWorkspace({ businessTimeZone, client }: Custo
     setFollowUpContactId("");
   }
 
-  const selectedCustomer = useMemo(
-    () => customers.find((item) => item.id === customerId),
-    [customerId, customers],
-  );
-
   const followUpQuery = usePagedDirectoryQuery(
     ["crm-follow-ups", focusedFollowUpId, view === "customer-followups" ? customerId : null, includeCompleted, followUpPageNumber, followUpPageSize, followUpRevision],
     (signal) => client.queryCrmFollowUps({ crmCustomerId: view === "customer-followups" ? customerId : undefined, followUpId: focusedFollowUpId, includeCompleted, pageNumber: followUpPageNumber, pageSize: followUpPageSize }, { signal }),
@@ -142,25 +144,10 @@ export function useCustomerFollowUpWorkspace({ businessTimeZone, client }: Custo
   }, [client, view, editFollowUpId, editingRecord?.id, canViewFollowUps, updateRoute]);
 
   useEffect(() => {
-    if (!canViewCustomers || view !== "followup-editor") return;
-    const controller = new AbortController();
-    void client.queryCrmCustomers({ keyword: "", status: "", pageNumber: 1, pageSize: 100 }, { signal: controller.signal })
-      .then((customerPage) => {
-        if (controller.signal.aborted) return;
-        const customerRows = customerPage.items;
-        setCustomers((current) => [...current.filter((item) => !customerRows.some((row) => row.id === item.id)), ...customerRows]);
-      })
-      .catch((error) => {
-        if (!controller.signal.aborted) setFeedback(errorFeedback(readApiError(error)));
-      })
-    return () => controller.abort();
-  }, [client, canViewCustomers, view]);
-
-  useEffect(() => {
     if (!customerId || !canViewCustomers || selectedCustomer) return;
     const controller = new AbortController();
     void client.getCrmCustomer({ id: customerId }, { signal: controller.signal }).then((item) => {
-      if (!controller.signal.aborted) setCustomers((current) => [item, ...current.filter((row) => row.id !== item.id)]);
+      if (!controller.signal.aborted) acceptCustomer(item);
     }).catch((error) => { if (!controller.signal.aborted) setFeedback(requestErrorFeedback(error)); });
     return () => controller.abort();
   }, [client, customerId, canViewCustomers, selectedCustomer]);
@@ -170,42 +157,15 @@ export function useCustomerFollowUpWorkspace({ businessTimeZone, client }: Custo
   }
 
   async function reloadCustomers(preferred?: ApiCrmCustomerDto, signal?: AbortSignal) {
-    if (preferred) {
-      signal?.throwIfAborted();
-      setCustomers(current => [preferred, ...current.filter(item => item.id !== preferred.id)]);
-      setCustomerId(preferred.id);
-      await Promise.all([queryClient.invalidateQueries({ queryKey: queryKeys.crmCustomersRoot() }, { throwOnError: true }), queryClient.invalidateQueries({ queryKey: queryKeys.crmDashboard() }, { throwOnError: true })]);
-      return;
-    }
-    const load = async (requestSignal: AbortSignal) => {
-      const page = await client.queryCrmCustomers(
-        { keyword: customerKeyword.trim(), status: "", pageNumber: 1, pageSize: 100 },
-        { signal: requestSignal },
-      );
-      requestSignal.throwIfAborted();
-      setCustomers(page.items);
-      setCustomerId(0);
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.crmCustomersRoot() }, { throwOnError: true }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.crmDashboard() }, { throwOnError: true }),
-      ]);
-    };
-    await (signal ? load(signal) : runAbortableOperation(load));
-  }
-
-  async function searchCustomerOptions() {
-    try {
-      const page = await runAbortableOperation((signal) => client.queryCrmCustomers(
-        { keyword: customerKeyword.trim(), status: "", pageNumber: 1, pageSize: 100 },
-        { signal },
-      ));
-      const current = customers.find((item) => item.id === customerId);
-      setCustomers(current && !page.items.some((item) => item.id === current.id) ? [current, ...page.items] : page.items);
-      if (!customerId && page.items.length > 0) setCustomerId(page.items[0].id);
-    } catch (error) {
-      if (isAbortError(error)) return;
-      setFeedback(requestErrorFeedback(error));
-    }
+    signal?.throwIfAborted();
+    if (preferred) { acceptCustomer(preferred); setCustomerId(preferred.id); }
+    else { setCustomerSelection(undefined); setCustomerId(0); }
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ["crm-customer-options", queryScope] }, { throwOnError: true }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.crmCustomersRoot() }, { throwOnError: true }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.crmDashboard() }, { throwOnError: true }),
+    ]);
+    signal?.throwIfAborted();
   }
 
   return {
@@ -213,13 +173,13 @@ export function useCustomerFollowUpWorkspace({ businessTimeZone, client }: Custo
     canDeactivateCustomer, canDeleteCustomer, canImportCustomer, canExportCustomer, canCreateContact,
     canEditContact, canSetPrimaryContact, canDeleteContact, canCreateFollowUp, canEditFollowUp,
     canCompleteFollowUp, canRestoreFollowUp, canAssignFollowUp, canDeleteFollowUp, updateRoute,
-    focusedFollowUpId, customers, setCustomers, contacts, customerId,
-    setCustomerId, customerKeyword, setCustomerKeyword, includeCompleted, setIncludeCompleted,
+    focusedFollowUpId, customers, acceptCustomer, customerOptions, contacts, customerId,
+    setCustomerId, customerKeyword: customerOptions.keywordInput, setCustomerKeyword: customerOptions.setKeywordInput, includeCompleted, setIncludeCompleted,
     followUpPageNumber, setFollowUpPageNumber, followUpPageSize, setFollowUpPageSize,
     feedback, setFeedback, editFollowUpId, editingFollowUp, setEditingFollowUp,
     transferMode, setTransferMode, followUpContactId, setFollowUpContactId, followUpDraft, contactsPage,
     view, changeView, returnToList, selectedCustomer, followUpQuery,
-    followUpPage, rows, loading, reloadCustomers, searchCustomerOptions,
+    followUpPage, rows, loading, reloadCustomers, searchCustomerOptions: customerOptions.search,
     reloadContacts, ...commands,
   };
 }

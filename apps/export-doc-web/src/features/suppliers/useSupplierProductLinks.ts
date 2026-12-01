@@ -1,7 +1,6 @@
-import { useMemo, useRef, useState, type FormEvent } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useRef, type FormEvent } from "react";
 import type { ExportDocManagerApiClient } from "../../api/index.ts";
-import { largeDocumentQueryOptions } from "../../api/queryRetention.ts";
+import { usePagedReferenceOptions } from "../../ui/usePagedReferenceOptions.ts";
 import { useSupplierRelatedWorkspace } from "./useSupplierRelatedWorkspace.ts";
 import { emptyProductLink, PRODUCT_LINK_FIELDS, productLinkRequest } from "./supplierProductLinkModel.ts";
 import { useScopedMutation } from "../../ui/useScopedMutation.ts";
@@ -15,19 +14,15 @@ export function useSupplierProductLinks(client: ExportDocManagerApiClient, suppl
   const workspace = useSupplierRelatedWorkspace(client, supplierId, "supplier-products", JSON.stringify(access),
     PRODUCT_LINK_FIELDS, emptyProductLink(supplierId),
     (pageNumber, pageSize, signal) => client.querySupplierProductLinks({ supplierId, pageNumber, pageSize }, { signal }));
-  const [keywordInput, setKeywordInput] = useState("");
-  const [keyword, setKeyword] = useState("");
-  const optionsQuery = useQuery({ ...largeDocumentQueryOptions,
-    queryKey: ["supplier-product-options", supplierId, workspace.queryScope, keyword],
-    enabled: access.edit && workspace.view === "editor",
-    queryFn: ({ signal }) => client.searchSupplierProductOptions({ keyword, pageNumber: 1, pageSize: 100 }, { signal }) });
   const selected = workspace.draft.record;
-  const options = useMemo(() => {
-    const rows = optionsQuery.data?.items ?? [];
-    if (!selected?.id || rows.some(row => row.id === selected.productId)) return rows;
-    return [{ id: selected.productId, productCode: selected.productCode, nameCN: selected.productNameCN,
-      nameEN: selected.productNameEN }, ...rows];
-  }, [optionsQuery.data, selected]);
+  const products = usePagedReferenceOptions({
+    queryKey: ["supplier-product-options", supplierId, workspace.queryScope, selected?.id ?? 0],
+    value: workspace.draft.values.productId,
+    selected: selected?.id ? { id: selected.productId, productCode: selected.productCode,
+      nameCN: selected.productNameCN, nameEN: selected.productNameEN } : undefined,
+    enabled: access.edit && workspace.view === "editor",
+    load: (pageNumber, pageSize, keyword, signal) => client.searchSupplierProductOptions({ keyword, pageNumber, pageSize }, { signal }),
+  });
   const confirmAction = useConfirmation();
   const activeAction = useRef<Action>("save");
   const command = useScopedMutation<boolean, Action>(workspace.scope, workspace.owner, {
@@ -65,8 +60,10 @@ export function useSupplierProductLinks(client: ExportDocManagerApiClient, suppl
     onRefreshError: error => workspace.setFeedback(warningFeedback(`操作已完成，目录刷新失败：${readApiError(error)}`)),
     onError: error => workspace.setFeedback(requestErrorFeedback(error)),
   });
-  return { ...workspace, options, optionsQuery, keywordInput, setKeywordInput,
-    search: () => setKeyword(keywordInput.trim()),
+  return { ...workspace, options: products.options, optionsQuery: products.query,
+    keywordInput: products.keywordInput, setKeywordInput: products.setKeywordInput, search: products.search,
+    productPagination: products.pagination,
+    selectProduct: (id: string) => { products.select(id); workspace.draft.change("productId", id); },
     command: { ...command, isEditingLocked: command.isPending && activeAction.current !== "save" },
     save: (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); command.mutate("save"); },
     select: (...args: Parameters<typeof workspace.select>) => command.isPending ? Promise.resolve() : workspace.select(...args) };

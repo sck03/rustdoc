@@ -67,9 +67,14 @@ pub fn upload(
     } else {
         source
     };
-    let existing = service
-        .store
-        .read_for(actor, operation, &[], |tx, _| hs::codes(tx))?;
+    let imported = if mode == "Incremental" {
+        Some(preview::imported_codes(&table, header, &mapping)?)
+    } else {
+        None
+    };
+    let existing = service.store.read_for(actor, operation, &[], |tx, _| {
+        hs::codes(tx, imported.as_deref())
+    })?;
     let items = preview::items(
         &preview::Input {
             table: &table,
