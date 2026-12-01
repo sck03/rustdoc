@@ -1,6 +1,49 @@
 //! Response shapes share one status and error definition.
 use super::model::*;
 
+/// HTTP adapters share these failures regardless of the endpoint's success media.
+pub(super) fn apply_http_errors(endpoint: &mut Endpoint) {
+    if !endpoint.path.starts_with("/api/") {
+        return;
+    }
+    let mut codes = vec!["400", "429", "500", "503", "504"];
+    if endpoint.operation.policy.requires_authentication
+        || endpoint.operation.policy.requires_desktop_access
+    {
+        codes.push("401");
+    }
+    if endpoint.operation.policy.requires_license
+        || matches!(&endpoint.operation.policy.access, Access::Rule { .. })
+    {
+        codes.push("403");
+    }
+    if endpoint.operation.body.is_some() {
+        codes.push("413");
+    }
+    if matches!(
+        endpoint.operation.id,
+        "ImportInvoiceTransferPackage" | "ImportUploadedInvoiceTransferPackage"
+    ) {
+        codes.extend(["404", "409"]);
+    }
+    codes.extend(
+        endpoint
+            .operation
+            .responses
+            .keys()
+            .copied()
+            .filter(|code| code.parse::<u16>().is_ok_and(|code| code >= 400)),
+    );
+    for code in codes {
+        let (_, response) = if endpoint.method == "head" {
+            bare(code)
+        } else {
+            error(code)
+        };
+        endpoint.operation.responses.insert(code, response);
+    }
+}
+
 const BUSINESS_ERRORS: &[&str] = &["400", "403", "404", "409", "503", "504"];
 const SESSION_ERRORS: &[&str] = &["400", "401", "403", "404", "409", "429", "503", "504"];
 
@@ -67,6 +110,7 @@ fn description(code: &str) -> &'static str {
         "409" => "Conflict",
         "413" => "Payload Too Large",
         "416" => "Range Not Satisfiable",
+        "426" => "Upgrade Required",
         "429" => "Too Many Requests",
         "500" => "Internal Server Error",
         "503" => "Service Unavailable",

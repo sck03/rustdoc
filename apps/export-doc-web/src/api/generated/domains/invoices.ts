@@ -77,6 +77,7 @@ export default function createApi(transport: ApiTransport) {
     return transport.request<ApiInvoiceTransferImportResponse>("POST", path, {
       query: {
         "fileName": request.fileName,
+        "previewId": request.previewId,
         "conflictAction": request.conflictAction,
         "newInvoiceNo": request.newInvoiceNo,
       },

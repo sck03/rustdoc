@@ -177,7 +177,7 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
         ("success",b()),("invoiceId",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("packagePath",s()),
         ("storagePolicy",s()),("message",s())
     ]).required(vec!["success","invoiceId","packagePath","storagePolicy","message"])),
-    ("ApiInvoiceTransferImportRequest",o(vec![("packagePath",s()),("conflictAction",s()),("newInvoiceNo",s())])),
+    ("ApiInvoiceTransferImportRequest",o(vec![("packagePath",s()),("previewId",s().min_length(32).max_length(32)),("conflictAction",s()),("newInvoiceNo",s())]).required(vec!["previewId"])),
     ("ApiInvoiceTransferImportResponse",o(vec![
         ("success",b()),("result",r("ApiInvoiceTransferImportResultDto")),("preview",r("ApiInvoiceTransferPreviewDto")),
         ("storagePolicy",s()),("message",s())
@@ -193,9 +193,9 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
         ("invoiceMatches",b()),("existingInvoiceId",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$"))
     ]).required(vec!["invoiceNo","type","itemCount","customerExists","exporterExists","invoiceExists","invoiceMatches","existingInvoiceId"])),
     ("ApiInvoiceTransferPreviewResponse",o(vec![
-        ("checksumValid",b()),("checksumMessage",s()),("preview",r("ApiInvoiceTransferPreviewDto")),
+        ("previewId",s()),("checksumValid",b()),("checksumMessage",s()),("preview",r("ApiInvoiceTransferPreviewDto")),
         ("storagePolicy",s())
-    ]).required(vec!["checksumValid","checksumMessage","preview","storagePolicy"])),
+    ]).required(vec!["previewId","checksumValid","checksumMessage","preview","storagePolicy"])),
     ("ApiInvoiceUnverifyRequest",o(vec![("rowVersion",s()),("note",s())])),
     ("ApiPagedResponseOfApiCrmCustomerDto",super::schema_shapes::paged_response("ApiCrmCustomerDto")),
     ("ApiPagedResponseOfApiCustomerDto",super::schema_shapes::paged_response("ApiCustomerDto")),

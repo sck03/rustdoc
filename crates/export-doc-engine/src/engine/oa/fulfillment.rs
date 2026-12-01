@@ -51,8 +51,13 @@ pub(super) fn identity_matches(
         && binding.person_id == person(tx, actor)?
         && binding.administration == actor.admin)
 }
-pub(super) fn assigned(tx: &Connection, actor: &Actor, row: &Value) -> Result<bool> {
-    let Some(plan) = approval::plan(row)? else {
+pub(super) fn assigned(
+    tx: &Connection,
+    actor: &Actor,
+    row: &Value,
+    plan: Option<&ApprovalPlan>,
+) -> Result<bool> {
+    let Some(plan) = plan else {
         return Ok(false);
     };
     let Some(resource) = approval::resource(&text(row, "kind")) else {

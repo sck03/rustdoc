@@ -3,7 +3,7 @@ mod package;
 use super::{
     NativeService, auth, catalog,
     error::{Result, conflict, error, invalid},
-    media, records, report_assets,
+    import_previews, media, records, report_assets,
     store::{self, Actor, Connection},
 };
 use crate::{contracts, generated_api::*, paths};
@@ -221,6 +221,7 @@ fn import(
     actor: &Actor,
     package: &Package,
     body: &Value,
+    digest: &str,
 ) -> Result<Value> {
     if !package.checksum_valid {
         return Err(invalid("单据包校验失败，导入已取消。"));
@@ -248,8 +249,19 @@ fn import(
         .collect::<Result<BTreeMap<_, _>>>()?;
     service.store.transaction_as(actor, |tx, actor| {
         auth::authorize(actor, "document.invoices", "operate")?;
+        let snapshots = import_previews::consume(tx, actor, &service.clock, "invoice-transfer", &text(body, "previewId"))?;
+        let snapshot = snapshots.first().filter(|_| snapshots.len() == 1)
+            .ok_or_else(|| super::error::unavailable("单据包预检快照无效，请重新检查文件。"))?;
+        if snapshot["digest"] != digest {
+            return Err(conflict("单据包已在预检后改变，请重新检查文件再导入。"));
+        }
         let preview=preview(tx,actor,package)?;
         let existing=find_invoice(tx,actor,&package.invoice)?;
+        if matches!(action, "Overwrite" | "AppendItems")
+            && (snapshot["invoiceId"] != existing.as_ref().map(|v| v["id"].clone()).unwrap_or(Value::Null)
+                || snapshot["version"] != existing.as_ref().map(|v| v["versionNumber"].clone()).unwrap_or(Value::Null)) {
+            return Err(conflict("目标单据已在预检后修改、删除或新建，请重新检查后确认导入方式。"));
+        }
         let mut invoice=contracts::overlay(contracts::initial(contracts::schema("ApiInvoiceDetailDto")),&clean("ApiInvoiceDetailDto",package.invoice.clone()));
         for item in invoice["items"].as_array_mut().into_iter().flatten() {
             *item=contracts::overlay(contracts::initial(contracts::schema("ApiInvoiceItemDto")),&item.take());
@@ -269,7 +281,7 @@ fn import(
                     let rows=invoice["items"].as_array_mut().ok_or_else(||invalid("目标单据明细无效。"))?;
                     rows.extend(imported.as_array().ok_or_else(||invalid("导入明细无效。"))?.iter().cloned());
                 }
-                invoice["expectedVersion"]=previous["versionNumber"].clone();
+                invoice["expectedVersion"]=snapshot["version"].clone();
             }
         }
         if action!="AppendItems"||id==0 {
@@ -407,11 +419,20 @@ pub fn upload(
     if operation == IMPORT_UPLOADED_INVOICE_TRANSFER_PACKAGE
         || operation == IMPORT_INVOICE_TRANSFER_PACKAGE
     {
-        return import(service, actor, &package, body);
+        return import(service, actor, &package, body, &media::digest(bytes));
     }
-    let preview = preview(&service.store.connection()?, actor, &package)?;
+    let digest = media::digest(bytes);
+    let (preview, preview_id) = service.store.transaction_as(actor, |tx, actor| {
+        let preview = preview(tx, actor, &package)?;
+        let existing = find_invoice(tx, actor, &package.invoice)?;
+        let snapshot = json!({"digest":digest,"invoiceId":existing.as_ref().map(|v| &v["id"]),"version":existing.as_ref().map(|v| &v["versionNumber"])});
+        let preview_id = if package.checksum_valid {
+            import_previews::save_prepared(tx, actor, &service.clock, &import_previews::prepare("invoice-transfer", &[snapshot])?)?
+        } else { String::new() };
+        Ok((preview, preview_id))
+    })?;
     Ok(
-        json!({"checksumValid":package.checksum_valid,"checksumMessage":if package.checksum_valid{"校验通过"}else{"校验失败，不能导入"},"preview":preview,"storagePolicy":POLICY}),
+        json!({"previewId":preview_id,"checksumValid":package.checksum_valid,"checksumMessage":if package.checksum_valid{"校验通过"}else{"校验失败，不能导入"},"preview":preview,"storagePolicy":POLICY}),
     )
 }
 pub fn handle(

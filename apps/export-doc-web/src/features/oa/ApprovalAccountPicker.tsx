@@ -1,16 +1,18 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import type { ExportDocManagerApiClient, UnitApproverOption } from "../../api/index.ts";
+import type { ExportDocManagerApiClient, UnitApproverOption, GetUnitApproverOptionsRequest } from "../../api/index.ts";
 import { Button } from "../../ui/Button.tsx";
 import { InlineNotice } from "../../ui/PageState.tsx";
 import { readApiError } from "../../ui/formUtils.ts";
 import { useDebouncedValue } from "../../ui/useDebouncedValue.ts";
 import { OfficeField } from "../office/OfficeUi.tsx";
 
+export type CandidateContext = Pick<GetUnitApproverOptionsRequest, "kind" | "phase" | "nodeKind" | "handlingAction" | "requestId" | "taskKey">;
 type Props = {
+  context?: CandidateContext;
   client: ExportDocManagerApiClient;
   companyCode?: string;
-  purpose?: "Approval" | "Handling";
+  purpose?: GetUnitApproverOptionsRequest["purpose"];
   label: string;
   values: number[];
   excludedIds?: number[];
@@ -19,20 +21,21 @@ type Props = {
   onChange(values: number[], option?: UnitApproverOption): void;
 };
 
-export function ApprovalAccountPicker({ client, companyCode, purpose = "Approval", ...props }: Props) {
+export function ApprovalAccountPicker({ client, companyCode, purpose = "Approval", context, ...props }: Props) {
   // Reset search and cursors when the identity scope or candidate purpose changes.
-  return <AccountOptions key={`${companyCode ?? ""}:${purpose}`} client={client} companyCode={companyCode} purpose={purpose} {...props} />;
+  return <AccountOptions key={JSON.stringify([companyCode, purpose, context])} client={client} companyCode={companyCode} purpose={purpose} context={context} {...props} />;
 }
 
-function AccountOptions({ client, companyCode, purpose, label, values, excludedIds = [], multiple, required, onChange }: Props) {
+function AccountOptions({ client, companyCode, purpose, context, label, values, excludedIds = [], multiple, required, onChange }: Props) {
   const [keyword, setKeyword] = useState("");
   const search = useDebouncedValue(keyword, 250);
   const [navigation, setNavigation] = useState<{ search: string; cursors: (number | undefined)[] }>({ search: "", cursors: [undefined] });
   const cursors = navigation.search === search ? navigation.cursors : [undefined];
   const selectedIds = [...new Set(values.filter(id => id > 0))].sort((a, b) => a - b);
   const query = useQuery({
-    queryKey: ["office", "approval-accounts", companyCode, purpose, search, cursors.at(-1), selectedIds.join(",")],
-    queryFn: ({ signal }) => client.getUnitApproverOptions({ companyCode, purpose, keyword: search, beforeId: cursors.at(-1), pageSize: 20, selectedIds: selectedIds.join(",") }, { signal }),
+    gcTime: 0,
+    queryKey: ["office", "approval-accounts", companyCode, purpose, context, search, cursors.at(-1), selectedIds.join(",")],
+    queryFn: ({ signal }) => client.getUnitApproverOptions({ ...context, companyCode, purpose, keyword: search, beforeId: cursors.at(-1), pageSize: 20, selectedIds: selectedIds.join(",") }, { signal }),
   });
   const rows = new Map([...(query.data?.selected ?? []), ...(query.data?.items ?? [])].map(row => [row.id, row]));
   const ids = [...new Set([...selectedIds, ...(query.data?.items ?? []).map(row => row.id)])];

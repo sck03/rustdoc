@@ -38,7 +38,7 @@ pub(super) fn apply_publication(baseline: &mut Value) {
     );
 }
 
-fn changes<'a>(baseline: &mut Value, lines: impl Iterator<Item = &'a str>) {
+pub(super) fn changes<'a>(baseline: &mut Value, lines: impl Iterator<Item = &'a str>) {
     for line in lines {
         let change: Value = serde_json::from_str(line).unwrap();
         let path = change["path"].as_array().unwrap();

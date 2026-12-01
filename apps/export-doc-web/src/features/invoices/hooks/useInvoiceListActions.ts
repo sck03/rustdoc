@@ -112,8 +112,8 @@ export function useInvoiceListActions({ client, queryClient, navigate, defaultEx
     await runFile("import", async ({ signal, checkCurrent }) => {
       const draft = transferDraft;
       const response = isDesktopBridgeAvailable()
-        ? await client.importInvoiceTransferPackage({ body: { packagePath: draft.packagePath.trim(), conflictAction: draft.conflictAction, newInvoiceNo: draft.newInvoiceNo.trim() } }, { signal })
-        : await client.importUploadedInvoiceTransferPackage({ fileName: transferUploadFile?.name, conflictAction: draft.conflictAction, newInvoiceNo: draft.newInvoiceNo.trim() || undefined, body: transferUploadFile ?? new Blob() }, { signal });
+        ? await client.importInvoiceTransferPackage({ body: { previewId: draft.previewResponse!.previewId, packagePath: draft.packagePath.trim(), conflictAction: draft.conflictAction, newInvoiceNo: draft.newInvoiceNo.trim() } }, { signal })
+        : await client.importUploadedInvoiceTransferPackage({ previewId: draft.previewResponse!.previewId, fileName: transferUploadFile?.name, conflictAction: draft.conflictAction, newInvoiceNo: draft.newInvoiceNo.trim() || undefined, body: transferUploadFile ?? new Blob() }, { signal });
       checkCurrent(); setTransferDraft(null); setTransferUploadFile(null); setTransferSuccessMessage(response.message || "单据包已导入。");
       await refresh(); checkCurrent();
       if (response.result.invoiceId && response.result.invoiceId > 0) navigate(`/invoices/${response.result.invoiceId}`, { state: { successMessage: response.message || "单据包已导入。" } });

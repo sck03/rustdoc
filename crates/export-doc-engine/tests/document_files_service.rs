@@ -44,7 +44,20 @@ fn invoice_package_preview_conflicts_and_atomic_rejection_preserve_business_data
     assert!(data["Invoice"].get("RowVersion").is_none());
     assert!(data["Items"][0].get("HSCode").is_some());
     let target = native_fixture::Fixture::new();
-    let upload = |op, body| {
+    let upload = |op, mut body: Value| {
+        if op == IMPORT_UPLOADED_INVOICE_TRANSFER_PACKAGE {
+            let preview = target
+                .client()
+                .upload(
+                    PREVIEW_UPLOADED_INVOICE_TRANSFER_PACKAGE,
+                    &[],
+                    json!({}),
+                    "单据.edpkg",
+                    &bytes,
+                )
+                .unwrap();
+            body["previewId"] = preview["previewId"].clone();
+        }
         target
             .client()
             .upload(op, &[], body, "单据.edpkg", &bytes)
@@ -250,8 +263,22 @@ fn ambiguous_party_matches_reject_preview_and_import_independent_of_record_order
             25 * 1024 * 1024,
         )
         .unwrap();
+    let prepare = |target: &native_fixture::Fixture| {
+        target
+            .client()
+            .upload(
+                PREVIEW_UPLOADED_INVOICE_TRANSFER_PACKAGE,
+                &[],
+                json!({}),
+                "test.edpkg",
+                &bytes,
+            )
+            .unwrap()["previewId"]
+            .clone()
+    };
     for reverse in [false, true] {
         let target = native_fixture::Fixture::new();
+        let preview_id = prepare(&target);
         let mut parties = vec![
             json!({"customerNameEN":"ALPHA","displayName":"甲","taxId":"TAX-A"}),
             json!({"customerNameEN":"BETA","displayName":"乙","taxId":"TAX-B"}),
@@ -271,7 +298,7 @@ fn ambiguous_party_matches_reject_preview_and_import_independent_of_record_order
                 .upload(
                     op,
                     &[],
-                    json!({"conflictAction":"Skip"}),
+                    json!({"conflictAction":"Skip","previewId":preview_id}),
                     "test.edpkg",
                     &bytes,
                 )
@@ -281,6 +308,7 @@ fn ambiguous_party_matches_reject_preview_and_import_independent_of_record_order
         assert_eq!(target.request(LIST_INVOICES, None, None)["totalCount"], 0);
     }
     let target = native_fixture::Fixture::new();
+    let preview_id = prepare(&target);
     target.create(
         CREATE_CUSTOMER,
         json!({"customerNameEN":"ALPHA","displayName":"甲","taxId":"TAX-A"}),
@@ -291,7 +319,7 @@ fn ambiguous_party_matches_reject_preview_and_import_independent_of_record_order
             .upload(
                 IMPORT_UPLOADED_INVOICE_TRANSFER_PACKAGE,
                 &[],
-                json!({}),
+                json!({"previewId":preview_id}),
                 "test.edpkg",
                 &bytes
             )

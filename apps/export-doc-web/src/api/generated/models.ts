@@ -2086,6 +2086,7 @@ export interface ApiInvoiceTransferImportRequest {
   conflictAction?: string;
   newInvoiceNo?: string;
   packagePath?: string;
+  previewId: string;
 }
 
 export interface ApiInvoiceTransferImportResponse {
@@ -2123,6 +2124,7 @@ export interface ApiInvoiceTransferPreviewResponse {
   checksumMessage: string;
   checksumValid: boolean;
   preview: ApiInvoiceTransferPreviewDto;
+  previewId: string;
   storagePolicy: string;
 }
 
@@ -4468,7 +4470,6 @@ export interface ExchangeRateSettings {
   allSupportedCurrencies: string[];
   autoRefreshEnabled?: boolean;
   cacheDurationMinutes: number;
-  lastCurrencyListUpdateTime?: string | null;
   selectedCurrencies: string[];
   sourceFormat?: "BankOfChinaHtml" | "Icbc" | "Cmb" | "Json" | "Auto";
   url: string;
@@ -9787,8 +9788,14 @@ export interface GetUnitAccessUserOptionsRequest {
 
 export interface GetUnitApproverOptionsRequest {
   companyCode?: string;
-  purpose?: "Approval" | "Handling";
+  purpose?: "Approval" | "Handling" | "Copy" | "Workflow";
   keyword?: string;
+  kind?: string;
+  phase?: "Decision" | "Fulfillment";
+  nodeKind?: "Approval" | "Handling" | "Copy";
+  handlingAction?: "Complete" | "Receive" | "Issue" | "Return" | "Acceptance";
+  requestId?: number;
+  taskKey?: string;
   beforeId?: number;
   pageSize?: number;
   selectedIds?: string;
@@ -9883,6 +9890,7 @@ export interface ImportSuppliersRequest {
 
 export interface ImportUploadedInvoiceTransferPackageRequest {
   fileName?: string;
+  previewId: string;
   conflictAction?: string;
   newInvoiceNo?: string;
   body: Blob;

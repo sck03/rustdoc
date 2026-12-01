@@ -37,12 +37,22 @@ fn unlinked_invoice_seals_persist_render_and_reject_foreign_references() {
             )
             .unwrap();
         let target = Fixture::new();
+        let preview = target
+            .client()
+            .upload(
+                PREVIEW_UPLOADED_INVOICE_TRANSFER_PACKAGE,
+                &[],
+                json!({}),
+                "invoice.edpkg",
+                &bytes,
+            )
+            .unwrap();
         let imported: Value = target
             .client()
             .upload(
                 IMPORT_UPLOADED_INVOICE_TRANSFER_PACKAGE,
                 &[],
-                json!({"conflictAction":"Skip"}),
+                json!({"conflictAction":"Skip","previewId":preview["previewId"]}),
                 "invoice.edpkg",
                 &bytes,
             )

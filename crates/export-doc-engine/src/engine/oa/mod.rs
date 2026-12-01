@@ -3,6 +3,7 @@
 pub(in crate::engine) mod approval;
 mod approval_handover;
 pub(in crate::engine) mod qualification;
+pub(in crate::engine) use approval_handover::validate_recipient as validate_handover_recipient;
 pub(super) use approval_handover::{managed_reassign, managed_tasks};
 mod actor_binding;
 pub(in crate::engine) mod approval_integrity;

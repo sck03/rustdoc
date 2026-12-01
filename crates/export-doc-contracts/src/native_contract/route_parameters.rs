@@ -40,9 +40,50 @@ pub(super) fn unit_approver_options() -> Vec<Parameter> {
             s().enumeration(Enumeration::Values(vec![
                 "Approval".into(),
                 "Handling".into(),
+                "Copy".into(),
+                "Workflow".into(),
             ])),
         ),
         p("keyword", "query", None, s().max_length(100)),
+        p("kind", "query", None, s().max_length(40)),
+        p(
+            "phase",
+            "query",
+            None,
+            s().enumeration(Enumeration::Values(vec![
+                "Decision".into(),
+                "Fulfillment".into(),
+            ])),
+        ),
+        p(
+            "nodeKind",
+            "query",
+            None,
+            s().enumeration(Enumeration::Values(vec![
+                "Approval".into(),
+                "Handling".into(),
+                "Copy".into(),
+            ])),
+        ),
+        p(
+            "handlingAction",
+            "query",
+            None,
+            s().enumeration(Enumeration::Values(vec![
+                "Complete".into(),
+                "Receive".into(),
+                "Issue".into(),
+                "Return".into(),
+                "Acceptance".into(),
+            ])),
+        ),
+        p(
+            "requestId",
+            "query",
+            None,
+            i().minimum(num("1")).format("int64"),
+        ),
+        p("taskKey", "query", None, s().max_length(180)),
         p(
             "beforeId",
             "query",

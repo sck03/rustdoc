@@ -137,6 +137,7 @@ pub(super) fn document() -> Value {
     endpoints.extend(endpoints_disaster_recovery::entries());
     let mut paths = BTreeMap::<&str, BTreeMap<&str, model::Operation>>::new();
     for mut endpoint in endpoints {
+        responses::apply_http_errors(&mut endpoint);
         if endpoint.operation.id == "ListInvoiceStatusHistory" {
             endpoint.operation.parameters.as_mut().unwrap().extend([
                 model::p(

@@ -62,6 +62,9 @@ mod payment_goods;
 #[path = "contract_precision_stability.rs"]
 mod precision_stability;
 #[cfg(test)]
+#[path = "contract_refinement.rs"]
+mod refinement;
+#[cfg(test)]
 #[path = "contract_review_cleanup.rs"]
 mod review_cleanup;
 #[cfg(test)]
@@ -322,6 +325,7 @@ mod tests {
         maintenance_cleanup::recovery_receipts(&mut baseline);
         file_storage::apply_publication(&mut baseline);
         cohesive_refactor::apply(&mut baseline);
+        refinement::apply(&mut baseline);
         if let Some(change) = difference("contract", &document(), &baseline) {
             panic!("undeclared contract change: {change}");
         }

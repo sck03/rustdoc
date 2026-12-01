@@ -1,7 +1,7 @@
 //! Source resolution freezes stable people and appointments, never role names.
 use super::*;
 use export_doc_domain::{
-    approval_graph::{ActorBinding, AssignmentOrigin, HandlingAction, NodeKind, Phase},
+    approval_graph::{ActorBinding, AssignmentOrigin, NodeKind},
     approval_policy::{ApprovalStage, ApproverSource, OrganizationRouteMode},
 };
 
@@ -34,19 +34,7 @@ pub(super) fn requirements(stage: &ApprovalStage) -> Vec<(i64, &'static str)> {
     }
     result
 }
-pub(super) fn node_action(phase: Phase, kind: NodeKind, handling: HandlingAction) -> &'static str {
-    if kind == NodeKind::Copy {
-        return "view";
-    }
-    if phase == Phase::Decision {
-        return "approve";
-    }
-    match handling {
-        HandlingAction::Issue => "issue",
-        HandlingAction::Return => "return",
-        _ => "complete",
-    }
-}
+pub(super) use export_doc_domain::approval_graph::node_action;
 fn source_unit(
     tx: &Connection,
     actor: &Actor,

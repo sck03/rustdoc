@@ -1,6 +1,44 @@
 //! Explicit administrator handover changes one unsigned task and preserves prior event snapshots.
 use super::super::error::unavailable;
 use super::*;
+use export_doc_domain::approval::ApprovalPlan;
+
+pub(in crate::engine) fn validate_recipient(
+    tx: &Connection,
+    row: &Value,
+    plan: &ApprovalPlan,
+    index: usize,
+    reviewer: &Actor,
+) -> Result<i64> {
+    let node = plan.steps[index].stage;
+    let action = super::actor_binding::node_action(
+        plan.nodes[node].phase,
+        plan.nodes[node].kind,
+        plan.nodes[node].handling_action,
+    );
+    let to = reviewer.id;
+    let person = approval::qualified_person_for(tx, reviewer, row, action, true)?;
+    if (plan.steps[index].approver_user_id == to
+        && plan.steps[index].approver_context == reviewer.context)
+        || row["ownerUserId"] == to
+        || row["applicantAccountId"] == to
+        || plan.signer_conflict(node, to, Some(person))
+        || plan.steps.iter().enumerate().any(|(i, s)| {
+            i != index
+                && (s.approver_user_id == to
+                    || s.approver_person_id == Some(person)
+                    || s.acted_by_person_id == Some(person))
+                && (s.stage == node
+                    || plan.nodes[node].independent_review
+                    || plan.nodes[s.stage].independent_review)
+        })
+    {
+        return Err(invalid(
+            "接任人不能是申请人、同节点审批人或违反独立复核规则的人员。",
+        ));
+    }
+    Ok(person)
+}
 pub(in crate::engine) fn managed_tasks(
     store: &store::Store,
     actor: &Actor,
@@ -23,6 +61,20 @@ pub(in crate::engine) fn managed_tasks(
                 limit: size,
             })?;
         for task in &mut items {
+            let fields = task
+                .as_object_mut()
+                .ok_or_else(|| unavailable("任务投影损坏。"))?;
+            let phase = serde_json::from_value(fields.remove("_phase").unwrap_or(Value::Null))
+                .map_err(|_| unavailable("任务阶段损坏。"))?;
+            let kind = serde_json::from_value(fields.remove("_nodeKind").unwrap_or(Value::Null))
+                .map_err(|_| unavailable("任务节点类型损坏。"))?;
+            let handling = fields.remove("_handlingAction").unwrap_or(Value::Null);
+            let handling = if handling.is_null() {
+                Default::default()
+            } else {
+                serde_json::from_value(handling).map_err(|_| unavailable("任务办理动作损坏。"))?
+            };
+            let action = super::actor_binding::node_action(phase, kind, handling);
             let scope = task
                 .as_object_mut()
                 .and_then(|fields| fields.remove("_scope"))
@@ -42,7 +94,7 @@ pub(in crate::engine) fn managed_tasks(
                 &context,
             )
             .and_then(|candidate| {
-                if approval::qualified_person(tx, &candidate, &scope)? != person {
+                if approval::qualified_person_for(tx, &candidate, &scope, action, true)? != person {
                     return Err(error(403, "原分派人员身份已变化。"));
                 }
                 Ok(())
@@ -99,7 +151,10 @@ fn reassign(tx: &Connection, actor: &Actor, row: &mut Value, body: &Value) -> Re
     super::super::units::demand(actor, &text(row, "companyScope"), "organization.workflows")?;
     required(body, "note", "审批移交原因", 500)?;
     required(body, "taskKey", "审批任务", 180)?;
-    if !matches!(row["status"].as_str(), Some("Pending" | "Suspended")) {
+    if !matches!(
+        row["status"].as_str(),
+        Some("Pending" | "Suspended" | "Approved")
+    ) {
         return Err(conflict("只有在途申请可以移交未签署任务。"));
     }
     let from = records::positive(body, "fromUserId", "原审批人")?;
@@ -115,6 +170,11 @@ fn reassign(tx: &Connection, actor: &Actor, row: &mut Value, body: &Value) -> Re
         })
         .ok_or_else(|| conflict("任务已变化或已经签署。"))?;
     let node = plan.steps[index].stage;
+    let action = super::actor_binding::node_action(
+        plan.nodes[node].phase,
+        plan.nodes[node].kind,
+        plan.nodes[node].handling_action,
+    );
     let resource =
         approval::resource(&text(row, "kind")).ok_or_else(|| invalid("未知审批类型。"))?;
     let reviewer = match body.get("toContextId").and_then(Value::as_str) {
@@ -124,32 +184,22 @@ fn reassign(tx: &Connection, actor: &Actor, row: &mut Value, body: &Value) -> Re
             actor.edition,
             &actor.company,
             resource,
-            "approve",
+            action,
         )?
         .into_iter()
         .find(|a| a.context == context)
-        .ok_or_else(|| error(403, "接任身份已失效或不具备此事项的审批权限。"))?,
-        None => approval::reviewer(tx, actor, to, row)?,
+        .ok_or_else(|| {
+            error(
+                403,
+                format!(
+                    "接任身份已失效或缺少{}。",
+                    approval::permission_requirement(resource, action)
+                ),
+            )
+        })?,
+        None => approval::reviewer_for(tx, actor, to, row, action, true)?,
     };
-    let person = approval::qualified_person(tx, &reviewer, row)?;
-    if (from == to && plan.steps[index].approver_context == reviewer.context)
-        || row["ownerUserId"] == to
-        || row["applicantAccountId"] == to
-        || plan.signer_conflict(node, to, Some(person))
-        || plan.steps.iter().enumerate().any(|(i, s)| {
-            i != index
-                && (s.approver_user_id == to
-                    || s.approver_person_id == Some(person)
-                    || s.acted_by_person_id == Some(person))
-                && (s.stage == node
-                    || plan.nodes[node].independent_review
-                    || plan.nodes[s.stage].independent_review)
-        })
-    {
-        return Err(invalid(
-            "接任人不能是申请人、同节点审批人或违反独立复核规则的人员。",
-        ));
-    }
+    let person = validate_recipient(tx, row, &plan, index, &reviewer)?;
     plan.steps[index].approver_user_id = to;
     plan.steps[index].approver_person_id = Some(person);
     plan.steps[index].approver_name = reviewer.name;

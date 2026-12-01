@@ -1,4 +1,5 @@
-import { ApiError, type ApiRequestInit, type ExportDocManagerApiClient, type OaAction } from "../../api/index.ts";
+import type { ApiRequestInit, ExportDocManagerApiClient, OaAction } from "../../api/index.ts";
+import { requiresReceipt } from "../../api/errorRecovery.ts";
 import { createRequestKey } from "../../ui/createRequestKey.ts";
 import { readApiError } from "../../ui/formUtils.ts";
 export type OfficeActionInput = Omit<OaAction,"commandKey"> & {commandKey?:string};
@@ -21,7 +22,7 @@ export function acknowledgedCommands<N extends ReceiptTarget>(client: ExportDocM
     try { return await send({id,body},init); }
     catch (cause) {
       init?.signal?.throwIfAborted();
-      if (!(cause instanceof TypeError || (cause instanceof Error && cause.name === "TimeoutError") || (cause instanceof ApiError && [502,503,504].includes(cause.status)))) throw cause;
+      if (!requiresReceipt(cause)) throw cause;
       try { await client[`get${name}CommandResult`]({id, commandKey:body.commandKey},init); }
       catch (receiptError) {
         init?.signal?.throwIfAborted();

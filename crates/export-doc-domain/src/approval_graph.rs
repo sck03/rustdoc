@@ -72,6 +72,21 @@ pub enum HandlingAction {
     Return,
     Acceptance,
 }
+
+/// Shared by candidate selection and execution of a published node.
+pub fn node_action(phase: Phase, kind: NodeKind, handling: HandlingAction) -> &'static str {
+    if kind == NodeKind::Copy {
+        return "view";
+    }
+    if phase == Phase::Decision {
+        return "approve";
+    }
+    match handling {
+        HandlingAction::Issue => "issue",
+        HandlingAction::Return => "return",
+        _ => "complete",
+    }
+}
 #[derive(Clone, Copy, Debug, Default, Serialize, Deserialize, PartialEq, Eq)]
 pub enum SystemAction {
     #[default]

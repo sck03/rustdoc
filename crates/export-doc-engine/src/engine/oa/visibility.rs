@@ -106,7 +106,12 @@ impl<'a, 'db> Visibility<'a, 'db> {
         {
             return Ok(true);
         }
-        if fulfillment::assigned(tx, actor, row)? {
+        if fulfillment::assigned(
+            tx,
+            actor,
+            row,
+            self.review.as_ref().and_then(|review| review.plan.as_ref()),
+        )? {
             return Ok(true);
         }
         Ok((resource == "office.general"

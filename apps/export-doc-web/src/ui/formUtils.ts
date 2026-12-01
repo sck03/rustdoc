@@ -1,14 +1,8 @@
 import { formatDecimal } from "./decimalSum.ts";
 import { ApiError, type ApiErrorResponse } from "../api/index.ts";
 
-export function readErrorResponse(error: ApiError): Partial<ApiErrorResponse> | null {
-  try {
-    const value: unknown = JSON.parse(error.responseText);
-    return value !== null && typeof value === "object" && !Array.isArray(value) ? value : {};
-  } catch {
-    return null;
-  }
-}
+export { readErrorResponse } from "../api/errorRecovery.ts";
+import { readErrorResponse } from "../api/errorRecovery.ts";
 
 export function readApiError(error: unknown): string {
   if (error instanceof ApiError) {

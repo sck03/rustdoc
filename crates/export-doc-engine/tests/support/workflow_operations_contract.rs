@@ -471,6 +471,93 @@ pub fn fulfillment_candidates(service: &NativeService, admin: &str) {
             .iter()
             .any(|r| r["id"] == user["id"])
     );
+    let task = row["approvalPlan"]["steps"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|step| {
+            row["approvalPlan"]["nodes"][step["stage"].as_u64().unwrap() as usize]["key"]
+                == "delivery"
+        })
+        .unwrap();
+    let managed = fixture::request(service, admin, GET_UNIT_WORKFLOW_TASKS, None);
+    let summary = fixture::request(service, admin, GET_UNIT_WORKFLOW_SUMMARY, None);
+    assert!(
+        summary["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|unit| unit["companyCode"] == "DEFAULT"
+                && unit["activeTaskCount"]
+                    .as_i64()
+                    .is_some_and(|count| count > 0)),
+        "approved fulfillment tasks must remain in the unit summary"
+    );
+    assert!(
+        managed["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|entry| entry["requestId"] == row["id"]
+                && entry["taskKey"] == task["taskKey"]
+                && entry["identityAvailable"] == true)
+    );
+    let bytes = service
+        .dispatch(
+            GET_UNIT_APPROVER_OPTIONS,
+            &[],
+            &[
+                ("kind", "general".into()),
+                ("requestId", row["id"].to_string()),
+                ("taskKey", task["taskKey"].as_str().unwrap().into()),
+                ("keyword", user["username"].as_str().unwrap().into()),
+            ],
+            None,
+            admin,
+        )
+        .unwrap();
+    let options: Value = serde_json::from_slice(&bytes).unwrap();
+    let candidate = options["items"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|candidate| candidate["id"] == user["id"])
+        .expect("completion-only successor must be selectable");
+    let mut handed = row.clone();
+    for (from, to, context) in [
+        (
+            handler.0,
+            user["id"].as_i64().unwrap(),
+            Some(candidate["contexts"][0]["id"].clone()),
+        ),
+        (user["id"].as_i64().unwrap(), handler.0, None),
+    ] {
+        let mut body = json!({"requestId":handed["id"],"requestKind":"oa-general","expectedVersion":handed["versionNumber"],"taskKey":task["taskKey"],"fromUserId":from,"toUserId":to,"note":"办理任务交接"});
+        if let Some(context) = context {
+            body["toContextId"] = context;
+        }
+        fixture::request(service, admin, REASSIGN_UNIT_WORKFLOW_TASK, Some(body));
+        handed = fixture::call(
+            service,
+            admin,
+            GET_GENERAL_REQUEST,
+            handed["id"].as_i64().unwrap(),
+            None,
+        )
+        .unwrap();
+        let tasks = fixture::request(service, admin, GET_UNIT_WORKFLOW_TASKS, None);
+        assert!(
+            tasks["items"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|entry| entry["requestId"] == handed["id"]
+                    && entry["taskKey"] == task["taskKey"]
+                    && entry["assigneeId"] == to
+                    && entry["identityAvailable"] == true)
+        );
+    }
+    let row = handed;
     let added = execute(
         service,
         handler.1,

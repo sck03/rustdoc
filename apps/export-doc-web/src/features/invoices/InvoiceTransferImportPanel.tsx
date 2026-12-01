@@ -14,7 +14,7 @@ export function InvoiceTransferImportPanel({ draft, isBusy, uploadMode = false, 
   const hasConflict = Boolean(preview?.invoiceExists);
   return <section className="form-section" aria-label="导入发票单据包">
     <div className="section-header"><h2>导入单据包</h2><button className="icon-button" type="button" title="关闭导入" aria-label="关闭导入" disabled={isBusy} onClick={onCancel}><X size={17} aria-hidden="true" /></button></div>
-    <p className="field-help">先检查包内发票、商品条数和重复记录，再选择处理方式并导入。检查本身不会写入数据；票面预览请打开导入后的发票，进入“预览与导出”。</p>
+    <p className="field-help">检查后选择导入方式。检查不会修改业务数据；预检有效期为 30 分钟。</p>
     <form className="settings-form" onSubmit={onSubmit}>
       <div className="field-grid">{uploadMode ? <label><span>单据包文件</span><FileInput accept=".edpkg" disabled={isBusy} onChange={(event) => { const file = event.currentTarget.files?.[0] ?? null; event.currentTarget.value = ""; onUploadFileChange?.(file); }} /></label> : <label><span>单据包路径</span><input value={draft.packagePath} disabled={isBusy} onChange={(event) => onChange({ packagePath: event.target.value, previewResponse: null })} /></label>}</div>
       {!uploadMode ? <div className="toolbar-actions"><button className="command-button secondary" type="button" disabled={isBusy} onClick={() => onPreview(draft.packagePath)}><FileArchive size={17} aria-hidden="true" /><span>{isBusy ? "处理中" : draft.previewResponse ? "重新检查单据包" : "检查单据包"}</span></button></div> : <div className="field-help">{uploadFile ? `已选择：${uploadFile.name}` : "选择文件后自动检查单据包。"}</div>}
@@ -29,7 +29,7 @@ export function InvoiceTransferImportPanel({ draft, isBusy, uploadMode = false, 
       {hasConflict ? <div className="field-grid"><label><span>冲突处理</span><select value={draft.conflictAction} disabled={isBusy} onChange={(event) => onChange({ conflictAction: event.target.value as InvoiceTransferConflictAction })}>
         <option value="NewInvoiceNo">另存新发票号</option><option value="Overwrite">覆盖同号同类型</option><option value="AppendItems">追加商品明细</option><option value="Skip">跳过</option>
       </select></label>{draft.conflictAction === "NewInvoiceNo" ? <label><span>新发票号</span><input value={draft.newInvoiceNo} disabled={isBusy} onChange={(event) => onChange({ newInvoiceNo: event.target.value })} /></label> : null}</div> : null}
-      <div className="toolbar-actions"><button className="command-button secondary" type="button" disabled={isBusy} onClick={onCancel}>取消</button><button className="command-button" type="submit" disabled={!draft.previewResponse?.checksumValid || isBusy}><Upload size={17} aria-hidden="true" /><span>{isBusy ? "导入中" : "导入"}</span></button></div>
+      <div className="toolbar-actions"><button className="command-button secondary" type="button" disabled={isBusy} onClick={onCancel}>取消</button><button className="command-button" type="submit" disabled={!draft.previewResponse?.previewId || !draft.previewResponse.checksumValid || isBusy}><Upload size={17} aria-hidden="true" /><span>{isBusy ? "导入中" : "导入"}</span></button></div>
     </form>
   </section>;
 }

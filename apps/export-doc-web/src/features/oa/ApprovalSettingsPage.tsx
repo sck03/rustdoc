@@ -261,7 +261,7 @@ function ApprovalSettingsEditor({
                   />
                 )}
                 {tab === "notify" && (
-                  <ApprovalAccountPicker client={client} label="流程抄送（可查看进度，完成时通知）" multiple values={rule.notifyUserIds} onChange={notifyUserIds=>changeRule(index,{notifyUserIds})}/>
+                  <ApprovalAccountPicker client={client} companyCode={user.companyScope} purpose="Copy" context={{kind:rule.kind}} label="流程抄送（可查看进度，完成时通知）" multiple values={rule.notifyUserIds} onChange={notifyUserIds=>changeRule(index,{notifyUserIds})}/>
                 )}
                 {tab === "history" && (
                   <ApprovalDefinitionHistory
