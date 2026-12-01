@@ -609,7 +609,7 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | serialize-to-javascript | 0.1.2 | MIT OR Apache-2.0 | rust-workspace |
 | serialize-to-javascript-impl | 0.1.2 | MIT OR Apache-2.0 | rust-workspace |
 | servo_arc | 0.5.0 | MIT OR Apache-2.0 | rust-workspace |
-| sha2 | 0.11.2 | MIT OR Apache-2.0 | rust-workspace |
+| sha2 | 0.11.3 | MIT OR Apache-2.0 | rust-workspace |
 | shlex | 2.0.1 | MIT OR Apache-2.0 | rust-workspace |
 | signal-hook-registry | 1.4.8 | MIT OR Apache-2.0 | rust-workspace |
 | simd_cesu8 | 1.2.0 | Apache-2.0 OR MIT | rust-workspace |

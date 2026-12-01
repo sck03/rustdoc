@@ -463,7 +463,7 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | serialize-to-javascript | 0.1.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | serialize-to-javascript-impl | 0.1.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | servo_arc | 0.5.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | sha2 | 0.11.2 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | sha2 | 0.11.3 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | shlex | 2.0.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | signal-hook-registry | 1.4.8 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | simd_cesu8 | 1.2.0 | Apache-2.0 OR MIT | rust-workspace |
