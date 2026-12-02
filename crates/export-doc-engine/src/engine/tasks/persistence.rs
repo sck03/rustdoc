@@ -418,19 +418,26 @@ pub(super) fn authorize_download(
 }
 pub fn cancel(store: &Store, actor: &Actor, id: &str) -> Result<()> {
     store.transaction(|connection| {
-        let mut job = checked(connection, actor, id)?;
-        if active(&job) && job["cancelRequested"] != true {
-            job["cancelRequested"] = json!(true);
-            job["statusText"] = json!("正在取消");
-            job["canCancel"] = json!(false);
-            save(connection, actor, job, "cancel-requested")?;
-        }
-        Ok(())
+        request_cancel(connection, actor, checked(connection, actor, id)?)
     })
 }
 pub fn cancel_system(store: &Store, id: &str) -> Result<()> {
-    let job = lookup(&store.connection()?, id)?;
-    cancel(store, &owner(&job)?, id)
+    store.transaction(|connection| {
+        // A finished job can be cleared before shutdown drains its worker handle.
+        let Some(job) = connection.find_identity(KIND, id)? else {
+            return Ok(());
+        };
+        request_cancel(connection, &owner(&job)?, job)
+    })
+}
+fn request_cancel(connection: &Connection, actor: &Actor, mut job: Value) -> Result<()> {
+    if active(&job) && job["cancelRequested"] != true {
+        job["cancelRequested"] = json!(true);
+        job["statusText"] = json!("正在取消");
+        job["canCancel"] = json!(false);
+        save(connection, actor, job, "cancel-requested")?;
+    }
+    Ok(())
 }
 pub(super) fn remove(connection: &Connection, actor: &Actor, job: Value) -> Result<()> {
     if !accessible(actor, &job) {

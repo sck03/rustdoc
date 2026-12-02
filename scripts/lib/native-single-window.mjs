@@ -12,6 +12,17 @@ export async function verifyDesktopSingleWindow({ run, cdp, output, token, invoi
   const context = await run("window.__TAURI_INTERNALS__.invoke('get_desktop_runtime_context')");
   const client = createExportDocManagerApiClient({ baseUrl: context.apiBaseUrl, accessToken: token, desktopAccessToken: context.desktopAccessToken });
   const wait = expression => waitFor(() => run(`Boolean(${expression})`), 30000, expression);
+  async function saveExcelTemplate(label, destination) {
+    await withNativeFilePicker({ run, command: 'select_save_excel_path', destination }, async () => {
+      await run(`[...document.querySelectorAll('button')].find(e=>e.textContent.trim()===${JSON.stringify(label)}).click(); true`);
+      const jobId = await waitFor(() => run("document.body.textContent.match(/已创建模板任务：([^，\\s]+)/u)?.[1]"), 30000, `${label}未返回文件任务编号`);
+      const job = await waitFor(async () => {
+        const snapshot = await client.getJob({ jobId });
+        return ['Succeeded', 'Failed', 'Canceled'].includes(snapshot.status) && snapshot;
+      }, 30000, `${label}任务 ${jobId} 未完成`);
+      assert.equal(job.status, 'Succeeded', job.errorMessage || job.detailText);
+    });
+  }
   const conflict = operation => assert.rejects(operation, error => error.status === 409);
   const initial = await client.getSingleWindowReferenceCatalog();
   const saved = await client.updateSingleWindowReferenceCatalog({ body: { catalog: initial.catalog, expectedRevision: initial.revision } });
@@ -123,10 +134,7 @@ export async function verifyDesktopSingleWindow({ run, cdp, output, token, invoi
   assert.equal(await run(`${mode}.value`), '');
   await selectMode('Desktop-Excel');
   const invoiceTemplate=path.join(output,'invoice-import-template.xlsx');
-  await withNativeFilePicker({run,command:'select_save_excel_path',destination:invoiceTemplate},async()=>{
-    await run("[...document.querySelectorAll('button')].find(e=>e.textContent.trim()==='下载报关 Excel 模板').click(); true");
-    await wait("document.body.textContent.includes('导入模板已保存。')");
-  });
+  await saveExcelTemplate('下载报关 Excel 模板', invoiceTemplate);
   // Invoice export applies the configured exporter and recalculation metadata.
   const downloadedInvoiceTemplate = await client.previewUploadedExcelImport({ fileName: 'invoice-import-template.xlsx', body: new Blob([fs.readFileSync(invoiceTemplate)]) });
   assert.deepEqual(downloadedInvoiceTemplate.analysisReport.sheets.map(sheet => sheet.name), ['明细单']);
@@ -152,10 +160,7 @@ export async function verifyDesktopSingleWindow({ run, cdp, output, token, invoi
   }
   assert.equal(sourceLayout.overflow, false, 'Source form must fit the viewport');
   const templatePath = path.join(output, 'single-window-import-template.xlsx');
-  await withNativeFilePicker({run,command:'select_save_excel_path',destination:templatePath}, async () => {
-    await run("[...document.querySelectorAll('button')].find(e=>e.textContent==='下载产地证 Excel 模板').click(); true");
-    await wait("document.body.textContent.includes('导入模板已保存。')");
-  });
+  await saveExcelTemplate('下载产地证 Excel 模板', templatePath);
   assert(fs.readFileSync(templatePath).subarray(0, 2).equals(Buffer.from('PK')));
   assert(fs.readFileSync(templatePath).equals(fs.readFileSync(path.resolve(import.meta.dirname,'../../Resources/ExcelTemplates/single-window-coo-template.xlsx'))));
   await wait(`${mode}?.querySelector('option[value="Desktop-Excel"]')`);

@@ -20,12 +20,17 @@ export async function verifyDesktopPayment({ run, request, staff, cdp, output })
   assert(await run(`!${button('打印')}.disabled`));
   assert(await run(`!${button('导出 PDF')}.disabled`), 'Saved own payment enables PDF export');
   await captureScreenshot(cdp, path.join(output, 'Full-employee-payment.png'));
-  await run("document.querySelector('#payment-tab-basic').click(); true");
-  await run(`(() => { const label = [...document.querySelectorAll('#payment-basic-section label')].find(label => label.textContent.trim().startsWith('付款单号')); const input = label.querySelector('input'); input.focus(); input.select(); })()`);
-  await cdp.send('Input.insertText', { text: '桌面打印-001' });
-  await run("document.querySelector('#payment-tab-amounts').click(); true");
-  await run(`(() => { const input = [...document.querySelectorAll('[aria-label="金额和费用"] label')].find(label => label.textContent.trim().startsWith('USD 金额')).querySelector('input'); input.focus(); input.select(); })()`);
-  await cdp.send('Input.insertText', { text: '99999999999999.99' });
+  async function enterField(section, label, text) {
+    await run(`document.querySelector('#payment-tab-${section}').click(); true`);
+    const input = `[...document.querySelectorAll('#payment-${section}-section label')].find(e=>e.textContent.trim().startsWith(${JSON.stringify(label)}))?.querySelector('input')`;
+    await wait(`${input}?.checkVisibility()`);
+    await run(`${input}.focus(); ${input}.select(); true`);
+    assert(await run(`document.activeElement === ${input}`), `${label} must receive keyboard input`);
+    await cdp.send('Input.insertText', { text });
+    await wait(`${input}.value === ${JSON.stringify(text)}`);
+  }
+  await enterField('basic', '付款单号', '桌面打印-001');
+  await enterField('amounts', 'USD 金额', '99999999999999.99');
   await run("document.querySelector('#payment-editor-navigation button[type=submit]').click(); true");
   await wait("document.body.innerText.includes('付款报销已保存。')");
   assert.equal((await request('GetPayment', staff.accessToken, undefined, { id: payment.id })).body.usdAmount, "99999999999999.99", 'Desktop input, save and reload preserve the exact decimal');

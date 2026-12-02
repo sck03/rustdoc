@@ -127,7 +127,7 @@ fn restart_marks_interrupted_jobs_failed_without_repeating_work() {
 #[test]
 fn cancellation_wins_over_in_flight_output_and_completed_tasks_are_unchanged() {
     let fixture = Fixture::new();
-    let (_store, jobs) = fixture.open();
+    let (store, jobs) = fixture.open();
     let (entered_tx, entered_rx) = mpsc::channel();
     let (continue_tx, continue_rx) = mpsc::channel();
     let started = jobs
@@ -158,6 +158,13 @@ fn cancellation_wins_over_in_flight_output_and_completed_tasks_are_unchanged() {
     assert_eq!(
         jobs.clear_finished(&fixture.actor).unwrap()["affectedCount"],
         1
+    );
+    persistence::cancel_system(&store, id).unwrap();
+    assert_eq!(
+        persistence::cancel(&store, &fixture.actor, id)
+            .unwrap_err()
+            .status,
+        Some(404)
     );
 }
 
