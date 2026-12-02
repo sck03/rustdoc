@@ -48,7 +48,7 @@ $clusterStarted = $false
 $environment['EXPORTDOC_TEST_PG_BIN'] = $PostgresBin
 $databaseTargets = @()
 if ($Scope -eq 'All') {
-    foreach ($suite in @('ORGANIZATION', 'AUDIT', 'RETENTION', 'DEPLOYMENT')) {
+    foreach ($suite in @('ORGANIZATION', 'AUDIT', 'RETENTION', 'DEPLOYMENT', 'REFINEMENT')) {
         $databaseTargets += ,@($suite, ('native_' + $suite.ToLowerInvariant()))
     }
 }
@@ -152,8 +152,8 @@ ALTER DEFAULT PRIVILEGES FOR ROLE native_owner IN SCHEMA public GRANT USAGE, SEL
     if ($Scope -in @('All', 'PersonnelClearance')) {
         Invoke-ExportDocExternal -FilePath 'cargo' -Arguments (@('test', '--locked', '-p', 'export-doc-storage', '--features', 'postgres', '--test', 'personnel_clearance') + $cargoProfile + @('--', '--ignored', '--test-threads=1')) -WorkingDirectory $repositoryRoot -Environment $environment -TimeoutSeconds $TimeoutSeconds -DisplayName 'Bounded personnel clearance on isolated PostgreSQL 18'
     }
-    if ($Scope -eq 'ProjectRefinement') {
-        Invoke-ExportDocExternal -FilePath 'cargo' -Arguments (@('test', '--locked', '-p', 'export-doc-engine', '--features', 'postgres,excel,invoice-transfer', '--test', 'project_refinement') + $cargoProfile + @('--', 'postgres_candidates_and_fulfillment_handover', '--ignored', '--exact', '--test-threads=1', '--nocapture')) -WorkingDirectory $repositoryRoot -Environment $environment -TimeoutSeconds $TimeoutSeconds -DisplayName 'Least-privilege candidates and fulfillment handover on PostgreSQL 18'
+    if ($Scope -in @('All', 'ProjectRefinement')) {
+        Invoke-ExportDocExternal -FilePath 'cargo' -Arguments (@('test', '--locked', '-p', 'export-doc-engine', '--features', 'postgres,excel,invoice-transfer', '--test', 'project_refinement') + $cargoProfile + @('--', '--ignored', '--test-threads=1', '--nocapture')) -WorkingDirectory $repositoryRoot -Environment (Get-SuiteEnvironment 'REFINEMENT' 'ENGINE') -TimeoutSeconds $TimeoutSeconds -DisplayName 'Least-privilege candidates and fulfillment handover on PostgreSQL 18'
     }
     if ($Scope -eq 'WorkflowVersions') {
         Invoke-ExportDocExternal -FilePath 'cargo' -Arguments (@('test', '--locked', '-p', 'export-doc-storage', '--features', 'postgres', '--test', 'contract') + $cargoProfile + @('--', 'postgres_workflow_version_summaries', '--ignored', '--exact', '--test-threads=1')) -WorkingDirectory $repositoryRoot -Environment $environment -TimeoutSeconds $TimeoutSeconds -DisplayName 'Bounded workflow version summaries on PostgreSQL 18'

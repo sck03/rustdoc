@@ -212,6 +212,8 @@ fn scheduled_backups_deduplicate_slots_and_defer_busy_packages() {
     let workspace = Workspace::new();
     let service = open_service(&workspace);
     configure(&service);
+    // Only the explicit clock below should advance the schedule in this test.
+    service.backup_scheduler.stop().unwrap();
     let mut saved = load(&service.store).unwrap();
     saved.plan.enabled = true;
     service
