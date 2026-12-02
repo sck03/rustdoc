@@ -173,6 +173,11 @@ async function runViewportAcceptance(browser, browserName, baseUrl, axeSource, v
     await page.goto(`${baseUrl}/#/crm/dashboard`, { waitUntil: "domcontentloaded", timeout: operationTimeout });
     await page.reload({ waitUntil: "domcontentloaded", timeout: operationTimeout });
     await page.locator('[aria-label="销售概览"] .dashboard-metric-grid').waitFor({ state: "visible", timeout: operationTimeout });
+    // The metric grid is rendered while the first sales query is still loading.
+    const refresh = page.locator('[aria-label="销售概览"]').getByRole("button", { name: "刷新", exact: true });
+    await refresh.waitFor({ state: "visible", timeout: operationTimeout });
+    await withTimeout(refresh.evaluate(button => Promise.allSettled(button.getAnimations().map(animation => animation.finished))),
+      operationTimeout, `${browserName}/${viewport.name} refresh control readiness`);
     const metricLayout = await page.locator('.dashboard-metric-grid').evaluate(element => ({
       display: getComputedStyle(element).display,
       columns: getComputedStyle(element).gridTemplateColumns.split(/\s+/u).length,
@@ -210,7 +215,7 @@ async function runViewportAcceptance(browser, browserName, baseUrl, axeSource, v
           id: violation.id,
           impact: violation.impact,
           description: violation.description,
-          targets: violation.nodes.slice(0, 5).map((node) => node.target.join(" ")),
+          targets: violation.nodes.slice(0, 5).map(node => ({ target: node.target, reason: node.failureSummary })),
         }));
     }), operationTimeout, `${browserName}/${viewport.name} accessibility scan`);
 
