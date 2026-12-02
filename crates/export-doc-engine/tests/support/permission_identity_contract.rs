@@ -230,7 +230,16 @@ pub fn exercise(service: &NativeService, root: &str) {
         .status,
         Some(403)
     );
-    let reviewer_option = directory["users"]
+    let candidates = read(
+        service,
+        token(&session),
+        GET_UNIT_ACCESS_USER_OPTIONS,
+        &[
+            ("companyCode", unit.clone()),
+            ("selectedUserId", reviewer.to_string()),
+        ],
+    );
+    let reviewer_option = candidates["items"]
         .as_array()
         .unwrap()
         .iter()
