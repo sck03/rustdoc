@@ -54,6 +54,7 @@ export function useModalDialog<T extends HTMLElement = HTMLDivElement>(
       : null;
     const restoreInertBranches = setBackgroundBranchesInert(dialogRef.current);
     const focusInitialElement = window.requestAnimationFrame(() => {
+      if (document.activeElement !== dialog && dialog.contains(document.activeElement)) return;
       const preferred = initialFocusRefRef.current?.current;
       if (preferred && dialog.contains(preferred) && isFocusable(preferred)) {
         preferred.focus();

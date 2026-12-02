@@ -170,7 +170,24 @@ try {
     await wait(`document.querySelector('.oa-workspace')?.getAttribute('aria-label')===${JSON.stringify(name)}`, `${name} page missing`);
     assert(await run(`(() => {const items=[...document.querySelectorAll('.oa-toolbar > label, .oa-toolbar > button')];const centers=items.map(e=>{const r=e.getBoundingClientRect();return r.top+r.height/2;});return centers.length>=4 && Math.max(...centers)-Math.min(...centers)<2;})()`), `${name}: toolbar controls share one baseline`);
     await captureScreenshot(page, path.join(output, `${kind}-toolbar.png`));
+    if (kind === 'leave') {
+      await run(`(() => {
+        const observer = new MutationObserver(() => {
+          const picker = document.querySelector('[role="dialog"] .employee-picker input');
+          if (picker) { observer.disconnect(); picker.focus(); }
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+        return true;
+      })()`);
+    }
     await click(`新建${name}`);
+    if (kind === 'leave') {
+      const focused = await run(`(async () => {
+        await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        return document.activeElement?.matches('[role="dialog"] .employee-picker input');
+      })()`);
+      assert(focused, 'Initial dialog focus must preserve an employee picker already in use');
+    }
     await fill("登记人员", "UI-ATTACH-001");
     await wait("document.querySelector('[role=option]')?.textContent.includes('一次保存人员') && document.querySelectorAll('[role=option]').length===1", "Employee number search failed");
     if (kind === 'leave') {
