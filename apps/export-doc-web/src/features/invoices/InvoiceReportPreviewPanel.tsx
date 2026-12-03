@@ -137,6 +137,7 @@ export function InvoiceReportPreviewPanel({
     });
   const isPrinting = printing.isPending;
   const fileExports = useInvoiceFileExportOperations({
+    rowVersion: invoiceDraft?.rowVersion ?? "",
     client,
     invoiceId,
     invoiceNo,

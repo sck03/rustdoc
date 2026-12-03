@@ -1,4 +1,4 @@
-import { ApiError, type ApiErrorResponse } from "./index.ts";
+import { ApiError, ApiResponseFormatError, type ApiErrorResponse } from "./index.ts";
 
 export function readErrorResponse(error: ApiError): Partial<ApiErrorResponse> | null {
   try {
@@ -17,5 +17,5 @@ export function requiresReceipt(error: unknown): boolean {
     if (response?.outcome === "NotCommitted") return false;
     return [500, 502, 503, 504].includes(error.status);
   }
-  return error instanceof TypeError || (error instanceof Error && error.name === "TimeoutError");
+  return error instanceof ApiResponseFormatError || error instanceof TypeError || (error instanceof Error && error.name === "TimeoutError");
 }

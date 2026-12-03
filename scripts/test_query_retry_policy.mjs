@@ -6,13 +6,13 @@ const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."
 const webRoot = path.join(repoRoot, "apps/export-doc-web");
 const require = createRequire(path.join(webRoot, "package.json"));
 const { outputFiles } = await require("esbuild").build({
-  stdin: { contents: `export * from './src/api/queryRetryPolicy.ts'; export * from './src/api/queryPollingPolicy.ts'; export { ApiError } from './src/api/index.ts'; export { QueryClient, QueryObserver, timeoutManager } from '@tanstack/react-query';`, resolveDir: webRoot },
+  stdin: { contents: `export * from './src/api/queryRetryPolicy.ts'; export * from './src/api/queryPollingPolicy.ts'; export { ApiError, ApiResponseFormatError } from './src/api/index.ts'; export { QueryClient, QueryObserver, timeoutManager } from '@tanstack/react-query';`, resolveDir: webRoot },
   write: false, bundle: true, format: "esm", platform: "node", logLevel: "silent",
 });
 const previousWindow = globalThis.window;
 globalThis.window = {}; // Exercise the browser observer's actual timer lifecycle.
 const model = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].text).toString("base64")}`);
-const { ApiError, queryRetryDelay, shouldRetryQueryFailure } = model;
+const { ApiError, ApiResponseFormatError, queryRetryDelay, shouldRetryQueryFailure } = model;
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
 
 for (const status of [408, 425, 429, 500, 502, 503, 504]) {
@@ -27,6 +27,8 @@ assert(!shouldRetryQueryFailure(0, new DOMException("cancelled", "AbortError")),
 assert(!shouldRetryQueryFailure(2, new DOMException("deadline", "TimeoutError")), "deadline retries must remain bounded");
 assert(!shouldRetryQueryFailure(0, new Error("client model failed")), "ordinary client error must not retry");
 assert(!shouldRetryQueryFailure(2, new TypeError("fetch failed")), "retry count must be bounded");
+assert(shouldRetryQueryFailure(0, new ApiResponseFormatError(200, "JSON", "GET")), "a gateway's invalid success response should retry a read");
+assert(!shouldRetryQueryFailure(2, new ApiResponseFormatError(200, "JSON", "GET")), "invalid-response retries must remain bounded");
 assert(queryRetryDelay(0) === 750 && queryRetryDelay(1) === 1500 && queryRetryDelay(5) === 3000, "retry delay should use bounded backoff");
 const { queryPollingInterval, oaRequestPollingInterval } = model;
 const polling = (error = null, fetchFailureCount = 0, status = "Pending") => ({ state: { error, fetchFailureCount, data: { status } } });

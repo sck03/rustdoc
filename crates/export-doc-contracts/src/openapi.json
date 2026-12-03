@@ -9005,6 +9005,9 @@
           "portOfLoading": {
             "type": "string"
           },
+          "rowVersion": {
+            "type": "string"
+          },
           "status": {
             "type": "string"
           },
@@ -9034,7 +9037,8 @@
           "type",
           "status",
           "companyScope",
-          "departmentId"
+          "departmentId",
+          "rowVersion"
         ]
       },
       "ApiInvoicePrintRow": {
@@ -9246,19 +9250,16 @@
           "destinationPath": {
             "type": "string"
           },
-          "invoiceIds": {
-            "type": "array",
-            "items": {
-              "type": [
-                "integer",
-                "string"
-              ],
-              "format": "int32",
-              "pattern": "^-?(?:0|[1-9]\\d*)$"
-            }
-          },
           "reportType": {
             "type": "string"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ApiReportSourceVersion"
+            },
+            "minItems": 1,
+            "maxItems": 200
           },
           "templatePath": {
             "type": "string"
@@ -9281,7 +9282,10 @@
           "withSeal": {
             "type": "boolean"
           }
-        }
+        },
+        "required": [
+          "sources"
+        ]
       },
       "ApiInvoiceSaveResponse": {
         "type": "object",
@@ -12489,10 +12493,18 @@
           "destinationPath": {
             "type": "string"
           },
+          "rowVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
           "templatePath": {
             "type": "string"
           }
         },
+        "required": [
+          "rowVersion"
+        ],
         "additionalProperties": false
       },
       "ApiPaymentSaveResponse": {
@@ -13883,13 +13895,40 @@
           "reportType": {
             "type": "string"
           },
+          "rowVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
           "templatePath": {
             "type": "string"
           },
           "withSeal": {
             "type": "boolean"
           }
-        }
+        },
+        "required": [
+          "rowVersion"
+        ]
+      },
+      "ApiReportSourceVersion": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "rowVersion": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [
+          "id",
+          "rowVersion"
+        ]
       },
       "ApiReportTemplateContentDto": {
         "type": "object",
@@ -25110,7 +25149,7 @@
           "items": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/OaDeploymentItem"
+              "$ref": "#/components/schemas/OaDeploymentRevision"
             },
             "minItems": 1,
             "maxItems": 50
@@ -25142,21 +25181,13 @@
           },
           "ready": {
             "type": "boolean"
-          },
-          "samples": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/OaSimulationSample"
-            },
-            "maxItems": 20
           }
         },
         "required": [
           "definitionKey",
           "name",
           "expectedRevision",
-          "ready",
-          "samples"
+          "ready"
         ]
       },
       "OaDeploymentItem": {
@@ -25167,16 +25198,12 @@
             "minLength": 1,
             "maxLength": 100
           },
-          "expectedRevision": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 0
-          },
           "samples": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/OaSimulationSample"
             },
+            "minItems": 1,
             "maxItems": 20
           }
         },
@@ -25201,9 +25228,6 @@
             },
             "minItems": 1,
             "maxItems": 50
-          },
-          "sample": {
-            "$ref": "#/components/schemas/OaSimulationSample"
           }
         },
         "required": [
@@ -25242,6 +25266,33 @@
           "catalogRevision",
           "action",
           "items"
+        ]
+      },
+      "OaDeploymentRevision": {
+        "type": "object",
+        "properties": {
+          "definitionKey": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 100
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "samples": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OaSimulationSample"
+            },
+            "minItems": 1,
+            "maxItems": 20
+          }
+        },
+        "required": [
+          "definitionKey",
+          "expectedRevision"
         ]
       },
       "OaEscalation": {
@@ -139908,7 +139959,7 @@
     },
     "/api/reports/invoices/pdf-zip/download": {
       "post": {
-        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-json-response-limit-bytes": 65536,
         "x-exportdoc-timeout-seconds": 30,
         "x-exportdoc-processing-slot": false,
         "tags": [
@@ -139948,6 +139999,16 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -140044,7 +140105,7 @@
     },
     "/api/reports/invoices/pdf-zip/save-to-path": {
       "post": {
-        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-json-response-limit-bytes": 65536,
         "x-exportdoc-timeout-seconds": 30,
         "x-exportdoc-processing-slot": false,
         "tags": [
@@ -140084,6 +140145,16 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -140984,7 +141055,7 @@
     },
     "/api/reports/invoices/{invoiceId}/pdf/download": {
       "post": {
-        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-json-response-limit-bytes": 65536,
         "x-exportdoc-timeout-seconds": 30,
         "x-exportdoc-processing-slot": false,
         "tags": [
@@ -141024,6 +141095,16 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -141132,7 +141213,7 @@
     },
     "/api/reports/invoices/{invoiceId}/pdf/save-to-path": {
       "post": {
-        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-json-response-limit-bytes": 65536,
         "x-exportdoc-timeout-seconds": 30,
         "x-exportdoc-processing-slot": false,
         "tags": [
@@ -141172,6 +141253,16 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -141604,7 +141695,7 @@
     },
     "/api/reports/payments/{paymentId}/pdf/download": {
       "post": {
-        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-json-response-limit-bytes": 65536,
         "x-exportdoc-timeout-seconds": 30,
         "x-exportdoc-processing-slot": false,
         "tags": [
@@ -141644,6 +141735,16 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {
@@ -141752,7 +141853,7 @@
     },
     "/api/reports/payments/{paymentId}/pdf/save-to-path": {
       "post": {
-        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-json-response-limit-bytes": 65536,
         "x-exportdoc-timeout-seconds": 30,
         "x-exportdoc-processing-slot": false,
         "tags": [
@@ -141792,6 +141893,16 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {

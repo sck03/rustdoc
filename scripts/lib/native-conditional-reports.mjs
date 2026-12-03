@@ -90,9 +90,11 @@ export async function verifyDesktopConditionalReports({ run, request, token, cdp
   assert.match(preview.body.html, /备注：仅作模板验收/);
   for (const text of ['FOB SHANGHAI', 'RECEIVED DEPOSIT', '-USD10963.50', 'SAMPLE CHARGE', 'Courier included', 'USD61161.80']) assert(preview.body.html.includes(text), text);
   fs.writeFileSync(path.join(output, 'desktop-conditional-preview.html'), preview.body.html);
+  const source = await request('GetInvoice', token, undefined, { id: invoiceId });
+  assert.equal(source.status, 200);
   const zipPath = path.join(output, 'desktop-multiple-reports.zip');
   const zipJob = await request('StartInvoiceReportPdfZipSaveToPathJob', token, {
-    invoiceIds: [invoiceId], reportType: 'ExportDocument', withSeal: true, destinationPath: zipPath,
+    sources: [{ id: invoiceId, rowVersion: source.body.rowVersion }], reportType: 'ExportDocument', withSeal: true, destinationPath: zipPath,
     templatePaths: [`user-template:${cloned.body.id}`, ...['invoice_template.dtpl', 'packing_list_template.dtpl', 'contract_template.dtpl', 'customs_declaration_template.dtpl'].map(fileTemplate)],
   });
   assert.equal(zipJob.status, 202, JSON.stringify(zipJob.body));
@@ -105,7 +107,7 @@ export async function verifyDesktopConditionalReports({ run, request, token, cdp
     ['contract', fileTemplate('contract_template.dtpl')], ['customs', fileTemplate('customs_declaration_template.dtpl')],
   ]) {
     const destinationPath = path.join(output, `desktop-${name}.pdf`);
-    const job = await request('StartInvoiceReportPdfSaveToPathJob', token, { reportType: 'ExportDocument', templatePath, withSeal: true, destinationPath }, { invoiceId });
+    const job = await request('StartInvoiceReportPdfSaveToPathJob', token, { rowVersion: source.body.rowVersion, reportType: 'ExportDocument', templatePath, withSeal: true, destinationPath }, { invoiceId });
     assert.equal(job.status, 202, JSON.stringify(job.body));
     await waitFor(() => fs.existsSync(destinationPath), 30000, `Desktop ${name} PDF missing`);
     assert.equal(fs.readFileSync(destinationPath).subarray(0, 5).toString(), '%PDF-');

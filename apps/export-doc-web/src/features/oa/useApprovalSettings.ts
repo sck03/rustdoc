@@ -72,7 +72,7 @@ export function useApprovalSettingsDraft(client: ExportDocManagerApiClient, init
         section.open = true;
       });
   }, [operation.error]);
-  const { confirmDiscardChanges } = useUnsavedChangesGuard({
+  const { confirmDiscardChanges, hasUnsavedChanges } = useUnsavedChangesGuard({
     isDirty:
       editableFields.some((key) => !sameDraftValue(draft[key], baseline[key])) ||
       !sameDraftValue(calendarInputs, calendarDateInputs(baseline.calendar)),
@@ -321,22 +321,23 @@ export function useApprovalSettingsDraft(client: ExportDocManagerApiClient, init
       },
     );
   };
+  const replaceWithSaved = (saved: OaApprovalSettings) => {
+    attempt.current = null;
+    setBaseline(saved);
+    setDraft(saved);
+    setCalendarInputs(calendarDateInputs(saved.calendar));
+  };
   const reload = async () => {
     if (operation.busy || !(await confirmDiscardChanges("重新载入审批设置"))) return;
     await operation.run(
       (signal) => client.getOaApprovalSettings({ signal }),
-      (saved) => {
-        attempt.current = null;
-        setBaseline(saved);
-        setDraft(saved);
-        setCalendarInputs(calendarDateInputs(saved.calendar));
-      },
+      replaceWithSaved,
     );
   };
   return {
     draft,
-    hasUnsavedChanges: editableFields.some(key => !sameDraftValue(draft[key], baseline[key])) || !sameDraftValue(calendarInputs, calendarDateInputs(baseline.calendar)),
-    acceptDeployment: (saved: OaApprovalSettings) => { setBaseline(saved); setDraft(saved); },
+    hasUnsavedChanges,
+    acceptDeployment: replaceWithSaved,
     setDraft,
     operation,
     formRef,

@@ -1,7 +1,7 @@
 import { queryPollingInterval } from "../../api/queryPollingPolicy.ts";
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import type { ApiUserDto, ExportDocManagerApiClient } from "../../api/index.ts";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ApiUserDto, ExportDocManagerApiClient, PersonnelRecord } from "../../api/index.ts";
 import { useOfficeOperation, useOfficePaging } from "./useOfficeData.ts";
 import { identityQueryRoots } from "../../api/queryKeys.ts";
 import { useDirectoryLocation } from "../../ui/useDirectoryLocation.ts";
@@ -9,6 +9,12 @@ import { useRouteQuery } from "../../ui/useRouteQuery.ts";
 import { useServerPageNumber } from "../../ui/useServerPageNumber.ts";
 
 export const usePersonnelOperation = (client?: ExportDocManagerApiClient, id = 0) => useOfficeOperation(identityQueryRoots, true, `personnel:${id}`, client);
+
+export function useAcceptPersonnelRecord(user: ApiUserDto) {
+  const queries = useQueryClient();
+  return (saved: PersonnelRecord) => queries.setQueriesData<PersonnelRecord>(
+    { queryKey: ["office", "people", "detail", user.id, user.companyScope] }, current => current?.employee.id === saved.employee.id && current.versionNumber < saved.versionNumber ? saved : current);
+}
 
 export function usePersonnelAttachments(client: ExportDocManagerApiClient, id: number, version: number) {
   const [cursors, setCursors] = useState<string[]>([""]);

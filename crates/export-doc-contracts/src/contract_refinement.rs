@@ -4,7 +4,10 @@ use serde_json::{Value, json};
 pub(super) fn apply(baseline: &mut Value) {
     super::file_storage::changes(
         baseline,
-        include_str!("../tests/fixtures/project-refinement-changes.jsonl").lines(),
+        include_str!("../tests/fixtures/project-refinement-changes.jsonl")
+            .lines()
+            .chain(include_str!("../tests/fixtures/oa-deployment-check-changes.jsonl").lines())
+            .chain(include_str!("../tests/fixtures/output-version-changes.jsonl").lines()),
     );
     let descriptions = std::collections::BTreeMap::from([
         ("400", "Bad Request"),

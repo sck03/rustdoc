@@ -5,6 +5,7 @@ use super::*;
 pub(in crate::engine) struct OutputContext {
     pub invoice_no: String,
     pub customer_name: String,
+    #[cfg(feature = "mail")]
     pub recipient: String,
     pub date: String,
     file_pattern: String,
@@ -22,6 +23,7 @@ impl OutputContext {
             } else {
                 customer_name
             },
+            #[cfg(feature = "mail")]
             recipient: text(party, "email"),
             date: tx
                 .clock
@@ -77,15 +79,19 @@ impl OutputContext {
 }
 
 pub(in crate::engine) fn check_version(current: &str, expected: &str) -> Result<()> {
+    check_source_version(
+        current,
+        expected,
+        "发票在邮件提交后已修改，本次未发送；请刷新发票并核对客户、收件人及单据后重新提交。",
+    )
+}
+
+pub(super) fn check_source_version(current: &str, expected: &str, changed: &str) -> Result<()> {
     if expected.trim().is_empty() {
-        return Err(invalid(
-            "缺少发票版本，请刷新已保存发票后重新创建邮件任务。",
-        ));
+        return Err(invalid("缺少单据版本，请刷新已保存单据后重新提交。"));
     }
     if current != expected {
-        return Err(conflict(
-            "发票在邮件提交后已修改，本次未发送；请刷新发票并核对客户、收件人及单据后重新提交。",
-        ));
+        return Err(conflict(changed));
     }
     Ok(())
 }

@@ -135,6 +135,7 @@ export default function createApi(transport: ApiTransport) {
   deleteHsCodeKnowledgeExample(request: DeleteHsCodeKnowledgeExampleRequest, init?: ApiRequestInit): Promise<void> {
     const path = `/api/master-data/hs-knowledge/examples/${encodePath(request.id)}`;
     return transport.request<void>("DELETE", path, {
+      response: 'empty',
       query: {
         "expectedVersion": request.expectedVersion,
       },
@@ -214,6 +215,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = "/api/master-data/hs-knowledge/export";
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/vnd.exportdocmanager.hs-knowledge+zip" },
       query: {
         "since": request.since,
       },

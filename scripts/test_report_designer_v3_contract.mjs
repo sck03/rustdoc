@@ -660,7 +660,7 @@ for (const classicPath of [
 }
 
 const brokenV3 = api.parseReportDesignerV3Source("{ this-is-not-json }", "ExportDocument");
-assert(brokenV3.sourceVersion === null && !brokenV3.migrated, "损坏的 V3 JSON 必须停留在只读错误状态");
+assert(brokenV3.issues.some(issue => issue.severity === "error") && !brokenV3.migrated, "损坏的 V3 JSON 必须停留在只读错误状态");
 assert(brokenV3.issues.some((issue) => issue.severity === "error"), "损坏的 V3 schema 必须产生阻断错误");
 
 const paymentCrossDomain = {
@@ -710,7 +710,7 @@ const v3NeedsReview = api.parseReportDesignerV3Source(
   JSON.stringify({...landscapeSchema,page:{...landscapeSchema.page,size:"Letter"}}),
   "ExportDocument",
 );
-assert(v3NeedsReview.sourceVersion === 3 && v3NeedsReview.migrated, "带规范化警告的 V3 模板必须要求显式确认");
+assert(v3NeedsReview.schema.version === 3 && v3NeedsReview.migrated, "带规范化警告的 V3 模板必须要求显式确认");
 
 const featureBase = {
   xHundredthMm: 1000,

@@ -41,7 +41,7 @@ const templates=[{templatePath:'builtin:invoice_template.dtpl',displayName:'å‘ç
 const feedback={clear(){},showError:message=>window.messages.push(message),showJob:message=>window.messages.push(message),showStatus(){}};
 function Exports({client,revision,allowed}){
  const common=documentPackageOptions({client,invoiceId:revision,sourceRevision:revision,templates,desktopAvailable:true,feedback});
- const files=useInvoiceFileExportOperations({...common,selectedTemplatePath:templates[0].templatePath,withSeal:true,pdfAllowed:allowed,bookingAllowed:allowed});
+ const files=useInvoiceFileExportOperations({...common,rowVersion:String(revision),selectedTemplatePath:templates[0].templatePath,withSeal:true,pdfAllowed:allowed,bookingAllowed:allowed});
  const pack=useInvoiceDocumentPackageWorkspace({...common,previewAllowed:allowed,exportAllowed:allowed,emailAllowed:allowed,onPreviewGenerated(){}});
  window.files=files;window.pack=pack;
  return <output>{files.pdfDestinationPath}|{files.bookingSheetDestinationPath}|{pack.destinationPath}</output>;

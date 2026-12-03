@@ -65,7 +65,7 @@ await withOfficeUi('personnel-accounts-ui', async ({ output, url, invoke, openPa
   await department.getByRole('button', { name: '编辑重名负责人测试', exact: true }).click();
   await admin.getByRole('button', { name: '选择负责人', exact: true }).click();
   const picker = admin.getByRole('dialog', { name: '选择部门负责人', exact: true });
-  await picker.getByRole('textbox', { name: '按姓名或工号搜索负责人' }).fill('同名负责人');
+  await picker.getByRole('textbox', { name: '姓名或工号', exact: true }).fill('同名负责人');
   await picker.getByRole('button', { name: '搜索', exact: true }).click();
   await picker.getByRole('button', { name: /NAMESAKE-B/u }).waitFor();
   await admin.waitForFunction(() => document.querySelectorAll('.organization-managers li').length === 2);

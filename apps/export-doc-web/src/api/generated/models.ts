@@ -1971,6 +1971,7 @@ export interface ApiInvoiceListItemDto {
   ownerUserId?: number | null;
   portOfDestination: string;
   portOfLoading: string;
+  rowVersion: string;
   status: string;
   totalAmount: string;
   type: string;
@@ -2027,8 +2028,8 @@ export interface ApiInvoiceReportBatchLimitsContract {
 
 export interface ApiInvoiceReportZipRequest {
   destinationPath?: string;
-  invoiceIds?: number[];
   reportType?: string;
+  sources: ApiReportSourceVersion[];
   templatePath?: string;
   templatePaths?: string[] | null;
   withSeal?: boolean;
@@ -2675,6 +2676,7 @@ export interface ApiPaymentReportHtmlPreviewResponse {
 
 export interface ApiPaymentReportPdfRequest {
   destinationPath?: string;
+  rowVersion: string;
   templatePath?: string;
 }
 
@@ -2995,8 +2997,14 @@ export interface ApiReportHtmlPreviewResponse {
 export interface ApiReportPdfRequest {
   destinationPath?: string;
   reportType?: string;
+  rowVersion: string;
   templatePath?: string;
   withSeal?: boolean;
+}
+
+export interface ApiReportSourceVersion {
+  id: number;
+  rowVersion: string;
 }
 
 export interface ApiReportTemplateContentDto {
@@ -5360,7 +5368,7 @@ export interface OaDeploymentApply {
   catalogRevision: number;
   commandKey: string;
   expectedVersion: number;
-  items: OaDeploymentItem[];
+  items: OaDeploymentRevision[];
 }
 
 export interface OaDeploymentCheck {
@@ -5369,19 +5377,16 @@ export interface OaDeploymentCheck {
   failure?: ApiErrorResponse;
   name: string;
   ready: boolean;
-  samples: OaSimulationSample[];
 }
 
 export interface OaDeploymentItem {
   definitionKey: string;
-  expectedRevision?: number;
   samples?: OaSimulationSample[];
 }
 
 export interface OaDeploymentPreview {
   action: "Publish" | "Disable";
   items: OaDeploymentItem[];
-  sample?: OaSimulationSample;
 }
 
 export interface OaDeploymentResult {
@@ -5389,6 +5394,12 @@ export interface OaDeploymentResult {
   catalogRevision: number;
   expectedVersion: number;
   items: OaDeploymentCheck[];
+}
+
+export interface OaDeploymentRevision {
+  definitionKey: string;
+  expectedRevision: number;
+  samples?: OaSimulationSample[];
 }
 
 export interface OaEscalation {

@@ -212,9 +212,13 @@ pub(super) fn handle(
         {
             return Err(conflict("当前流程草稿已改变，请重新仿真后发布。"));
         }
-        super::definitions::change(tx, actor, &mut previous, action, body)?;
+        let samples = body["samples"]
+            .as_array()
+            .map(Vec::as_slice)
+            .unwrap_or_default();
+        super::definitions::change(tx, actor, &mut previous, action, body, samples)?;
         if action != "settings-disable" {
-            super::settings_store::save(
+            super::settings_store::write_section(
                 tx,
                 actor,
                 &json!({"section":"rules","definitionKey":body["definitionKey"],"expectedRevision":body["expectedRevision"]}),
@@ -222,7 +226,11 @@ pub(super) fn handle(
             )?;
         }
         let saved = super::settings_store::save_registry(tx, actor, previous, action)?;
-        return response(saved);
+        return response(super::settings_store::with_sections(
+            tx,
+            &actor.company,
+            saved,
+        )?);
     }
     let rules = body["rules"]
         .as_array()
@@ -345,8 +353,13 @@ pub(super) fn handle(
         sheet_templates::validate(&value["sheetTemplates"])?;
     }
     value["versionNumber"] = previous["versionNumber"].clone();
-    let saved = super::settings_store::save(tx, actor, patch, &value)?;
-    response(saved)
+    super::settings_store::write_section(tx, actor, patch, &value)?;
+    let registry = super::settings_store::ensure_registry(tx, actor, previous)?;
+    response(super::settings_store::with_sections(
+        tx,
+        &actor.company,
+        registry,
+    )?)
 }
 pub(super) fn principals(tx: &Connection, actor: &Actor) -> Result<Vec<(i64, String)>> {
     Ok(active_delegations(tx, &actor.company)?

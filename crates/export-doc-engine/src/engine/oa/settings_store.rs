@@ -12,6 +12,13 @@ pub(super) fn registry(tx: &Connection, company: &str) -> Result<Value> {
         .find_identity(settings::STORAGE_KIND, &store::normalize(company))?
         .unwrap_or(json!({"versionNumber":0,"publications":[]})))
 }
+pub(super) fn ensure_registry(tx: &Connection, actor: &Actor, registry: Value) -> Result<Value> {
+    if registry["id"].is_null() {
+        save_registry(tx, actor, registry, "initialize-oa-registry")
+    } else {
+        Ok(registry)
+    }
+}
 pub(super) fn advance_services(tx: &Connection, actor: &Actor) -> Result<()> {
     let identity = identity(&actor.company, "handlingServices");
     let previous = tx.find_identity(SECTION, &identity)?;
@@ -61,7 +68,9 @@ pub(in crate::engine) fn section(tx: &Connection, company: &str, key: &str) -> R
     }
 }
 pub(super) fn load(tx: &Connection, company: &str) -> Result<Value> {
-    let mut value = registry(tx, company)?;
+    with_sections(tx, company, registry(tx, company)?)
+}
+pub(super) fn with_sections(tx: &Connection, company: &str, mut value: Value) -> Result<Value> {
     value["rules"] = json!(settings::defaults()?);
     value["revisions"] = json!({});
     for record in store::matching(tx, DRAFT, &[("companyScope", company.into())], &[])? {
@@ -127,15 +136,14 @@ pub(super) fn save_registry(
         Some(store::normalize(&actor.company)),
         actor,
         action,
-    )?;
-    load(tx, &actor.company)
+    )
 }
-pub(super) fn save(
+pub(super) fn write_section(
     tx: &Connection,
     actor: &Actor,
     patch: &Value,
     validated: &Value,
-) -> Result<Value> {
+) -> Result<()> {
     let section = text(patch, "section");
     let definition = text(patch, "definitionKey");
     let (kind, key) = if section == "rules" {
@@ -205,11 +213,7 @@ pub(super) fn save(
             "save-oa-configuration",
         )?;
     }
-    let registry = registry(tx, &actor.company)?;
-    if registry["id"].is_null() {
-        save_registry(tx, actor, registry, "initialize-oa-registry")?;
-    }
-    load(tx, &actor.company)
+    Ok(())
 }
 pub(in crate::engine) fn revoke_delegations(
     tx: &Connection,

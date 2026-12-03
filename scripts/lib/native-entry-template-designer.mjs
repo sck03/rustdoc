@@ -90,7 +90,7 @@ export async function verifyEntryTemplateDesigner({ run, request, token, cdp, ou
     assert.equal(html.includes('PACKING INSTRUCTIONS'), mode === 'entries');
     fs.writeFileSync(path.join(output, `custom-${mode}.html`), html);
     const destinationPath = path.join(output, `custom-${mode}.pdf`);
-    const job = await request('StartInvoiceReportPdfSaveToPathJob', token, { ...requestBody, destinationPath }, { invoiceId: record.id });
+    const job = await request('StartInvoiceReportPdfSaveToPathJob', token, { ...requestBody, rowVersion: record.rowVersion, destinationPath }, { invoiceId: record.id });
     assert.equal(job.status, 202, JSON.stringify(job.body));
     await waitFor(() => fs.existsSync(destinationPath), 30000, `${mode} PDF missing`);
     assert.equal(fs.readFileSync(destinationPath).subarray(0, 5).toString(), '%PDF-');

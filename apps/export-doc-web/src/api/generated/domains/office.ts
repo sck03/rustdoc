@@ -329,6 +329,7 @@ export default function createApi(transport: ApiTransport) {
   deleteExpenseRequestDraft(request: DeleteExpenseRequestDraftRequest, init?: ApiRequestInit): Promise<void> {
     const path = `/api/office/expense-requests/${encodePath(request.id)}`;
     return transport.request<void>("DELETE", path, {
+      response: 'empty',
       body: request.body,
       init,
     });
@@ -337,6 +338,7 @@ export default function createApi(transport: ApiTransport) {
   deleteGeneralRequestDraft(request: DeleteGeneralRequestDraftRequest, init?: ApiRequestInit): Promise<void> {
     const path = `/api/office/general-requests/${encodePath(request.id)}`;
     return transport.request<void>("DELETE", path, {
+      response: 'empty',
       body: request.body,
       init,
     });
@@ -345,6 +347,7 @@ export default function createApi(transport: ApiTransport) {
   deleteLeaveRequestDraft(request: DeleteLeaveRequestDraftRequest, init?: ApiRequestInit): Promise<void> {
     const path = `/api/office/leave-requests/${encodePath(request.id)}`;
     return transport.request<void>("DELETE", path, {
+      response: 'empty',
       body: request.body,
       init,
     });
@@ -353,6 +356,7 @@ export default function createApi(transport: ApiTransport) {
   deleteMeetingRoom(request: DeleteMeetingRoomRequest, init?: ApiRequestInit): Promise<void> {
     const path = `/api/office/rooms/${encodePath(request.id)}`;
     return transport.request<void>("DELETE", path, {
+      response: 'empty',
       body: request.body,
       init,
     });
@@ -361,6 +365,7 @@ export default function createApi(transport: ApiTransport) {
   deleteOfficeSupply(request: DeleteOfficeSupplyRequest, init?: ApiRequestInit): Promise<void> {
     const path = `/api/office/supplies/${encodePath(request.id)}`;
     return transport.request<void>("DELETE", path, {
+      response: 'empty',
       body: request.body,
       init,
     });
@@ -369,6 +374,7 @@ export default function createApi(transport: ApiTransport) {
   deleteOvertimeRequestDraft(request: DeleteOvertimeRequestDraftRequest, init?: ApiRequestInit): Promise<void> {
     const path = `/api/office/overtime-requests/${encodePath(request.id)}`;
     return transport.request<void>("DELETE", path, {
+      response: 'empty',
       body: request.body,
       init,
     });
@@ -377,6 +383,7 @@ export default function createApi(transport: ApiTransport) {
   deletePersonnelChangeRequestDraft(request: DeletePersonnelChangeRequestDraftRequest, init?: ApiRequestInit): Promise<void> {
     const path = `/api/office/personnel-requests/${encodePath(request.id)}`;
     return transport.request<void>("DELETE", path, {
+      response: 'empty',
       body: request.body,
       init,
     });
@@ -385,6 +392,7 @@ export default function createApi(transport: ApiTransport) {
   deletePurchaseRequestDraft(request: DeletePurchaseRequestDraftRequest, init?: ApiRequestInit): Promise<void> {
     const path = `/api/office/purchase-requests/${encodePath(request.id)}`;
     return transport.request<void>("DELETE", path, {
+      response: 'empty',
       body: request.body,
       init,
     });
@@ -393,6 +401,7 @@ export default function createApi(transport: ApiTransport) {
   deleteTravelRequestDraft(request: DeleteTravelRequestDraftRequest, init?: ApiRequestInit): Promise<void> {
     const path = `/api/office/travel-requests/${encodePath(request.id)}`;
     return transport.request<void>("DELETE", path, {
+      response: 'empty',
       body: request.body,
       init,
     });
@@ -402,6 +411,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/expense-requests/${encodePath(request.id)}/submissions/${encodePath(request.submissionId)}/pdf`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -415,6 +425,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/general-requests/${encodePath(request.id)}/submissions/${encodePath(request.submissionId)}/pdf`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -428,6 +439,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/leave-requests/${encodePath(request.id)}/submissions/${encodePath(request.submissionId)}/pdf`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -441,6 +453,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/bookings/${encodePath(request.id)}/submissions/${encodePath(request.submissionId)}/pdf`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -454,6 +467,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/supply-requests/${encodePath(request.id)}/submissions/${encodePath(request.submissionId)}/pdf`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -467,6 +481,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/overtime-requests/${encodePath(request.id)}/submissions/${encodePath(request.submissionId)}/pdf`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -480,6 +495,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/personnel-requests/${encodePath(request.id)}/submissions/${encodePath(request.submissionId)}/pdf`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -493,6 +509,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/purchase-requests/${encodePath(request.id)}/submissions/${encodePath(request.submissionId)}/pdf`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -506,6 +523,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/travel-requests/${encodePath(request.id)}/submissions/${encodePath(request.submissionId)}/pdf`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -519,6 +537,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/expense-requests/${encodePath(request.id)}/attachments/${encodePath(request.attachmentId)}`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -532,6 +551,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/general-requests/${encodePath(request.id)}/attachments/${encodePath(request.attachmentId)}`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -545,6 +565,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/leave-requests/${encodePath(request.id)}/attachments/${encodePath(request.attachmentId)}`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -558,6 +579,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/bookings/${encodePath(request.id)}/attachments/${encodePath(request.attachmentId)}`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -571,6 +593,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/supply-requests/${encodePath(request.id)}/attachments/${encodePath(request.attachmentId)}`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -584,6 +607,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/overtime-requests/${encodePath(request.id)}/attachments/${encodePath(request.attachmentId)}`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -597,6 +621,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/personnel-requests/${encodePath(request.id)}/attachments/${encodePath(request.attachmentId)}`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -610,6 +635,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/purchase-requests/${encodePath(request.id)}/attachments/${encodePath(request.attachmentId)}`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -623,6 +649,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/travel-requests/${encodePath(request.id)}/attachments/${encodePath(request.attachmentId)}`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -636,6 +663,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/expense-requests/${encodePath(request.id)}/submissions/${encodePath(request.submissionId)}/bundle`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -649,6 +677,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/general-requests/${encodePath(request.id)}/submissions/${encodePath(request.submissionId)}/bundle`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -662,6 +691,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/leave-requests/${encodePath(request.id)}/submissions/${encodePath(request.submissionId)}/bundle`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -675,6 +705,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/bookings/${encodePath(request.id)}/submissions/${encodePath(request.submissionId)}/bundle`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -688,6 +719,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/supply-requests/${encodePath(request.id)}/submissions/${encodePath(request.submissionId)}/bundle`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -701,6 +733,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/overtime-requests/${encodePath(request.id)}/submissions/${encodePath(request.submissionId)}/bundle`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -714,6 +747,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/personnel-requests/${encodePath(request.id)}/submissions/${encodePath(request.submissionId)}/bundle`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -727,6 +761,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/purchase-requests/${encodePath(request.id)}/submissions/${encodePath(request.submissionId)}/bundle`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -740,6 +775,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/travel-requests/${encodePath(request.id)}/submissions/${encodePath(request.submissionId)}/bundle`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {

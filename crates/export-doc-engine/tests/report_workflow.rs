@@ -312,7 +312,7 @@ fn builtins_images_pdf_jobs_and_backup_restore_share_the_business_store() {
         fixture.client(),
         START_INVOICE_REPORT_PDF_DOWNLOAD_JOB,
         &invoice_parameters,
-        json!({"templatePath":Builtin::CustomsDeclaration.path(),"withSeal":true}),
+        json!({"rowVersion":invoice.row_version,"templatePath":Builtin::CustomsDeclaration.path(),"withSeal":true}),
         &AtomicBool::new(false),
         &mut |_| {},
     )
@@ -325,7 +325,7 @@ fn builtins_images_pdf_jobs_and_backup_restore_share_the_business_store() {
             fixture.client(),
             START_PAYMENT_VOUCHER_PDF_DOWNLOAD_JOB,
             &[("paymentId", payment["id"].to_string())],
-            json!({"templatePath":template.path()}),
+            json!({"rowVersion":payment["rowVersion"],"templatePath":template.path()}),
             &AtomicBool::new(false),
             &mut |_| {},
         )
@@ -340,7 +340,7 @@ fn builtins_images_pdf_jobs_and_backup_restore_share_the_business_store() {
                 .unwrap(),
         )
         .unwrap();
-    let job: BackgroundJobSnapshot = serde_json::from_value(fixture.request(START_INVOICE_REPORT_PDF_ZIP_DOWNLOAD_JOB, &[], &[], Some(json!({"invoiceIds":[invoice.id, second.id],"templatePaths":[Builtin::Invoice.path(), Builtin::PackingList.path(), Builtin::CustomsDeclaration.path()],"withSeal":true})))).unwrap();
+    let job: BackgroundJobSnapshot = serde_json::from_value(fixture.request(START_INVOICE_REPORT_PDF_ZIP_DOWNLOAD_JOB, &[], &[], Some(json!({"sources":[{"id":invoice.id,"rowVersion":invoice.row_version},{"id":second.id,"rowVersion":second.row_version}],"templatePaths":[Builtin::Invoice.path(), Builtin::PackingList.path(), Builtin::CustomsDeclaration.path()],"withSeal":true})))).unwrap();
     let finished =
         jobs::wait_for_completion(fixture.client(), job, &AtomicBool::new(false)).unwrap();
     let parameters = [("jobId", finished.job_id)];

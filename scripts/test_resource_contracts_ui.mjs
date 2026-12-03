@@ -19,10 +19,10 @@ window.previewBounds=async()=>{
  for(const declared of [null,'20']) {
   let cancelled=false;
   const transport=new ApiTransport({baseUrl:'http://resource.test',fetch:async()=>new Response(new ReadableStream({pull(controller){controller.enqueue(new Uint8Array(6));},cancel(){cancelled=true;}}),{headers:{'content-type':'application/pdf',...(declared?{'content-length':declared}:{})}})});
-  try{await transport.request('GET','/preview',{init:{maxBlobBytes:10}});}catch(error){results.push({cancelled,message:error.message});}
+  try{await transport.request('GET','/preview',{response:{file:'application/pdf'},init:{maxBlobBytes:10}});}catch(error){results.push({cancelled,message:error.message});}
  }
  const transport=new ApiTransport({baseUrl:'http://resource.test',fetch:async()=>new Response(new Uint8Array([1,2,3]),{headers:{'content-type':'application/pdf'}})});
- const blob=await transport.request('GET','/preview',{init:{maxBlobBytes:10}});
+ const blob=await transport.request('GET','/preview',{response:{file:'application/pdf'},init:{maxBlobBytes:10}});
  return {results,size:blob.size};
 };
 const cache=new QueryClient({defaultOptions:{queries:{retry:false}}});
@@ -45,7 +45,7 @@ HTMLAnchorElement.prototype.click=function(){window.downloads.push(this.href);};
 function Jobs({enabled}){window.ops=useJobCenterOperations({client,canOperate:enabled,canManage:true,canCreateInvoiceReportZip:true,desktopAvailable:false,defaultExportDirectory:'',jobsCount:0,reportTemplates:[],configuredReportTemplatePath:'',focusJob:id=>window.focused.push(id),clearFocusedJob:()=>{}});return <div>{window.ops.message}</div>;}
 const root=createRoot(document.getElementById('root'));
 window.render=(mode='jobs',enabled=true)=>root.render(<QueryClientProvider client={cache}><MemoryRouter><ConfirmationContext.Provider value={async()=>true}>
- {mode==='personnel'?<PersonnelAttachments client={client} record={{employee:{id:Number(enabled)},versionNumber:1,canEdit:false}}/>:mode==='announcement'?<AnnouncementDetails client={client} user={user} row={{id:Number(enabled),status:'Draft',versionNumber:1,body:'公告',startsAt:'2026-12-01T00:00:00Z',expiresAt:'2026-12-02T00:00:00Z',attachments:[{id:3,fileName:'公告.pdf'}]}} onEdit={()=>{}} onDeleted={()=>{}}/>:mode==='jobs'?<Jobs enabled={enabled}/>:mode==='clearance'?<PersonnelClearancePanel client={client} user={user} record={{employee:{id:1}}}/>:<ApprovalDocument api={oaApi(client,'leave')} user={user} row={{id:7,status:'Approved',versionNumber:1,submissionId:3}} scope='leave'/>}
+ {mode==='personnel'?<PersonnelAttachments client={client} user={user} record={{employee:{id:Number(enabled)},versionNumber:1,canEdit:false}}/>:mode==='announcement'?<AnnouncementDetails client={client} user={user} row={{id:Number(enabled),status:'Draft',versionNumber:1,body:'公告',startsAt:'2026-12-01T00:00:00Z',expiresAt:'2026-12-02T00:00:00Z',attachments:[{id:3,fileName:'公告.pdf'}]}} onEdit={()=>{}} onDeleted={()=>{}}/>:mode==='jobs'?<Jobs enabled={enabled}/>:mode==='clearance'?<PersonnelClearancePanel client={client} user={user} record={{employee:{id:1}}}/>:<ApprovalDocument api={oaApi(client,'leave')} user={user} row={{id:7,status:'Approved',versionNumber:1,submissionId:3}} scope='leave'/>}
  </ConfirmationContext.Provider></MemoryRouter></QueryClientProvider>);
 window.resourceApi=officeRequestApi(client,'rooms');window.render();
 ` }, outfile: bundle, bundle: true, platform: 'browser', format: 'iife', jsx: 'automatic', logLevel: 'silent', loader: { '.css': 'empty' } });

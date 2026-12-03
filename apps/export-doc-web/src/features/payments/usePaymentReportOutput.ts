@@ -8,12 +8,12 @@ import { useScopedMutation } from "../../ui/useScopedMutation.ts";
 import { printReportPreviewHtml } from "../reports/printReportPreview.ts";
 
 export function usePaymentReportOutput(client: ExportDocManagerApiClient, source: {
-  paymentId: number; templatePath: string; defaultFileName: string; defaultExportDirectory: string;
+  paymentId: number; rowVersion: string; templatePath: string; defaultFileName: string; defaultExportDirectory: string;
   canPrint: boolean; canExport: boolean;
 }) {
   const [result, setResult] = useState<{ message?: string; error?: string; jobId?: string } | null>(null);
   const desktop = isDesktopBridgeAvailable();
-  const scope = JSON.stringify([source.paymentId, source.templatePath, source.canPrint, source.canExport]);
+  const scope = JSON.stringify([source.paymentId, source.rowVersion, source.templatePath, source.canPrint, source.canExport]);
   useEffect(() => setResult(null), [scope, client]);
   const autoDownload = useJobAutoDownload(client, source.canExport && !desktop, error => setResult(current => ({ ...current, error })), { scope });
   const commands = useScopedMutation<boolean, { kind: "pdf" } | { kind: "print"; html: string }>(scope, client, {
@@ -32,8 +32,8 @@ export function usePaymentReportOutput(client: ExportDocManagerApiClient, source
       checkCurrent();
       if (desktop && !destinationPath) return false;
       const job = desktop
-        ? await client.startPaymentVoucherPdfSaveToPathJob({ paymentId, body: { templatePath, destinationPath: destinationPath! } }, { signal })
-        : await client.startPaymentVoucherPdfDownloadJob({ paymentId, body: { templatePath, destinationPath: "" } }, { signal });
+        ? await client.startPaymentVoucherPdfSaveToPathJob({ paymentId, body: { rowVersion: source.rowVersion, templatePath, destinationPath: destinationPath! } }, { signal })
+        : await client.startPaymentVoucherPdfDownloadJob({ paymentId, body: { rowVersion: source.rowVersion, templatePath, destinationPath: "" } }, { signal });
       checkCurrent();
       if (!desktop) autoDownload(job, defaultFileName);
       checkCurrent();

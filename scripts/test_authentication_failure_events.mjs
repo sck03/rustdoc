@@ -93,7 +93,7 @@ assert(key !== sessionAuthorizationKey({...scopeSession,user:{...scopeSession.us
 allowed = true;
 let startBody, finishBody;
 const bodyStarted = new Promise(resolve=>{startBody=resolve;});
-const bodyClient = createSessionApiClient({baseUrl:"http://localhost",accessToken:"same-account",fetch:async()=>({ok:true,headers:new Headers({"content-type":"application/json"}),text:()=>new Promise(resolve=>{finishBody=resolve;startBody();})})},()=>true,()=>allowed);
+const bodyClient = createSessionApiClient({baseUrl:"http://localhost",accessToken:"same-account",fetch:async()=>new Response(new ReadableStream({start(controller){finishBody=text=>{controller.enqueue(new TextEncoder().encode(text));controller.close();};startBody();}}),{headers:{"content-type":"application/json"}})},()=>true,()=>allowed);
 const pendingBody = bodyClient.getCurrentUser().then(()=>{throw new Error("obsolete body was accepted");},error=>assert(error.name==="AbortError","scope must be checked after reading response content"));
 await bodyStarted; allowed=false; finishBody('{"id":1}'); await pendingBody;
 let generation = 0;
@@ -115,7 +115,7 @@ const logout = revokeSession({ baseUrl: "http://localhost", accessToken: activeT
     logoutFetches += 1;
     assert(new URL(url).pathname === "/api/auth/logout", "logout must reach the server endpoint");
     assert(new Headers(init.headers).get("authorization") === "Bearer revoked-session", "revocation must retain the submitted session identity");
-    return new Response(null, { status: 204 });
+    return Response.json({success:true});
   },
 });
 activeToken = "replacement-session";

@@ -96,6 +96,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = "/api/crm/customers/export";
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
       query: {
         "keyword": request.keyword,
         "status": request.status,

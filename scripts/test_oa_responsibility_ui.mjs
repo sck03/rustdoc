@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { withOfficeUi } from './lib/native-office-ui.mjs';
-import { createHandlingServices, approvalStage, linkBusinessPerson, openDefinitionInUi } from './lib/approval-fixtures.mjs';
+import { createHandlingServices, approvalStage, linkBusinessPerson, openDefinitionInUi, selectSimulationApplicant } from './lib/approval-fixtures.mjs';
 
 await withOfficeUi('oa-responsibility-ui', async ({ invoke, output, openPage, url }) => {
   const admin = (await invoke('Login', { username:'oa-review', password:'Review-2026-Test' })).accessToken;
@@ -44,14 +44,10 @@ await withOfficeUi('oa-responsibility-ui', async ({ invoke, output, openPage, ur
   const page = await openPage('oa-review', 'Review-2026-Test');
   await page.goto(`${url}/#/office/approval-settings`);
   const editor = await openDefinitionInUi(page, 'leave', '仿真与发布');
-  await editor.getByRole('button', { name:'模拟当前流程', exact:true }).click();
-  const simulation = page.getByRole('dialog').filter({ has:page.getByRole('button', { name:'解析模拟路线', exact:true }) });
-  await simulation.getByRole('button', { name:'选择人员任职', exact:true }).click();
-  const picker = page.getByRole('dialog', { name:'选择部门负责人', exact:true });
-  await picker.getByRole('textbox', { name:'按姓名或工号搜索负责人' }).fill('responsibility-applicant');
-  await picker.getByRole('button', { name:'搜索', exact:true }).click();
-  await picker.getByRole('button').filter({ hasText:'responsibility-applicant' }).click();
-  await simulation.getByRole('button', { name:'解析模拟路线', exact:true }).click();
+  await editor.getByRole('button', { name:'模拟员工申请', exact:true }).click();
+  const simulation = page.getByRole('dialog', { name:/^模拟员工申请 · /u });
+  await selectSimulationApplicant(page, simulation, 'responsibility-applicant');
+  await simulation.getByRole('button', { name:'查看模拟路线', exact:true }).click();
   await simulation.getByText(/节点“.*销假登记.*未找到启用/u).waitFor();
   await page.screenshot({ path:path.join(output, 'missing-handler.png') });
   await linkBusinessPerson(invoke, admin, handler);
@@ -72,7 +68,7 @@ await withOfficeUi('oa-responsibility-ui', async ({ invoke, output, openPage, ur
   const namedHandler = named.stages.find(node => node.kind === 'Handling');
   namedHandler.source = 'Named'; namedHandler.approverUserIds = [reviewer.id];
   await assert.rejects(() => invoke('SimulateOaDefinition', { definition:named, ...sample }, {}, admin), /403.*节点“.*销假登记.*responsibility-reviewer/u);
-  await simulation.getByRole('button', { name:'解析模拟路线', exact:true }).click();
+  await simulation.getByRole('button', { name:'查看模拟路线', exact:true }).click();
   await simulation.getByText('责任人员：responsibility-handler', { exact:true }).first().waitFor();
   assert.equal(await simulation.getByText(/未找到启用/u).count(), 0);
   await page.screenshot({ path:path.join(output, 'resolved-handler.png') });

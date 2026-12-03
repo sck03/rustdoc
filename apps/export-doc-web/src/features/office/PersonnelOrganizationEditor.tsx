@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { ExportDocManagerApiClient, OaMaterialPersonnelOrganization, PersonnelOrganization, PersonnelAssignment, PersonnelDepartmentRecord } from "../../api/index.ts";
 import { useQuery } from "@tanstack/react-query";
 import { PersonnelAssignmentFields } from "./PersonnelAssignmentEditor.tsx";
-import { OrganizationManagerPicker } from "../organization/OrganizationManagerPicker.tsx";
+import { EmployeeAppointmentPicker } from "../organization/EmployeeAppointmentPicker.tsx";
 
 export const emptyOrganization = (): PersonnelOrganization => ({ managerEmployeeId: null, functionalManagerEmployeeIds: [], additionalAssignments: [] });
 type Reporting = Pick<PersonnelOrganization, "managerEmployeeId" | "managerName" | "managerAssignmentId" | "functionalManagerEmployeeIds" | "functionalManagerNames" | "functionalManagerAssignmentIds">;
@@ -36,7 +36,7 @@ export function ReportingEditor({ client, company, label, value, onChange, perso
     {value.managerEmployeeId && <button type="button" className="command-button secondary" onClick={() => onChange({ ...value, managerEmployeeId: null, managerAssignmentId: null, managerName: "" })}>清除直属负责人</button>}</div>
     <ul>{value.functionalManagerEmployeeIds.map((id, index) => <li key={id}>职能负责人：{value.functionalManagerNames?.[index] || `人员 #${id}`} <button type="button" className="text-button" onClick={() => onChange({ ...value, functionalManagerEmployeeIds: value.functionalManagerEmployeeIds.filter(v => v !== id), functionalManagerNames: value.functionalManagerNames?.filter((_, i) => i !== index), functionalManagerAssignmentIds: value.functionalManagerAssignmentIds?.filter((_, i) => i !== index) })}>移除</button></li>)}</ul>
     <button type="button" className="command-button secondary" disabled={value.functionalManagerEmployeeIds.length >= 10} onClick={() => setPick("functional")}>添加职能负责人</button>
-    {pick && <OrganizationManagerPicker client={client} companyCode={company} personnel={personnel} onClose={() => setPick(null)} onSelect={person => {
+    {pick && <EmployeeAppointmentPicker title={pick === "line" ? "选择直属负责人" : "选择职能负责人"} client={client} companyCode={company} personnel={personnel} onClose={() => setPick(null)} onSelect={person => {
       const name = `${person.fullName} · ${person.employeeNumber}`;
       if (pick === "line") onChange({ ...value, managerEmployeeId: person.id, managerAssignmentId: person.appointmentId, managerName: name });
       else if (!value.functionalManagerEmployeeIds.includes(person.id)) onChange({ ...value, functionalManagerEmployeeIds: [...value.functionalManagerEmployeeIds, person.id], functionalManagerAssignmentIds: [...(value.functionalManagerAssignmentIds ?? []), person.appointmentId], functionalManagerNames: [...(value.functionalManagerNames ?? value.functionalManagerEmployeeIds.map(id => `人员 #${id}`)), name] });

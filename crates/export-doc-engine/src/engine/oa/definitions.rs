@@ -138,7 +138,8 @@ pub(super) fn preview(
     settings: &Value,
     key: &str,
     samples: &[Value],
-) -> Result<Value> {
+    catalog_revision: i64,
+) -> Result<(Value, Vec<Value>)> {
     let mut rule = settings["rules"]
         .as_array()
         .and_then(|rows| rows.iter().find(|rule| rule["key"] == key))
@@ -150,32 +151,8 @@ pub(super) fn preview(
     super::business_nodes::instantiate_standard(&mut typed)?;
     typed.validate().map_err(invalid)?;
     super::approval_integrity::rule(tx, actor, &actor.company, &typed)?;
-    if samples.is_empty() || samples.len() > 20 {
-        return Err(invalid(
-            "发布前必须提供 1–20 个实际样例并通过同一内核仿真。",
-        ));
-    }
-    let catalog_revision = super::publication_coverage::revision(tx, &actor.company)?;
-    let definition = serde_json::to_value(&typed)?;
-    let mut reached = std::collections::HashSet::new();
-    for sample in samples {
-        if typed.kind == "general"
-            && sample["catalogRevision"]
-                .as_i64()
-                .is_some_and(|revision| revision != catalog_revision)
-        {
-            return Err(conflict("办理事项目录已变更，请重新仿真并核对发布样例。"));
-        }
-        let mut sample = sample.clone();
-        sample["definition"] = definition.clone();
-        let result = super::simulation::simulate_in(tx, actor, &sample)?;
-        super::publication_coverage::observe(&result, &mut reached);
-    }
-    reached.extend(super::publication_coverage::validate(
-        tx, actor, &typed, samples,
-    )?);
-    super::publication_coverage::branches(&typed, &reached)?;
-    Ok(definition)
+    publication_coverage::verify(tx, actor, &typed, samples, catalog_revision)?;
+    Ok((serde_json::to_value(typed)?, samples.to_vec()))
 }
 
 pub(super) fn change(
@@ -184,6 +161,7 @@ pub(super) fn change(
     previous: &mut Value,
     action: &str,
     body: &Value,
+    samples: &[Value],
 ) -> Result<()> {
     let key = text(body, "definitionKey");
     previous["rules"]
@@ -195,14 +173,14 @@ pub(super) fn change(
         .ok_or_else(|| super::super::error::unavailable("流程发布记录损坏。"))?;
     let existing = publications.iter().position(|p| p["key"] == key);
     if action == "settings-disable" {
-        let index = existing.ok_or_else(|| conflict("流程尚未发布。"))?;
+        let index = existing
+            .filter(|i| publications[*i]["enabled"] == true)
+            .ok_or_else(|| conflict("流程尚未启用，无需停用。"))?;
         previous["publications"][index]["enabled"] = json!(false);
         return Ok(());
     }
-    let samples = body["samples"]
-        .as_array()
-        .ok_or_else(|| invalid("缺少发布样例。"))?;
-    let rule = preview(tx, actor, previous, &key, samples)?;
+    let revision = publication_coverage::revision(tx, &actor.company)?;
+    let (rule, samples) = preview(tx, actor, previous, &key, samples, revision)?;
     if let Some(draft) = previous["rules"]
         .as_array_mut()
         .and_then(|rules| rules.iter_mut().find(|r| r["key"] == key))
@@ -217,7 +195,7 @@ pub(super) fn change(
         tx,
         "oa-definition-version",
         0,
-        json!({"definition":rule,"version":version,"publishedAt":store::timestamp(),"publishedBy":actor.id,"samples":samples,"catalogRevision":super::publication_coverage::revision(tx,&actor.company)?}),
+        json!({"definition":rule,"version":version,"publishedAt":store::timestamp(),"publishedBy":actor.id,"samples":samples,"catalogRevision":revision}),
         Some(identity(&actor.company, &key, version)),
         actor,
         "publish-definition",
@@ -271,10 +249,8 @@ pub(super) fn activate_scheduled(tx: &Connection, actor: &Actor, entry: &Value) 
     let rule: ApprovalRule = serde_json::from_value(snapshot["definition"].clone())
         .map_err(|_| super::super::error::unavailable("定时流程版本损坏。"))?;
     super::approval_integrity::rule(tx, actor, &actor.company, &rule)?;
-    if rule.kind == "general"
-        && snapshot["catalogRevision"].as_i64()
-            != Some(super::publication_coverage::revision(tx, &actor.company)?)
-    {
+    let revision = publication_coverage::revision(tx, &actor.company)?;
+    if rule.kind == "general" && snapshot["catalogRevision"].as_i64() != Some(revision) {
         return Err(
             conflict("办理分工已修改，定时发布核验已过期，请重新仿真发布。")
                 .coded(crate::api::ErrorCode::PublicationStale),
@@ -283,14 +259,7 @@ pub(super) fn activate_scheduled(tx: &Connection, actor: &Actor, entry: &Value) 
     let samples = snapshot["samples"]
         .as_array()
         .ok_or_else(|| invalid("发布版本缺少核验样例。"))?;
-    let mut reached = super::publication_coverage::validate(tx, actor, &rule, samples)?;
-    for sample in samples {
-        let mut input = sample.clone();
-        input["definition"] = snapshot["definition"].clone();
-        let result = super::simulation::simulate_in(tx, actor, &input)?;
-        super::publication_coverage::observe(&result, &mut reached);
-    }
-    super::publication_coverage::branches(&rule, &reached)?;
+    publication_coverage::verify(tx, actor, &rule, samples, revision)?;
     let publications = previous["publications"]
         .as_array_mut()
         .ok_or_else(|| super::super::error::unavailable("发布目录损坏。"))?;

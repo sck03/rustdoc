@@ -48,6 +48,22 @@ mod tests {
                 .unwrap();
         assert!(Arc::ptr_eq(&prepared[0].data, &prepared[1].data));
 
+        let selected = super::super::source_versions::parse(
+            &json!({"rowVersion":saved["rowVersion"]}),
+            Some(id),
+        )
+        .unwrap();
+        validate_access(
+            &store,
+            &paths,
+            &actor,
+            &selected,
+            &requests,
+            false,
+            "export-pdf",
+        )
+        .unwrap();
+
         store
             .transaction(|tx| {
                 let mut current = super::super::super::store::get(tx, "invoices", id)?;
@@ -60,6 +76,42 @@ mod tests {
             .unwrap();
 
         assert_eq!(output.invoice_no, "SNAPSHOT-OLD");
+        assert_eq!(
+            validate_access(
+                &store,
+                &paths,
+                &actor,
+                &selected,
+                &requests,
+                false,
+                "export-pdf"
+            )
+            .unwrap_err()
+            .status,
+            Some(409)
+        );
+        let generation = prepare_with_context(
+            &store,
+            &paths,
+            &actor,
+            id,
+            &requests,
+            false,
+            "export-pdf",
+            |_, source, _| selected[0].check(source),
+        );
+        assert_eq!(generation.err().unwrap().status, Some(409));
+        let access =
+            publication_check(&paths, vec![id], requests.clone(), false, "export-pdf").unwrap();
+        let publication = super::super::source_versions::publication_check(access, selected, false);
+        assert_eq!(
+            store
+                .read(|tx| publication.validate(tx, &actor))
+                .unwrap_err()
+                .status,
+            Some(409)
+        );
+        drop(publication);
         assert!(
             prepare_output_batch(
                 &store,
@@ -171,7 +223,7 @@ pub(in crate::engine) fn prepare_output_batch(
 }
 
 #[allow(clippy::too_many_arguments)]
-fn prepare_with_context<T>(
+pub(super) fn prepare_with_context<T>(
     store: &Store,
     paths: &crate::paths::RuntimePaths,
     actor: &Actor,
@@ -297,7 +349,7 @@ pub(super) fn validate_access(
     store: &Store,
     paths: &crate::paths::RuntimePaths,
     actor: &Actor,
-    ids: &[i64],
+    sources: &[super::source_versions::SourceVersion],
     requests: &[Value],
     payment: bool,
     action: &str,
@@ -305,14 +357,14 @@ pub(super) fn validate_access(
     let _lock = report_template_files::storage_lock(paths)?;
     store.read(|tx| {
         let current = auth::refresh_actor_in(tx, actor)?;
-        for id in ids {
-            subject_in(
+        for source in sources {
+            source.check(&subject_in(
                 tx,
                 &current,
                 if payment { "payments" } else { "invoices" },
-                *id,
+                source.id,
                 action,
-            )?;
+            )?)?;
         }
         for request in requests {
             let kind = if payment {

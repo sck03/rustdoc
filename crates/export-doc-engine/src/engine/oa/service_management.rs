@@ -13,10 +13,8 @@ pub(super) fn handle(
     if action == "service-list" {
         return handling::directory(tx, actor, "", query);
     }
-    let mut registry = settings_store::registry(tx, &actor.company)?;
-    if registry["id"].is_null() {
-        registry = settings_store::save_registry(tx, actor, registry, "initialize-oa-registry")?;
-    }
+    let registry = settings_store::registry(tx, &actor.company)?;
+    let mut registry = settings_store::ensure_registry(tx, actor, registry)?;
     if super::super::command_receipts::prepare(tx, actor, &mut registry, action, body)? {
         return Ok(json!({"success":true}));
     }

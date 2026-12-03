@@ -2,7 +2,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$PostgresBin,
     [ValidateRange(60, 7200)][int]$TimeoutSeconds = 3600,
-    [ValidateSet('All', 'Storage', 'Engine', 'Workflows', 'Capacity', 'Maintenance', 'QueryPerformance', 'AuditStatistics', 'Organization', 'DeploymentRecovery', 'RecoveryUi', 'StorageRecovery', 'ExternalS3', 'PersonnelClearance', 'RefactorQueries', 'PermissionTargets', 'WorkflowVersions', 'ProjectRefinement')][string]$Scope = 'All',
+    [ValidateSet('All', 'Storage', 'Engine', 'Workflows', 'Capacity', 'Maintenance', 'QueryPerformance', 'AuditStatistics', 'Organization', 'DeploymentRecovery', 'WorkflowDeployment', 'RecoveryUi', 'StorageRecovery', 'ExternalS3', 'PersonnelClearance', 'RefactorQueries', 'PermissionTargets', 'WorkflowVersions', 'ProjectRefinement')][string]$Scope = 'All',
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug',
     [ValidateRange(200, 100000)][int]$HistoryRows = 10000,
     [ValidateRange(50, 1000)][int]$Rounds = 200,
@@ -63,7 +63,7 @@ function Get-SuiteEnvironment([string]$Source, [string]$Target = 'POSTGRES') {
 [string[]]$cargoProfile = @()
 if ($Configuration -eq 'Release') { $cargoProfile = @('--release') }
 if ($Scope -in @('All', 'Storage', 'Workflows', 'AuditStatistics', 'Organization', 'DeploymentRecovery', 'StorageRecovery', 'PersonnelClearance', 'RefactorQueries', 'PermissionTargets', 'WorkflowVersions')) { $databaseTargets += ,@('POSTGRES', 'native_storage') }
-if ($Scope -in @('All', 'Engine', 'Workflows', 'QueryPerformance', 'DeploymentRecovery', 'ProjectRefinement')) {
+if ($Scope -in @('All', 'Engine', 'Workflows', 'QueryPerformance', 'DeploymentRecovery', 'WorkflowDeployment', 'ProjectRefinement')) {
     $databaseTargets += ,@('ENGINE', 'native_engine')
 }
 if ($Scope -in @('All', 'Engine', 'DeploymentRecovery')) {
@@ -134,7 +134,7 @@ ALTER DEFAULT PRIVILEGES FOR ROLE native_owner IN SCHEMA public GRANT USAGE, SEL
     if ($Scope -in @('All', 'DeploymentRecovery', 'StorageRecovery')) {
         Invoke-ExportDocExternal -FilePath 'cargo' -Arguments (@('test', '--locked', '-p', 'export-doc-storage', '--features', 'postgres', '--test', 'retention') + $cargoProfile + @('--', 'postgres_retention', '--ignored', '--test-threads=1', '--nocapture')) -WorkingDirectory $repositoryRoot -Environment (Get-SuiteEnvironment 'RETENTION') -TimeoutSeconds $TimeoutSeconds -DisplayName 'Formal archive retention and cascade accounting on PostgreSQL 18'
     }
-    if ($Scope -in @('All', 'DeploymentRecovery')) {
+    if ($Scope -in @('All', 'DeploymentRecovery', 'WorkflowDeployment')) {
         Invoke-ExportDocExternal -FilePath 'cargo' -Arguments (@('test', '--locked', '-p', 'export-doc-engine', '--features', 'postgres', '--test', 'oa_deployment') + $cargoProfile + @('--', 'postgres_batch', '--ignored', '--test-threads=1', '--nocapture')) -WorkingDirectory $repositoryRoot -Environment (Get-SuiteEnvironment 'DEPLOYMENT' 'ENGINE') -TimeoutSeconds $TimeoutSeconds -DisplayName 'Atomic workflow deployment on isolated PostgreSQL 18'
     }
     if ($Scope -eq 'DeploymentRecovery') {

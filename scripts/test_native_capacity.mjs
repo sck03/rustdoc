@@ -174,7 +174,7 @@ async function phase(size,key) {
       }
       throw Error('Export completion timed out');
     }
-    await waitJob(await api('StartInvoiceReportPdfDownloadJob',token,{templatePath:template.templatePath,withSeal:false},{invoiceId:users[0].invoice.id}),token);
+    await waitJob(await api('StartInvoiceReportPdfDownloadJob',token,{rowVersion:users[0].invoice.rowVersion,templatePath:template.templatePath,withSeal:false},{invoiceId:users[0].invoice.id}),token);
     const before=await api('GetRuntimeMetrics',token);const exports=[];
     measure=true;const started=performance.now();
     await Promise.all(users.map(async(user,worker)=>{
@@ -183,7 +183,7 @@ async function phase(size,key) {
           const reviewer=reviewers[worker-1];const row=await api('GetExpenseRequest',reviewer.token,undefined,{id:approvals[worker-1].id});assert(row.reviewTaskKeys.length);
           const approved=await api('ApproveExpenseRequest',reviewer.token,{expectedVersion:row.versionNumber,taskKey:row.reviewTaskKeys[0],note:'Capacity approval'},{id:row.id});assert.equal(approved.status,'Approved');
         } else if(n===25 && worker<2) {
-          exports.push([await api('StartInvoiceReportPdfDownloadJob',user.token,{templatePath:template.templatePath,withSeal:false},{invoiceId:user.invoice.id}),user.token]);
+          exports.push(await waitJob(await api('StartInvoiceReportPdfDownloadJob',user.token,{rowVersion:user.invoice.rowVersion,templatePath:template.templatePath,withSeal:false},{invoiceId:user.invoice.id}),user.token));
         } else if(n%10===0) {
           const saved=await api('UpdateInvoice',user.token,{...user.invoice,contractNo:`capacity-${worker}-${n}`},{id:user.invoice.id});assert.equal(saved.success,true);user.invoice=saved.invoice;
         } else {
@@ -196,7 +196,7 @@ async function phase(size,key) {
         }
       }
     }));
-    for(const [job,owner] of exports)await waitJob(job,owner);
+    assert.equal(exports.length,2);
     const durationMs=performance.now()-started;measure=false;
     const lastEdit=Math.floor((rounds-1)/10)*10;
     for(let n=0;n<users.length;n++){const row=await api('GetInvoice',users[n].token,undefined,{id:users[n].invoice.id});assert.equal(row.contractNo,`capacity-${n}-${lastEdit}`);}

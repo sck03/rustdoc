@@ -183,12 +183,13 @@ pub(super) fn rule(
     // Hire routing uses the prospective registration, whose reporting edges do
     // not exist yet. It is validated in preview/submission and then by frozen tasks.
     let prospective = rule.kind == "personnel" && rule.variant == "Hire";
-    let people = if rule.stages.iter().any(|s| {
-        matches!(
-            s.source,
-            ApproverSource::LineManager | ApproverSource::FunctionalManagers
-        )
-    }) {
+    let people = if !prospective
+        && rule.stages.iter().any(|s| {
+            matches!(
+                s.source,
+                ApproverSource::LineManager | ApproverSource::FunctionalManagers
+            )
+        }) {
         super::super::personnel_organization::directory(tx, company)?
     } else {
         vec![]
@@ -312,12 +313,20 @@ pub(super) fn rule(
                 .map(|b| b.user_id)
                 .collect::<Vec<_>>();
             if ids.is_empty() {
-                return Err(invalid(format!("节点“{}”缺少负责人", stage.name)));
+                return Err(invalid(format!(
+                    "节点“{}”缺少负责人，请核对该节点的人员职责及动作权限。",
+                    stage.name
+                )));
             }
             if stage.kind == export_doc_domain::approval_graph::NodeKind::Approval
                 && ids.len() < usize::from(stage.revision_policy.minimum_signers)
             {
-                return Err(invalid("解析后的实际责任人数低于发布的参与人数下限。"));
+                return Err(invalid(format!(
+                    "节点“{}”至少需要 {} 位签署人，当前只有 {} 位，请补充合格人员。",
+                    stage.name,
+                    stage.revision_policy.minimum_signers,
+                    ids.len()
+                )));
             }
             resolved = true;
         }

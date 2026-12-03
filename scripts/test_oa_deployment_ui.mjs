@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import path from 'node:path';
 import { withOfficeUi } from './lib/native-office-ui.mjs';
-import { approvalStage, linkBusinessPerson, saveApprovalSettings } from './lib/approval-fixtures.mjs';
+import { approvalStage, linkBusinessPerson, saveApprovalSettings, selectSimulationApplicant } from './lib/approval-fixtures.mjs';
 
 await withOfficeUi('oa-deployment-ui', async ({ output, url, invoke, openPage }) => {
   const token=(await invoke('Login',{username:'oa-review',password:'Review-2026-Test'})).accessToken;
@@ -13,7 +13,8 @@ await withOfficeUi('oa-deployment-ui', async ({ output, url, invoke, openPage })
   await saveApprovalSettings(invoke,token,settings);
   const page=await openPage('oa-review','Review-2026-Test');
   await page.goto(`${url}/#/office/approval-settings`);
-  await page.getByText('首次启用流程',{exact:true}).waitFor();
+  await page.getByRole('table',{name:'流程定义列表'}).waitFor();
+  assert.equal(await page.getByText('首次启用流程',{exact:true}).count(),0);
   await page.getByRole('tab',{name:'办理分工',exact:true}).click();
   await page.getByRole('button',{name:'添加办理事项',exact:true}).click();
   let dialog=page.getByRole('dialog',{name:'添加办理事项',exact:true});
@@ -30,26 +31,56 @@ await withOfficeUi('oa-deployment-ui', async ({ output, url, invoke, openPage })
   await dialog.getByRole('button',{name:'保存事项',exact:true}).click();
   await dialog.waitFor({state:'hidden'});
   await page.getByRole('tab',{name:'流程定义',exact:true}).click();
-  await page.getByRole('button',{name:'批量发布',exact:true}).click();
+  await page.getByRole('button',{name:'批量发布流程',exact:true}).click();
   dialog=page.getByRole('dialog',{name:'批量发布流程',exact:true});
-  await dialog.getByRole('button',{name:'清空',exact:true}).click();
+  assert(await dialog.getByRole('button',{name:'预检流程配置',exact:true}).isDisabled());
   await dialog.getByRole('checkbox',{name:settings.rules.find(rule=>rule.key==='general').name,exact:true}).check();
-  await dialog.getByRole('button',{name:'选择人员任职',exact:true}).click();
-  const picker=page.getByRole('dialog',{name:'选择部门负责人',exact:true});
-  await picker.getByRole('textbox',{name:'按姓名或工号搜索负责人'}).fill('李明');
-  await picker.getByRole('button',{name:'搜索',exact:true}).click();
-  await picker.getByRole('button').filter({hasText:'李明'}).click();
-  await picker.waitFor({state:'hidden'});
-  await dialog.getByRole('button',{name:'批量预检',exact:true}).click();
-  await dialog.getByRole('cell',{name:'可执行',exact:true}).waitFor();
+  await selectSimulationApplicant(page, dialog, '李明');
+  const configureSamples = async () => {
+    await dialog.getByRole('button',{name:/^设置发布样例 · /}).click();
+    const samples = page.getByRole('dialog',{name:/^设置发布样例 · /});
+    await samples.getByLabel('申请类别',{exact:true}).selectOption('Seal');
+    await samples.getByRole('button',{name:'查看模拟路线',exact:true}).click();
+    await samples.getByRole('button',{name:'保留此发布样例',exact:true}).click();
+    await samples.getByRole('button',{name:'确认发布样例',exact:true}).click();
+    await samples.waitFor({state:'hidden'});
+  };
+  await configureSamples();
+  // Exercise the row-level error contract independently of which seeded nodes are eligible.
+  await page.route('**/approval-settings/deployment/preview', async route => {
+    const body=route.request().postDataJSON();
+    assert.equal(body.action,'Publish'); assert.equal(body.items[0].definitionKey,'general');
+    assert(body.items[0].samples[0].employeeId>0); assert(body.items[0].samples[0].appointmentId);
+    const response = await route.fetch();
+    const preview = await response.json();
+    preview.items[0] = { ...preview.items[0], ready:false, failure:{message:'办理资格缺失',context:{node:'合同用印'},issues:[{field:'handlerUserIds',message:'缺少办理人员',suggestion:'请在办理分工中补全该事项的办理人员。'}]} };
+    await route.fulfill({response,json:preview});
+  }, {times:1});
+  await dialog.getByRole('button',{name:'预检流程配置',exact:true}).click();
+  await dialog.getByRole('cell',{name:/流程节点：合同用印.*handlerUserIds.*请在办理分工中补全/}).waitFor();
+  assert(await dialog.getByRole('button',{name:'确认发布 1 个流程'}).isDisabled());
+  await dialog.getByRole('button',{name:'预检流程配置',exact:true}).click();
+  await dialog.getByRole('cell',{name:'可发布',exact:true}).waitFor();
+  await selectSimulationApplicant(page, dialog, '李明');
+  assert(await dialog.getByRole('button',{name:'预检流程配置',exact:true}).isDisabled());
+  assert.equal(await dialog.getByRole('table',{name:'发布预检结果'}).count(),0,'changing the selection invalidates preflight');
+  await configureSamples();
+  await dialog.getByRole('button',{name:'预检流程配置',exact:true}).click();
+  await dialog.getByRole('cell',{name:'可发布',exact:true}).waitFor();
   await page.screenshot({path:path.join(output,'deployment-preview.png'),fullPage:true});
+  const latest = await invoke('GetOaApprovalSettings',undefined,{},token);
+  await invoke('SaveOaApprovalSettings',{section:'calendar',expectedRevision:latest.revisions.calendar,calendar:{...latest.calendar,holidays:['2026-12-15']}},{},token);
   await dialog.getByRole('button',{name:'确认发布 1 个流程',exact:true}).click();
   await dialog.waitFor({state:'hidden'});
   assert((await invoke('GetOaApprovalSettings',undefined,{},token)).publications.some(p=>p.key==='general'&&p.enabled));
-  await page.getByRole('button',{name:'批量停用',exact:true}).click();
+  await page.getByRole('tab',{name:'工作日历',exact:true}).click();
+  assert.equal(await page.getByLabel('节假日（每行 YYYY-MM-DD）',{exact:true}).inputValue(),'2026-12-15');
+  await page.getByRole('tab',{name:'流程定义',exact:true}).click();
+  await page.getByRole('button',{name:'批量停用流程',exact:true}).click();
   dialog=page.getByRole('dialog',{name:'批量停用流程',exact:true});
   await dialog.getByText('所选流程停止接收新申请，在途申请继续按原发布版本办理。',{exact:true}).waitFor();
-  await dialog.getByRole('button',{name:'批量预检',exact:true}).click();
+  await dialog.getByRole('checkbox',{name:settings.rules.find(rule=>rule.key==='general').name,exact:true}).check();
+  await dialog.getByRole('button',{name:'预检停用条件',exact:true}).click();
   await dialog.getByRole('button',{name:'确认停用 1 个流程',exact:true}).click();
   await dialog.waitFor({state:'hidden'});
   assert((await invoke('GetOaApprovalSettings',undefined,{},token)).publications.every(p=>!p.enabled));

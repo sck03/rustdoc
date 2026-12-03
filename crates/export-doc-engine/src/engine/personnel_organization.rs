@@ -128,7 +128,7 @@ pub fn appointment_by_id(
 }
 pub fn active_person(tx: &Connection, company: &str, id: i64) -> Result<Value> {
     if id <= 0 {
-        return Err(invalid("负责人编号必须大于零。"));
+        return Err(invalid("人员编号必须大于零。"));
     }
     let person = store::get(tx, "people", id)?;
     validate_active_person(tx, company, &person)?;
@@ -138,7 +138,9 @@ pub(super) fn validate_active_person(tx: &Connection, company: &str, person: &Va
     if departments_in(tx, person, company)?.is_empty()
         || !matches!(person["status"].as_str(), Some("Active" | "Probation"))
     {
-        return Err(invalid("汇报负责人须为本公司的在职人员。"));
+        return Err(invalid(
+            "所选人员在当前单位没有有效任职，请核对在职状态和任职日期。",
+        ));
     }
     Ok(())
 }

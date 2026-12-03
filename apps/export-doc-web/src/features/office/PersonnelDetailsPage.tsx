@@ -69,7 +69,7 @@ export function PersonnelDetailsPage({ client, user, id, departments, onClose }:
         <nav className="office-tabs" aria-label="人员档案内容">{[["profile", "档案信息"], ["images", "照片与证件"], ["history", "任职与操作记录"], ["clearance", "交接事项"]].map(([key, label]) =>
           <button type="button" key={key} disabled={imageOperation.busy} aria-pressed={tab === key} onClick={() => void changeTab(key)}>{label}</button>)}</nav>
         <div hidden={tab !== "profile"}><PersonnelFacts record={record} user={user} /></div>
-        {tab === "images" && <PersonnelImagesPanel client={client} record={record} operation={imageOperation}
+        {tab === "images" && <PersonnelImagesPanel client={client} user={user} record={record} operation={imageOperation}
           onPendingChange={(kind, pending) => setPendingImages((current) => { const next = new Set(current); if (pending) next.add(kind); else next.delete(kind); return next; })} />}
         {tab === "history" && <PersonnelHistory client={client} user={user} id={id} />}
         {tab === "clearance" && <PersonnelClearancePanel client={client} user={user} record={record} />}

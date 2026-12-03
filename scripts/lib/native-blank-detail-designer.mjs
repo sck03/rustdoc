@@ -40,11 +40,13 @@ export async function verifyDesktopBlankDetails({ run, request, token, invoice, 
     return JSON.parse(saved.body.contentHtml);
   };
   const previewPdf = async (id, name, invoiceId = invoice.id) => {
+    const source = await request('GetInvoice', token, undefined, { id: invoiceId });
+    assert.equal(source.status, 200);
     const preview = await request('PreviewInvoiceReportHtml', token, { reportType: 'ExportDocument', templatePath: `user-template:${id}` }, { invoiceId });
     assert.equal(preview.status, 200, JSON.stringify(preview.body));
     fs.writeFileSync(path.join(output, name + '.html'), preview.body.html);
     const destinationPath = path.join(output, name + '.pdf');
-    const job = await request('StartInvoiceReportPdfSaveToPathJob', token, { reportType: 'ExportDocument', templatePath: `user-template:${id}`, withSeal: false, destinationPath }, { invoiceId });
+    const job = await request('StartInvoiceReportPdfSaveToPathJob', token, { rowVersion: source.body.rowVersion, reportType: 'ExportDocument', templatePath: `user-template:${id}`, withSeal: false, destinationPath }, { invoiceId });
     assert.equal(job.status, 202);
     await waitFor(() => fs.existsSync(destinationPath), 30000, 'Blank detail PDF missing');
     return preview.body.html;

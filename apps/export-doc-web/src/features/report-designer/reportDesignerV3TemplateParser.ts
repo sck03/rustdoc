@@ -11,8 +11,6 @@ import {
 export type ReportDesignerV3ParseResult = {
   schema: ReportDesignerV3Schema;
   migrated: boolean;
-  hadSchema: boolean;
-  sourceVersion: 3 | null;
   issues: Array<{ severity: "warning" | "error"; path: string; message: string }>;
 };
 
@@ -37,11 +35,11 @@ export function parseReportDesignerV3Source(
   reportType: ReportDesignerReportType,
 ): ReportDesignerV3ParseResult {
   if (!content.trim()) {
-    return { schema: createEmptyReportDesignerV3Schema(reportType), migrated: false, hadSchema: false, sourceVersion: 3, issues: [] };
+    return { schema: createEmptyReportDesignerV3Schema(reportType), migrated: false, issues: [] };
   }
   const source = parseReportDesignerV3Json(content);
   if (!source) {
-    return createReplacementDraft(reportType, false, [
+    return createReplacementDraft(reportType, [
       { severity: "error", path: "$", message: "模板必须是统一 .dtpl V3 JSON；旧 HTML、V2 或损坏内容不受支持。" },
     ]);
   }
@@ -52,21 +50,17 @@ export function parseReportDesignerV3Source(
       return {
         schema: normalized.schema,
         migrated: normalized.issues.length > 0,
-        hadSchema: true,
-        sourceVersion: 3,
         issues: normalized.issues,
       };
     }
-    return createReplacementDraft(reportType, true, [
+    return createReplacementDraft(reportType, [
       ...normalized.issues,
       { severity: "error", path: "$", message: "V3 设计结构无法读取，已生成隔离的安全草稿，原模板不会被静默覆盖。" },
     ]);
   } catch {
-    const replacement = createReplacementDraft(reportType, true, [
+    return createReplacementDraft(reportType, [
       { severity: "error", path: "$", message: "设计结构 JSON 损坏，已生成隔离的 V3 草稿，原模板不会被静默覆盖。" },
     ]);
-    replacement.sourceVersion = 3;
-    return replacement;
   }
 }
 
@@ -83,14 +77,11 @@ function parseReportDesignerV3Json(content: string) {
 
 function createReplacementDraft(
   reportType: ReportDesignerReportType,
-  hadSchema: boolean,
   issues: ReportDesignerV3ParseResult["issues"],
 ): ReportDesignerV3ParseResult {
   return {
     schema: createEmptyReportDesignerV3Schema(reportType),
     migrated: false,
-    hadSchema,
-    sourceVersion: null,
     issues,
   };
 }

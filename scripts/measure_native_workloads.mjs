@@ -104,10 +104,10 @@ con.executemany('INSERT INTO audit_logs(kind,record_id,version,action,actor_id,o
   for (let index = 0; index < 10; index++) {
     const draft = { ...model.createEmptyInvoice(session.user.businessDate), invoiceNo: `MEASURE-${index}`, exporterNameEN: 'SAMPLE EXPORTER', customerNameEN: 'SAMPLE CUSTOMER', currency: 'USD',
       items: Array.from({ length: 40 }, (_, row) => ({ ...model.createEmptyInvoiceItem(), styleNo: `STYLE-${row}`, styleName: 'Sample product / 匿名测量商品', quantity: "20", cartons: "2", unitEN: 'PCS', ctnUnitEN: 'CTNS', unitPrice: "5", totalPrice: "100" })) };
-    invoices.push((await api('CreateInvoice', draft)).id);
+    const saved = await api('CreateInvoice', draft); invoices.push({ id: saved.id, rowVersion: saved.invoice.rowVersion });
   }
   const templates = await api('ListReportTemplates', undefined, { reportType: 'ExportDocument' });
-  const batch = { invoiceIds: invoices, templatePaths: ['invoice_template.dtpl', 'packing_list_template.dtpl'].map(name => {
+  const batch = { sources: invoices, templatePaths: ['invoice_template.dtpl', 'packing_list_template.dtpl'].map(name => {
     const template = templates.find(item => item.templatePath.endsWith(name)); assert(template, name); return template.templatePath;
   }), reportType: 'ExportDocument', withSeal: false };
   const terminal = job => ['Succeeded', 'Failed', 'Canceled'].includes(job.status);

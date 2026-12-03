@@ -596,47 +596,65 @@ pub fn publication_body(service: &NativeService, token: &str, mut body: Value) -
         ],
     )
     .unwrap();
+    // Single-definition publication accepts explicit examples. Build the same input a user
+    // can enter in its simulation dialog instead of relying on internal batch evidence.
+    let mut templates = vec![];
+    if rule["kind"] == "general" {
+        let services = services(service, token).unwrap();
+        for (category, _) in export_doc_contracts::native_contract::general_categories::CATEGORIES {
+            if rule["generalHandling"][*category] == "ApprovalOnly" {
+                templates.push(json!({"category":category}));
+            } else if let Some(item) = services
+                .iter()
+                .find(|s| s["category"] == *category && s["isActive"] == true)
+            {
+                templates.push(json!({"category":category,"serviceId":item["key"],"serviceRevision":item["revision"]}));
+            }
+        }
+    } else {
+        templates.push(json!({"category":if rule["kind"]=="leave" {"Annual"} else {"Other"}}));
+    }
     let mut failures = vec![];
-    for (person, appointment) in
-        people["items"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .flat_map(|person| {
-                person["appointments"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .map(move |appointment| (person, appointment))
-            })
+    'applicants: for (person, appointment) in people["items"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .flat_map(|person| {
+            person["appointments"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(move |appointment| (person, appointment))
+        })
     {
-        let sample = json!({"employeeId":person["id"],"appointmentId":appointment["id"],"amount":"0","currency":"CNY","duration":"1","category":if rule["kind"]=="leave"{"Annual"}else{"Other"},"isReturnable":true});
-        if rule["kind"] == "general" {
-            let checked = dispatch(service, token, PREVIEW_OA_DEPLOYMENT, &[], &[], Some(json!({"action":"Publish","items":[{"definitionKey":body["definitionKey"]}],"sample":sample}))).unwrap();
-            if checked["items"][0]["ready"] == true {
-                body["samples"] = checked["items"][0]["samples"].clone();
-                return body;
-            }
-            failures.push(
-                checked["items"][0]["failure"]["message"]
-                    .as_str()
-                    .unwrap_or("未知失败")
-                    .to_owned(),
+        let mut samples = vec![];
+        for template in &templates {
+            let sample = contracts::overlay(
+                json!({"employeeId":person["id"],"appointmentId":appointment["id"],"amount":"0","currency":"CNY","duration":"1","isReturnable":true}),
+                template,
             );
-            continue;
-        }
-        let mut simulation = sample.clone();
-        simulation["definition"] = rule.clone();
-        match service.dispatch(SIMULATE_OA_DEFINITION, &[], &[], Some(simulation), token) {
-            Ok(_) => {
-                body["samples"] = json!([sample]);
-                return body;
+            let input = contracts::overlay(sample.clone(), &json!({"definition":rule}));
+            match dispatch(
+                service,
+                token,
+                SIMULATE_OA_DEFINITION,
+                &[],
+                &[],
+                Some(input),
+            ) {
+                Ok(result) => samples.push(contracts::overlay(
+                    sample,
+                    &json!({"catalogRevision":result["catalogRevision"]}),
+                )),
+                Err(error) if matches!(error.status, Some(400 | 403 | 409)) => {
+                    failures.push(error.message);
+                    continue 'applicants;
+                }
+                Err(error) => panic!("Publication sample failed: {error}"),
             }
-            Err(error) if matches!(error.status, Some(400 | 403 | 409)) => {
-                failures.push(error.message);
-            }
-            Err(error) => panic!("Publication sample failed: {error}"),
         }
+        body["samples"] = json!(samples);
+        return body;
     }
     panic!(
         "No valid publication sample for {} in {}: {:?}",

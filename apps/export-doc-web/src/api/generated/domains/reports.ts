@@ -77,6 +77,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = "/api/reports/templates/file/download";
     return transport.request<Blob>("POST", path, {
+      response: { file: "text/html" },
       body: request.body,
       init,
     });
@@ -85,13 +86,17 @@ export default function createApi(transport: ApiTransport) {
   downloadReportTemplatePackage(init?: ApiRequestInit): Promise<Blob> {
     init = { timeoutMs: 86400000, ...init };
     const path = "/api/reports/templates/package/download";
-    return transport.request<Blob>("POST", path, { init });
+    return transport.request<Blob>("POST", path, {
+      response: { file: "application/octet-stream" },
+      init,
+    });
   },
 
   downloadReportTemplateV3ImageResource(request: DownloadReportTemplateV3ImageResourceRequest, init?: ApiRequestInit): Promise<Blob> {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/reports/templates/v3/resources/${encodePath(request.resourceId)}`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {

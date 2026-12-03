@@ -46,6 +46,23 @@ try {
   assert.equal(new URL(prefixedRequests[0]).pathname,"/exportdoc/api/jobs");
   assert.equal(prefixedClient.resolveUrl("/api/jobs/ticket?token=abc"),"https://example.invalid/exportdoc/api/jobs/ticket?token=abc");
 
+  const respond = (body, media, status = 200) => createExportDocManagerApiClient({
+    baseUrl: "https://example.invalid/", fetch: async () => new Response(body, { status, headers: { "content-type": media } }),
+  });
+  for (const [body, media] of [["<html>gateway</html>", "text/html"], ["{invalid", "application/json"], ["", "application/json"], ["file", "application/pdf"]]) {
+    await assert.rejects(respond(body, media).getOaApprovalSettings(), error =>
+      error instanceof globalThis.__api.ApiResponseFormatError && !error.message.includes("gateway"));
+  }
+  assert.deepEqual(await respond('{"ok":true}', "Application/JSON; charset=utf-8").getHealth(), {ok:true});
+  assert.deepEqual(await respond('{"ok":true}', "application/vnd.example+json").getHealth(), {ok:true});
+  await assert.rejects(respond("upstream unavailable", "text/html", 503).getHealth(), error =>
+    error instanceof globalThis.__api.ApiError && error.status === 503 && error.responseText === "");
+  await assert.rejects(respond("{}", "application/json", 403).getHealth(), error => error.responseText === "{}");
+  assert.equal(await respond(null, "application/json", 204).getLiveness(), undefined);
+  await assert.rejects(respond("<html>gateway</html>", "text/html").getLiveness(), globalThis.__api.ApiResponseFormatError);
+  await assert.rejects(respond("<html>gateway</html>", "text/html").downloadAuditLogs({ body: {} }), globalThis.__api.ApiResponseFormatError);
+  assert.equal(await (await respond("sample", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet").downloadAuditLogs({ body: {} })).text(), "sample");
+
   const queryFilters = queryModel.toApiQueryFilters({
     startDate: "2026-06-01",
     endDate: "2026-06-30",
@@ -186,7 +203,7 @@ try {
     return originalTimeout(callback, delay, ...args);
   };
   try {
-    const budgetClient = createExportDocManagerApiClient({ baseUrl: "https://api.example.test", fetch: async () => new Response("{}", { headers: { "content-type": "application/json" } }) });
+    const budgetClient = createExportDocManagerApiClient({ baseUrl: "https://api.example.test", fetch: async url => new Response("{}", { headers: { "content-type": String(url).includes("/jobs/") ? "application/octet-stream" : "application/json" } }) });
     await budgetClient.uploadLetterOfCreditDocument({ fileName: "credit.pdf", body: template });
     await budgetClient.reviewLetterOfCreditCompliance({ body: {} });
     await budgetClient.recognizeOcrImage({ body: {} });

@@ -163,7 +163,7 @@ fn content_type(content: &Value) -> Option<String> {
         .any(|key| key.starts_with("text/"))
         .then(|| "string".into())
 }
-fn response_type(operation: &Value) -> String {
+fn response_content(operation: &Value) -> Option<&Value> {
     let responses = &operation["responses"];
     let mut codes = vec!["200", "201", "202", "203", "206", "204"];
     for (code, _) in ordered(responses) {
@@ -173,8 +173,8 @@ fn response_type(operation: &Value) -> String {
     }
     codes
         .iter()
-        .find_map(|code| content_type(&responses[*code]["content"]))
-        .unwrap_or_else(|| "void".into())
+        .map(|code| &responses[*code]["content"])
+        .find(|content| content.as_object().is_some_and(|types| !types.is_empty()))
 }
 pub fn generate(
     document: &Value,
@@ -268,7 +268,10 @@ pub fn generate(
         } else {
             String::new()
         };
-        let response = response_type(op.value);
+        let content = response_content(op.value);
+        let response = content
+            .and_then(content_type)
+            .unwrap_or_else(|| "void".into());
         writeln!(
             methods,
             "  {}({request_arg}init?: ApiRequestInit): Promise<{response}> {{",
@@ -307,6 +310,25 @@ pub fn generate(
         )
         .unwrap();
         let mut options = Vec::new();
+        if response == "void" {
+            options.push("      response: 'empty'".into());
+        } else if let Some((media, _)) =
+            content
+                .into_iter()
+                .flat_map(ordered)
+                .find(|(media, entry)| {
+                    *media == "application/octet-stream"
+                        || matches!(text(&entry["schema"]["format"]), "binary" | "byte")
+                })
+        {
+            options.push(format!("      response: {{ file: {} }}", quoted(media)));
+        } else if content.is_some_and(|types| {
+            ordered(types)
+                .iter()
+                .all(|(media, _)| media.starts_with("text/"))
+        }) {
+            options.push("      response: 'text'".into());
+        }
         let query: Vec<_> = params.iter().filter(|p| p["in"] == "query").collect();
         if !query.is_empty() {
             options.push(format!(

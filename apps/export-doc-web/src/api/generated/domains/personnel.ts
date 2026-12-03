@@ -17,6 +17,7 @@ export default function createApi(transport: ApiTransport) {
   deletePersonnel(request: DeletePersonnelRequest, init?: ApiRequestInit): Promise<void> {
     const path = `/api/office/people/${encodePath(request.id)}`;
     return transport.request<void>("DELETE", path, {
+      response: 'empty',
       body: request.body,
       init,
     });
@@ -44,6 +45,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/people/${encodePath(request.id)}/attachments/${encodePath(request.attachmentId)}`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -62,6 +64,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/people/${encodePath(request.id)}/avatar`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -91,6 +94,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/people/${encodePath(request.id)}/images/${encodePath(request.kind)}`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {

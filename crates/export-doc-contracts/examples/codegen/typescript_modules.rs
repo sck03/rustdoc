@@ -53,7 +53,7 @@ pub(super) fn assemble(
         .replace("async function awaitWithSignal<T>", "export async function awaitWithSignal<T>");
     files.insert("transport.ts".into(), format!("{HEADER}{runtime}"));
     let mut client = format!(
-        "{HEADER}export * from './models.ts';\nexport {{ ApiError, type ApiClientOptions, type ApiRequestInit, type AccessTokenProvider }} from './transport.ts';\nimport {{ ApiTransport, awaitWithSignal, throwIfAborted, type ApiClientOptions }} from './transport.ts';\nimport createSessionApi from './domains/session.ts';\n"
+        "{HEADER}export * from './models.ts';\nexport {{ ApiError, ApiResponseFormatError, type ApiClientOptions, type ApiRequestInit, type AccessTokenProvider }} from './transport.ts';\nimport {{ ApiTransport, awaitWithSignal, throwIfAborted, type ApiClientOptions }} from './transport.ts';\nimport createSessionApi from './domains/session.ts';\n"
     );
     let mut inherited = vec![];
     for (domain, methods) in &domains {

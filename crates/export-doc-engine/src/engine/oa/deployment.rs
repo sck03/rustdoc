@@ -16,66 +16,10 @@ fn entries<'a>(body: &'a Value) -> Result<&'a Vec<Value>> {
     Ok(items)
 }
 
-fn samples(tx: &Connection, actor: &Actor, rule: &Value, input: &Value) -> Result<Vec<Value>> {
-    let revision = publication_coverage::revision(tx, &actor.company)?;
-    if let Some(samples) = input["samples"]
-        .as_array()
-        .filter(|samples| !samples.is_empty())
-    {
-        return Ok(samples.clone());
-    }
-    let mut sample = input["sample"].clone();
-    if !sample.is_object() {
-        return Err(invalid("请选择用于校验的实际申请人员和任职。"));
-    }
-    for (key, value) in [
-        ("amount", json!("0")),
-        ("currency", json!("CNY")),
-        ("duration", json!("1")),
-        ("isReturnable", json!(true)),
-    ] {
-        if sample.get(key).is_none() {
-            sample[key] = value;
-        }
-    }
-    if rule["kind"] != "general" {
-        sample["category"] = json!(if rule["kind"] == "leave" {
-            "Annual"
-        } else {
-            "Other"
-        });
-        return Ok(vec![sample]);
-    }
-    let mut result = vec![];
-    for (category, _) in export_doc_contracts::native_contract::general_categories::CATEGORIES {
-        let mut current = sample.clone();
-        current["category"] = json!(category);
-        current["catalogRevision"] = json!(revision);
-        if rule["generalHandling"][*category] == "ApprovalOnly" {
-            current["serviceId"] = json!("");
-        } else if let Some(service) = tx
-            .search_handling_services(&actor.company, category, "", "", "active", "", 1)?
-            .first()
-        {
-            current["serviceId"] = service["key"].clone();
-            current["serviceRevision"] = service["revision"].clone();
-        } else {
-            continue;
-        }
-        result.push(current);
-    }
-    if result.is_empty() {
-        return Err(invalid(
-            "通用申请没有可用办理事项，请先在办理分工中配置至少一个类别及办理人员。",
-        )
-        .coded(crate::api::ErrorCode::HandlingUnconfigured));
-    }
-    Ok(result)
-}
-
 pub(super) fn preview(tx: &Connection, actor: &Actor, body: &Value) -> Result<Value> {
     super::super::units::demand(actor, &actor.company, "organization.workflows")?;
     let settings = settings_store::load(tx, &actor.company)?;
+    let catalog_revision = publication_coverage::revision(tx, &actor.company)?;
     let disabling = text(body, "action") == "Disable";
     let mut results = vec![];
     for item in entries(body)? {
@@ -91,25 +35,27 @@ pub(super) fn preview(tx: &Connection, actor: &Actor, body: &Value) -> Result<Va
                 rows.iter()
                     .any(|row| row["key"] == key && row["enabled"] == true)
             }) {
-                Ok(vec![])
+                Ok(())
             } else {
                 Err(conflict("该流程尚未启用，无需停用。"))
             }
         } else {
-            samples(
+            definitions::preview(
                 tx,
                 actor,
-                rule,
-                &json!({"samples":item["samples"],"sample":body["sample"]}),
+                &settings,
+                &key,
+                item["samples"]
+                    .as_array()
+                    .map(Vec::as_slice)
+                    .unwrap_or_default(),
+                catalog_revision,
             )
-            .and_then(|samples| {
-                definitions::preview(tx, actor, &settings, &key, &samples)?;
-                Ok(samples)
-            })
+            .map(|_| ())
         };
-        let mut result = json!({"definitionKey":key,"name":rule["name"],"expectedRevision":revision,"ready":evaluated.is_ok(),"samples":[]});
+        let mut result = json!({"definitionKey":key,"name":rule["name"],"expectedRevision":revision,"ready":evaluated.is_ok()});
         match evaluated {
-            Ok(samples) => result["samples"] = json!(samples),
+            Ok(()) => (),
             Err(cause) if matches!(cause.status, Some(400 | 403 | 404 | 409)) => {
                 result["failure"] = cause
                     .public_body(&crate::paths::nonce().map_err(super::super::error::unavailable)?)
@@ -119,17 +65,16 @@ pub(super) fn preview(tx: &Connection, actor: &Actor, body: &Value) -> Result<Va
         results.push(result);
     }
     Ok(
-        json!({"expectedVersion":settings["versionNumber"],"catalogRevision":publication_coverage::revision(tx,&actor.company)?,"action":body["action"],"items":results}),
+        json!({"expectedVersion":settings["versionNumber"],"catalogRevision":catalog_revision,"action":body["action"],"items":results}),
     )
 }
 
 pub(super) fn apply(tx: &Connection, actor: &Actor, body: &Value) -> Result<Value> {
     super::super::units::demand(actor, &actor.company, "organization.workflows")?;
-    let mut settings = settings_store::load(tx, &actor.company)?;
-    let original_version = settings["versionNumber"].clone();
-    if settings["id"].is_null() {
-        settings = settings_store::save_registry(tx, actor, settings, "initialize-oa-registry")?;
-    }
+    let registry = settings_store::registry(tx, &actor.company)?;
+    let original_version = registry["versionNumber"].clone();
+    let registry = settings_store::ensure_registry(tx, actor, registry)?;
+    let mut settings = settings_store::with_sections(tx, &actor.company, registry)?;
     // The caller owns one database transaction. A failed item rolls back the batch.
     if super::super::command_receipts::prepare(
         tx,
@@ -160,9 +105,19 @@ pub(super) fn apply(tx: &Connection, actor: &Actor, body: &Value) -> Result<Valu
         {
             return Err(conflict(format!("流程“{key}”的草稿已修改，请重新预检。")));
         }
-        definitions::change(tx, actor, &mut settings, action, item)?;
+        definitions::change(
+            tx,
+            actor,
+            &mut settings,
+            action,
+            item,
+            item["samples"]
+                .as_array()
+                .map(Vec::as_slice)
+                .unwrap_or_default(),
+        )?;
         if !disabling {
-            settings_store::save(
+            settings_store::write_section(
                 tx,
                 actor,
                 &json!({"section":"rules","definitionKey":key,"expectedRevision":item["expectedRevision"]}),
@@ -171,5 +126,5 @@ pub(super) fn apply(tx: &Connection, actor: &Actor, body: &Value) -> Result<Valu
         }
     }
     let saved = settings_store::save_registry(tx, actor, settings, "deploy-oa-definitions")?;
-    settings::response(saved)
+    settings::response(settings_store::with_sections(tx, &actor.company, saved)?)
 }

@@ -33,7 +33,7 @@ export function InvoiceBatchReportPanel({ client, selected, onChange, hidden = f
   const issue = invoiceReportBatchIssue(selected.length, templatePaths, templates);
   const exportMutation = useScopedMutation(`invoice-reports:${hidden}`, client, {
     mutationFn: (_: void, signal) => createInvoiceReportExport(client, {
-      invoiceIds: selected.map((item) => item.id), reportType: "ExportDocument", templatePath: "", templatePaths,
+      sources: selected.map(({ id, rowVersion }) => ({ id, rowVersion })), reportType: "ExportDocument", templatePath: "", templatePaths,
       withSeal, destinationPath: desktop ? destinationPath : "",
     }, desktop, signal),
     onSuccess: (job) => { setJobId(job.jobId); setMessage(null); setOpen(false); autoDownload(job, "invoice-reports.zip"); },

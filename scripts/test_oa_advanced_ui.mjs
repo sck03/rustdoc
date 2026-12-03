@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
-import { createHandlingServices, approvalStage, fulfillNodeInUi, linkBusinessPerson, openDefinitionInUi } from './lib/approval-fixtures.mjs';
+import { createHandlingServices, approvalStage, fulfillNodeInUi, linkBusinessPerson, openDefinitionInUi, selectSimulationApplicant } from './lib/approval-fixtures.mjs';
 import { withOfficeUi } from './lib/native-office-ui.mjs';
 
 await withOfficeUi('oa-advanced-ui', async ({ output, url, operations, invoke, openPage }) => {
@@ -72,22 +72,17 @@ await withOfficeUi('oa-advanced-ui', async ({ output, url, operations, invoke, o
   await admin.keyboard.press('ArrowRight');
 
   await definition.getByRole('tab', { name: '仿真与发布', exact: true }).click();
-  await definition.getByRole('button', { name: '仿真并发布此流程', exact: true }).click();
-  const simulation = admin.getByRole('dialog').filter({ has: admin.getByRole('button', { name: '选择人员任职', exact: true }) });
+  await definition.getByRole('button', { name: '按样例发布', exact: true }).click();
+  const simulation = admin.getByRole('dialog', { name: /^按样例发布 · /u });
   assert(await simulation.getByRole('button', { name: '保存并发布此流程', exact: true }).isDisabled());
-  await simulation.getByRole('button', { name: '选择人员任职', exact: true }).click();
-  const picker = admin.getByRole('dialog', { name: '选择部门负责人', exact: true });
-  await picker.getByRole('textbox', { name: '按姓名或工号搜索负责人' }).fill('高级申请人');
-  await picker.getByRole('button', { name: '搜索', exact: true }).click();
-  await picker.getByRole('button').filter({ hasText: '高级申请人' }).click();
-  await picker.waitFor({ state: 'hidden' });
+  await selectSimulationApplicant(admin, simulation, '高级申请人');
   const category = simulation.getByRole('combobox', { name: '申请类别', exact: true });
   assert.equal(await category.inputValue(), 'Other');
   await category.selectOption({ label: 'IT 支持' });
   await simulation.locator('summary').filter({ hasText: '项目审批范围' }).click();
   await simulation.getByLabel('申请项目').selectOption(project.id);
   const simulated = admin.waitForResponse(response => response.request().method() === 'POST' && response.url().endsWith(operations.get('SimulateOaDefinition').route));
-  await simulation.getByRole('button', { name: '解析模拟路线', exact: true }).click();
+  await simulation.getByRole('button', { name: '查看模拟路线', exact: true }).click();
   const simulationResponse = await simulated;
   assert.equal(simulationResponse.status(), 200, await simulationResponse.text());
   assert.equal(simulationResponse.request().postDataJSON().category, 'IT');

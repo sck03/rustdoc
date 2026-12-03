@@ -107,7 +107,7 @@ export async function verifyDesktopEntryRows({ run, request, token, cdp, output 
     assert(preview.body.html.indexOf('7944PCS') < preview.body.html.indexOf('3330PCS'));
     fs.writeFileSync(path.join(output, `entry-${name}.html`), preview.body.html);
     const destinationPath = path.join(output, `entry-${name}.pdf`);
-    const job = await request('StartInvoiceReportPdfSaveToPathJob', token, { reportType: 'ExportDocument', templatePath, destinationPath }, { invoiceId });
+    const job = await request('StartInvoiceReportPdfSaveToPathJob', token, { rowVersion: saved.rowVersion, reportType: 'ExportDocument', templatePath, destinationPath }, { invoiceId });
     assert.equal(job.status, 202, JSON.stringify(job.body));
     await waitFor(() => fs.existsSync(destinationPath), 30000, 'Entry PDF missing');
     assert.equal(fs.readFileSync(destinationPath).subarray(0, 5).toString(), '%PDF-');

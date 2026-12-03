@@ -8,45 +8,85 @@ use serde_json::{Value, json};
 fn exercise(service: &NativeService, admin: &str) {
     let (reviewer, reviewer_token) = workflow::reviewer(service, admin);
     let (_, token) = workflow::reviewer(service, admin);
-    let current = workflow::request(service, &token, GET_CURRENT_USER, None);
-    let person = workflow::request(
-        service,
-        admin,
-        CREATE_PERSONNEL,
-        Some(
-            json!({"requestKey":nonce().unwrap(),"employeeNumber":nonce().unwrap(),"departmentId":current["departmentId"],"jobTitle":"发布申请人","hireDate":"2026-01-01","employmentType":"FullTime","profile":{"fullName":"批量发布申请人"}}),
-        ),
-    );
-    let directory = workflow::query(
-        service,
-        admin,
-        LIST_ORGANIZATION_MANAGERS,
-        &[],
-        &[
-            (
-                "companyCode",
-                current["companyScope"].as_str().unwrap().into(),
-            ),
-            ("pageSize", "100".into()),
-        ],
-        None,
-    )
-    .unwrap();
-    let entry = directory["items"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|row| row["id"] == person["employee"]["id"])
-        .unwrap();
-    let person_id = entry["id"].clone();
-    let appointment = entry["appointments"][0]["id"].clone();
-    let preview_call = |body: Value| {
-        workflow::dispatch(service, admin, PREVIEW_OA_DEPLOYMENT, &[], &[], Some(body)).unwrap()
-    };
     let mut settings = workflow::request(service, admin, GET_OA_APPROVAL_SETTINGS, None);
     for rule in settings["rules"].as_array_mut().unwrap() {
         rule["stages"] = json!([workflow::node("review", &[], "Named", json!([reviewer]))]);
     }
+    settings = workflow::save_settings(service, admin, settings).unwrap();
+    let selected =
+        workflow::publication_body(service, admin, json!({"definitionKey":"leave"}))["samples"][0]
+            .clone();
+    let preview_call = |mut body: Value| {
+        let services = workflow::services(service, admin).unwrap();
+        let current = workflow::request(service, admin, GET_OA_APPROVAL_SETTINGS, None);
+        let publishing = body["action"] == "Publish";
+        for item in body["items"].as_array_mut().unwrap() {
+            if publishing {
+                let rule = current["rules"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .find(|r| r["key"] == item["definitionKey"])
+                    .unwrap();
+                let mut sample = selected.clone();
+                sample.as_object_mut().unwrap().remove("catalogRevision");
+                item["samples"] = if rule["kind"] == "general" {
+                    json!(
+                        export_doc_contracts::native_contract::general_categories::CATEGORIES
+                            .iter()
+                            .map(|(category, _)| {
+                                let mut sample = sample.clone();
+                                sample["category"] = json!(category);
+                                if rule["generalHandling"][*category] != "ApprovalOnly" {
+                                    if let Some(service) =
+                                        services.iter().find(|s| s["category"] == *category)
+                                    {
+                                        sample["serviceId"] = service["key"].clone();
+                                        sample["serviceRevision"] = service["revision"].clone();
+                                    }
+                                }
+                                sample
+                            })
+                            .collect::<Vec<_>>()
+                    )
+                } else {
+                    json!([sample])
+                };
+            }
+        }
+        let mut result = workflow::dispatch(
+            service,
+            admin,
+            PREVIEW_OA_DEPLOYMENT,
+            &[],
+            &[],
+            Some(body.clone()),
+        )
+        .unwrap();
+        result["submittedItems"] = body["items"].clone();
+        result
+    };
+    let missing = workflow::request(
+        service,
+        admin,
+        PREVIEW_OA_DEPLOYMENT,
+        Some(json!({"action":"Publish","items":[{"definitionKey":"leave"}]})),
+    );
+    assert_eq!(
+        missing["items"][0]["ready"], false,
+        "missing selection must never trigger automatic applicant search"
+    );
+    let preview_input =
+        json!({"action":"Publish","items":[{"definitionKey":"general"},{"definitionKey":"leave"}]});
+    let blocked = preview_call(preview_input.clone());
+    assert_eq!(blocked["items"][0]["ready"], false, "{blocked}");
+    assert!(
+        blocked["items"][0]["failure"]["message"]
+            .as_str()
+            .unwrap()
+            .contains("办理事项")
+    );
+    assert_eq!(blocked["items"][1]["ready"], true, "{blocked}");
     settings["handlingServices"] = json!([
         {"key":"seal","name":"公章","category":"Seal","handlerUserIds":[reviewer],"isActive":true},
         {"key":"it","name":"IT支持","category":"IT","handlerUserIds":[reviewer],"isActive":true},
@@ -55,7 +95,6 @@ fn exercise(service: &NativeService, admin: &str) {
         {"key":"other","name":"其他事项","category":"Other","handlerUserIds":[reviewer],"isActive":true}
     ]);
     settings = workflow::save_settings(service, admin, settings).unwrap();
-    let preview_input = json!({"action":"Publish","sample":{"employeeId":person_id,"appointmentId":appointment},"items":[{"definitionKey":"general"},{"definitionKey":"leave"}]});
     let preview = preview_call(preview_input.clone());
     assert!(
         preview["items"]
@@ -66,7 +105,14 @@ fn exercise(service: &NativeService, admin: &str) {
         "{preview}"
     );
     assert!(settings["publications"].as_array().unwrap().is_empty());
-    let apply = |preview: &Value| json!({"action":preview["action"],"expectedVersion":preview["expectedVersion"],"catalogRevision":preview["catalogRevision"],"commandKey":nonce().unwrap(),"items":preview["items"].as_array().unwrap().iter().map(|item| json!({"definitionKey":item["definitionKey"],"expectedRevision":item["expectedRevision"],"samples":item["samples"]})).collect::<Vec<_>>()});
+    assert!(
+        preview["items"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|item| item.get("samples").is_none())
+    );
+    let apply = |preview: &Value| json!({"action":preview["action"],"expectedVersion":preview["expectedVersion"],"catalogRevision":preview["catalogRevision"],"commandKey":nonce().unwrap(),"items":preview["items"].as_array().unwrap().iter().zip(preview["submittedItems"].as_array().unwrap()).map(|(item,input)| { let mut entry = input.clone(); entry["expectedRevision"] = item["expectedRevision"].clone(); entry }).collect::<Vec<_>>()});
     let mut stale = apply(&preview);
     stale["items"][1]["expectedRevision"] = json!(999);
     assert_eq!(
@@ -232,9 +278,7 @@ fn exercise(service: &NativeService, admin: &str) {
         .unwrap();
     rule["generalHandling"]["Other"] = json!("ApprovalOnly");
     workflow::save_settings(service, admin, only).unwrap();
-    let checked = preview_call(
-        json!({"action":"Publish","sample":{"employeeId":person_id,"appointmentId":appointment},"items":[{"definitionKey":"general"}]}),
-    );
+    let checked = preview_call(json!({"action":"Publish","items":[{"definitionKey":"general"}]}));
     workflow::request(service, admin, APPLY_OA_DEPLOYMENT, Some(apply(&checked)));
     let draft = workflow::request(
         service,
@@ -276,6 +320,54 @@ fn exercise(service: &NativeService, admin: &str) {
     )
     .unwrap();
     assert_eq!(complete["status"], "Completed");
+
+    // Selected samples must not publish an unvisited conditional route. The same
+    // definition remains publishable with an explicit employee/business sample.
+    let mut settings = workflow::request(service, admin, GET_OA_APPROVAL_SETTINGS, None);
+    let rule = settings["rules"]
+        .as_array_mut()
+        .unwrap()
+        .iter_mut()
+        .find(|r| r["key"] == "leave")
+        .unwrap();
+    let mut extra = workflow::node("long-leave", &["review"], "Named", json!([reviewer]));
+    extra["conditions"] = json!([{"field":"Duration","operator":"Greater","value":"1"}]);
+    rule["stages"].as_array_mut().unwrap().push(extra);
+    let settings = workflow::save_settings(service, admin, settings).unwrap();
+    let checked = preview_call(json!({"action":"Publish","items":[{"definitionKey":"leave"}]}));
+    assert_eq!(checked["items"][0]["ready"], false, "{checked}");
+    assert!(
+        checked["items"][0]["failure"]
+            .to_string()
+            .contains("按样例发布")
+    );
+    let error = workflow::call(
+        service,
+        admin,
+        APPLY_OA_DEPLOYMENT,
+        0,
+        Some(apply(&checked)),
+    )
+    .unwrap_err();
+    assert_eq!(error.status, Some(400));
+    let unchanged = workflow::request(service, admin, GET_OA_APPROVAL_SETTINGS, None);
+    assert_eq!(unchanged["publications"], settings["publications"]);
+    assert_eq!(unchanged["versionNumber"], settings["versionNumber"]);
+
+    let mut body = workflow::publication_body(
+        service,
+        admin,
+        json!({"definitionKey":"leave","expectedVersion":settings["versionNumber"]}),
+    );
+    body["samples"][0]["duration"] = json!("2");
+    let saved = workflow::request(service, admin, PUBLISH_OA_DEFINITION, Some(body));
+    assert!(
+        saved["publications"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|publication| publication["key"] == "leave" && publication["enabled"] == true)
+    );
 }
 
 #[test]

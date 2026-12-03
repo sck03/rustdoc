@@ -141,9 +141,9 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
         ("invoiceDate",s().format("date")),("customerName",s()),("exporterName",s()),
         ("destinationCountry",s()),("portOfLoading",s()),("portOfDestination",s()),
         ("currency",s()),("totalAmount",decimal()),("type",s()),
-        ("status",s()),("companyScope",s()),("departmentId",s()),
+        ("status",s()),("companyScope",s()),("departmentId",s()),("rowVersion",s()),
         ("ownerUserId",Schema::default().kind(Types::Many(vec![Primitive::Null,Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$"))
-    ]).required(vec!["id","invoiceNo","contractNo","invoiceDate","customerName","exporterName","destinationCountry","portOfLoading","portOfDestination","currency","totalAmount","type","status","companyScope","departmentId"])),
+    ]).required(vec!["id","invoiceNo","contractNo","invoiceDate","customerName","exporterName","destinationCountry","portOfLoading","portOfDestination","currency","totalAmount","type","status","companyScope","departmentId","rowVersion"])),
     ("ApiInvoiceProfitAnalysisRequest",o(vec![("invoice",r("ApiInvoiceDetailDto"))]).required(vec!["invoice"])),
     ("ApiInvoiceProfitAnalysisResponse",object_groups(vec![
         (&["currency","salesTotalText","exchangeRateText","salesRmbText","purchaseCostText","taxRefundText","grossProfitText","marginText","storagePolicy"], s()),
@@ -155,10 +155,11 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
         ("success",b()),("invoiceId",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("invoiceNo",s()),
         ("previousStatus",s()),("message",s()),("storagePolicy",s())
     ]).required(vec!["success","invoiceId","invoiceNo","previousStatus","message","storagePolicy"])),
+    ("ApiReportSourceVersion",o(vec![("id",i().minimum(num("1")).format("int64")),("rowVersion",s().min_length(1).max_length(128))]).required(vec!["id","rowVersion"])),
     ("ApiInvoiceReportZipRequest",o(vec![
-        ("invoiceIds",a(Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$"))),("reportType",s()),("templatePath",s()),
+        ("sources",a(r("ApiReportSourceVersion")).min_items(1).max_items(200)),("reportType",s()),("templatePath",s()),
         ("withSeal",b()),("destinationPath",s()),("templatePaths",Schema::default().kind(Types::Many(vec![Primitive::Array,Primitive::Null])).items(Box::new(s().min_length(1))).default_value(serde_json::json!(null)).description("为每张发票生成所有选中模板。未提供或为 null 时使用原 templatePath；总 PDF 数受 batchLimits 限制。").min_items(1).max_items(20).unique_items(true))
-    ])),
+    ]).required(vec!["sources"])),
     ("ApiInvoiceSaveResponse",o(vec![
         ("success",b()),("id",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("isUpdate",b()),
         ("invoice",r("ApiInvoiceDetailDto"))
@@ -229,7 +230,7 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
         ("html",s()),("storagePolicy",s().default_value(serde_json::json!(""))),("pageIndex",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::Null])).minimum(num("0"))),
         ("pageCount",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::Null])).minimum(num("0"))),("previewRevision",Schema::default().kind(Types::Many(vec![Primitive::String,Primitive::Null])))
     ]).required(vec!["paymentId","reportType","templatePath","html","storagePolicy"])),
-    ("ApiPaymentReportPdfRequest",o(vec![("templatePath",s()),("destinationPath",s())]).additional(Additional::Allowed(false))),
+    ("ApiPaymentReportPdfRequest",o(vec![("templatePath",s()),("destinationPath",s()),("rowVersion",s().min_length(1).max_length(128))]).required(vec!["rowVersion"]).additional(Additional::Allowed(false))),
     ("ApiPaymentSaveResponse",o(vec![("success",b()),("id",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("payment",r("ApiPaymentDto"))]).required(vec!["success","id","payment"])),
     ("ApiQueryInvoiceExportRequest",o(vec![
         ("destinationPath",s()),("startDate",Schema::default().kind(Types::Many(vec![Primitive::Null,Primitive::String])).format("date")),("endDateExclusive",Schema::default().kind(Types::Many(vec![Primitive::Null,Primitive::String])).format("date")),

@@ -79,20 +79,15 @@ pub(super) fn start(
         START_INVOICE_REPORT_PDF_ZIP_SAVE_TO_PATH_JOB,
     ]
     .contains(&operation);
-    let ids = if zip {
-        let ids: Vec<i64> = serde_json::from_value(body["invoiceIds"].clone())
-            .map_err(|_| invalid("请选择发票。"))?;
-        if ids.is_empty()
-            || ids.len() > export_doc_domain::report_batches::MAX_INVOICES
-            || ids.iter().any(|v| *v <= 0)
-            || ids.iter().collect::<std::collections::BTreeSet<_>>().len() != ids.len()
-        {
-            return Err(invalid("每次请选择 1–200 张不同的发票。"));
-        }
-        ids
-    } else {
-        vec![records::id(parameters)?]
-    };
+    let sources = source_versions::parse(
+        body,
+        if zip {
+            None
+        } else {
+            Some(records::id(parameters)?)
+        },
+    )?;
+    let ids: Vec<_> = sources.iter().map(|source| source.id).collect();
     let requests = requests(body, zip, ids.len())?;
     let target = destination(body, LOCAL_OPERATIONS.contains(&operation), zip)?;
     if target.is_some() && service.provider()? != "SQLite" {
@@ -102,7 +97,7 @@ pub(super) fn start(
         &service.store,
         &service.paths,
         actor,
-        &ids,
+        &sources,
         &requests,
         payment,
         "export-pdf",
@@ -134,26 +129,30 @@ pub(super) fn start(
             let mut archive = zip.then(render::DocumentArchive::new);
             let mut single_file = None;
             let mut output_index = 0;
-            for id in &ids {
+            for source in &sources {
+                let id = source.id;
                 // Admit before retaining image snapshots; waiting holds no store connection.
                 let _rendering = resources::acquire_for_job()?;
                 let actor = auth::refresh_actor(&store, &task_actor)?;
                 auth::authorize_operation(&actor, operation, &[])?;
-                for prepared in prepare_batch(
+                for prepared in preparation::prepare_with_context(
                     &store,
                     &paths,
                     &actor,
-                    *id,
+                    id,
                     &requests,
                     payment,
                     "export-pdf",
-                )? {
+                    |_, current, _| source.check(current),
+                )?
+                .0
+                {
                     crate::operation::check()?;
                     let pdf = {
                         let document = prepared.render(&fonts, cancelled)?;
                         render::pdf_document(&document, &fonts, cancelled)?
                     };
-                    let name = prepared.file_name(*id);
+                    let name = prepared.file_name(id);
                     output_index += 1;
                     if let Some(archive) = &mut archive {
                         let name = if requests.len() > 1 {
@@ -184,13 +183,9 @@ pub(super) fn start(
             };
             let mut output = TaskOutput::file(name, media, bytes);
             output.destination = target;
-            Ok(output.check_on_publish(publication_check(
-                &paths,
-                ids,
-                requests,
-                payment,
-                "export-pdf",
-            )?))
+            let access = publication_check(&paths, ids, requests, payment, "export-pdf")?;
+            Ok(output
+                .check_on_publish(source_versions::publication_check(access, sources, payment)))
         },
     )
 }

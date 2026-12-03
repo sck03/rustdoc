@@ -30,6 +30,7 @@ export function PaymentReportPreviewPanel({ client, paymentId, paymentDraft, has
   const preview = usePaymentReportPreview(client, { paymentId, paymentDraft, templatePath: templates.selectedPath }, templates.revision, canPreview);
   const saved = paymentId > 0 && !hasUnsavedDraftChanges;
   const output = usePaymentReportOutput(client, {
+    rowVersion: paymentDraft?.rowVersion ?? "",
     paymentId, templatePath: templates.selectedPath, defaultExportDirectory: templates.defaultExportDirectory,
     canPrint: printPermission.allowed, canExport: saved && pdfPermission.allowed && templates.ready,
     defaultFileName: buildReportPdfDefaultFileName({

@@ -25,6 +25,7 @@ export default function createApi(transport: ApiTransport) {
   deleteOrganizationCompany(request: DeleteOrganizationCompanyRequest, init?: ApiRequestInit): Promise<void> {
     const path = `/api/organization-directory/companies/${encodePath(request.id)}`;
     return transport.request<void>("DELETE", path, {
+      response: 'empty',
       body: request.body,
       init,
     });
@@ -33,6 +34,7 @@ export default function createApi(transport: ApiTransport) {
   deleteOrganizationDepartment(request: DeleteOrganizationDepartmentRequest, init?: ApiRequestInit): Promise<void> {
     const path = `/api/organization-directory/departments/${encodePath(request.id)}`;
     return transport.request<void>("DELETE", path, {
+      response: 'empty',
       body: request.body,
       init,
     });
@@ -67,6 +69,7 @@ export default function createApi(transport: ApiTransport) {
   reorderOrganizationDepartments(request: ReorderOrganizationDepartmentsRequest, init?: ApiRequestInit): Promise<void> {
     const path = "/api/organization-directory/departments/order";
     return transport.request<void>("POST", path, {
+      response: 'empty',
       body: request.body,
       init,
     });

@@ -134,7 +134,7 @@ pub(super) fn exercise(service: &NativeService, admin: &str, owner: &Value, othe
             START_PAYMENT_VOUCHER_PDF_DOWNLOAD_JOB,
             &parameters,
             &[],
-            Some(json!({}))
+            Some(json!({"rowVersion":created["rowVersion"]}))
         )
         .unwrap_err()
         .status,

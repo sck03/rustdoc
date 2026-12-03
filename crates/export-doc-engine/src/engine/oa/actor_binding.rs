@@ -196,9 +196,7 @@ fn resolve_in(
         ApproverSource::Handlers => {
             let key = text(row, "serviceId");
             if !key.is_empty() {
-                handling::services(tx, &actor.company)?
-                    .into_iter()
-                    .find(|s| s["key"] == key)
+                tx.get_handling_service(&actor.company, &key)?
                     .ok_or_else(|| conflict("办理分工缺失。"))?["handlerUserIds"]
                     .as_array()
                     .ok_or_else(|| invalid("办理人员配置无效。"))?

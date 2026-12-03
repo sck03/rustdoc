@@ -25,6 +25,14 @@ export class ApiError extends Error {
   }
 }
 
+export class ApiResponseFormatError extends Error {
+  constructor(status: number, expected: string, method: string) {
+    const receipt = method === "GET" || method === "HEAD" ? "" : " 请先查询处理结果，避免重复提交。";
+    super(`服务应返回${expected}，实际响应格式异常（HTTP ${status}）。请检查服务或网关状态。${receipt}`);
+    this.name = "ApiResponseFormatError";
+  }
+}
+
 export function createExportDocManagerApiClient(options: ApiClientOptions): ExportDocManagerApiClient {
   return new ExportDocManagerApiClient(options);
 }
@@ -91,7 +99,7 @@ export class ExportDocManagerApiClient {
   private async request<T>(
     method: string,
     path: string,
-    options: { query?: Record<string, QueryValue>; body?: unknown; init?: ApiRequestInit } = {},
+    options: { query?: Record<string, QueryValue>; body?: unknown; init?: ApiRequestInit; response?: 'empty' | 'text' | { file: string } } = {},
   ): Promise<T> {
     const { headers: initHeaders, body: _ignoredBody, signal: callerSignal, timeoutMs, maxBlobBytes, ...restInit } = options.init ?? {};
     const timeout = createRequestTimeout(callerSignal, timeoutMs ?? this.defaultTimeoutMs);
@@ -132,29 +140,36 @@ export class ExportDocManagerApiClient {
       throwIfAborted(requestSignal);
       this.checkCurrent?.();
       const response = await this.fetchImpl(url, requestInit);
-      const contentType = response.headers.get("content-type") ?? "";
-      const contentDisposition = response.headers.get("content-disposition") ?? "";
-      const isBinaryResponse = contentType.startsWith("image/") || contentType.startsWith("audio/") ||
-        contentType.startsWith("video/") || contentType.includes("application/pdf") ||
-        contentType.includes("application/octet-stream") || contentDisposition.toLowerCase().includes("attachment");
-      if (isBinaryResponse) {
-        if (!response.ok) {
-          throw this.responseError(response, await response.text(), requestSignal, token);
-        }
-
-        return await readBlob(response, maxBlobBytes, requestSignal) as T;
-      }
-
-      const responseText = await response.text();
+      const media = (response.headers.get("content-type") ?? "").split(";", 1)[0].trim().toLowerCase();
+      const json = media === "application/json" || media.endsWith("+json");
       if (!response.ok) {
-        throw this.responseError(response, responseText, requestSignal, token);
+        if (!json) await response.body?.cancel();
+        throw this.responseError(response, json ? await response.text() : "", requestSignal, token);
       }
-
-      if (!responseText) {
+      const invalid = async (expected: string): Promise<never> => {
+        if (!response.bodyUsed) await response.body?.cancel();
+        throw new ApiResponseFormatError(response.status, expected, method);
+      };
+      if (options.response === 'empty') {
+        if (response.body && (media === "text/html" || (await response.text()).length)) return await invalid("空响应");
         return undefined as T;
       }
-
-      return (contentType.includes("application/json") ? JSON.parse(responseText) : responseText) as T;
+      if (options.response === 'text') {
+        if (!media.startsWith("text/")) return await invalid("文本");
+        return await response.text() as T;
+      }
+      if (options.response) {
+        const attachment = /^attachment(?:\s*;|$)/i.test(response.headers.get("content-disposition") ?? "");
+        if (media !== options.response.file && !attachment && (json || media === "text/html" || !media)) return await invalid("文件");
+        return await readBlob(response, maxBlobBytes, requestSignal) as T;
+      }
+      if (!json) return await invalid("JSON");
+      try {
+        return await response.json() as T;
+      } catch (cause) {
+        if (cause instanceof SyntaxError) return await invalid("有效的 JSON");
+        throw cause;
+      }
     } finally {
       timeout.dispose();
       throwIfAborted(timeout.signal);

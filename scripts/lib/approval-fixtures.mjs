@@ -25,21 +25,25 @@ export async function fulfillNodeInUi(page, note) {
   await dialog.waitFor({ state: 'hidden' });
 }
 
-export async function publishDefinitionInUi(page, definition, applicantName, operations, configureSample, appointmentName) {
-  await definition.getByRole('tablist', { name: '流程定义编辑' }).getByRole('tab', { name: '仿真与发布', exact: true }).click();
-  await definition.getByRole('button', { name: '仿真并发布此流程', exact: true }).click();
-  const simulation = page.getByRole('dialog').filter({ has: page.getByRole('button', { name: '选择人员任职', exact: true }) });
-  assert(await simulation.getByRole('button', { name: '保存并发布此流程', exact: true }).isDisabled());
-  await simulation.getByRole('button', { name: '选择人员任职', exact: true }).click();
-  const picker = page.getByRole('dialog', { name: '选择部门负责人', exact: true });
-  await picker.getByRole('textbox', { name: '按姓名或工号搜索负责人' }).fill(applicantName);
+export async function selectSimulationApplicant(page, simulation, applicantName, appointmentName) {
+  await simulation.getByRole('button', { name: '选择申请人', exact: true }).click();
+  const picker = page.getByRole('dialog', { name: '选择申请人及任职', exact: true });
+  await picker.getByRole('textbox', { name: '姓名或工号', exact: true }).fill(applicantName);
   await picker.getByRole('button', { name: '搜索', exact: true }).click();
   const applicants = picker.getByRole('button').filter({ hasText: applicantName });
   await (appointmentName ? applicants.filter({ hasText: appointmentName }) : applicants).click();
   await picker.waitFor({ state: 'hidden' });
+}
+
+export async function publishDefinitionInUi(page, definition, applicantName, operations, configureSample, appointmentName) {
+  await definition.getByRole('tablist', { name: '流程定义编辑' }).getByRole('tab', { name: '仿真与发布', exact: true }).click();
+  await definition.getByRole('button', { name: '按样例发布', exact: true }).click();
+  const simulation = page.getByRole('dialog', { name: /^按样例发布 · /u });
+  assert(await simulation.getByRole('button', { name: '保存并发布此流程', exact: true }).isDisabled());
+  await selectSimulationApplicant(page, simulation, applicantName, appointmentName);
   if (configureSample) await configureSample(simulation);
   const simulated = page.waitForResponse(response => response.request().method() === 'POST' && response.url().endsWith(operations.get('SimulateOaDefinition').route));
-  await simulation.getByRole('button', { name: '解析模拟路线', exact: true }).click();
+  await simulation.getByRole('button', { name: '查看模拟路线', exact: true }).click();
   const simulationResponse = await simulated;
   assert.equal(simulationResponse.status(), 200, await simulationResponse.text());
   await simulation.getByRole('button', { name: '保留此发布样例', exact: true }).click();
@@ -164,33 +168,32 @@ export async function createHandlingServices(invoke, token, handlerId, categorie
 
 export async function publishDefinitions(invoke, token, settings, keys, samplesByDefinition = {}) {
   let saved = await saveApprovalSettings(invoke, token, settings);
-  let candidates;
+  // Isolated test setup supplies a dedicated applicant; production never searches for one.
+  let applicant;
+  if (keys.some(key => !samplesByDefinition[key])) {
+    const user = await invoke('getCurrentUser', undefined, {}, token), key = randomUUID();
+    applicant = await invoke('CreatePersonnel', { requestKey:key, employeeNumber:key,
+      departmentId:user.departmentId, jobTitle:'发布测试申请人', employmentType:'FullTime',
+      hireDate:'2026-01-01', profile:{fullName:'发布测试申请人'} }, {}, token);
+  }
+  const services = keys.some(key => saved.rules.find(rule => rule.key === key)?.kind === 'general')
+    ? await listHandlingServices(invoke, token) : [];
   for (const definitionKey of keys) {
-    const definition = saved.rules.find(rule => rule.key === definitionKey);
     let samples = samplesByDefinition[definitionKey];
     if (!samples) {
-      const companyCode = (await invoke('getCurrentUser', undefined, {}, token)).companyScope;
-      candidates ??= await invoke('ListOrganizationManagers', undefined, { companyCode }, token);
-      const failures = [];
-      search: for (const person of candidates.items) {
-        for (const appointment of person.appointments) {
-          const sample = { employeeId: person.id, appointmentId: appointment.id, amount: '0', currency: 'CNY', duration: '1', category: definition.kind === 'leave' ? 'Annual' : 'Other', isReturnable: true };
-          try {
-            if(definition.kind === 'general') {
-              const preview=await invoke('PreviewOaDeployment',{action:'Publish',items:[{definitionKey}],sample},{},token);
-              if(!preview.items[0].ready) throw new Error(preview.items[0].failure.message);
-              samples=preview.items[0].samples;
-            } else {
-              await invoke('SimulateOaDefinition', { definition, ...sample }, {}, token);
-              samples = [sample];
-            }
-            break search;
-          } catch (error) { failures.push(error); }
-        }
-      }
-      if (!samples) throw new AggregateError(failures, `No valid publication sample for ${definitionKey}`);
+      const rule = saved.rules.find(rule => rule.key === definitionKey);
+      const base = { employeeId:applicant.employee.id, appointmentId:applicant.organization.primaryAssignmentId,
+        amount:'0', currency:'CNY', duration:'1', isReturnable:true };
+      const categories = rule.kind === 'general' ? ['Seal','Certificate','IT','Repair','Other'] : [rule.kind === 'leave' ? 'Annual' : 'Other'];
+      samples = categories.flatMap(category => {
+        const service = services.find(row => row.category === category && row.isActive);
+        if (rule.kind === 'general' && rule.generalHandling?.[category] !== 'ApprovalOnly' && !service) return [];
+        return [{...base, category, ...(service ? {serviceId:service.key,serviceRevision:service.revision} : {})}];
+      });
     }
-    saved = await invoke('PublishOaDefinition', { expectedVersion: saved.versionNumber, expectedRevision: saved.revisions?.[`rule:${definitionKey}`] ?? 0, definitionKey, samples, commandKey: randomUUID() }, {}, token);
+    const {items, ...preview} = await invoke('PreviewOaDeployment', {action:'Publish', items:[{definitionKey,samples}]}, {}, token);
+    assert(items[0].ready, items[0].failure?.message);
+    saved = await invoke('ApplyOaDeployment', {...preview, items:[{definitionKey,samples,expectedRevision:items[0].expectedRevision}], commandKey:randomUUID()}, {}, token);
   }
   return saved;
 }

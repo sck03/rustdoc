@@ -18,6 +18,7 @@ pub(in crate::engine) mod page_preview;
 mod preparation;
 pub(super) mod resources;
 mod samples;
+mod source_versions;
 pub(super) use preparation::{prepare_batch, prepare_output_batch, publication_check};
 
 pub const OPERATIONS: &[Operation] = &[

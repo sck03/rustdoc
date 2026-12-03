@@ -32,16 +32,16 @@ await withOfficeUi('organization-workflow-ui', async ({ output, url, operations,
   await transfer.getByRole('combobox', { name: '任职部门', exact: true }).selectOption('ORGFIN');
   await transfer.getByRole('combobox', { name: '任职职位', exact: true }).fill('财务协调专员');
   const primary = transfer.getByRole('region', { name: '主职汇报', exact: true });
-  async function pick(region, button, name) {
+  async function pick(region, button, name, title = button) {
     await region.getByRole('button', { name: button, exact: true }).click();
-    const picker = admin.getByRole('dialog', { name: '选择部门负责人', exact: true });
-    await picker.getByRole('textbox', { name: '按姓名或工号搜索负责人' }).fill(name);
+    const picker = admin.getByRole('dialog', { name: title, exact: true });
+    await picker.getByRole('textbox', { name: '姓名或工号', exact: true }).fill(name);
     await picker.getByRole('button', { name: '搜索', exact: true }).click();
     await picker.getByRole('button', { name: new RegExp(name, 'u') }).click();
     await picker.waitFor({ state: 'hidden' });
   }
   await pick(primary, '选择直属负责人', '会签甲');
-  await pick(primary, '添加职能负责人', '会签乙');
+  await pick(primary, '添加职能负责人', '会签乙', '选择职能负责人');
   await transfer.getByRole('textbox', { name: '申请标题', exact: true }).fill('建立兼职与双线汇报');
   await transfer.getByRole('textbox', { name: '申请说明', exact: true }).fill('正式调岗需独立业务审批');
   const transferSaved = admin.waitForResponse(response=>response.request().method()==='POST'&&response.url().endsWith('/api/office/personnel-requests'));
@@ -63,7 +63,7 @@ await withOfficeUi('organization-workflow-ui', async ({ output, url, operations,
   const company = admin.getByRole('dialog', { name: '编辑公司', exact: true });
   await pick(company, '选择公司领导审批负责人', '执行总经理');
   await company.locator('summary').filter({ hasText: '分管负责人' }).click();
-  await pick(company, '添加分管负责人', '会签乙');
+  await pick(company, '添加分管负责人', '会签乙', '选择分管负责人');
   await company.locator('summary').filter({ hasText: '公司职位目录' }).click();
   await company.getByRole('button', { name: '添加公司职位' }).click();
   await company.getByRole('textbox', { name: '职位 1', exact: true }).fill('财务协调专员');

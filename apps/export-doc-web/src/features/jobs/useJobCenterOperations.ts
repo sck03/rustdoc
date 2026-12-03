@@ -84,7 +84,7 @@ export function useJobCenterOperations({ client, canOperate, canManage, canCreat
   });
   const reportZipMutation = useScopedMutation("jobs", client, {
     mutationFn: async (_: void, signal) => {
-      const body = { invoiceIds: reportInvoices.map((invoice) => invoice.id), reportType: "ExportDocument", templatePath: "", templatePaths: reportTemplatePaths, withSeal: reportWithSeal, destinationPath: desktopAvailable ? reportZipDestination.trim() : "" };
+      const body = { sources: reportInvoices.map(({ id, rowVersion }) => ({ id, rowVersion })), reportType: "ExportDocument", templatePath: "", templatePaths: reportTemplatePaths, withSeal: reportWithSeal, destinationPath: desktopAvailable ? reportZipDestination.trim() : "" };
       return createInvoiceReportExport(client, body, desktopAvailable, signal);
     },
     onSuccess: (job) => { focusJob(job.jobId, `已创建批量报表 ZIP 任务：${job.jobId}`); setReportZipDestination(""); autoDownload(job, "invoice-reports.zip"); },

@@ -78,8 +78,8 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
     ]).required(vec!["invoiceId","reportType","templatePath","withSeal","html","storagePolicy"])),
     ("ApiReportPdfRequest",o(vec![
         ("reportType",s()),("templatePath",s()),("withSeal",b()),
-        ("destinationPath",s())
-    ])),
+        ("destinationPath",s()),("rowVersion",s().min_length(1).max_length(128))
+    ]).required(vec!["rowVersion"])),
     ("ApiReportTemplateContentDto",o(vec![
         ("reportType",s()),("displayName",s()),("templatePath",s()),
         ("withSealDefault",Schema::default().kind(Types::Many(vec![Primitive::Null,Primitive::Boolean]))),("content",s()),("revision",s()),

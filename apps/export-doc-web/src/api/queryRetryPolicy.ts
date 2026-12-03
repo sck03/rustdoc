@@ -1,4 +1,4 @@
-import { ApiError } from "./index.ts";
+import { ApiError, ApiResponseFormatError } from "./index.ts";
 
 const transientHttpStatuses = new Set([408, 425, 429, 500, 502, 503, 504]);
 
@@ -15,7 +15,7 @@ export function shouldRetryQueryFailure(failureCount: number, error: unknown) {
     return false;
   }
 
-  return error instanceof TypeError || error instanceof Error && error.name === "TimeoutError";
+  return error instanceof ApiResponseFormatError || error instanceof TypeError || error instanceof Error && error.name === "TimeoutError";
 }
 
 export function queryRetryDelay(attemptIndex: number) {

@@ -1,6 +1,6 @@
 import { FileInput } from "../../ui/FileInput.tsx";
 import { useState } from "react";
-import type { ExportDocManagerApiClient, PersonnelImageKind, PersonnelImageRecord, PersonnelRecord } from "../../api/index.ts";
+import type { ApiUserDto, ExportDocManagerApiClient, PersonnelImageKind, PersonnelImageRecord, PersonnelRecord } from "../../api/index.ts";
 import { InlineNotice } from "../../ui/PageState.tsx";
 import { useConfirmation } from "../../ui/confirmationContext.ts";
 import { OfficeDialog } from "./OfficeUi.tsx";
@@ -8,14 +8,16 @@ import type { useOfficeOperation } from "./useOfficeData.ts";
 import { usePersonnelImage } from "./usePersonnelImage.ts";
 import { useBlobUrl } from "../../ui/useBlobUrl.ts";
 import { PersonnelAttachments } from "./PersonnelAttachments.tsx";
+import { useAcceptPersonnelRecord } from "./usePersonnelData.ts";
 
 const imageLabels: Record<PersonnelImageKind, string> = { Avatar: "人员头像", IdentityFront: "身份证人像面（正面）", IdentityBack: "身份证国徽面（反面）" };
 
-export function PersonnelImagesPanel({ client, record, operation, onPendingChange }: {
-  client: ExportDocManagerApiClient; record: PersonnelRecord; operation: ReturnType<typeof useOfficeOperation>;
+export function PersonnelImagesPanel({ client, user, record, operation, onPendingChange }: {
+  client: ExportDocManagerApiClient; user: ApiUserDto; record: PersonnelRecord; operation: ReturnType<typeof useOfficeOperation>;
   onPendingChange: (kind: PersonnelImageKind, pending: boolean) => void;
 }) {
   const requestConfirmation = useConfirmation();
+  const acceptSaved = useAcceptPersonnelRecord(user);
   function upload(kind: PersonnelImageKind, file: File, done: () => void) {
     void operation.run((signal) => {
       if (file.size === 0 || file.size > 5 * 1024 * 1024) throw new Error("请选择不超过 5 MB 的 PNG 或 JPEG 图片。");
@@ -23,11 +25,11 @@ export function PersonnelImagesPanel({ client, record, operation, onPendingChang
       body.append("file", file);
       body.append("expectedVersion", String(record.versionNumber));
       return client.uploadPersonnelImage({ id: record.employee.id, kind, body }, { signal });
-    }, done);
+    }, saved => { acceptSaved(saved); done(); });
   }
   async function remove(kind: PersonnelImageKind) {
     if (!await requestConfirmation({ title: `移除${imageLabels[kind]}？`, description: "保存的图片将被移除，人员其他资料继续保留。", confirmLabel: "移除图片" })) return;
-    void operation.run((signal) => client.deletePersonnelImage({ id: record.employee.id, kind, expectedVersion: record.versionNumber }, { signal }), () => {});
+    void operation.run((signal) => client.deletePersonnelImage({ id: record.employee.id, kind, expectedVersion: record.versionNumber }, { signal }), acceptSaved);
   }
   return <div className="personnel-detail-stack">
     <p className="office-muted">头像用于公司通讯录；身份证图片仅限获授权的人事人员查看。支持 PNG、JPEG，每张不超过 5 MB。上传和移除会立即保存。</p>
@@ -35,7 +37,7 @@ export function PersonnelImagesPanel({ client, record, operation, onPendingChang
     <div className="personnel-images">{(Object.keys(imageLabels) as PersonnelImageKind[]).map((kind) =>
       <PersonnelImageEditor key={kind} client={client} id={record.employee.id} kind={kind} image={record.images.find((item) => item.kind === kind)}
         editable={record.canEdit} busy={operation.busy} upload={upload} remove={() => void remove(kind)} onPendingChange={onPendingChange} />)}</div>
-    <PersonnelAttachments key={record.employee.id} client={client} record={record} />
+    <PersonnelAttachments key={record.employee.id} client={client} user={user} record={record} />
   </div>;
 }
 

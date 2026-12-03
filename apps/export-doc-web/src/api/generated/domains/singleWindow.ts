@@ -67,6 +67,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/single-window/acd/${encodePath(request.sourceId)}/submit-package/download`;
     return transport.request<Blob>("POST", path, {
+      response: { file: "application/octet-stream" },
       body: request.body,
       init,
     });
@@ -76,6 +77,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/single-window/coo/${encodePath(request.sourceId)}/submit-package/download`;
     return transport.request<Blob>("POST", path, {
+      response: { file: "application/octet-stream" },
       body: request.body,
       init,
     });

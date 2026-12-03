@@ -21,8 +21,8 @@ const client={startInvoiceReportPdfDownloadJob:create,startInvoiceBookingSheetDo
 };
 const feedback={clear:()=>{},showError:message=>window.errors.push(message),showJob:(message,id)=>window.receipts.push({message,id})};
 const templates=[{templatePath:'test.dtpl',displayName:'Test'}];
-function Invoice({allowed}) {const output=useInvoiceFileExportOperations({client,invoiceId:1,pdfAllowed:allowed,bookingAllowed:allowed,templates,selectedTemplatePath:'test.dtpl',withSeal:false,desktopAvailable:false,defaultExportDirectory:'',feedback});window.output=output;return null;}
-function Payment({allowed}) {window.output=usePaymentReportOutput(client,{paymentId:1,templatePath:'test.dtpl',canPrint:true,canExport:allowed,defaultFileName:'payment.pdf',defaultExportDirectory:''});return null;}
+function Invoice({allowed}) {const output=useInvoiceFileExportOperations({client,invoiceId:1,rowVersion:"v1",pdfAllowed:allowed,bookingAllowed:allowed,templates,selectedTemplatePath:'test.dtpl',withSeal:false,desktopAvailable:false,defaultExportDirectory:'',feedback});window.output=output;return null;}
+function Payment({allowed}) {window.output=usePaymentReportOutput(client,{paymentId:1,rowVersion:"v1",templatePath:'test.dtpl',canPrint:true,canExport:allowed,defaultFileName:'payment.pdf',defaultExportDirectory:''});return null;}
 const filters={startDate:'',endDate:'',customerId:'',exporterId:'',keyword:'',invoiceType:'',transportMode:''};
 function Query({allowed}) {window.output=useQueryExport(client,filters,allowed,'');return null;}
 function Picker() {const [value,setValue]=React.useState(null);window.selected=value;return <UnitAccessUserPicker client={client} company="A" value={value} onChange={setValue}/>;}

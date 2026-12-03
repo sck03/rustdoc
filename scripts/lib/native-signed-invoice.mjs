@@ -34,7 +34,7 @@ export async function verifyDesktopSignedInvoice({ run, request, token, cdp, out
   assert.equal(preview.status, 200, JSON.stringify(preview.body));
   assert.match(preview.body.html, /-(?:[A-Z]{3}|[$¥€])?1,?000(?:\.00)?/);
   const destinationPath = path.join(output, 'signed-invoice.pdf');
-  const job = await request('StartInvoiceReportPdfSaveToPathJob', token, { ...report, destinationPath }, { invoiceId });
+  const job = await request('StartInvoiceReportPdfSaveToPathJob', token, { ...report, rowVersion: saved.rowVersion, destinationPath }, { invoiceId });
   assert.equal(job.status, 202, JSON.stringify(job.body));
   await waitFor(() => fs.existsSync(destinationPath), 30000, 'Signed PDF missing');
   assert.equal(fs.readFileSync(destinationPath).subarray(0, 5).toString(), '%PDF-');

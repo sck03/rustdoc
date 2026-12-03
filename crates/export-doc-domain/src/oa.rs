@@ -165,6 +165,13 @@ pub fn purchase_total(lines: &Value, currency: &str) -> Result<Decimal, String> 
     Ok(total)
 }
 
+pub fn validate_overtime_minutes(minutes: Decimal) -> Result<(), String> {
+    if minutes < Decimal::from(15) || minutes > Decimal::from(1440) || !minutes.fract().is_zero() {
+        return Err("加班时段须为 15 分钟至 24 小时，精确到分钟。".into());
+    }
+    Ok(())
+}
+
 pub fn overtime_span(value: &Value) -> Result<(Timestamp, Timestamp), String> {
     let parse =
         |key| timestamp::parse(string(value, key)).map_err(|_| "加班时间须包含时区。".to_owned());
@@ -172,11 +179,10 @@ pub fn overtime_span(value: &Value) -> Result<(Timestamp, Timestamp), String> {
     let end = parse("endsAt")?;
     let duration = end - start;
     let minutes = duration.as_mins();
-    if !(15..=24 * 60).contains(&minutes)
-        || duration != jiff::SignedDuration::from_secs(minutes * 60)
-    {
+    if duration != jiff::SignedDuration::from_secs(minutes * 60) {
         return Err("加班时段须为 15 分钟至 24 小时，精确到分钟。".into());
     }
+    validate_overtime_minutes(Decimal::from(minutes))?;
     Ok((start, end))
 }
 
@@ -186,6 +192,12 @@ mod tests {
     use serde_json::json;
     #[test]
     fn overtime_requires_exact_minutes_within_inclusive_bounds() {
+        for minutes in [Decimal::from(15), Decimal::from(60), Decimal::from(1440)] {
+            assert!(validate_overtime_minutes(minutes).is_ok());
+        }
+        for minutes in [Decimal::ZERO, Decimal::new(151, 1), Decimal::from(1500)] {
+            assert!(validate_overtime_minutes(minutes).is_err());
+        }
         let span = |start, end| overtime_span(&json!({"startsAt":start,"endsAt":end}));
         for end in ["2026-11-29T00:15:00Z", "2026-11-30T00:00:00Z"] {
             assert!(span("2026-11-29T00:00:00Z", end).is_ok());

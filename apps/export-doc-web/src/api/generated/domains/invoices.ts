@@ -51,7 +51,10 @@ export default function createApi(transport: ApiTransport) {
   downloadInvoiceTransferPackage(request: DownloadInvoiceTransferPackageRequest, init?: ApiRequestInit): Promise<Blob> {
     init = { timeoutMs: 86400000, ...init };
     const path = `/api/invoices/${encodePath(request.id)}/transfer-package/download`;
-    return transport.request<Blob>("POST", path, { init });
+    return transport.request<Blob>("POST", path, {
+      response: { file: "application/octet-stream" },
+      init,
+    });
   },
 
   getInvoice(request: GetInvoiceRequest, init?: ApiRequestInit): Promise<ApiInvoiceDetailDto> {

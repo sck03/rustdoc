@@ -12,6 +12,7 @@ type Options = {
   client: ExportDocManagerApiClient;
   invoiceId: number;
   invoiceNo?: string;
+  rowVersion: string;
   sourceRevision?: unknown;
   catalogRevision?: number;
   pdfAllowed: boolean;
@@ -56,8 +57,8 @@ export function useInvoiceFileExportOperations(options: Options) {
       checkCurrent();
       const job = pdf
         ? desktopAvailable
-          ? await client.startInvoiceReportPdfSaveToPathJob({ invoiceId, body: { reportType: "ExportDocument", templatePath: selectedTemplatePath, withSeal, destinationPath: destinationPath.trim() } }, { signal })
-          : await client.startInvoiceReportPdfDownloadJob({ invoiceId, body: { reportType: "ExportDocument", templatePath: selectedTemplatePath, withSeal, destinationPath: "" } }, { signal })
+          ? await client.startInvoiceReportPdfSaveToPathJob({ invoiceId, body: { rowVersion: options.rowVersion, reportType: "ExportDocument", templatePath: selectedTemplatePath, withSeal, destinationPath: destinationPath.trim() } }, { signal })
+          : await client.startInvoiceReportPdfDownloadJob({ invoiceId, body: { rowVersion: options.rowVersion, reportType: "ExportDocument", templatePath: selectedTemplatePath, withSeal, destinationPath: "" } }, { signal })
         : desktopAvailable
           ? await client.startInvoiceBookingSheetSaveToPathJob({ body: { invoiceId, destinationPath: destinationPath.trim() } }, { signal })
           : await client.startInvoiceBookingSheetDownloadJob({ invoiceId }, { signal });

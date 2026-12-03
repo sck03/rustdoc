@@ -26,6 +26,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = "/api/audit-logs/download";
     return transport.request<Blob>("POST", path, {
+      response: { file: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
       body: request.body,
       init,
     });

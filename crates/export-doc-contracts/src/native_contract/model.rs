@@ -301,6 +301,7 @@ pub fn ep(
                 .filter_map(|(_, response)| response.content.as_ref()?.get("application/json"))
                 .map(|media| match &media.schema {
                     Schema::Definition(schema) => crate::request_limits::response_schema_bytes(
+                        id,
                         schema
                             .reference
                             .as_deref()

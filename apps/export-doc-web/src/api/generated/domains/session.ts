@@ -44,6 +44,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/downloads/business-attachments/${encodePath(request.token)}`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -57,6 +58,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/downloads/jobs/${encodePath(request.token)}`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -70,6 +72,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/downloads/office/${encodePath(request.token)}`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -83,6 +86,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/downloads/postgresql-backups/${encodePath(request.token)}`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -96,6 +100,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = `/downloads/retained-files/${encodePath(request.token)}`;
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       init: {
         ...init,
         headers: mergeHeaders(init?.headers, {
@@ -190,22 +195,34 @@ export default function createApi(transport: ApiTransport) {
 
   getLiveness(init?: ApiRequestInit): Promise<void> {
     const path = "/livez";
-    return transport.request<void>("GET", path, { init });
+    return transport.request<void>("GET", path, {
+      response: 'empty',
+      init,
+    });
   },
 
   getReadiness(init?: ApiRequestInit): Promise<void> {
     const path = "/readyz";
-    return transport.request<void>("GET", path, { init });
+    return transport.request<void>("GET", path, {
+      response: 'empty',
+      init,
+    });
   },
 
   headLiveness(init?: ApiRequestInit): Promise<void> {
     const path = "/livez";
-    return transport.request<void>("HEAD", path, { init });
+    return transport.request<void>("HEAD", path, {
+      response: 'empty',
+      init,
+    });
   },
 
   headReadiness(init?: ApiRequestInit): Promise<void> {
     const path = "/readyz";
-    return transport.request<void>("HEAD", path, { init });
+    return transport.request<void>("HEAD", path, {
+      response: 'empty',
+      init,
+    });
   },
 
   };

@@ -3,7 +3,7 @@ import type { ApiOrganizationCompanyDto, ApiOrganizationDepartmentDto, ExportDoc
 import { OfficeDialog, OfficeField, OfficeSubmit } from "../office/OfficeUi.tsx";
 import { useOrganizationOperation } from "./useOrganizationDirectory.ts";
 import { departmentManagerLabel, parentDepartmentOptions } from "./organizationModel.ts";
-import { OrganizationManagerPicker } from "./OrganizationManagerPicker.tsx";
+import { EmployeeAppointmentPicker } from "./EmployeeAppointmentPicker.tsx";
 import { OrganizationPositionsEditor } from "./OrganizationPositionsEditor.tsx";
 import { OrganizationLeadersEditor } from "./OrganizationLeadersEditor.tsx";
 
@@ -53,7 +53,7 @@ export function OrganizationCompanyForm({ client, record, companies = [], canStr
     }}>检查组织变更影响</button>}
     {impact && <section aria-label="组织变更影响" aria-live="polite"><p>{impact.requiresHandover ? "以下授权的单位范围将发生变化，请先交接并停用，调整后重新授权。" : "此次调整没有改变已有授权的单位范围。保存时仍会检查组织和业务引用。"}</p>{impact.impacts.map(item => <div className="office-resource-card" key={item.roleId}><strong>{item.userName} · {item.roleName}</strong><p>新增单位：{item.addedUnits.map(unit => `${unit.name}（${unit.code}）`).join("、") || "无"}</p><p>移出单位：{item.removedUnits.map(unit => `${unit.name}（${unit.code}）`).join("、") || "无"}</p></div>)}</section>}
     <OfficeSubmit busy={operation.busy} label="保存公司" /></form>
-  </OfficeDialog>{choosingExecutive && record && <OrganizationManagerPicker client={client} companyCode={record.code} onClose={() => setChoosingExecutive(false)} onSelect={person => { setExecutive({ id: person.id, appointmentId: person.appointmentId, name: `${person.fullName} · ${person.employeeNumber}` }); setChoosingExecutive(false); }} />}</>;
+  </OfficeDialog>{choosingExecutive && record && <EmployeeAppointmentPicker title="选择公司领导审批负责人" client={client} companyCode={record.code} onClose={() => setChoosingExecutive(false)} onSelect={person => { setExecutive({ id: person.id, appointmentId: person.appointmentId, name: `${person.fullName} · ${person.employeeNumber}` }); setChoosingExecutive(false); }} />}</>;
 }
 
 export function OrganizationDepartmentForm({ client, company, departments, record, parentCode, onClose, onSaved }: {
@@ -92,7 +92,7 @@ export function OrganizationDepartmentForm({ client, company, departments, recor
         <p className="office-field-wide office-muted">调整上级部门会改变组织展示层级，现有人员归属和授权范围按原部门保留。停用前须调整子部门、负责人、在职人员及启用账号。</p>
       </fieldset><OfficeSubmit busy={operation.busy} label="保存部门" /></form>
     </OfficeDialog>
-    {choosingManager && <OrganizationManagerPicker client={client} companyCode={company.code} onClose={() => setChoosingManager(false)}
+    {choosingManager && <EmployeeAppointmentPicker title="选择部门负责人" client={client} companyCode={company.code} onClose={() => setChoosingManager(false)}
       onSelect={(person) => { setManager({ id: person.id, appointmentId: person.appointmentId, name: departmentManagerLabel({ managerName: person.fullName, managerEmployeeNumber: person.employeeNumber }) }); setChoosingManager(false); }} />}
   </>;
 }

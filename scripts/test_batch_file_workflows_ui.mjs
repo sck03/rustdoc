@@ -103,10 +103,10 @@ await withOfficeUi('batch-file-workflows-ui', async ({ repo, output, url, invoke
   const directoryEnd = bytes.lastIndexOf(Buffer.from([0x50, 0x4b, 0x05, 0x06]));
   assert(directoryEnd >= 0 && directoryEnd + 22 <= bytes.length, 'the downloaded file is a complete ZIP');
   assert.equal(bytes.readUInt16LE(directoryEnd + 10), 5, 'one invoice supports more than three templates, including a custom design');
-  const batch = { invoiceIds: [invoice.id], templatePaths: selected, reportType: 'ExportDocument', withSeal: false };
+  const batch = { sources: [{id:invoice.id,rowVersion:invoice.invoice.rowVersion}], templatePaths: selected, reportType: 'ExportDocument', withSeal: false };
   assert.equal((await request('StartInvoiceReportPdfZipDownloadJob', batch, {}, false)).status, 401);
   assert.equal((await request('StartInvoiceReportPdfZipDownloadJob', { ...batch, templatePaths: [] })).status, 400);
-  assert.equal((await request('StartInvoiceReportPdfZipDownloadJob', { ...batch, invoiceIds: Array.from({ length: 101 }, (_, index) => index + 1) })).status, 400);
+  assert.equal((await request('StartInvoiceReportPdfZipDownloadJob', { ...batch, sources: Array.from({ length: 101 }, (_, index) => ({id:index + 1,rowVersion:invoice.invoice.rowVersion})) })).status, 400);
   await invoke('createUserAccount', { username: 'batch-peer', fullName: '模板隔离回归', role: 'Admin', isActive: true, companyScope: 'DEFAULT', departmentId: 'GENERAL', resetPassword: 'Batch-Peer-2026' }, {}, token);
   const peer = await invoke('Login', { username: 'batch-peer', password: 'Batch-Peer-2026' });
   const privateTemplate = await invoke('CreateUserReportTemplate', { reportType: 'ExportDocument', name: '另一人的私人模板', contentHtml: '' }, {}, peer.accessToken);
@@ -127,12 +127,12 @@ await withOfficeUi('batch-file-workflows-ui', async ({ repo, output, url, invoke
     const longInvoice = await invoke('CreateInvoice', { ...draft, invoiceNo: 'BATCH-LONG-001',
       items: Array.from({ length: 72 }, (_, index) => ({ ...draft.items[0], poNumber: `PO-${index + 1}`,
         styleNo: `STYLE-${String(index + 1).padStart(3, '0')}`, styleName: 'Sample product / 多行商品说明' })) }, {}, token);
-    await saveJob(await invoke('StartInvoiceReportPdfZipDownloadJob', { ...batch, invoiceIds: [longInvoice.id],
+    await saveJob(await invoke('StartInvoiceReportPdfZipDownloadJob', { ...batch, sources: [{id:longInvoice.id,rowVersion:longInvoice.invoice.rowVersion}],
       templatePaths: rebuilt.filter(template => template.reportType === 'ExportDocument').map(template => template.path) }, {}, token), 'rebuilt-long-export-reports.zip');
   }
   const payment = await invoke('CreatePayment', { voucherNo: 'REBUILD-PAY-001', payeeName: '示例收款单位', payerName: '示例支付单位', paymentDate: session.user.businessDate, paymentMethod: '电汇', cnyAmount: "128.5", otherExpense: "128.5" }, {}, token);
   for (const template of rebuilt.filter(template => template.reportType === 'PaymentVoucher')) {
-    await saveJob(await invoke('StartPaymentVoucherPdfDownloadJob', { templatePath: template.path }, { paymentId: payment.payment.id }, token), path.basename(template.name, '.dtpl') + '.pdf');
+    await saveJob(await invoke('StartPaymentVoucherPdfDownloadJob', { rowVersion:payment.payment.rowVersion, templatePath: template.path }, { paymentId: payment.payment.id }, token), path.basename(template.name, '.dtpl') + '.pdf');
   }
 
   const category = await invoke('CreateBusinessAttachmentCategory', { name: '批量交付资料', companyScope: session.user.companyScope, expectedVersion: 0 }, {}, token);

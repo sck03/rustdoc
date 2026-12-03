@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ExportDocManagerApiClient, OrganizationLeader } from "../../api/index.ts";
-import { OrganizationManagerPicker } from "./OrganizationManagerPicker.tsx";
+import { EmployeeAppointmentPicker } from "./EmployeeAppointmentPicker.tsx";
 
 const leaderWorkflows: Record<string, string> = { leave: "请假", overtime: "加班", expense: "报销", travel: "出差", purchase: "采购", general: "通用申请", personnel: "人员变动", room: "会议室", supply: "物品" };
 
@@ -19,7 +19,7 @@ export function OrganizationLeadersEditor({ client, company, primary, value, ini
     </fieldset>)}
     {message && <p role="alert">{message}</p>}
     <button type="button" className="command-button secondary" disabled={!company || value.length >= 10} onClick={() => { setMessage(""); setChoosing(true); }}>添加分管负责人</button>
-  </details>{choosing && <OrganizationManagerPicker client={client} companyCode={company} onClose={() => setChoosing(false)} onSelect={person => {
+  </details>{choosing && <EmployeeAppointmentPicker title="选择分管负责人" client={client} companyCode={company} onClose={() => setChoosing(false)} onSelect={person => {
     setChoosing(false);
     if (person.id === primary || value.some(v => v.employeeId === person.id)) { setMessage("此人员已是主负责人或分管负责人，请选择其他人员。"); return; }
     setNames(current => ({ ...current, [person.id]: `${person.fullName} · ${person.employeeNumber}` }));

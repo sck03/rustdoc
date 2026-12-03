@@ -101,7 +101,6 @@ function ApprovalSettingsEditor({
     publish: boolean;
   } | null>(null);
   const [deployment, setDeployment] = useState<"Publish" | "Disable" | null>(null);
-  const [setupOpen,setSetupOpen]=useState(initial.publications.length===0);
   const {
     draft,
     setDraft,
@@ -166,14 +165,6 @@ function ApprovalSettingsEditor({
       {changedElsewhere && (
         <InlineNotice tone="warning">设置已被其他管理员修改。当前草稿已保留，请核对后重新载入最新设置。</InlineNotice>
       )}
-      {view === "definitions" && !rule && <details className="oa-settings-section" open={setupOpen} onToggle={event=>setSetupOpen(event.currentTarget.open)}><summary>首次启用流程</summary>
-        <ol>
-          <li>{user.capabilities.canManageUsers ? <Link to="/system/organization">核对组织与职责</Link> : "请组织管理员核对负责人及职责"}，<Link to="/office/people">核对人员任职与账号</Link>。</li>
-          <li><Button type="button" onClick={()=>update({view:"handling",definition:null,tab:null})}>配置办理事项与人员</Button></li>
-          <li>在流程定义中设置审批节点并保存。{draft.rules.length} 个流程可按需启用。</li>
-          <li><Button type="button" disabled={hasUnsavedChanges} onClick={()=>setDeployment("Publish")}>选择流程并批量预检</Button>，按具体提示修正后确认发布。</li>
-        </ol>
-      </details>}
       {view !== "runtime" && (
         <form
           ref={formRef}
@@ -192,7 +183,7 @@ function ApprovalSettingsEditor({
             {view === "definitions" && !rule && (
               <div className="office-card-actions"><Button type="button" onClick={() => addApplication()}>
                 新建审批事项
-              </Button><Button type="button" disabled={hasUnsavedChanges} onClick={() => setDeployment("Publish")}>批量发布</Button><Button type="button" disabled={hasUnsavedChanges} onClick={() => setDeployment("Disable")}>批量停用</Button>{hasUnsavedChanges && <span>请先保存当前修改</span>}</div>
+              </Button><Button type="button" disabled={hasUnsavedChanges} onClick={() => setDeployment("Publish")}>批量发布流程</Button><Button type="button" disabled={hasUnsavedChanges} onClick={() => setDeployment("Disable")}>批量停用流程</Button>{hasUnsavedChanges && <span>请先保存当前修改</span>}</div>
             )}
             {view === "definitions" && !rule && (
               <ApprovalDefinitionList
@@ -273,10 +264,10 @@ function ApprovalSettingsEditor({
                 {tab === "publish" && (
                   <div className="office-card-actions">
                     <Button type="button" onClick={() => simulate(false)}>
-                      模拟当前流程
+                      模拟员工申请
                     </Button>
                     <Button type="button" onClick={() => simulate(true)}>
-                      仿真并发布此流程
+                      按样例发布
                     </Button>
                     {publication?.enabled && (
                       <Button type="button" onClick={() => void disable(rule.key)}>

@@ -142,7 +142,7 @@ export async function verifyDesktopBlankGrid({ run, request, token, businessDate
   const payment = await request('CreatePayment', token, { voucherNo: 'BLANK-GRID-001', invoiceNo: 'GRID-2026', payeeName: '空白设计收款方', payerName: '空白设计付款单位', paymentDate: businessDate, paymentMethod: '电汇', cnyAmount: "128.5" });
   assert.equal(payment.status, 201);
   const pdf = path.join(output, 'desktop-blank-grid.pdf');
-  const job = await request('StartPaymentVoucherPdfSaveToPathJob', token, { templatePath: `user-template:${created.body.id}`, destinationPath: pdf }, { paymentId: payment.body.payment.id });
+  const job = await request('StartPaymentVoucherPdfSaveToPathJob', token, { rowVersion: payment.body.payment.rowVersion, templatePath: `user-template:${created.body.id}`, destinationPath: pdf }, { paymentId: payment.body.payment.id });
   assert.equal(job.status, 202);
   await waitFor(() => fs.existsSync(pdf), 30000, 'Blank grid PDF did not complete');
   assert.equal(fs.readFileSync(pdf).subarray(0, 5).toString(), '%PDF-');
@@ -159,7 +159,7 @@ export async function verifyDesktopBlankGrid({ run, request, token, businessDate
   assert.equal(customPage.widthHundredthMm, 8015); assert.equal(customPage.heightHundredthMm, 18025);
   await captureScreenshot(cdp, path.join(output, 'Full-custom-paper-designer.png'), { captureBeyondViewport: false });
   const customPdf = path.join(output, 'desktop-custom-paper.pdf');
-  const customJob = await request('StartPaymentVoucherPdfSaveToPathJob', token, { templatePath: `user-template:${created.body.id}`, destinationPath: customPdf }, { paymentId: payment.body.payment.id });
+  const customJob = await request('StartPaymentVoucherPdfSaveToPathJob', token, { rowVersion: payment.body.payment.rowVersion, templatePath: `user-template:${created.body.id}`, destinationPath: customPdf }, { paymentId: payment.body.payment.id });
   assert.equal(customJob.status, 202);
   await waitFor(() => fs.existsSync(customPdf), 30000, 'Custom paper PDF did not complete');
 }

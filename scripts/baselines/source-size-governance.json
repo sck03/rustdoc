@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "capturedAt": "2026-09-13",
-  "updatedAt": "2026-12-01",
-  "reviewNotes": "2026-12-01 reviewed growth since d481a70a: import-preview receipts, workflow qualification/fulfillment and their regressions in 16e83592/95fa10ca; this batch shares paged reference selection and bounds incremental HS preview reads. Refresh only the four affected aggregate baselines to measured totals, retaining per-file ceilings and future-growth allowances. No minification, generated-code inclusion or removed assertions. Evidence: docs/archive/2026-12/2026-12-01候选选择税则预检与资源清理.md. Prior baselines retained in Git. Document-output batch: reviewed +295 Rust production lines for shared output context, version checks, aggregate rendering budget and regression assertions; invoice mail moved out of the SMTP module. Refresh only Rust native production to measured 130204, retaining the 900-line file ceiling and 75-line growth allowance. Evidence: docs/archive/2026-12/2026-12-01单据输出邮件一致性与定向清理.md.",
+  "updatedAt": "2026-12-03",
+  "reviewNotes": "2026-12-01 reviewed growth since d481a70a: import-preview receipts, workflow qualification/fulfillment and their regressions in 16e83592/95fa10ca; this batch shares paged reference selection and bounds incremental HS preview reads. Refresh only the four affected aggregate baselines to measured totals, retaining per-file ceilings and future-growth allowances. No minification, generated-code inclusion or removed assertions. Evidence: docs/archive/2026-12/2026-12-01候选选择税则预检与资源清理.md. Prior baselines retained in Git. Document-output batch: reviewed +295 Rust production lines for shared output context, version checks, aggregate rendering budget and regression assertions; invoice mail moved out of the SMTP module. Refresh only Rust native production to measured 130204, retaining the 900-line file ceiling and 75-line growth allowance. Evidence: docs/archive/2026-12/2026-12-01单据输出邮件一致性与定向清理.md. 2026-12-03: reviewed manual publication, shared output source checks, contract response budgets and their regressions: Rust native production 130457 (+253), tests/examples 43184 (+143). Preserve all per-file limits and future growth allowances. Evidence: docs/archive/2026-12/2026-12-03手动批量发布与输出一致性修复.md. Test-fixture alignment: automation source 35208 (+165), explicit applicant samples and real response contracts; keep its 150-line growth allowance.",
   "rules": [
     {
       "name": "repository web production default",
@@ -38,9 +38,9 @@
       "filePattern": "^.+\\.rs$",
       "excludePattern": "/(?:tests|examples)/|/generated_api\\.rs$",
       "maximumLines": 900,
-      "baselineAggregateLines": 130204,
+      "baselineAggregateLines": 130457,
       "maximumAggregateGrowthLines": 75,
-      "maximumAggregateLines": 130279,
+      "maximumAggregateLines": 130532,
       "reportFiles": false
     },
     {
@@ -52,9 +52,9 @@
       "filePattern": "^.+\\.rs$",
       "relativePathPattern": "/(?:tests|examples)/",
       "maximumLines": 1200,
-      "baselineAggregateLines": 43041,
+      "baselineAggregateLines": 43184,
       "maximumAggregateGrowthLines": 120,
-      "maximumAggregateLines": 43161,
+      "maximumAggregateLines": 43304,
       "reportFiles": false
     },
     {
@@ -67,9 +67,9 @@
       "filePattern": "^.+\\.(?:mjs|ps1|cmd|yml|yaml)$",
       "excludePattern": "^(?:scripts/[^/]*native[^/]*\\.(?:mjs|ps1|cmd)$|deploy/rust-native/|\\.github/workflows/rust-native-validation\\.yml$)",
       "maximumLines": 2300,
-      "baselineAggregateLines": 35043,
+      "baselineAggregateLines": 35208,
       "maximumAggregateGrowthLines": 150,
-      "maximumAggregateLines": 35193,
+      "maximumAggregateLines": 35358,
       "reportFiles": false
     },
     {

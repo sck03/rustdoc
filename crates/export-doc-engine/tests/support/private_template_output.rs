@@ -38,7 +38,8 @@ fn saved_private_template_prints_without_publish_or_share_permission() {
         )
         .unwrap();
     let parameters = [("invoiceId", invoice.id.to_string())];
-    let body = json!({"templatePath":template_path,"withSeal":false});
+    let body =
+        json!({"rowVersion":invoice.row_version,"templatePath":template_path,"withSeal":false});
     let preview: Value = owner
         .json(
             PREVIEW_INVOICE_REPORT_HTML,

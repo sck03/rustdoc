@@ -25,7 +25,22 @@ pub fn json_response_bytes(operation: &str) -> usize {
         .filter(|bytes| *bytes > 0 && *bytes <= MAX_JSON_RESPONSE_BYTES as u64)
         .expect("generated JSON response capacity") as usize
 }
-pub(crate) fn response_schema_bytes(schema: &str) -> usize {
+pub(crate) fn response_schema_bytes(operation: &str, schema: &str) -> usize {
+    // These handlers return a newly accepted job with fixed title/status, bounded
+    // identity and no result/failure payload. Completed job queries retain their budget.
+    if schema == "BackgroundJobSnapshot"
+        && matches!(
+            operation,
+            "StartInvoiceReportPdfDownloadJob"
+                | "StartInvoiceReportPdfSaveToPathJob"
+                | "StartInvoiceReportPdfZipDownloadJob"
+                | "StartInvoiceReportPdfZipSaveToPathJob"
+                | "StartPaymentVoucherPdfDownloadJob"
+                | "StartPaymentVoucherPdfSaveToPathJob"
+        )
+    {
+        return 64 * 1024;
+    }
     match schema {
         "ApiCommandResponse"
         | "ApiSupplierProductLinkDto"
@@ -73,6 +88,23 @@ pub fn seconds(operation: &str) -> u64 {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn accepted_pdf_jobs_do_not_reserve_a_full_result_buffer() {
+        for id in [
+            "StartInvoiceReportPdfDownloadJob",
+            "StartInvoiceReportPdfSaveToPathJob",
+            "StartInvoiceReportPdfZipDownloadJob",
+            "StartInvoiceReportPdfZipSaveToPathJob",
+            "StartPaymentVoucherPdfDownloadJob",
+            "StartPaymentVoucherPdfSaveToPathJob",
+        ] {
+            assert_eq!(super::json_response_bytes(id), 64 * 1024, "{id}");
+        }
+        assert_eq!(
+            super::json_response_bytes("GetJob"),
+            super::MAX_JSON_RESPONSE_BYTES
+        );
+    }
     #[test]
     fn long_running_operations_publish_their_execution_budgets() {
         let document = crate::openapi::document();

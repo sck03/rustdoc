@@ -159,7 +159,7 @@ try {
   await read("document.querySelector('[aria-label=\"选择发票 INV-21\"]').click()"); await clickText("生成批量报表");
   await waitFor("document.querySelector('[aria-label=\"批量报表 ZIP 任务\"] button[type=submit]')?.disabled===false");
   await read("document.querySelector('[aria-label=\"批量报表 ZIP 任务\"] button[type=submit]').click()"); await waitFor("document.body.innerText.includes('测试依赖不可用')");
-  assert.deepEqual(await read("window.__calls.find(c=>c.name==='batchExport').input.body.invoiceIds"), [1, 21]); await audit("invoice-cross-page-batch");
+  assert.deepEqual(await read("window.__calls.find(c=>c.name==='batchExport').input.body.sources"), [{id:1,rowVersion:'1'},{id:21,rowVersion:'1'}]); await audit("invoice-cross-page-batch");
   fs.writeFileSync(path.join(output, "summary.json"), JSON.stringify({ passed: results.length, results }, null, 2));
   process.stdout.write('Navigation reorganization UI passed (' + results.length + ' cases).\n');
 } finally {

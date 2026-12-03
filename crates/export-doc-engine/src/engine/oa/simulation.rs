@@ -26,6 +26,19 @@ pub(super) fn simulate_in(tx: &Connection, actor: &Actor, body: &Value) -> Resul
     }
     super::business_nodes::instantiate_standard(&mut rule)?;
     rule.validate().map_err(invalid)?;
+    let plan = route(tx, actor, &rule, body)?;
+    Ok(
+        json!({"approvalPlan":plan["approvalPlan"],"notes":plan["approvalRoutingNotes"],"catalogRevision":super::publication_coverage::revision(tx,&actor.company)?}),
+    )
+}
+
+/// Resolve one sample against the already checked definition. Every actor is still read live.
+pub(super) fn route(
+    tx: &Connection,
+    actor: &Actor,
+    rule: &ApprovalRule,
+    body: &Value,
+) -> Result<Value> {
     let mut person = super::super::personnel_organization::active_person(
         tx,
         &actor.company,
@@ -76,11 +89,23 @@ pub(super) fn simulate_in(tx: &Connection, actor: &Actor, body: &Value) -> Resul
         }
         Ok(Some(value))
     };
+    let duration = decimal("duration")?;
+    if rule.kind == "overtime" {
+        let minutes = duration
+            .and_then(|hours| hours.checked_mul(Decimal::from(60)))
+            .ok_or_else(|| invalid("请填写有效的加班时长。"))?;
+        export_doc_domain::oa::validate_overtime_minutes(minutes).map_err(|cause| {
+            invalid(cause).at(
+                "duration",
+                "请按小时填写 0.25–24 小时，且换算后为整数分钟。",
+            )
+        })?;
+    }
     let context = ConditionContext {
         form_values: super::custom_forms::values(body)?,
         amount: decimal("amount")?,
         currency: text(&body, "currency"),
-        duration: decimal("duration")?,
+        duration,
         department: appointment.department_id.clone(),
         category: text(&body, "category"),
         service_id: text(&body, "serviceId"),
@@ -106,11 +131,9 @@ pub(super) fn simulate_in(tx: &Connection, actor: &Actor, body: &Value) -> Resul
     row["category"] = body["category"].clone();
     row["serviceId"] = body["serviceId"].clone();
     row["serviceRevision"] = body["serviceRevision"].clone();
-    super::approval_routing::build_plan(tx, &actor, &mut row, &person, &rule, 1, &context)?;
+    super::approval_routing::build_plan(tx, actor, &mut row, &person, rule, 1, &context)?;
     row["approvalPlan"]["policyVersion"] = json!(0);
-    Ok(
-        json!({"approvalPlan":row["approvalPlan"],"notes":row["approvalRoutingNotes"],"catalogRevision":super::publication_coverage::revision(tx,&actor.company)?}),
-    )
+    Ok(row)
 }
 
 pub(in crate::engine) fn units(store: &store::Store, actor: &Actor) -> Result<Value> {

@@ -6,7 +6,32 @@ use std::collections::HashSet;
 pub(super) fn revision(tx: &Connection, company: &str) -> Result<i64> {
     settings_store::service_revision(tx, company)
 }
-pub(super) fn observe(result: &Value, reached: &mut HashSet<String>) {
+pub(super) fn verify(
+    tx: &Connection,
+    actor: &Actor,
+    rule: &ApprovalRule,
+    samples: &[Value],
+    revision: i64,
+) -> Result<()> {
+    if !(1..=20).contains(&samples.len()) {
+        return Err(invalid("发布前须提供 1–20 个通过核验的任职样例。"));
+    }
+    let mut reached = HashSet::new();
+    for sample in samples {
+        if rule.kind == "general"
+            && sample["catalogRevision"]
+                .as_i64()
+                .is_some_and(|v| v != revision)
+        {
+            return Err(conflict("办理事项目录已变更，请重新模拟并核对发布样例。"));
+        }
+        observe(&simulation::route(tx, actor, rule, sample)?, &mut reached);
+    }
+    validate(tx, actor, rule, samples, &mut reached)?;
+    branches(rule, &reached)
+}
+
+fn observe(result: &Value, reached: &mut HashSet<String>) {
     for node in result["approvalPlan"]["nodes"]
         .as_array()
         .into_iter()
@@ -17,17 +42,16 @@ pub(super) fn observe(result: &Value, reached: &mut HashSet<String>) {
         }
     }
 }
-pub(super) fn validate(
+fn validate(
     tx: &Connection,
     actor: &Actor,
     rule: &ApprovalRule,
     samples: &[Value],
-) -> Result<HashSet<String>> {
-    let mut reached = HashSet::new();
+    reached: &mut HashSet<String>,
+) -> Result<()> {
     if rule.kind != "general" {
-        return Ok(reached);
+        return Ok(());
     }
-    let definition = serde_json::to_value(rule)?;
     for (category, name) in export_doc_contracts::native_contract::general_categories::CATEGORIES {
         let required = rule.general_handling.get(*category) == Some(&HandlingRequirement::Required);
         let mut after = String::new();
@@ -56,11 +80,15 @@ pub(super) fn validate(
                 .find(|s| s["category"] == *category)
                 .ok_or_else(|| invalid(format!("发布核验缺少“{name}”类别的人员任职样例。")))?;
             for service in &page {
+                if sample["serviceId"] == service["key"]
+                    && sample["serviceRevision"] == service["revision"]
+                {
+                    continue; // Already resolved this exact example above.
+                }
                 let mut input = sample.clone();
-                input["definition"] = definition.clone();
                 input["serviceId"] = service["key"].clone();
                 input["serviceRevision"] = service["revision"].clone();
-                let result = simulation::simulate_in(tx, actor, &input).map_err(|mut cause| {
+                let result = simulation::route(tx, actor, rule, &input).map_err(|mut cause| {
                     if matches!(cause.status, Some(400 | 403 | 409)) {
                         cause.message = format!(
                             "发布核验：{name}／{}：{}",
@@ -70,13 +98,12 @@ pub(super) fn validate(
                     }
                     cause
                 })?;
-                observe(&result, &mut reached);
+                observe(&result, reached);
             }
-            if after.is_empty() && !required {
+            if after.is_empty() && !required && !text(sample, "serviceId").is_empty() {
                 let mut input = sample.clone();
-                input["definition"] = definition.clone();
                 input["serviceId"] = json!("");
-                observe(&simulation::simulate_in(tx, actor, &input)?, &mut reached);
+                observe(&simulation::route(tx, actor, rule, &input)?, reached);
             }
             if page.len() < 100 {
                 break;
@@ -84,14 +111,19 @@ pub(super) fn validate(
             after = text(page.last().unwrap(), "key");
         }
     }
-    Ok(reached)
+    Ok(())
 }
 
-pub(super) fn branches(rule: &ApprovalRule, reached: &HashSet<String>) -> Result<()> {
+fn branches(rule: &ApprovalRule, reached: &HashSet<String>) -> Result<()> {
     for stage in &rule.stages {
         let conditional = !stage.conditions.is_empty() || !stage.condition_groups.is_empty();
         if conditional && !reached.contains(&stage.key) {
-            return Err(invalid(format!("节点“{}”的条件路线尚未被样例覆盖，请在单项仿真中补充能命中该节点的人员、类别、事项或金额后发布。",stage.name)).at("samples","补充条件分支样例并重新预检。"));
+            return Err(
+                invalid(format!("节点“{}”的条件路线尚未被样例覆盖。", stage.name)).at(
+                    "samples",
+                    "请在“按样例发布”中补充能命中该节点的员工、类别、事项或金额。",
+                ),
+            );
         }
         for branch in &stage.branches {
             if !reached.contains(&branch.target) {
@@ -99,7 +131,10 @@ pub(super) fn branches(rule: &ApprovalRule, reached: &HashSet<String>) -> Result
                     "节点“{}”通向“{}”的分支尚未被样例覆盖，请补充该路线的仿真样例。",
                     stage.name, branch.target
                 ))
-                .at("samples", "默认分支和每条条件分支都须通过仿真。"));
+                .at(
+                    "samples",
+                    "请在“按样例发布”中补充默认分支和各条件分支的样例。",
+                ));
             }
         }
     }

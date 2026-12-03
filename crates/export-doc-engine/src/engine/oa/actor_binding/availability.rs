@@ -137,13 +137,12 @@ pub(in crate::engine::oa) fn origin_available(
             let key = text(row, "serviceId");
             if !key.is_empty() {
                 let employee = store::get(tx, "people", person)?;
-                return Ok(handling::services(tx, &text(row, "companyScope"))?
-                    .iter()
-                    .any(|s| {
-                        s["key"] == key
-                            && s["handlerUserIds"]
-                                .as_array()
-                                .is_some_and(|ids| ids.contains(&employee["account"]["id"]))
+                return Ok(tx
+                    .get_handling_service(&text(row, "companyScope"), &key)?
+                    .is_some_and(|s| {
+                        s["handlerUserIds"]
+                            .as_array()
+                            .is_some_and(|ids| ids.contains(&employee["account"]["id"]))
                     }));
             }
         }

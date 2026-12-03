@@ -23,13 +23,13 @@ await require("esbuild").build({ stdin: { contents: `
   export { getDefaultWorkspaceRoute } from ${source("app/productEdition.ts")};
   export { isRouteAccessAllowed } from ${source("app/routeAccess.ts")};
   export { createRequestKey } from ${source("ui/createRequestKey.ts")};
-  export { ApiError } from ${source("api/index.ts")};
+  export { ApiError, ApiResponseFormatError } from ${source("api/index.ts")};
   export { acknowledgedCommands } from ${source("features/office/officeCommands.ts")};
   export { oaApi } from ${source("features/oa/oaApi.ts")};
   export { officeRequestApi } from ${source("features/office/officeRequestApi.ts")};
 `, loader: "ts", resolveDir: web }, bundle: true, platform: "node", format: "esm", outfile: bundle, logLevel: "silent" });
 const { office, oa, personnel, organization, communication, navigation, getDefaultWorkspaceRoute, isRouteAccessAllowed, createRequestKey, formReferenceLabels, departmentSelfRouting } = await import(pathToFileURL(bundle).href);
-const { ApiError, acknowledgedCommands, oaApi, officeRequestApi } = await import(pathToFileURL(bundle).href);
+const { ApiError, ApiResponseFormatError, acknowledgedCommands, oaApi, officeRequestApi } = await import(pathToFileURL(bundle).href);
 for (const kind of ["rooms", "supplies"]) {
   const statuses = office.officeRequestStatuses(kind);
   assert(statuses.includes("Suspended") && statuses.includes("Terminated"));
@@ -37,13 +37,14 @@ for (const kind of ["rooms", "supplies"]) {
   assert.equal(new Set(statuses).size, statuses.length);
 }
 // Exercise the real adapters: a lost response must query the same actor's receipt without resending.
+for (const failure of [new TypeError("lost response"), new ApiResponseFormatError(200, "JSON", "POST")]) {
 for (const kind of ["personnel", "leave", "overtime", "expense", "travel", "purchase", "general", "rooms", "supplies"]) {
   const calls = [], saved = { id: 7, versionNumber: 3 }, body = { commandKey: createRequestKey(), expectedVersion: 2 };
   const client = new Proxy({}, { get: (_target, name) => async (request, init) => {
     calls.push({ name, request, init });
     if (name.endsWith("CommandResult")) return { commandKey: body.commandKey, committedVersion: 3 };
     if (name.startsWith("get")) return saved;
-    throw new TypeError("lost response");
+    throw failure;
   } });
   const api = ["rooms", "supplies"].includes(kind) ? officeRequestApi(client, kind) : oaApi(client, kind);
   const init = { signal: new AbortController().signal };
@@ -52,6 +53,7 @@ for (const kind of ["personnel", "leave", "overtime", "expense", "travel", "purc
   assert.equal(calls[1].request.commandKey, calls[0].request.body.commandKey);
   assert.equal(calls[1].request.id, 7);
   assert(calls.every(call => call.init === init));
+}
 }
 for (const stage of ["send", "receipt", "refresh"]) {
   const controller = new AbortController(), aborted = new DOMException("cancelled", "AbortError");

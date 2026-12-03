@@ -38,6 +38,7 @@ export default function createApi(transport: ApiTransport) {
     init = { timeoutMs: 86400000, ...init };
     const path = "/api/tools/container-packing/pdf/download";
     return transport.request<Blob>("POST", path, {
+      response: { file: "application/pdf" },
       body: request.body,
       init,
     });
@@ -113,6 +114,7 @@ export default function createApi(transport: ApiTransport) {
   previewOcrImage(request: PreviewOcrImageRequest = {}, init?: ApiRequestInit): Promise<Blob> {
     const path = "/api/tools/ocr/preview-image";
     return transport.request<Blob>("GET", path, {
+      response: { file: "application/octet-stream" },
       query: {
         "filePath": request.filePath,
       },
@@ -140,6 +142,7 @@ export default function createApi(transport: ApiTransport) {
   previewUploadedOcrImage(request: PreviewUploadedOcrImageRequest, init?: ApiRequestInit): Promise<Blob> {
     const path = "/api/tools/ocr/preview-image";
     return transport.request<Blob>("POST", path, {
+      response: { file: "application/octet-stream" },
       body: request.body,
       init,
     });

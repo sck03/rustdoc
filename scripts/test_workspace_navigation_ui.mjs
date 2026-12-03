@@ -159,7 +159,7 @@ try {
   await click('.report-template-checklist input[value="invoice_template.dtpl"]');
   await click('.report-template-checklist input[value="packing_list_template.dtpl"]');
   await click('[aria-label="批量报表 ZIP 任务"] button[type=submit]'); await waitFor("window.__requests.some(request=>request.kind==='zip')");
-  assert.deepEqual(await read("window.__requests.find(request=>request.kind==='zip').body.invoiceIds"), [41]);
+  assert.deepEqual(await read("window.__requests.find(request=>request.kind==='zip').body.sources.map(source=>source.id)"), [41]);
   assert.deepEqual(await read("window.__requests.find(request=>request.kind==='zip').body.templatePaths"), ['invoice_template.dtpl','packing_list_template.dtpl']);
   await waitFor("document.body.innerText.includes('模拟依赖不可用')"); results.push("batch-selection-submit-and-error");
   fs.writeFileSync(path.join(output, "summary.json"), JSON.stringify({ passed: results.length, results }, null, 2));
