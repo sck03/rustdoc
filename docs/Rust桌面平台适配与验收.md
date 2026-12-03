@@ -8,6 +8,8 @@
 
 ## 平台边界
 
+2026-12-03：Windows x64 GNU locked Debug Full 测试包完成实际 WebView2、空白报表设计、表格编辑、CDP 中文输入、PDF/ZIP、OCR、OA、组织与关闭清理验证。包身份为 0.1.2+git.0e96b6a11d05；不把这份 GNU 本机证据视为 MSVC 发布或其它设备的原生窗口／输入法验收。当前全平台 CI 和完整本地记录见[本批验收](./archive/2026-12/2026-12-03手动批量发布与输出一致性修复.md)。
+
 2026-11-07 本批 Windows x64 GNU / locked Release 的 Document、Sales、Full 包为 `artifacts/refactor-desktop/ExportDocManager.Tauri.{Document,Sales,Full}`，运行标识均为 `0.1.2+git.abd46f540947`。三版实际 WebView2、版别权限和退出检查通过；Full 完整业务/OCR/设计器及 16 页 PDF 渲染检查通过，正常/重复/宿主异常退出与独立窗口回归中每实例六个 WebView2 进程归零。普通字段真实拼音提交与汇率、表格数量逐键小数输入通过；表格中文/全角数字另经 WebView 组合输入验证。Windows 原生捕获仍报 `0x80004002`，表格系统候选提交时的自动化失焦待复验，不将 CDP 组合或中文粘贴等同完整系统 IME 验收。具体证据见[本次台账](./archive/2026-11/2026-11-06重构实施与验收记录.md)。
 
 | 平台 | Rust target | 显示组件 | 验收边界 |
