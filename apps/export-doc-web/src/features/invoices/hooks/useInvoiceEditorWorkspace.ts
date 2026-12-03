@@ -13,7 +13,7 @@ import { useServerDraftSync } from "../../../ui/serverDraftSync.tsx";
 import { useConfirmation } from "../../../ui/confirmationContext.ts";
 import { useScopedConfirmation } from "../../../ui/useScopedConfirmation.ts";
 import { hasCustomOptionValue } from "../../custom-options/customOptionModel.ts";
-import { canDeleteInvoiceStatus, canUnverifyInvoiceStatus, canTransitionInvoiceStatus, createEmptyInvoice, getCounterpartInvoiceType, getInvoiceStatusActionLabel, getNextInvoiceStatus, isInvoiceEditableStatus, createInvoiceDetailsProjector, normalizeInvoiceForSave, normalizeInvoiceStatus, normalizeInvoiceType, readRouteInvoiceDraft, uppercaseInvoiceEnglishText } from "../invoiceModel.ts";
+import { canDeleteInvoiceStatus, canUnverifyInvoiceStatus, canTransitionInvoiceStatus, createEmptyInvoice, getCounterpartInvoiceType, getInvoiceStatusActionLabel, getInvoiceStatusLabel, getNextInvoiceStatus, isInvoiceEditableStatus, createInvoiceDetailsProjector, normalizeInvoiceForSave, normalizeInvoiceStatus, normalizeInvoiceType, readRouteInvoiceDraft, uppercaseInvoiceEnglishText } from "../invoiceModel.ts";
 import { createInvoiceDraftComparer } from "../invoiceDraftEquality.ts";
 import { buildInvoiceSnapshot, readInvoiceItemBlankRowCount } from "../invoiceEditorHelpers.ts";
 import { useInvoiceEditorReferenceData } from "../useInvoiceEditorReferenceData.ts";
@@ -187,7 +187,7 @@ export function useInvoiceEditorWorkspace({ businessDate, client, mode }: {
   const invoiceItemBlankRowCount = readInvoiceItemBlankRowCount(settingsQuery.data?.settings);
   const targetInvoiceType = getCounterpartInvoiceType(invoice?.type);
   const cloneInvoiceTypeLabel = `生成${targetInvoiceType}`;
-  const canUnverifyInvoice = !isNew && isInvoiceIdValid && canUnverifyInvoiceStatus(invoice?.status);
+  const canUnverifyInvoice = invoicePermission.canOperate && !isNew && isInvoiceIdValid && canUnverifyInvoiceStatus(invoice?.status);
   const normalizedDetails = useMemo(
     () => invoice ? projectDetails(invoice) : undefined,
     [projectDetails, invoice?.items, invoice?.exchangeRate, invoice?.currency],
@@ -332,11 +332,11 @@ export function useInvoiceEditorWorkspace({ businessDate, client, mode }: {
   }
 
   async function handleUnverifyInvoice() {
-    if (!invoicePermission.canManage || !invoice || isNew || !isInvoiceIdValid || !canUnverifyInvoiceStatus(invoice.status)) {
+    if (!invoice || !canUnverifyInvoice) {
       return;
     }
 
-    const currentStatus = normalizeInvoiceStatus(invoice.status);
+    const currentStatus = getInvoiceStatusLabel(invoice.status);
     if (!await requestConfirmation({
       title: "反审核发票",
       description: `当前状态“${currentStatus}”将退回草稿并允许继续编辑。`,
@@ -387,7 +387,7 @@ export function useInvoiceEditorWorkspace({ businessDate, client, mode }: {
     if (!await requestConfirmation({
       title: requestedTarget === "Cancelled" ? "作废发票" : getInvoiceStatusActionLabel(invoice.status),
       description: `将发票状态变更为“${targetLabel}”。`,
-      details: ["状态变更会写入审计记录。", "如需继续编辑，锁定状态必须由管理人员反审核。"],
+      details: ["状态变更会写入审计记录。", requestedTarget === "Cancelled" ? "作废后不能反审核或继续编辑。" : "需要修改时，可反审核退回草稿。"],
       confirmLabel: `确认${targetLabel}`,
       tone: requestedTarget === "Cancelled" ? "danger" : "warning",
     })) {

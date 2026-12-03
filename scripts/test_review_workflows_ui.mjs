@@ -4,6 +4,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { withOfficeUi } from './lib/native-office-ui.mjs';
 import { verifyBusinessWorkspaceLayouts } from './lib/workspace-layout-review.mjs';
+import { verifyOwnInvoiceUnverify } from './lib/invoice-own-unverify-review.mjs';
 
 await withOfficeUi('review-workflows-ui',async({repo,output,require,url,invoke,openPage})=>{
   const login=await invoke('Login',{username:'oa-review',password:'Review-2026-Test'});
@@ -39,6 +40,7 @@ await withOfficeUi('review-workflows-ui',async({repo,output,require,url,invoke,o
   await verifyBusinessWorkspaceLayouts({ page, invoke, token, url, output, businessDate: login.user.businessDate, require });
   const statusDraft={...createEmptyInvoice(login.user.businessDate),invoiceNo:'STATUS-REVIEW',exporterNameEN:'Sample exporter',customerNameEN:'Sample customer',currency:'USD',destinationCountry:'NETHERLANDS',portOfLoading:'NINGBO',portOfDestination:'ROTTERDAM',
     items:[{...createEmptyInvoiceItem(),styleNo:'SAMPLE',styleName:'Sample product',hsCode:'6109100010',quantity:"10",unitPrice:"10",totalPrice:"100"}]};
+  const ownInvoiceUnverify = await verifyOwnInvoiceUnverify({ invoke, openPage, url, output, adminToken: token, draft: statusDraft });
   const created=await invoke('CreateInvoice',statusDraft,{},token), id=created.id;
   let statusInvoice=created.invoice;
   for(const [operation,targetStatus,note] of [['TransitionInvoiceStatus','Verified','核对通过'],['UnverifyInvoice','Draft','修正商品资料']]) {
@@ -89,5 +91,5 @@ await withOfficeUi('review-workflows-ui',async({repo,output,require,url,invoke,o
   assert.deepEqual(await page.evaluate(async()=>(await window.axe.run(document.querySelector('[data-ui=workspace]'))).violations.filter(v=>['serious','critical'].includes(v.impact)).map(v=>v.id)),[]);
   const metrics=await invoke('GetRuntimeMetrics',undefined,{},token);
   assert.equal(metrics.http.downloadCapacity,8);assert('downloads' in metrics.http);
-  fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({currencyGroups:['CNY','USD'],templateRestoredVersion:3,httpMetrics:metrics.http},null,2));
+  fs.writeFileSync(path.join(output,'result.json'),JSON.stringify({currencyGroups:['CNY','USD'],templateRestoredVersion:3,ownInvoiceUnverify,httpMetrics:metrics.http},null,2));
 });

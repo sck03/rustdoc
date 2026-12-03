@@ -191,7 +191,7 @@ function InvoiceEditor({
             hasUnsavedChanges={hasUnsavedInvoiceChanges}
             canOpenSingleWindowDocuments={!isNew && isInvoiceIdValid && singleWindowPermission.canOperate}
             canCloneInvoiceType={!isNew && isInvoiceIdValid && invoicePermission.canOperate}
-            canUnverifyInvoice={invoicePermission.canManage && canUnverifyInvoice}
+            canUnverifyInvoice={canUnverifyInvoice}
             canTransitionStatus={!isNew && isInvoiceIdValid && invoicePermission.canOperate && Boolean(getNextInvoiceStatus(invoice.status))}
             canCancelStatus={!isNew && isInvoiceIdValid && invoicePermission.canManage && normalizeInvoiceStatus(invoice.status) !== "Cancelled"}
             canUseAdvancedTools={workspaceDeviceCapabilities.canUseAdvancedTools}
