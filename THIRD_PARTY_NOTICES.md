@@ -369,7 +369,7 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | phf_shared | 0.13.1 | MIT | rust-workspace |
 | cargo | phf_shared | 0.14.0 | MIT | rust-workspace |
 | cargo | pico-args | 0.5.0 | MIT | rust-workspace |
-| cargo | pin-project-lite | 0.2.18 | Apache-2.0 OR MIT | ocr, rust-workspace |
+| cargo | pin-project-lite | 0.2.19 | Apache-2.0 OR MIT | ocr, rust-workspace |
 | cargo | piper | 0.2.5 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | piston-float | 1.0.1 | MIT | rust-workspace |
 | cargo | pkg-config | 0.3.34 | MIT OR Apache-2.0 | rust-workspace |

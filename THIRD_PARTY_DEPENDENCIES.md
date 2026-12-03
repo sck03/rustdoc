@@ -515,7 +515,7 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | phf_shared | 0.13.1 | MIT | rust-workspace |
 | phf_shared | 0.14.0 | MIT | rust-workspace |
 | pico-args | 0.5.0 | MIT | rust-workspace |
-| pin-project-lite | 0.2.18 | Apache-2.0 OR MIT | ocr, rust-workspace |
+| pin-project-lite | 0.2.19 | Apache-2.0 OR MIT | ocr, rust-workspace |
 | piper | 0.2.5 | MIT OR Apache-2.0 | rust-workspace |
 | piston-float | 1.0.1 | MIT | rust-workspace |
 | pkg-config | 0.3.34 | MIT OR Apache-2.0 | rust-workspace |
