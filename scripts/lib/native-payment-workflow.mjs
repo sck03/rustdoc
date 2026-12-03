@@ -33,7 +33,8 @@ export async function verifyDesktopPayment({ run, request, staff, cdp, output })
   await enterField('amounts', 'USD 金额', '99999999999999.99');
   await run("document.querySelector('#payment-editor-navigation button[type=submit]').click(); true");
   await wait("document.body.innerText.includes('付款报销已保存。')");
-  assert.equal((await request('GetPayment', staff.accessToken, undefined, { id: payment.id })).body.usdAmount, "99999999999999.99", 'Desktop input, save and reload preserve the exact decimal');
+  const saved = (await request('GetPayment', staff.accessToken, undefined, { id: payment.id })).body;
+  assert.equal(saved.usdAmount, "99999999999999.99", 'Desktop input, save and reload preserve the exact decimal');
   await run("document.querySelector('#payment-tab-report').click(); true");
   await wait(`Boolean(${button('预览')} && !${button('预览')}.disabled)`);
   await run(`${button('预览')}.click(); true`);
@@ -42,7 +43,7 @@ export async function verifyDesktopPayment({ run, request, staff, cdp, output })
   const pdfPath = path.join(output, 'desktop-payment.pdf');
   const templatePath = await run(`${panel}.querySelector('select').value`);
   const job = await request('StartPaymentVoucherPdfSaveToPathJob', staff.accessToken,
-    { rowVersion: payment.rowVersion, templatePath, destinationPath: pdfPath }, { paymentId: payment.id });
+    { rowVersion: saved.rowVersion, templatePath, destinationPath: pdfPath }, { paymentId: payment.id });
   assert.equal(job.status, 202, 'Desktop PDF job accepted');
   const completed = await waitFor(async () => {
     const result = await request('GetJob', staff.accessToken, undefined, { jobId: job.body.jobId });
@@ -56,7 +57,7 @@ export async function verifyDesktopPayment({ run, request, staff, cdp, output })
   assert(expenseTemplate, 'Expense template is available to the payment user');
   const expensePath = path.join(output, 'desktop-expense.pdf');
   const expenseJob = await request('StartPaymentVoucherPdfSaveToPathJob', staff.accessToken,
-    { rowVersion: payment.rowVersion, templatePath: expenseTemplate, destinationPath: expensePath }, { paymentId: payment.id });
+    { rowVersion: saved.rowVersion, templatePath: expenseTemplate, destinationPath: expensePath }, { paymentId: payment.id });
   assert.equal(expenseJob.status, 202);
   await waitFor(() => fs.existsSync(expensePath), 30000, 'Actual expense PDF did not complete');
   assert.equal(fs.readFileSync(expensePath).subarray(0, 5).toString(), '%PDF-');

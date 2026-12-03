@@ -79,7 +79,7 @@ export async function verifyEntryTemplateDesigner({ run, request, token, cdp, ou
   await wait(`document.querySelector(${JSON.stringify(selector)})?.textContent.includes('Gross kg')`);
   const normal = await request('CreateInvoice', token, { ...originalDraft, invoiceNo: 'ENTRY-NORMAL', useEntryPrintRows: false });
   assert.equal(normal.status, 201);
-  for (const [mode, record] of [['entries', invoice], ['products', normal.body]]) {
+  for (const [mode, record] of [['entries', invoice], ['products', normal.body.invoice]]) {
     const requestBody = { reportType: 'ExportDocument', templatePath: `user-template:${clone.body.id}` };
     const preview = await request('PreviewInvoiceReportHtml', token, requestBody, { invoiceId: record.id });
     assert.equal(preview.status, 200, JSON.stringify(preview.body));
