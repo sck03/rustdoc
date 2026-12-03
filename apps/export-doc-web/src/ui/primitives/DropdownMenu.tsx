@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Check } from "lucide-react";
 import { isComposingKey } from "../keyboardEvent.ts";
 import "./dropdown-menu.css";
@@ -23,15 +23,13 @@ export function DropdownMenu({ label, trigger, triggerClassName, items, groups =
     disabled={item.disabled} onClick={() => { close(true); item.onSelect(); }}>
     {item.icon}<span>{item.label}</span>{item.checked && <Check size={16} aria-hidden="true" />}
   </button>;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open) return;
-    const focus = window.requestAnimationFrame(() => {
-      const buttons = controls();
-      buttons[initialIndex.current < 0 ? buttons.length - 1 : 0]?.focus();
-    });
+    const buttons = controls();
+    buttons[initialIndex.current < 0 ? buttons.length - 1 : 0]?.focus();
     const dismiss = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
     document.addEventListener("pointerdown", dismiss);
-    return () => { window.cancelAnimationFrame(focus); document.removeEventListener("pointerdown", dismiss); };
+    return () => document.removeEventListener("pointerdown", dismiss);
   }, [open]);
   useEffect(() => { if (disabled) setOpen(false); }, [disabled]);
   return <div className="dropdown-menu" ref={root} onBlur={event => {

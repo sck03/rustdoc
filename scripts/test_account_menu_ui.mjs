@@ -26,7 +26,7 @@ await withOfficeUi('account-menu-ui', async ({ output, url, invoke, openPage, re
       assert(Math.max(...centers)-Math.min(...centers)<2,'Header controls align vertically');
     }
     await administrator.screenshot({path:path.join(output,`unit-menu-${width}.png`)});
-    await administrator.keyboard.press('Escape');
+    await administrator.keyboard.press('Escape'); await choices.waitFor({state:'hidden'});
   }
   await administrator.setViewportSize({width:1440,height:1000});
   await account.focus(); await administrator.keyboard.press('ArrowDown');
@@ -77,6 +77,17 @@ await withOfficeUi('account-menu-ui', async ({ output, url, invoke, openPage, re
   await page.keyboard.press('End'); assert.equal(await page.evaluate(() => document.activeElement.textContent), '退出登录');
   await page.keyboard.press('Escape'); await menu.waitFor({ state:'hidden' });
   assert(await trigger.evaluate(element => element === document.activeElement));
+  await page.evaluate(() => {
+    const request = window.requestAnimationFrame, cancel = window.cancelAnimationFrame;
+    window.__restoreMenuFrames = () => { window.requestAnimationFrame = request; window.cancelAnimationFrame = cancel; };
+    window.requestAnimationFrame = () => 0; window.cancelAnimationFrame = () => {};
+  });
+  try {
+    await page.keyboard.press('ArrowDown'); await menu.waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement?.textContent), '修改密码', 'Opening a menu must focus its item even while animation frames are delayed');
+    await page.keyboard.press('Escape'); await menu.waitFor({state:'hidden'});
+    assert(await trigger.evaluate(element => element === document.activeElement));
+  } finally { await page.evaluate(() => { window.__restoreMenuFrames(); delete window.__restoreMenuFrames; }); }
   for (const width of [1440, 1180, 680, 390]) {
     await page.setViewportSize({ width, height:900 }); await trigger.click(); await menu.waitFor();
     const box = await menu.boundingBox(), anchor = await trigger.boundingBox();
@@ -84,7 +95,7 @@ await withOfficeUi('account-menu-ui', async ({ output, url, invoke, openPage, re
     assert(Math.abs(box.x + box.width - anchor.x - anchor.width) < 2, 'Menu aligns with account right edge');
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `No overflow at ${width}px`);
     if (width === 1440 || width === 390) await page.screenshot({ path:path.join(output, `account-menu-${width}.png`) });
-    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape'); await menu.waitFor({state:'hidden'});
   }
   await page.setViewportSize({ width:1440, height:1000 }); await trigger.click();
   const axe = require('axe-core'); await page.evaluate(axe.source);
