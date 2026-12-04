@@ -72,8 +72,6 @@
   .organization-state[data-active="true"] { color: var(--edm-primary-750); background: var(--edm-primary-50); }
   .organization-selection-path { display: grid; gap: 4px; min-width: 0; padding: 8px 0; color: var(--edm-text-secondary); font-size: var(--edm-font-size-xs); line-height: var(--edm-line-height-xs); overflow-wrap: anywhere; }
   .organization-selection-path strong { color: var(--edm-text); font-weight: var(--edm-font-weight-medium); }
-  .organization-managers { display: grid; gap: 12px; margin-block: 16px; padding: 0; list-style: none; }
-  .organization-managers button { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; width: 100%; text-align: start; }
   @media (max-width: 1180px) {
     .organization-directory-layout { grid-template-columns: minmax(0, 1fr); }
     .organization-company-directory { display: none; }
