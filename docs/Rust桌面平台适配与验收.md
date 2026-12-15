@@ -4,7 +4,7 @@
 
 ## 稳定版本
 
-查询时间为 2026-11-29。Tauri `2.13.0`、构建库 `2.8.0`、npm CLI/API `2.13.0`、single-instance `2.5.5`、updater `2.14.1`。Rust `1.100.1`、构建用 Node `26.13.1`；Node 不进入运行包。锁图使用 GLib `0.22.11`，已移除旧漏洞豁免。该次版本升级的验收见[2026-11-29 记录](./archive/2026-11/2026-11-29全量重构依赖升级与空间清理.md)；当前批次结果见下节，旧批次结果不替代后续改动的验收。
+2026-12-15：Tauri `2.13.1`、构建库 `2.8.1`、npm CLI/API `2.13.0`、single-instance `2.5.5`、updater `2.14.1`。Rust `1.100.1`、构建用 Node `26.13.1`；Node 不进入运行包。锁图使用 GLib `0.22.11`，无旧漏洞豁免。Linux 单实例使用受管插件源码适配 zbus 6.6.0。Windows 通过多进程转发和释放测试，Linux 运行验收由 D-Bus 会话专项负责。[本批验收](./archive/2026-12/2026-12-15回执依赖与空间治理.md)按平台记录，旧批次结果不替代后续改动的验收。
 
 ## 平台边界
 
@@ -42,7 +42,7 @@ OCR 同样按目标 OS/架构组装 Rust worker、ONNX 和模型。2026-10-15 �
 
 2026-10-23 升级及审查优化后的 Windows x64 GNU / Debug / Full SQLite / 含 OCR 测试包位于 `artifacts/review-hardening-desktop/ExportDocManager.Tauri.Full`，完整 Tauri 回归覆盖人员组织编辑、确认框真实鼠标交互、中文字段、表格编辑、报表、OCR 与正常退出。16 份 PDF 共 16 页经 Poppler 渲染检查；自定义小纸张样例只验证尺寸保存和输出，内容裁切不计为重新排版通过。独立 React／Rust HTTP 回归另核对 CNY／USD 出口额、窄屏及邮件模板保存／历史恢复。ONNX Runtime `1.31.0` 的七组真实样例及异常边界为本日升级批次证据；审查批次未升级原生库。旧 `personnel-stability-desktop` 程序及资源副本已清理，App_Data 保留。实际构建标识和证据目录见[当日进度](./程序改进重构进度文档.md)。
 
-报表维持 krilla 生成 PDF、PDFium worker 处理已有 PDF。当前已采用 `pdfium-render 0.9.6`（`pdfium_7881 + image_025`），原生包为 `160.0.8179`；2026-10-23 包内 Windows x64 GNU worker 的真实加载、文字、预览、OCR 页图、合并重开及异常边界通过。其它目标和 MSVC 发布须分别验收，不能将迁移前手写绑定的静态符号检查当成新封装运行通过。
+报表维持 krilla 生成 PDF、PDFium worker 处理已有 PDF。`pdfium-render 0.9.7`（`pdfium_7881 + image_025 + thread_safe`）配合原生包 `160.0.8179`。完整原生工作流在上传 Document 包前执行包内预览、文字提取、OCR 和合并重开回归；不同目标须分别验收。
 
 2026-10-24 模板与查询完善后的 Windows x64 GNU / Debug / Full SQLite / 含 OCR 包位于 `artifacts/project-hardening-desktop/ExportDocManager.Tauri.Full`，最终完整 Tauri 回归为 `artifacts/project-hardening-desktop-evidence/desktop-1792849624279`。16 份 PDF 共 16 页已渲染检查，包内 PDFium 的加载、页图/文字/OCR 页图、合并及错误边界通过；同一 React/Rust HTTP 的 7 页实际 PDF 翻页另有独立证据。服务端原生预览保留取消、30 秒子进程时限和 504 分类。该结果仍不替代 MSVC、其它 OS/架构 GUI、系统 IME 或实体打印，详细范围与清理记录见当日进度。
 
