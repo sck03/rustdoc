@@ -81285,7 +81285,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OaAction"
+                "$ref": "#/components/schemas/OaCommandAction"
               }
             }
           }
@@ -86120,7 +86120,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OaAction"
+                "$ref": "#/components/schemas/OaCommandAction"
               }
             }
           }
@@ -87527,7 +87527,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OaAction"
+                "$ref": "#/components/schemas/OaCommandAction"
               }
             }
           }
@@ -91672,7 +91672,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OaAction"
+                "$ref": "#/components/schemas/OaCommandAction"
               }
             }
           }
@@ -93079,7 +93079,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OaAction"
+                "$ref": "#/components/schemas/OaCommandAction"
               }
             }
           }
@@ -96556,7 +96556,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OaAction"
+                "$ref": "#/components/schemas/OaCommandAction"
               }
             }
           }
@@ -97963,7 +97963,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OaAction"
+                "$ref": "#/components/schemas/OaCommandAction"
               }
             }
           }
@@ -102045,7 +102045,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OaAction"
+                "$ref": "#/components/schemas/OaCommandAction"
               }
             }
           }
@@ -103452,7 +103452,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OaAction"
+                "$ref": "#/components/schemas/OaCommandAction"
               }
             }
           }
@@ -110332,7 +110332,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OaAction"
+                "$ref": "#/components/schemas/OaCommandAction"
               }
             }
           }
@@ -112087,7 +112087,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OaAction"
+                "$ref": "#/components/schemas/OaCommandAction"
               }
             }
           }
@@ -115390,7 +115390,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OaAction"
+                "$ref": "#/components/schemas/OaCommandAction"
               }
             }
           }
@@ -116797,7 +116797,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OaAction"
+                "$ref": "#/components/schemas/OaCommandAction"
               }
             }
           }
@@ -122438,7 +122438,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OaAction"
+                "$ref": "#/components/schemas/OaCommandAction"
               }
             }
           }
@@ -127126,7 +127126,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OaAction"
+                "$ref": "#/components/schemas/OaCommandAction"
               }
             }
           }
@@ -128533,7 +128533,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/OaAction"
+                "$ref": "#/components/schemas/OaCommandAction"
               }
             }
           }

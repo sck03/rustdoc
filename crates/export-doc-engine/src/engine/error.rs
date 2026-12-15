@@ -14,6 +14,19 @@ pub fn error(status: u16, message: impl Into<String>) -> ApiError {
 pub fn invalid(message: impl Into<String>) -> ApiError {
     error(400, message)
 }
+pub(super) fn file_lock(
+    cause: std::fs::TryLockError,
+    busy: &'static str,
+    object: &str,
+) -> ApiError {
+    match cause {
+        std::fs::TryLockError::WouldBlock => error(429, busy),
+        std::fs::TryLockError::Error(_) => {
+            unavailable(format!("无法锁定{object}，请检查存储连接和文件锁支持。"))
+        }
+    }
+}
+
 pub fn conflict(message: impl Into<String>) -> ApiError {
     error(409, message)
 }

@@ -1,6 +1,17 @@
 use super::*;
 
 #[test]
+fn lock_failure_is_not_contention() {
+    use std::fs::TryLockError;
+    let classify = |e| crate::engine::error::file_lock(e, "busy", "storage").status;
+    assert_eq!(classify(TryLockError::WouldBlock), Some(429));
+    assert_eq!(
+        classify(TryLockError::Error(std::io::Error::other("disk"))),
+        Some(503)
+    );
+}
+
+#[test]
 fn managed_reads_reject_oversized_templates_and_catalogs_before_decoding() {
     let workspace = Workspace::new();
     let service = open(&workspace);
@@ -43,7 +54,6 @@ fn managed_reads_reject_oversized_templates_and_catalogs_before_decoding() {
 
 #[test]
 fn image_readers_share_the_file_lock_and_exclude_writers() {
-    use fs2::FileExt;
     let workspace = Workspace::new();
     let paths = workspace.paths();
     let first = storage_read_lock(&paths).unwrap();
@@ -53,11 +63,17 @@ fn image_readers_share_the_file_lock_and_exclude_writers() {
         .write(true)
         .open(paths.data_root.join("Locks/report-template-storage.lock"))
         .unwrap();
-    assert!(FileExt::try_lock_exclusive(&writer).is_err());
+    assert!(matches!(
+        writer.try_lock(),
+        Err(std::fs::TryLockError::WouldBlock)
+    ));
     drop(first);
-    assert!(FileExt::try_lock_exclusive(&writer).is_err());
+    assert!(matches!(
+        writer.try_lock(),
+        Err(std::fs::TryLockError::WouldBlock)
+    ));
     drop(second);
-    FileExt::try_lock_exclusive(&writer).unwrap();
+    writer.try_lock().unwrap();
 }
 
 #[test]

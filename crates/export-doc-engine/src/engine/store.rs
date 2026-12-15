@@ -369,6 +369,22 @@ impl Store {
     }
 }
 
+pub(super) fn children(
+    tx: &Connection,
+    row: &Value,
+    kind: &str,
+    offset: i64,
+    limit: i64,
+) -> Result<(i64, Vec<Value>)> {
+    Ok(tx.query_records(&export_doc_storage::RecordQuery {
+        kind,
+        company: row["companyScope"].as_str().unwrap_or(""),
+        parent: row["id"].as_i64(),
+        offset,
+        limit,
+        ..Default::default()
+    })?)
+}
 pub fn get(connection: &Connection, kind: &str, id: i64) -> Result<Value> {
     connection
         .get(kind, id)?

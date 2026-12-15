@@ -29,12 +29,34 @@ enum FaceKey {
 
 struct FaceData {
     data: Arc<Vec<u8>>,
+    widths: Mutex<Widths>,
+}
+
+// Two bounded generations per face. A rollover retains the previous hot set.
+#[derive(Default)]
+struct Widths {
+    recent: HashMap<String, f32>,
+    previous: HashMap<String, f32>,
+}
+impl Widths {
+    fn get(&self, text: &str) -> Option<f32> {
+        self.recent
+            .get(text)
+            .or_else(|| self.previous.get(text))
+            .copied()
+    }
+    fn insert(&mut self, text: &str, width: f32) {
+        if self.recent.len() >= 8192 / (2 * FONT_FILES.len()) {
+            self.previous.clear();
+            std::mem::swap(&mut self.previous, &mut self.recent);
+        }
+        self.recent.insert(text.to_owned(), width);
+    }
 }
 
 struct FontSet {
     faces: HashMap<FaceKey, FaceData>,
     database: Arc<usvg::fontdb::Database>,
-    widths: Mutex<HashMap<(FaceKey, String), f32>>,
 }
 
 /// Owned by one runtime. Loading is lazy; all its requests/jobs share the same
@@ -80,7 +102,6 @@ impl Fonts {
                 Ok(Arc::new(FontSet {
                     faces,
                     database: Arc::new(database),
-                    widths: Mutex::new(HashMap::new()),
                 }))
             })
             .as_ref()
@@ -124,13 +145,14 @@ fn load_faces(root: &Path) -> std::result::Result<HashMap<FaceKey, FaceData>, St
             key,
             FaceData {
                 data: Arc::new(data),
+                widths: Mutex::default(),
             },
         );
     }
     Ok(faces)
 }
 
-fn with_face<T>(key: FaceKey, action: impl FnOnce(&FaceData, &FontSet) -> Result<T>) -> Result<T> {
+fn with_face<T>(key: FaceKey, action: impl FnOnce(&FaceData) -> Result<T>) -> Result<T> {
     let fonts = ACTIVE_FONTS
         .with(|active| active.borrow().clone())
         .ok_or_else(|| unavailable("报表字体尚未初始化,无法进行受控测量。"))?;
@@ -138,7 +160,7 @@ fn with_face<T>(key: FaceKey, action: impl FnOnce(&FaceData, &FontSet) -> Result
         .faces
         .get(&key)
         .ok_or_else(|| unavailable("报表字体未随包提供。"))?;
-    action(data, &fonts)
+    action(data)
 }
 
 /// Width of `text` in millimetres using the approved face selected by family
@@ -149,13 +171,13 @@ pub fn text_width_mm(text: &str, family: &str, bold: bool, size_mm: f32) -> Resu
         return Ok(0.);
     }
     let key = face_key(family, bold);
-    with_face(key, |data, fonts| {
+    with_face(key, |data| {
         // Cache normalized widths, independent of font size. Only short strings
         // are retained and the bounded cache is replaced with the governed fonts.
-        let cache_key = (text.len() <= 512).then(|| (key, text.to_owned()));
-        if let Some(key) = &cache_key
-            && let Ok(cache) = fonts.widths.lock()
-            && let Some(width) = cache.get(key)
+        let cacheable = text.len() <= 512;
+        if cacheable
+            && let Ok(cache) = data.widths.lock()
+            && let Some(width) = cache.get(text)
         {
             return Ok(width * size_mm);
         }
@@ -174,13 +196,8 @@ pub fn text_width_mm(text: &str, family: &str, bold: bool, size_mm: f32) -> Resu
             .map(|position| i64::from(position.x_advance))
             .sum();
         let width = width_units as f32 / units_per_em;
-        if let Some(key) = cache_key
-            && let Ok(mut cache) = fonts.widths.lock()
-        {
-            if cache.len() >= 8192 {
-                cache.clear();
-            }
-            cache.insert(key, width);
+        if cacheable && let Ok(mut cache) = data.widths.lock() {
+            cache.insert(text, width);
         }
         Ok(width * size_mm)
     })
@@ -196,6 +213,9 @@ fn face_key(family: &str, bold: bool) -> FaceKey {
     }
 }
 
+#[cfg(test)]
+#[path = "../tests/fixtures/font_widths.rs"]
+mod width_tests;
 #[cfg(test)]
 mod tests {
     use super::*;

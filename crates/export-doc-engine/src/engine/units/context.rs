@@ -315,7 +315,7 @@ pub(in crate::engine) fn business_actors(
     edition: permissions::ProductEdition,
     company: &str,
 ) -> Result<Vec<Actor>> {
-    Ok(BusinessDirectory::default()
+    Ok(BusinessDirectory::for_ids(tx, &[id])?
         .candidates(tx, id, edition, company)?
         .into_iter()
         .map(|candidate| candidate.actor)
@@ -332,8 +332,44 @@ pub(in crate::engine) struct BusinessIdentity {
 #[derive(Default)]
 pub(in crate::engine) struct BusinessDirectory {
     snapshot: Option<Snapshot>,
+    accounts: std::collections::HashMap<i64, Value>,
+    access: std::collections::HashMap<i64, Vec<Value>>,
 }
 impl BusinessDirectory {
+    pub fn for_page(tx: &Connection, accounts: &[Value], selected: &[i64]) -> Result<Self> {
+        let mut ids = accounts
+            .iter()
+            .map(|row| super::super::records::positive(row, "id", "候选人"))
+            .collect::<Result<Vec<_>>>()?;
+        ids.extend_from_slice(selected);
+        Self::for_ids(tx, &ids)
+    }
+
+    pub fn for_ids(tx: &Connection, ids: &[i64]) -> Result<Self> {
+        let mut page = Self::default();
+        for user in tx.records_by_ids("users", ids, &[])? {
+            let id = super::super::records::positive(&user, "id", "候选账号")?;
+            page.accounts.insert(id, user);
+        }
+        let keys = ids.iter().map(i64::to_string).collect::<Vec<_>>();
+        for row in tx.records_by_field_values(KIND, "userId", &keys, &[])? {
+            let id = super::super::records::positive(&row, "userId", "单位授权账号")?;
+            page.access.entry(id).or_default().push(row);
+        }
+        Ok(page)
+    }
+
+    pub(super) fn option(&self, id: i64) -> Option<Value> {
+        self.accounts
+            .get(&id)
+            .map(|user| json!({"id":id,"fullName":user["fullName"],"username":user["username"]}))
+    }
+
+    pub fn account(&self, id: i64) -> Result<&Value> {
+        self.accounts
+            .get(&id)
+            .ok_or_else(|| error(404, "候选账号不存在，请刷新后重新选择。"))
+    }
     pub fn candidates(
         &mut self,
         tx: &Connection,
@@ -341,7 +377,7 @@ impl BusinessDirectory {
         edition: permissions::ProductEdition,
         company: &str,
     ) -> Result<Vec<BusinessIdentity>> {
-        let base = auth::current_actor_in(tx, id, edition)?;
+        let base = auth::active_actor(tx, self.account(id)?, edition)?;
         let mut result = vec![];
         if base.company == company {
             result.push(BusinessIdentity {
@@ -350,10 +386,9 @@ impl BusinessDirectory {
                 selectable: true,
             });
         }
-        let rows = records(tx, id)?;
-        if rows.is_empty() {
+        let Some(rows) = self.access.get(&id) else {
             return Ok(result);
-        }
+        };
         if self.snapshot.is_none() {
             self.snapshot = Some(Snapshot::new(tx)?);
         }
@@ -366,10 +401,10 @@ impl BusinessDirectory {
             if row["mode"] == "Administration" {
                 continue;
             }
-            match role_actor(tx, &base, &row, company, snapshot) {
+            match role_actor(tx, &base, row, company, snapshot) {
                 Ok(actor) => result.push(BusinessIdentity {
                     actor,
-                    name: text(&row, "name"),
+                    name: text(row, "name"),
                     selectable: !base.admin && edition.allows("office.people"),
                 }),
                 Err(e) if matches!(e.status, Some(400 | 403 | 404)) => {}

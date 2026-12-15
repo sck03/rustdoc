@@ -2,7 +2,6 @@
 //! bounded so all adapters share exactly the same namespace and safety checks.
 use super::names::{Names, Namespace};
 use super::*;
-use fs2::FileExt;
 use std::fs;
 
 pub(in crate::engine::team_backup) trait ObjectStore:
@@ -38,16 +37,11 @@ impl Directory {
             ));
         }
         let lock_path = root.join(".repository-lock");
-        paths::ensure_safe_absolute(&lock_path).map_err(invalid)?;
-        let lock = fs::OpenOptions::new()
-            .create(true)
-            .truncate(false)
-            .read(true)
-            .write(true)
-            .open(lock_path)?;
-        lock.try_lock_exclusive().map_err(|_| {
-            super::super::error(429, "备份仓库正在被备份、恢复或清理使用，请稍后操作。")
-        })?;
+        let lock = crate::engine::file_locks::exclusive(
+            &lock_path,
+            "备份仓库",
+            "备份仓库正在被备份、恢复或清理使用，请稍后操作。",
+        )?;
         Ok(Self {
             root,
             medium,

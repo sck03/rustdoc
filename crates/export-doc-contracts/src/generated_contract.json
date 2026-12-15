@@ -1,6 +1,6 @@
 {
   "source": "official /openapi/v1.json",
-  "digest": "bb376c0c61363bd9a35d5887b65080a785459b72b2c9681198971938faefc42e",
+  "digest": "d139cc821385d2f6082768d0db0e3ef5b929b335489c0f8285a089c547a2d68e",
   "configuration": {
     "defaults": {
       "revision": 0,
@@ -25481,7 +25481,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/OaAction"
+              "$ref": "#/components/schemas/OaCommandAction"
             }
           }
         }
@@ -25599,7 +25599,7 @@
         }
       },
       "request": {
-        "$ref": "#/components/schemas/OaAction"
+        "$ref": "#/components/schemas/OaCommandAction"
       },
       "response": {
         "$ref": "#/components/schemas/OaRequest"
@@ -25660,7 +25660,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/OaAction"
+              "$ref": "#/components/schemas/OaCommandAction"
             }
           }
         }
@@ -25778,7 +25778,7 @@
         }
       },
       "request": {
-        "$ref": "#/components/schemas/OaAction"
+        "$ref": "#/components/schemas/OaCommandAction"
       },
       "response": {
         "$ref": "#/components/schemas/OaRequest"
@@ -25839,7 +25839,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/OaAction"
+              "$ref": "#/components/schemas/OaCommandAction"
             }
           }
         }
@@ -25957,7 +25957,7 @@
         }
       },
       "request": {
-        "$ref": "#/components/schemas/OaAction"
+        "$ref": "#/components/schemas/OaCommandAction"
       },
       "response": {
         "$ref": "#/components/schemas/OaRequest"
@@ -26018,7 +26018,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/OaAction"
+              "$ref": "#/components/schemas/OaCommandAction"
             }
           }
         }
@@ -26136,7 +26136,7 @@
         }
       },
       "request": {
-        "$ref": "#/components/schemas/OaAction"
+        "$ref": "#/components/schemas/OaCommandAction"
       },
       "response": {
         "$ref": "#/components/schemas/MeetingBookingRecord"
@@ -26197,7 +26197,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/OaAction"
+              "$ref": "#/components/schemas/OaCommandAction"
             }
           }
         }
@@ -26315,7 +26315,7 @@
         }
       },
       "request": {
-        "$ref": "#/components/schemas/OaAction"
+        "$ref": "#/components/schemas/OaCommandAction"
       },
       "response": {
         "$ref": "#/components/schemas/OfficeSupplyRequestRecord"
@@ -26376,7 +26376,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/OaAction"
+              "$ref": "#/components/schemas/OaCommandAction"
             }
           }
         }
@@ -26494,7 +26494,7 @@
         }
       },
       "request": {
-        "$ref": "#/components/schemas/OaAction"
+        "$ref": "#/components/schemas/OaCommandAction"
       },
       "response": {
         "$ref": "#/components/schemas/OaRequest"
@@ -26555,7 +26555,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/OaAction"
+              "$ref": "#/components/schemas/OaCommandAction"
             }
           }
         }
@@ -26673,7 +26673,7 @@
         }
       },
       "request": {
-        "$ref": "#/components/schemas/OaAction"
+        "$ref": "#/components/schemas/OaCommandAction"
       },
       "response": {
         "$ref": "#/components/schemas/OaRequest"
@@ -26734,7 +26734,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/OaAction"
+              "$ref": "#/components/schemas/OaCommandAction"
             }
           }
         }
@@ -26852,7 +26852,7 @@
         }
       },
       "request": {
-        "$ref": "#/components/schemas/OaAction"
+        "$ref": "#/components/schemas/OaCommandAction"
       },
       "response": {
         "$ref": "#/components/schemas/OaRequest"
@@ -26913,7 +26913,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/OaAction"
+              "$ref": "#/components/schemas/OaCommandAction"
             }
           }
         }
@@ -27031,7 +27031,7 @@
         }
       },
       "request": {
-        "$ref": "#/components/schemas/OaAction"
+        "$ref": "#/components/schemas/OaCommandAction"
       },
       "response": {
         "$ref": "#/components/schemas/OaRequest"
@@ -95324,7 +95324,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/OaAction"
+              "$ref": "#/components/schemas/OaCommandAction"
             }
           }
         }
@@ -95442,7 +95442,7 @@
         }
       },
       "request": {
-        "$ref": "#/components/schemas/OaAction"
+        "$ref": "#/components/schemas/OaCommandAction"
       },
       "response": {
         "$ref": "#/components/schemas/OaRequest"
@@ -95493,7 +95493,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/OaAction"
+              "$ref": "#/components/schemas/OaCommandAction"
             }
           }
         }
@@ -95611,7 +95611,7 @@
         }
       },
       "request": {
-        "$ref": "#/components/schemas/OaAction"
+        "$ref": "#/components/schemas/OaCommandAction"
       },
       "response": {
         "$ref": "#/components/schemas/OaRequest"
@@ -95662,7 +95662,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/OaAction"
+              "$ref": "#/components/schemas/OaCommandAction"
             }
           }
         }
@@ -95780,7 +95780,7 @@
         }
       },
       "request": {
-        "$ref": "#/components/schemas/OaAction"
+        "$ref": "#/components/schemas/OaCommandAction"
       },
       "response": {
         "$ref": "#/components/schemas/OaRequest"
@@ -95831,7 +95831,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/OaAction"
+              "$ref": "#/components/schemas/OaCommandAction"
             }
           }
         }
@@ -95949,7 +95949,7 @@
         }
       },
       "request": {
-        "$ref": "#/components/schemas/OaAction"
+        "$ref": "#/components/schemas/OaCommandAction"
       },
       "response": {
         "$ref": "#/components/schemas/OaRequest"
@@ -96000,7 +96000,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/OaAction"
+              "$ref": "#/components/schemas/OaCommandAction"
             }
           }
         }
@@ -96118,7 +96118,7 @@
         }
       },
       "request": {
-        "$ref": "#/components/schemas/OaAction"
+        "$ref": "#/components/schemas/OaCommandAction"
       },
       "response": {
         "$ref": "#/components/schemas/OaRequest"
@@ -96169,7 +96169,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/OaAction"
+              "$ref": "#/components/schemas/OaCommandAction"
             }
           }
         }
@@ -96287,7 +96287,7 @@
         }
       },
       "request": {
-        "$ref": "#/components/schemas/OaAction"
+        "$ref": "#/components/schemas/OaCommandAction"
       },
       "response": {
         "$ref": "#/components/schemas/OaRequest"
@@ -96338,7 +96338,7 @@
         "content": {
           "application/json": {
             "schema": {
-              "$ref": "#/components/schemas/OaAction"
+              "$ref": "#/components/schemas/OaCommandAction"
             }
           }
         }
@@ -96456,7 +96456,7 @@
         }
       },
       "request": {
-        "$ref": "#/components/schemas/OaAction"
+        "$ref": "#/components/schemas/OaCommandAction"
       },
       "response": {
         "$ref": "#/components/schemas/OaRequest"

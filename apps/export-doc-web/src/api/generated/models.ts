@@ -8687,55 +8687,55 @@ export interface DeleteAnnouncementAttachmentRequest {
 export interface DeleteAttachmentOfExpenseRequestRequest {
   id: number;
   attachmentId: number;
-  body: OaAction;
+  body: OaCommandAction;
 }
 
 export interface DeleteAttachmentOfGeneralRequestRequest {
   id: number;
   attachmentId: number;
-  body: OaAction;
+  body: OaCommandAction;
 }
 
 export interface DeleteAttachmentOfLeaveRequestRequest {
   id: number;
   attachmentId: number;
-  body: OaAction;
+  body: OaCommandAction;
 }
 
 export interface DeleteAttachmentOfMeetingBookingRequest {
   id: number;
   attachmentId: number;
-  body: OaAction;
+  body: OaCommandAction;
 }
 
 export interface DeleteAttachmentOfOfficeSupplyRequestRequest {
   id: number;
   attachmentId: number;
-  body: OaAction;
+  body: OaCommandAction;
 }
 
 export interface DeleteAttachmentOfOvertimeRequestRequest {
   id: number;
   attachmentId: number;
-  body: OaAction;
+  body: OaCommandAction;
 }
 
 export interface DeleteAttachmentOfPersonnelChangeRequestRequest {
   id: number;
   attachmentId: number;
-  body: OaAction;
+  body: OaCommandAction;
 }
 
 export interface DeleteAttachmentOfPurchaseRequestRequest {
   id: number;
   attachmentId: number;
-  body: OaAction;
+  body: OaCommandAction;
 }
 
 export interface DeleteAttachmentOfTravelRequestRequest {
   id: number;
   attachmentId: number;
-  body: OaAction;
+  body: OaCommandAction;
 }
 
 export interface DeleteAuditLogsByCriteriaRequest {
@@ -10969,37 +10969,37 @@ export interface RejectTravelRequestRequest {
 
 export interface RemindExpenseRequestRequest {
   id: number;
-  body: OaAction;
+  body: OaCommandAction;
 }
 
 export interface RemindGeneralRequestRequest {
   id: number;
-  body: OaAction;
+  body: OaCommandAction;
 }
 
 export interface RemindLeaveRequestRequest {
   id: number;
-  body: OaAction;
+  body: OaCommandAction;
 }
 
 export interface RemindOvertimeRequestRequest {
   id: number;
-  body: OaAction;
+  body: OaCommandAction;
 }
 
 export interface RemindPersonnelChangeRequestRequest {
   id: number;
-  body: OaAction;
+  body: OaCommandAction;
 }
 
 export interface RemindPurchaseRequestRequest {
   id: number;
-  body: OaAction;
+  body: OaCommandAction;
 }
 
 export interface RemindTravelRequestRequest {
   id: number;
-  body: OaAction;
+  body: OaCommandAction;
 }
 
 export interface RemoveHandlingServiceRequest {

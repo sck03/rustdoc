@@ -103,5 +103,11 @@ pub fn exercise(c: &Connection) {
         205,
         "one-to-many lookup must not truncate at 200"
     );
+    for (field, key) in [("versionNumber", "1"), ("isManuallyVerified", "true")] {
+        let rows = c
+            .records_by_field_values("hs-replacements", field, &[key.into()], &[])
+            .unwrap();
+        assert_eq!(rows.len(), 205, "scalar field {field}");
+    }
     c.rollback().unwrap();
 }

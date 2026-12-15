@@ -95,7 +95,7 @@ pub(in crate::engine) fn upload(
         mutable(meta,&row)?;
         if !announcement(meta){oa::materials::authorize_attachments(tx,&actor,&row)?;}
         let kind=attachment_kind(meta);
-        let (count,existing)=communication::children(tx,&row,kind, 0, crate::engine::file_store::policy::MAX_REQUEST_FILES)?;
+        let (count,existing)=store::children(tx,&row,kind, 0, crate::engine::file_store::policy::MAX_REQUEST_FILES)?;
         if let Some(existing) = existing.iter().find(|item| item["digest"]==digest) {
             if existing["fileName"] == name {
                 if existing["purpose"] != purpose { return Err(conflict("该附件已用于其他用途，请先移除后重新上传。")); }
@@ -129,12 +129,7 @@ fn attachment(
     row: &Value,
     parameters: &[(&str, String)],
 ) -> Result<Value> {
-    let id = parameters
-        .iter()
-        .find(|(k, _)| *k == "attachmentId")
-        .and_then(|(_, v)| v.parse::<i64>().ok())
-        .filter(|id| *id > 0)
-        .ok_or_else(|| invalid("附件编号无效。"))?;
+    let id = attachment_id(parameters)?;
     let value = store::get(tx, attachment_kind(meta), id)?;
     if (value["requestId"] != row["id"] && value["sourceRequestId"] != row["id"])
         || value["companyScope"] != row["companyScope"]
@@ -142,6 +137,13 @@ fn attachment(
         return Err(error(404, "文档附件不存在。"));
     }
     Ok(value)
+}
+
+pub(super) fn attachment_id(parameters: &[(&str, String)]) -> Result<i64> {
+    super::request_values::find(parameters, "attachmentId")
+        .and_then(|v| v.parse::<i64>().ok())
+        .filter(|id| *id > 0)
+        .ok_or_else(|| invalid("附件编号无效。"))
 }
 
 pub(super) fn remove(

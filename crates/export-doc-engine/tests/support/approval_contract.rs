@@ -181,7 +181,32 @@ pub fn exercise(service: &NativeService, root_admin: &str) {
     for token in [applicant, outsider, second] {
         assert_eq!(call(service,token,operation("expense","approve"),row["id"].as_i64().unwrap(),Some(json!({"expectedVersion":row["versionNumber"],"taskKey":row["approvalPlan"]["steps"][0]["taskKey"],"note":"越权"}))).unwrap_err().status,Some(403));
     }
-    row = act(service, applicant, "remind", &row);
+    let key = nonce().unwrap();
+    let id = row["id"].as_i64().unwrap();
+    let reminder =
+        json!({"expectedVersion":row["versionNumber"],"note":"催办验收","commandKey":key});
+    let send = || {
+        call(
+            service,
+            applicant,
+            operation("expense", "remind"),
+            id,
+            Some(reminder.clone()),
+        )
+        .unwrap()
+    };
+    row = send();
+    assert_eq!(send()["versionNumber"], row["versionNumber"]);
+    let receipt = workflow::dispatch(
+        service,
+        applicant,
+        operation("expense", "command-result"),
+        &[("id", id.to_string()), ("commandKey", key)],
+        &[],
+        None,
+    )
+    .unwrap();
+    assert_eq!(receipt["committedVersion"], row["versionNumber"]);
     assert_eq!(
         call(
             service,

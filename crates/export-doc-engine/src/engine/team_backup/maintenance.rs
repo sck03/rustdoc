@@ -58,19 +58,14 @@ impl RecoveryMaintenance {
         }
         #[cfg(feature = "postgres")]
         {
-            use fs2::FileExt;
             let directory = paths.data_root.join("Recovery");
             package::private_directory(&directory)?;
             let host_path = directory.join("maintenance-host.lock");
-            paths::ensure_safe_absolute(&host_path).map_err(invalid)?;
-            let host = fs::OpenOptions::new()
-                .create(true)
-                .truncate(false)
-                .read(true)
-                .write(true)
-                .open(host_path)?;
-            host.try_lock_exclusive()
-                .map_err(|_| error(429, "此数据目录已有独立维护服务。"))?;
+            let host = crate::engine::file_locks::exclusive(
+                &host_path,
+                "维护目录",
+                "此数据目录已有独立维护服务。",
+            )?;
             #[cfg(feature = "postgres")]
             let lease =
                 export_doc_storage::PostgresMaintenanceLease::acquire(&maintenance, &owner)?;

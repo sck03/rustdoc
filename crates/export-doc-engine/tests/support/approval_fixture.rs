@@ -493,6 +493,8 @@ pub fn decision_body(
         metadata["action"].as_str(),
         Some(
             "submit"
+                | "remind"
+                | "delete-attachment"
                 | "approve"
                 | "reject"
                 | "return"

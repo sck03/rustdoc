@@ -171,6 +171,12 @@ fn approver_options_honor_unit_purpose_cursor_and_retained_selection() {
     let first = query(&[("keyword", "option-".into()), ("pageSize", "1".into())]);
     assert_eq!(first["items"].as_array().unwrap().len(), 1);
     assert_eq!(first["items"][0]["id"], ids[1]);
+    let repeated = query(&[
+        ("keyword", "option-".into()),
+        ("selectedIds", format!("{},{},{}", ids[0], ids[1], ids[0])),
+    ]);
+    assert_eq!(repeated["selected"], repeated["items"]);
+    assert_eq!(repeated["selected"].as_array().unwrap().len(), 2);
     let second = query(&[
         ("keyword", "option-".into()),
         ("pageSize", "1".into()),

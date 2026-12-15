@@ -16,8 +16,9 @@ struct PortableFile {
 impl Repository {
     pub fn from_portable(mut file: fs::File, password: &str) -> Result<(Self, String)> {
         crate::operation::check()?;
-        fs2::FileExt::try_lock_shared(&file)
-            .map_err(|_| invalid("便携文件正在写入，请等待导出完成。"))?;
+        file.try_lock_shared().map_err(|e| {
+            crate::engine::error::file_lock(e, "便携文件正在写入，请等待导出完成。", "便携文件")
+        })?;
         let length = file.metadata()?.len();
         let modified = file.metadata()?.modified()?;
         let mut magic = vec![0; portable::MAGIC.len()];

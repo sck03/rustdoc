@@ -73,7 +73,7 @@ pub(super) fn delete(
     }
     tx.put_command_receipt(
         &receipt[super::super::command_receipts::FIELD],
-        &Value::Null,
+        &json!({"id":id,"versionNumber":row["versionNumber"],"companyScope":actor.company}),
     )?;
     Ok(Value::Null)
 }

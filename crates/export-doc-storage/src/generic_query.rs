@@ -211,27 +211,38 @@ pub(crate) fn scoped(q: &ScopedQuery<'_>, pg: bool) -> Result<(QuerySql, String)
         sql::projection(q.fields, pg)?,
     ))
 }
+pub(crate) fn filter_field(name: &str, keys: &[String], pg: bool) -> Result<String> {
+    sql::valid_path(name)?;
+    let expression = field(name, pg);
+    if pg {
+        return Ok(expression);
+    }
+    // SQLite json_extract preserves scalar types; our filter parameters are text.
+    if keys
+        .iter()
+        .any(|key| matches!(key.as_str(), "true" | "false"))
+    {
+        return Ok(format!(
+            "CASE json_type(r.body,'$.{name}') WHEN 'true' THEN 'true' WHEN 'false' THEN 'false' ELSE CAST({expression} AS TEXT) END"
+        ));
+    }
+    if keys
+        .iter()
+        .any(|key| serde_json::from_str::<serde_json::Value>(key).is_ok_and(|v| v.is_number()))
+    {
+        return Ok(format!("CAST({expression} AS TEXT)"));
+    }
+    Ok(expression)
+}
 pub(crate) fn build(q: &GenericQuery<'_>, pg: bool) -> Result<(QuerySql, String)> {
     let mut values = Vec::new();
     let mut clauses = vec![format!("r.kind={}", bind(&mut values, q.kind, pg))];
     clauses.push(q.scope.filter(&mut values, pg));
     for (name, value) in q.filters {
-        sql::valid_path(name)?;
-        let expression = field(name, pg);
         let expression = if q.kind == "products" && *name == "productCode" {
-            sql::normalized(&expression, pg)
-        } else if pg {
-            expression
-        } else if matches!(value.as_str(), "true" | "false") {
-            format!(
-                "CASE json_type(r.body,'$.{name}') WHEN 'true' THEN 'true' WHEN 'false' THEN 'false' ELSE CAST({expression} AS TEXT) END"
-            )
-        } else if serde_json::from_str::<serde_json::Value>(value)
-            .is_ok_and(|value| value.is_number())
-        {
-            format!("CAST({expression} AS TEXT)")
+            sql::normalized(&field(name, pg), pg)
         } else {
-            expression
+            filter_field(name, std::slice::from_ref(value), pg)?
         };
         clauses.push(format!("{expression}={}", bind(&mut values, value, pg)));
     }

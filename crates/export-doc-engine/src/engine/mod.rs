@@ -36,6 +36,7 @@ pub mod error;
 pub mod excel;
 #[cfg(feature = "exchange-rates")]
 mod exchange;
+mod file_locks;
 mod file_store;
 mod handling;
 mod hs;

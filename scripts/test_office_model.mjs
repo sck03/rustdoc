@@ -53,7 +53,34 @@ for (const kind of ["personnel", "leave", "overtime", "expense", "travel", "purc
   assert.equal(calls[1].request.commandKey, calls[0].request.body.commandKey);
   assert.equal(calls[1].request.id, 7);
   assert(calls.every(call => call.init === init));
+  calls.length = 0;
+  const input = { expectedVersion: 2, note: "更正材料" };
+  assert.deepEqual(await api.remove(7, 42, input, init), saved);
+  assert.equal(calls.length, 3);
+  assert.equal(calls[0].request.attachmentId, 42);
+  assert.ok(calls[0].request.body.commandKey);
+  assert.equal(calls[1].request.commandKey, calls[0].request.body.commandKey);
+  assert(calls.every(call => call.init === init));
+  if (api.deleteDraft) {
+    calls.length = 0;
+    assert.deepEqual(await api.action("remind", 7, input, init), saved);
+    assert.equal(calls.length, 3);
+    assert.equal(calls[1].request.commandKey, calls[0].request.body.commandKey);
+    calls.length = 0;
+    assert.equal(await api.deleteDraft(7, input, init), undefined);
+    assert.equal(calls.length, 2, "deleted drafts have no details to refresh");
+    assert.equal(calls[1].request.commandKey, calls[0].request.body.commandKey);
+    assert(calls.every(call => call.init === init));
+  }
 }
+}
+{
+  let sends = 0;
+  const api = oaApi({ deleteLeaveRequestDraft: async () => { sends++; throw new TypeError("lost"); },
+    getLeaveRequestCommandResult: async () => { throw new ApiError(404, "missing", ""); } }, "leave");
+  await assert.rejects(api.deleteDraft(7, {expectedVersion:2}), /操作结果待确认/);
+  await assert.rejects(api.deleteDraft(7, {expectedVersion:2}, {signal:AbortSignal.abort()}), {name:"AbortError"});
+  assert.equal(sends, 1);
 }
 for (const stage of ["send", "receipt", "refresh"]) {
   const controller = new AbortController(), aborted = new DOMException("cancelled", "AbortError");

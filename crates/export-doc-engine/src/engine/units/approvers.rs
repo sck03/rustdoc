@@ -19,7 +19,9 @@ pub(super) fn options(
             read("selectedIds").split(',').map(positive_id).collect::<Result<std::collections::BTreeSet<_>>>()?.into_iter().collect::<Vec<_>>()
         };
         if selected_ids.len() > 200 { return Err(invalid("最多回显 200 位已选人员，请减少选择。")); }
-        let mut directory = context::BusinessDirectory::default();
+        let candidates = tx.workflow_account_options(company_code, &today(tx)?.to_string(), read("keyword"), before, 200)?;
+        let mut directory = context::BusinessDirectory::for_page(tx, &candidates, &selected_ids)?;
+        let selected_accounts = selected_ids.into_iter().rev().filter_map(|id| directory.option(id)).collect::<Vec<_>>();
         let mut names = super::super::organization::DepartmentNames::default();
         let mut resolve = |user: Value| -> Result<Option<Value>> {
             let id = user["id"].as_i64().ok_or_else(|| unavailable("账号编号损坏。"))?;
@@ -49,7 +51,6 @@ pub(super) fn options(
             let contexts = candidates.iter().map(|candidate| Ok(json!({"id":candidate.actor.context,"name":candidate.name,"departmentId":candidate.actor.department,"departmentName":names.get(tx,company_code,&candidate.actor.department)?}))).collect::<Result<Vec<_>>>()?;
             Ok(Some(json!({"id":id,"fullName":user["fullName"],"username":user["username"],"departmentId":first.actor.department,"departmentName":names.get(tx,company_code,&first.actor.department)?,"contexts":contexts})))
         };
-        let candidates = tx.workflow_account_options(company_code, &today(tx)?.to_string(), read("keyword"), before, 200)?;
         let scanned = candidates.len();
         let mut items = vec![];
         let mut next_cursor = None;
@@ -61,7 +62,7 @@ pub(super) fn options(
             if items.len() == size { break; }
         }
         let mut selected = vec![];
-        for user in tx.records_by_ids("users", &selected_ids, &[("id","id"),("fullName","fullName"),("username","username")])? {
+        for user in selected_accounts {
             crate::operation::check()?;
             if let Some(option) = resolve(user)? { selected.push(option); }
         }

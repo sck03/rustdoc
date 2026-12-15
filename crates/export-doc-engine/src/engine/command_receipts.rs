@@ -13,12 +13,20 @@ pub(super) fn prepare(
     command: &str,
     body: &Value,
 ) -> Result<bool> {
-    let key = text(body, "commandKey");
+    prepare_owned(tx, actor, row, command, body.clone())
+}
+pub(super) fn prepare_owned(
+    tx: &Connection,
+    actor: &Actor,
+    row: &mut Value,
+    command: &str,
+    mut request: Value,
+) -> Result<bool> {
+    let key = text(&request, "commandKey");
     validate_key(&key)?;
     let target = row["id"]
         .as_i64()
         .ok_or_else(|| invalid("命令目标无效。"))?;
-    let mut request = body.clone();
     request.sort_all_objects();
     let digest = super::media::digest(&serde_json::to_vec(&request)?);
     if let Some(receipt) = tx.command_receipt(actor.id, &actor.context, &key)? {

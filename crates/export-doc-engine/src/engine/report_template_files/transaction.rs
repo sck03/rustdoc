@@ -6,8 +6,7 @@
 //! fails. Snapshots live under the managed cache root and are removed after a
 //! successful commit.
 use super::*;
-use fs2::FileExt;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 /// Always acquired before the database mutex; protects files through rollback.
 pub(crate) fn lock(paths: &RuntimePaths) -> Result<fs::File> {
@@ -23,46 +22,28 @@ fn acquire(paths: &RuntimePaths, shared: bool) -> Result<fs::File> {
         .join("report-template-storage.lock");
     paths::ensure_safe_absolute(&path).map_err(unavailable)?;
     fs::create_dir_all(path.parent().unwrap())?;
-    let file = fs::OpenOptions::new()
-        .create(true)
-        .truncate(false)
-        .read(true)
-        .write(true)
-        .open(path)?;
-    let started = Instant::now();
-    loop {
-        crate::operation::check()?;
-        match if shared {
-            FileExt::try_lock_shared(&file)
-        } else {
-            FileExt::try_lock_exclusive(&file)
-        } {
-            Ok(()) => {
-                let recovery = paths.data_root.join("Cache").join("TemplateTransactions");
-                paths::ensure_safe_absolute(&recovery).map_err(unavailable)?;
-                match fs::read_dir(recovery) {
-                    Ok(mut entries) => {
-                        if let Some(entry) = entries.next() {
-                            entry?;
-                            return Err(unavailable(
-                                "发现未完成的模板文件事务，请由管理员核对恢复快照后再继续操作。",
-                            ));
-                        }
-                    }
-                    Err(cause) if cause.kind() == std::io::ErrorKind::NotFound => (),
-                    Err(cause) => return Err(cause.into()),
-                }
-                return Ok(file);
+    let file = crate::engine::file_locks::acquire(
+        &path,
+        "模板存储",
+        "模板存储正在使用，请稍后重试。",
+        shared,
+        Duration::from_secs(5),
+    )?;
+    let recovery = paths.data_root.join("Cache").join("TemplateTransactions");
+    paths::ensure_safe_absolute(&recovery).map_err(unavailable)?;
+    match fs::read_dir(recovery) {
+        Ok(mut entries) => {
+            if let Some(entry) = entries.next() {
+                entry?;
+                return Err(unavailable(
+                    "发现未完成的模板文件事务，请由管理员核对恢复快照后再继续操作。",
+                ));
             }
-            Err(cause) if cause.raw_os_error() == fs2::lock_contended_error().raw_os_error() => {
-                if started.elapsed() >= Duration::from_secs(5) {
-                    return Err(error(429, "模板存储正在使用，请稍后重试。"));
-                }
-                std::thread::sleep(Duration::from_millis(10));
-            }
-            Err(cause) => return Err(cause.into()),
         }
+        Err(cause) if cause.kind() == std::io::ErrorKind::NotFound => (),
+        Err(cause) => return Err(cause.into()),
     }
+    Ok(file)
 }
 
 struct Snapshot {

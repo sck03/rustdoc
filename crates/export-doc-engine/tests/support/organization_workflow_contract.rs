@@ -524,9 +524,30 @@ fn exercise_inner(service: &NativeService, root: &str, nodes: bool) {
             tokens[1],
             DELETE_GENERAL_REQUEST_DRAFT,
             id,
-            Some(deletion),
+            Some(deletion.clone()),
         )
         .unwrap();
+        let receipt = |token, kind| {
+            workflow::dispatch(
+                service,
+                token,
+                operation(kind, "command-result"),
+                &[
+                    ("id", id.to_string()),
+                    (
+                        "commandKey",
+                        deletion["commandKey"].as_str().unwrap().into(),
+                    ),
+                ],
+                &[],
+                None,
+            )
+        };
+        let confirmed = receipt(tokens[1], "general").unwrap();
+        assert_eq!(confirmed["currentVersion"], 0);
+        assert_eq!(confirmed["committedVersion"], draft["versionNumber"]);
+        assert_eq!(receipt(tokens[1], "leave").unwrap_err().status, Some(404));
+        assert_eq!(receipt(tokens[2], "general").unwrap_err().status, Some(404));
         assert_eq!(
             call(service, tokens[1], GET_GENERAL_REQUEST, id, None)
                 .unwrap_err()

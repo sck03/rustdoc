@@ -1,7 +1,19 @@
 //! Reviewed removal of unused APIs and addition of bounded image preview.
 use serde_json::{Value, json};
 
+fn require_command(baseline: &mut Value, resource: &str, method: &str, suffix: &str) {
+    let path = format!("/api/office/{resource}/{{id}}/{suffix}");
+    let schema = &mut baseline["paths"][&path][method]["requestBody"]["content"]["application/json"]
+        ["schema"]["$ref"];
+    assert_eq!(schema, "#/components/schemas/OaAction", "{method} {path}");
+    *schema = json!("#/components/schemas/OaCommandAction");
+}
+
 pub fn apply(baseline: &mut Value) {
+    let attachment = "attachments/{attachmentId}";
+    for resource in ["bookings", "supply-requests"] {
+        require_command(baseline, resource, "delete", attachment);
+    }
     for kind in [
         "personnel",
         "leave",
@@ -11,6 +23,9 @@ pub fn apply(baseline: &mut Value) {
         "purchase",
         "general",
     ] {
+        let resource = format!("{kind}-requests");
+        require_command(baseline, &resource, "post", "remind");
+        require_command(baseline, &resource, "delete", attachment);
         assert!(
             baseline["paths"]
                 .as_object_mut()

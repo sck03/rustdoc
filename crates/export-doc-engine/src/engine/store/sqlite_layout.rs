@@ -1,13 +1,9 @@
 //! Accept only the current managed layout; reject experimental root databases untouched.
 use crate::{
-    engine::error::{Result, error, unavailable},
+    engine::error::{Result, unavailable},
     paths::{RuntimePaths, ensure_safe_absolute},
 };
-use fs2::FileExt;
-use std::{
-    fs::{File, OpenOptions},
-    path::Path,
-};
+use std::{fs::File, path::Path};
 
 const FILES: [&str; 4] = [
     "exportdoc-native.db",
@@ -29,28 +25,15 @@ fn has_database_files(root: &Path) -> Result<bool> {
     }
     Ok(found)
 }
-fn lock(path: &Path) -> Result<File> {
-    ensure_safe_absolute(path).map_err(unavailable)?;
-    let file = OpenOptions::new()
-        .create(true)
-        .truncate(false)
-        .read(true)
-        .write(true)
-        .open(path)?;
-    file.try_lock_exclusive().map_err(|cause| {
-        if cause.raw_os_error() == fs2::lock_contended_error().raw_os_error() {
-            error(429, "此数据目录已由另一个原生程序打开。")
-        } else {
-            unavailable(format!("无法取得数据库实例锁：{cause}"))
-        }
-    })?;
-    Ok(file)
-}
 
 pub(in crate::engine) fn prepare(paths: &RuntimePaths) -> Result<File> {
     let locks = paths.data_root.join("Locks");
     directory(&locks)?;
-    let instance = lock(&locks.join("native-instance.lock"))?;
+    let instance = crate::engine::file_locks::exclusive(
+        &locks.join("native-instance.lock"),
+        "数据库目录",
+        "此数据目录已由另一个原生程序打开。",
+    )?;
     export_doc_storage::maintenance::ensure_data_root_available(&paths.data_root)?;
     let database = paths.sqlite_database_path();
     let database_root = database.parent().expect("managed database root");

@@ -114,22 +114,6 @@ fn ancestors(plan: &export_doc_domain::approval::ApprovalPlan, current: &[usize]
     }
     result
 }
-pub(super) fn result(
-    tx: &Connection,
-    actor: &Actor,
-    row: &Value,
-    parameters: &[(&str, String)],
-) -> Result<Value> {
-    let key = crate::engine::request_values::find(parameters, "commandKey")
-        .ok_or_else(|| invalid("操作编号缺失。"))?;
-    let receipt = tx
-        .command_receipt(actor.id, &actor.context, key)?
-        .filter(|r| r["targetId"] == row["id"])
-        .ok_or_else(|| error(404, "未找到当前身份的操作回执。"))?;
-    Ok(
-        json!({"requestId":row["id"],"commandKey":key,"command":receipt["command"],"committedAt":receipt["createdAt"],"committedVersion":receipt["result"]["versionNumber"],"currentVersion":row["versionNumber"]}),
-    )
-}
 pub(super) fn candidates(
     tx: &Connection,
     actor: &Actor,
@@ -163,7 +147,7 @@ pub(super) fn candidates(
         None
     };
     let mut users = vec![];
-    let mut directory = super::super::units::BusinessDirectory::default();
+    let mut directory = super::super::units::BusinessDirectory::for_page(tx, &accounts, &[])?;
     for account in accounts {
         crate::operation::check()?;
         let id = records::positive(&account, "id", "候选人")?;
@@ -462,7 +446,7 @@ pub(super) fn execute(
                 RevisionKind::AddBefore | RevisionKind::AddAfter | RevisionKind::AddParallel
             ) {
                 let action = signer_action(actor, &plan, &review_tasks, target)?;
-                let mut directory = super::super::units::BusinessDirectory::default();
+                let mut directory = super::super::units::BusinessDirectory::for_ids(tx, ids)?;
                 for id in ids {
                     let reviewer = approval::reviewer_with_directory(
                         &mut directory,

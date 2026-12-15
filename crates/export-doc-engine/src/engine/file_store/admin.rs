@@ -193,16 +193,7 @@ pub(super) fn maintenance_lock(files: &FileStore) -> Result<fs::File> {
     let path = files
         .configuration_path
         .with_file_name("file-migration.lock");
-    paths::ensure_safe_absolute(&path).map_err(unavailable)?;
-    let lock = fs::OpenOptions::new()
-        .create(true)
-        .truncate(false)
-        .read(true)
-        .write(true)
-        .open(path)?;
-    fs2::FileExt::try_lock_exclusive(&lock)
-        .map_err(|_| super::super::error::error(429, "文件维护正在进行。"))?;
-    Ok(lock)
+    crate::engine::file_locks::exclusive(&path, "文件库", "文件维护正在进行。")
 }
 fn scan(store: &Store, mut visit: impl FnMut(&FileObject) -> Result<()>) -> Result<()> {
     let mut cursor = String::new();

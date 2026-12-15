@@ -3,13 +3,14 @@ mod announcements;
 mod notifications;
 pub(in crate::engine) use notifications::capacity_alert;
 mod recipients;
+use super::request_values::paging;
 use super::{
     NativeService, auth,
     error::{Result, conflict, error, invalid},
     records::{self, required, text},
     store::{self, Actor},
 };
-use crate::engine::store::Connection;
+use crate::engine::store::{Connection, children};
 use crate::{contracts, generated_api::Operation};
 pub(super) use announcements::{current, mutable, project, save};
 use export_doc_storage::{CommunicationQuery, CommunicationView, RecordQuery};
@@ -95,9 +96,6 @@ pub(super) fn handle(
         }
     })
 }
-pub(super) fn paging(query: &[(&str, String)]) -> Result<(i64, i64)> {
-    super::oa::paging(query)
-}
 fn unread(query: &[(&str, String)]) -> Result<bool> {
     match crate::engine::request_values::find(query, "unreadOnly") {
         None | Some("false") => Ok(false),
@@ -107,20 +105,4 @@ fn unread(query: &[(&str, String)]) -> Result<bool> {
 }
 fn page(items: Vec<Value>, total: i64, page: i64, size: i64) -> Value {
     json!({"items":items,"totalCount":total,"pageNumber":page,"pageSize":size})
-}
-pub(super) fn children(
-    tx: &Connection,
-    row: &Value,
-    kind: &str,
-    offset: i64,
-    limit: i64,
-) -> Result<(i64, Vec<Value>)> {
-    Ok(tx.query_records(&RecordQuery {
-        kind,
-        company: row["companyScope"].as_str().unwrap_or(""),
-        parent: row["id"].as_i64(),
-        offset,
-        limit,
-        ..Default::default()
-    })?)
 }

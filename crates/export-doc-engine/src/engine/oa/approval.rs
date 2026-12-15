@@ -74,7 +74,7 @@ pub(in crate::engine) fn reviewer_for(
     forbid_subject: bool,
 ) -> Result<Actor> {
     reviewer_with_directory(
-        &mut super::super::units::BusinessDirectory::default(),
+        &mut super::super::units::BusinessDirectory::for_ids(tx, &[id])?,
         tx,
         actor,
         id,
@@ -112,12 +112,11 @@ pub(super) fn reviewer_with_directory(
     if let Some(cause) = denial {
         return Err(cause);
     }
-    let account = store::get(tx, "users", id)?;
     Err(error(
         403,
         format!(
             "{}：没有单位 {} 的{}权限或有效业务任职。请在账号与权限中核对所选权限方案、单位、部门和人员任职。",
-            text(&account, "fullName"),
+            text(directory.account(id)?, "fullName"),
             actor.company,
             permission_requirement(resource, action)
         ),

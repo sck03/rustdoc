@@ -36,6 +36,7 @@ mod publication_schedule;
 mod queries;
 pub(in crate::engine) mod queue_authority;
 pub(in crate::engine) mod read_context;
+mod receipts;
 mod request_identity;
 mod request_projects;
 mod reservation_schedule;
@@ -63,6 +64,7 @@ use super::{
     store::{self, Actor},
 };
 use crate::engine::store::Connection;
+use crate::engine::store::children;
 use crate::{contracts, generated_api::Operation};
 use export_doc_storage::RecordQuery;
 use serde_json::{Value, json};
@@ -138,22 +140,6 @@ pub(super) fn current(
     let row = store::get(tx, &kind(meta), id)?;
     access(tx, &actor, meta, &row)?;
     Ok((actor, row))
-}
-fn children(
-    tx: &Connection,
-    row: &Value,
-    kind: &str,
-    offset: i64,
-    limit: i64,
-) -> Result<(i64, Vec<Value>)> {
-    Ok(tx.query_records(&RecordQuery {
-        kind,
-        company: row["companyScope"].as_str().unwrap_or(""),
-        parent: row["id"].as_i64(),
-        offset,
-        limit,
-        ..Default::default()
-    })?)
 }
 pub(super) fn project(
     tx: &Connection,
@@ -291,24 +277,7 @@ pub(super) fn save(
     super::communication::on_event(tx, actor, &saved, &event, meta)?;
     project(tx, actor, saved, true)
 }
-pub(super) fn paging(query: &[(&str, String)]) -> Result<(i64, i64)> {
-    let number = |key, default, max| -> Result<i64> {
-        query
-            .iter()
-            .find(|(k, _)| *k == key)
-            .map(|(_, v)| {
-                v.parse::<i64>()
-                    .ok()
-                    .filter(|n| *n > 0 && *n <= max)
-                    .ok_or_else(|| invalid("分页参数无效。"))
-            })
-            .unwrap_or(Ok(default))
-    };
-    Ok((
-        number("pageNumber", 1, 1_000_000)?,
-        number("pageSize", 20, 100)?,
-    ))
-}
+use super::request_values::paging;
 
 pub(super) fn handle(
     service: &NativeService,
@@ -394,28 +363,12 @@ pub(super) fn handle(
         if action == "delete-draft" {
             return draft_deletion::delete(tx, &actor, meta, id, operation.id, body);
         }
-        let (_, mut row) = current(tx, &actor, meta, id)?;
         if action == "command-result" {
-            return commands::result(tx, &actor, &row, parameters);
+            return receipts::result(tx, &actor, meta, id, parameters);
         }
-        if matches!(
-            action.as_str(),
-            "submit"
-                | "approve"
-                | "reject"
-                | "return"
-                | "withdraw"
-                | "cancel"
-                | "void"
-                | "resource-submit"
-                | "workflow-command"
-                | "personnel-execute"
-                | "personnel-cancel"
-                | "fulfillment"
-        ) {
-            if super::command_receipts::prepare(tx, &actor, &mut row, operation.id, body)? {
-                return project(tx, &actor, row, true);
-            }
+        let (_, mut row) = current(tx, &actor, meta, id)?;
+        if receipts::replayed(tx, &actor, &mut row, operation, body, parameters)? {
+            return project(tx, &actor, row, true);
         }
         if action == "verification" {
             return verification::verify(tx, &actor, &row, query);
@@ -540,7 +493,7 @@ pub(super) fn handle(
             ) && note.is_empty())
         {
             return Err(invalid(
-                "撤回、驳回、取消、作废和完成须填写说明，最多 500 字。",
+                "处理说明最多 500 字；撤回、驳回、退回、取消、作废和催办时不能为空。",
             ));
         }
         if action == "remind" {

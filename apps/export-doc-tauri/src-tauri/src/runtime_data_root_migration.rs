@@ -8,7 +8,6 @@ use std::{
 use export_doc_engine::maintenance::{
     DATA_ROOT_MIGRATION_PENDING_FILE, DATA_ROOT_MIGRATION_REDIRECT_FILE, ensure_data_root_available,
 };
-use fs2::FileExt;
 use serde::de::DeserializeOwned;
 
 use crate::{
@@ -269,11 +268,15 @@ fn lock_root(root: &Path, create: bool) -> Result<File, Box<dyn Error>> {
         .read(true)
         .write(true)
         .open(&path)?;
-    file.try_lock_exclusive().map_err(|cause| {
-        format!(
-            "数据目录已被程序或维护操作占用，迁移未开始：{}：{cause}",
+    file.try_lock().map_err(|cause| match cause {
+        std::fs::TryLockError::WouldBlock => format!(
+            "数据目录已被程序或维护操作占用，迁移未开始：{}",
             root.display()
-        )
+        ),
+        std::fs::TryLockError::Error(e) => format!(
+            "无法锁定数据目录，迁移未开始，请检查存储连接和文件锁支持：{}：{e}",
+            root.display()
+        ),
     })?;
     Ok(file)
 }

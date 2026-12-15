@@ -18,7 +18,7 @@ pub(super) fn save(
     body: Value,
     business_date: jiff::civil::Date,
 ) -> Result<Value> {
-    let original: ApiInvoiceDetailDto = serde_json::from_value(source.clone())?;
+    let mut original: ApiInvoiceDetailDto = serde::Deserialize::deserialize(source)?;
     let as_type = operation == CLONE_INVOICE_AS_TYPE;
     let (invoice_no, target_type, options) = if as_type {
         let request: ApiInvoiceCloneTypeRequest = serde_json::from_value(body)
@@ -45,8 +45,9 @@ pub(super) fn save(
         )
     };
     let today = business_date.to_string();
+    let items = std::mem::take(&mut original.items);
     let mut invoice = if options.copy_header.unwrap_or(true) {
-        original.clone()
+        original
     } else {
         InvoiceDraft::new(&today).header
     };
@@ -68,7 +69,7 @@ pub(super) fn save(
         invoice.shipment_date = today;
     }
     invoice.items = if options.copy_items.unwrap_or(true) {
-        original.items
+        items
     } else {
         vec![]
     };

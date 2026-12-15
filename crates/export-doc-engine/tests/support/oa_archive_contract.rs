@@ -47,21 +47,28 @@ pub fn exercise(service: &NativeService, admin: &str, applicant: &str, employee:
     row = act(applicant, "submit", &row);
     let first = row["submissionId"].as_i64().unwrap();
     row = act(applicant, "withdraw", &row);
-    row = serde_json::from_slice(
-        &service
-            .dispatch(
-                operation("general", "delete-attachment"),
-                &[
-                    ("id", id.to_string()),
-                    ("attachmentId", attachment.to_string()),
-                ],
-                &[],
-                Some(json!({"expectedVersion":row["versionNumber"],"note":"修改附件"})),
-                applicant,
-            )
-            .unwrap(),
-    )
-    .unwrap();
+    let key = nonce().unwrap();
+    let removal =
+        json!({"expectedVersion":row["versionNumber"],"note":"修改附件","commandKey":key});
+    let remove = |attachment: i64| {
+        super::oa_contract::workflow::dispatch(
+            service,
+            applicant,
+            operation("general", "delete-attachment"),
+            &[
+                ("id", id.to_string()),
+                ("attachmentId", attachment.to_string()),
+            ],
+            &[],
+            Some(removal.clone()),
+        )
+    };
+    row = remove(attachment).unwrap();
+    assert_eq!(
+        remove(attachment).unwrap()["versionNumber"],
+        row["versionNumber"]
+    );
+    assert_eq!(remove(attachment + 1).unwrap_err().status, Some(409));
     body["expectedVersion"] = row["versionNumber"].clone();
     body["reason"] = json!("第二版正文");
     row = call(

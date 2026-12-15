@@ -371,10 +371,18 @@ pub fn current_actor_in(
     edition: permissions::ProductEdition,
 ) -> Result<Actor> {
     let user = store::get(connection, "users", id)?;
+    active_actor(connection, &user, edition)
+}
+
+pub(super) fn active_actor(
+    connection: &crate::engine::store::Connection,
+    user: &Value,
+    edition: permissions::ProductEdition,
+) -> Result<Actor> {
     if user["isActive"] != true {
         return Err(error(403, "账号已停用。").coded(crate::api::ErrorCode::AccountInactive));
     }
-    actor_from_connection(connection, &user, edition)
+    actor_from_connection(connection, user, edition)
 }
 
 pub fn user_dto(
