@@ -29,15 +29,15 @@ rust-version = "1.100.1"
 publish = false
 
 [workspace.dependencies]
-serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = { version = "=1.0.154", features = ["arbitrary_precision", "preserve_order"] }
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = { version = "=1.0.157", features = ["arbitrary_precision", "preserve_order"] }
 rust_decimal = { version = "=1.43.0", default-features = false, features = ["std", "serde-float", "serde-arbitrary-precision", "serde-with-str"] }
 unicode-normalization = "=0.1.26"
-hyper = "=1.13.0"
-hyper-util = "=0.1.21"
-tokio = "=1.54.1"
+hyper = "=1.13.1"
+hyper-util = "=0.1.22"
+tokio = "=1.54.2"
 sha2 = "=0.11.3"
-getrandom = "=0.4.3"
+getrandom = "=0.4.4"
 image = { version = "=0.25.10", default-features = false, features = ["png", "jpeg"] }
 jiff = { version = "=1.0.3", default-features = false, features = ["std", "serde", "tz-fat", "tzdb-bundle-always"] }
 base64 = "=0.23.1"

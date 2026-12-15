@@ -1,7 +1,7 @@
 import { EditorWorkspace } from "../../ui/layout/Workspaces.tsx";
 import { ApprovalAccountPicker } from "./ApprovalAccountPicker.tsx";
 import { Button } from "../../ui/Button.tsx";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router";
 import { useState } from "react";
 import type {
   ApiUserDto,

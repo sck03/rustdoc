@@ -14,7 +14,7 @@ const bundle = path.join(output, 'app.js');
 await require('esbuild').build({ stdin: { loader: 'tsx', resolveDir: web, contents: `
 import React,{useState} from 'react';import {createRoot} from 'react-dom/client';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
-import {MemoryRouter,useNavigate,useLocation} from 'react-router-dom';
+import {MemoryRouter,useNavigate,useLocation} from 'react-router';
 import {CustomerFollowUpPage} from ${source('features/crm/CustomerFollowUpPage.tsx')};
 import {useInvoiceFileExportOperations} from ${source('features/invoices/useInvoiceFileExportOperations.ts')};
 import {useInvoiceDocumentPackageWorkspace} from ${source('features/invoices/useInvoiceDocumentPackageWorkspace.ts')};

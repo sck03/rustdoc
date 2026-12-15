@@ -2,7 +2,7 @@ import { DashboardWorkspace } from "../../ui/layout/Workspaces.tsx";
 import { useQuery } from "@tanstack/react-query";
 import "../../styles/dashboard.css";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, BookOpen, FilePlus2, ListChecks, Minus, RefreshCw, Search } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { ExportDocManagerApiClient } from "../../api/index.ts";
 import { formatDate as formatBusinessDate } from "../../ui/formUtils.ts";
 import { queryKeys } from "../../api/queryKeys.ts";

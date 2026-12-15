@@ -13,7 +13,7 @@ const src = name => JSON.stringify(path.join(web, 'src', name).replaceAll('\\', 
 const bundle = path.join(output, 'app.js');
 await require('esbuild').build({ stdin: { resolveDir: web, loader: 'tsx', contents: `
 import React,{useState} from 'react'; import {createRoot} from 'react-dom/client';
-import {MemoryRouter,useNavigate} from 'react-router-dom'; import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
+import {MemoryRouter,useNavigate} from 'react-router'; import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {InvoiceProfitAnalysisPanel} from ${src('features/invoices/InvoiceProfitAnalysisPanel.tsx')};
 import {InvoiceStatusHistory} from ${src('features/invoices/InvoiceStatusHistory.tsx')};
 import {BackupArchiveRestorePanel} from ${src('features/settings/BackupArchiveRestorePanel.tsx')};

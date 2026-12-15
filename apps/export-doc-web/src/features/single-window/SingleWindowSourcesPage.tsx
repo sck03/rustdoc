@@ -1,5 +1,5 @@
 import { FileInput } from "../../ui/FileInput.tsx";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import type { ExportDocManagerApiClient } from "../../api/index.ts";
 import { RecordWorkspace } from "../../ui/layout/Workspaces.tsx";
 import { TextField } from "../../ui/FormFields.tsx";

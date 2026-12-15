@@ -8,16 +8,10 @@ const webRoot = path.join(repoRoot, "apps", "export-doc-web");
 const packageJson = JSON.parse(fs.readFileSync(path.join(webRoot, "package.json"), "utf8"));
 const packageLock = JSON.parse(fs.readFileSync(path.join(webRoot, "package-lock.json"), "utf8"));
 
-const expectedVersion = packageJson.dependencies?.["react-router-dom"];
-assert.match(expectedVersion ?? "", /^7\.\d+\.\d+$/, "react-router-dom must be exactly pinned to a stable v7 release");
-for (const packageName of ["react-router", "react-router-dom"]) {
-  const packageEntry = packageLock.packages?.[`node_modules/${packageName}`];
-  assert.equal(
-    packageEntry?.version,
-    expectedVersion,
-    `${packageName} must resolve to the same reviewed version in package-lock.json`,
-  );
-}
+const expectedVersion = packageJson.dependencies?.["react-router"];
+assert.match(expectedVersion ?? "", /^7\.\d+\.\d+$/, "react-router must be exactly pinned to a stable v7 release");
+assert.equal(packageLock.packages["node_modules/react-router"]?.version, expectedVersion);
+assert.equal(packageLock.packages["node_modules/react-router-dom"], undefined);
 
 function collectSourceFiles(directory) {
   const files = [];

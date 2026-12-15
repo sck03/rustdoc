@@ -1,4 +1,4 @@
-import { Navigate } from "react-router-dom";
+import { Navigate } from "react-router";
 import "../../styles/routes/single-window.css";
 
 export function SingleWindowRoute() {

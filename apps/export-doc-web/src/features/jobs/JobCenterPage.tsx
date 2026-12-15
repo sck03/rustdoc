@@ -6,7 +6,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import "../../styles/jobs-excel.css";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Play, RefreshCw, Search, Trash2, X } from "lucide-react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router";
 import { type BackgroundJobSnapshot, ExportDocManagerApiClient } from "../../api/index.ts";
 import { queryKeys } from "../../api/queryKeys.ts";
 import { useWorkspaceDeviceProfile } from "../../app/workspaceDevice.ts";

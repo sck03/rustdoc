@@ -1,7 +1,7 @@
 import { officePolling } from "../../api/queryPollingPolicy.ts";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router";
 import type { ApiUserDto, ExportDocManagerApiClient } from "../../api/index.ts";
 import { communicationAccess } from "./communicationModel.ts";
 import { useServerPageNumber } from "../../ui/useServerPageNumber.ts";

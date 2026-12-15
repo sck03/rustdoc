@@ -2,7 +2,7 @@ import { acknowledgedCommands, officeCommand } from "./officeCommands.ts";
 import { officePolling } from "../../api/queryPollingPolicy.ts";
 import { useState } from "react";
 import { useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router";
 import type { ApiUserDto, ExportDocManagerApiClient, ListOfficeSuppliesRequest, OaAction, OfficeRequestEventRecord, OfficeStockMovementRecord } from "../../api/index.ts";
 import { officeResourceQueryRoots } from "../../api/queryKeys.ts";
 import { useScopedMutation } from "../../ui/useScopedMutation.ts";

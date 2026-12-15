@@ -2,7 +2,7 @@ import { officePolling } from "../../api/queryPollingPolicy.ts";
 import { Button } from "../../ui/Button.tsx";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import type { ExportDocManagerApiClient, OaWorkflowException } from "../../api/index.ts";
 import { useOfficeOperation } from "../office/useOfficeData.ts";
 import { InlineNotice } from "../../ui/PageState.tsx";

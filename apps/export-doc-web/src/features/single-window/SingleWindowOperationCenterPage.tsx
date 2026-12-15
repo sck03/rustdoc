@@ -2,7 +2,7 @@ import { RecordWorkspace } from "../../ui/layout/Workspaces.tsx";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { HardDrive, RefreshCw, Search, Server } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import type { ExportDocManagerApiClient } from "../../api/index.ts";
 import { queryKeys } from "../../api/queryKeys.ts";
 import { useModulePermission } from "../../app/PermissionAccessContext.tsx";

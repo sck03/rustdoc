@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { oaAccess } from "../oa/oaModel.ts";
 import { employmentStatusLabels } from "../office/personnelModel.ts";
 import { useQuery } from "@tanstack/react-query";

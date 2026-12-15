@@ -1,7 +1,7 @@
 import { EditorWorkspace } from "../../ui/layout/Workspaces.tsx";
 import { DocumentFieldLabelsProvider } from "../../ui/DocumentFieldLabelsContext.tsx";
 import { ArrowLeft, Edit3, Trash2 } from "lucide-react";
-import { useParams } from "react-router-dom";
+import { useParams } from "react-router";
 import type { ExportDocManagerApiClient } from "../../api/index.ts";
 import { handleEnterAsTabFormKeyDown } from "../../ui/formKeyboard.ts";
 import { readApiError } from "../../ui/formUtils.ts";

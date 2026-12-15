@@ -5,7 +5,7 @@ const { web, require, bundle, source: src, launch } = createReactUiFixture('stor
 await require('esbuild').build({ stdin: { resolveDir: web, loader: 'tsx', contents: `
 import React from 'react'; import {createRoot} from 'react-dom/client';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
-import {MemoryRouter} from 'react-router-dom';
+import {MemoryRouter} from 'react-router';
 import {useFileStorage} from ${src('features/settings/useFileStorage.ts')};
 import {FileStorageCredentials} from ${src('features/settings/FileStorageCredentials.tsx')};
 import {ConfirmationProvider} from ${src('ui/ConfirmationProvider.tsx')};

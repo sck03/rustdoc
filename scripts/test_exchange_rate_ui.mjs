@@ -15,7 +15,7 @@ Object.assign(process.env, { TEMP: path.join(output, 'Temp'), TMP: path.join(out
 await require('esbuild').build({ stdin: { loader: 'tsx', resolveDir: web, contents: `
   import React, { useState } from 'react';
   import { createRoot } from 'react-dom/client';
-  import { MemoryRouter, Routes, Route } from 'react-router-dom';
+  import { MemoryRouter, Routes, Route } from 'react-router';
   import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
   import { ExchangeRatePage } from ${source('features/tools/ExchangeRatePage.tsx')};
   import { SettingsPage } from ${source('features/settings/SettingsPage.tsx')};

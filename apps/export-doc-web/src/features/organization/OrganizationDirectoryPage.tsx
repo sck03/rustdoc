@@ -1,6 +1,6 @@
 import { ListWorkspace } from "../../ui/layout/Workspaces.tsx";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { Building2, Plus, RefreshCw, Search } from "lucide-react";
 import type { ApiOrganizationCompanyDto, ApiOrganizationDepartmentDto, ApiUserDto, ExportDocManagerApiClient } from "../../api/index.ts";
 import { InlineNotice, PageState } from "../../ui/PageState.tsx";

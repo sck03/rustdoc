@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import type { BusinessAttachmentCategoryRecord, BusinessAttachmentDelete, BusinessAttachmentDetails as AttachmentDetails, BusinessAttachmentMetadataUpdate, BusinessAttachmentRevisionRecord, BusinessAttachmentUpdate } from "../../api/index.ts";
 import { useConfirmation } from "../../ui/confirmationContext.ts";
 import { InlineNotice } from "../../ui/PageState.tsx";

@@ -1,6 +1,6 @@
 import { EditorWorkspace } from "../../ui/layout/Workspaces.tsx";
 import { useEffect, useState, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import type { ApiEmailTemplateDto, ApiEmailTemplateVersionDto, ExportDocManagerApiClient } from "../../api/index.ts";
 import { readApiError } from "../../ui/formUtils.ts";
 import { TaskViewTabs, getTaskViewPanelProps } from "../../ui/TaskViewTabs.tsx";

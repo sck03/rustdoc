@@ -3,7 +3,7 @@ import { EditorWorkspace } from "../../ui/layout/Workspaces.tsx";
 import { useReportTemplateDocument } from "./useReportTemplateDocument.ts";
 import { lazy, Suspense, useCallback, useMemo, useState } from "react";
 import "../../styles/routes/reports.css";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "react-router";
 import { ApiUserReportTemplateDto, ExportDocManagerApiClient } from "../../api/index.ts";
 import { useWorkspaceDeviceProfile } from "../../app/workspaceDevice.ts";
 import {

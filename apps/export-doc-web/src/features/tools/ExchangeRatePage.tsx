@@ -2,7 +2,7 @@ import { ExternalAnchor } from "../../ui/ExternalAnchor.tsx";
 import { RecordWorkspace } from "../../ui/layout/Workspaces.tsx";
 import { RefreshCw, Settings } from "lucide-react";
 import "../../styles/tools-ocr-exchange.css";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import type { ApiExchangeRateDto, ExportDocManagerApiClient } from "../../api/index.ts";
 import { readApiError } from "../../ui/formUtils.ts";
 import { ResponsiveTableFrame } from "../../ui/ResponsiveTable.tsx";

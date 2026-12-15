@@ -1,7 +1,7 @@
 import { useJobAutoDownload } from "../../jobs/useJobAutoDownload.ts";
 import { type FormEvent, useLayoutEffect, useRef, useState } from "react";
 import type { QueryClient } from "@tanstack/react-query";
-import type { NavigateFunction } from "react-router-dom";
+import type { NavigateFunction } from "react-router";
 import type { ApiInvoiceListItemDto, ExportDocManagerApiClient } from "../../../api/index.ts";
 import { queryKeys } from "../../../api/queryKeys.ts";
 import { isDesktopBridgeAvailable, openPath, selectExcelFile } from "../../../desktop/desktopBridge.ts";

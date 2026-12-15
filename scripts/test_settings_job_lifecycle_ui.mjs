@@ -12,7 +12,7 @@ const require = createRequire(path.join(web, 'package.json'));
 const src = name => JSON.stringify(path.join(web, 'src', name).replaceAll('\\', '/'));
 await require('esbuild').build({ stdin: { resolveDir: web, loader: 'tsx', contents: `
 import React from 'react'; import {createRoot} from 'react-dom/client';
-import {MemoryRouter} from 'react-router-dom';
+import {MemoryRouter} from 'react-router';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {useSettingsWorkspace} from ${src('features/settings/useSettingsWorkspace.ts')};
 import {useBackupManagement} from ${src('features/settings/useBackupManagement.ts')};

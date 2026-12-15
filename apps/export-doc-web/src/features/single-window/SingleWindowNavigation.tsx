@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { useModulePermission } from "../../app/PermissionAccessContext.tsx";
 
 export function getSingleWindowTitle(pathname: string) {

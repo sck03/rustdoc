@@ -17,7 +17,7 @@ await require("esbuild").build({ stdin: { resolveDir: web, loader: "tsx", conten
   import './src/styles/index.css';
   import React from 'react';
   import {createRoot} from 'react-dom/client';
-  import {MemoryRouter,useLocation} from 'react-router-dom';
+  import {MemoryRouter,useLocation} from 'react-router';
   import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
   import {WorkspaceShell} from './src/app/WorkspaceShell.tsx';
   import {getWorkspaceRouteItems} from './src/app/workspaceNavigation.ts';

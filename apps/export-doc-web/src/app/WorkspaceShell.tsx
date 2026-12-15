@@ -25,7 +25,7 @@ import {
 } from "./workspaceNavigation.ts";
 import { WorkspaceNavigation } from "./WorkspaceNavigation.tsx";
 import { WorkspaceSectionNavigation } from "./WorkspaceSectionNavigation.tsx";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "react-router";
 import { getProductEditionPresentation } from "./productEdition.ts";
 import { getRolePresentation } from "./userRoles.ts";
 import { Button } from "../ui/Button.tsx";

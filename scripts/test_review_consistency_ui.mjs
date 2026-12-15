@@ -3,7 +3,7 @@ import { createReactUiFixture } from './lib/react-ui-fixture.mjs';
 const { web, require, bundle, source: src, launch } = createReactUiFixture('review-consistency-ui');
 await require('esbuild').build({ stdin: { resolveDir: web, loader: 'tsx', contents: `
 import React from 'react'; import {createRoot} from 'react-dom/client';
-import {MemoryRouter, useNavigate} from 'react-router-dom';
+import {MemoryRouter, useNavigate} from 'react-router';
 import {QueryClient, QueryClientProvider} from '@tanstack/react-query';
 import {InvoiceHsKnowledgePanel} from ${src('features/invoices/InvoiceHsKnowledgePanel.tsx')};
 import {OaApprovalHubPage} from ${src('features/oa/OaApprovalHubPage.tsx')};

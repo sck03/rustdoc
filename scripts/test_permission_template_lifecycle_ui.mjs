@@ -12,7 +12,7 @@ Object.assign(process.env, { TEMP: path.join(output, "Temp"), TMP: path.join(out
 const source = name => JSON.stringify(path.join(web, "src", name).replaceAll("\\", "/"));
 await require("esbuild").build({ stdin: { resolveDir: web, loader: "tsx", contents: `
 import React from "react"; import {createRoot} from "react-dom/client";
-import {MemoryRouter} from "react-router-dom";
+import {MemoryRouter} from "react-router";
 import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
 import {PermissionTemplateManagementPanel} from ${source("features/settings/PermissionTemplateManagementPanel.tsx")};
 import {ConfirmationProvider} from ${source("ui/ConfirmationProvider.tsx")};

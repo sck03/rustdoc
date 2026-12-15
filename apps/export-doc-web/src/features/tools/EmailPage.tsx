@@ -2,7 +2,7 @@ import { RecordWorkspace } from "../../ui/layout/Workspaces.tsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import "../../styles/email.css";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { Paperclip, RefreshCw, Send, Settings, Trash2 } from "lucide-react";
 import {
   ExportDocManagerApiClient,

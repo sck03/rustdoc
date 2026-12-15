@@ -5,7 +5,7 @@ const { web, bundle, source, launch, require } = createReactUiFixture("directory
 await require("esbuild").build({ stdin: { loader: "tsx", resolveDir: web, contents: `
 import React, {useState} from "react"; import {createRoot} from "react-dom/client";
 import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
-import {MemoryRouter} from "react-router-dom";
+import {MemoryRouter} from "react-router";
 import {PersonnelFoundationPanel} from ${source("features/organization/PersonnelFoundationPanel.tsx")};
 import {DirectoryImportPreview} from ${source("ui/DirectoryImportPreview.tsx")};
 import {OrganizationCompanyForm,OrganizationDepartmentForm} from ${source("features/organization/OrganizationForms.tsx")};

@@ -1,5 +1,5 @@
 import { RecordWorkspace } from "../../ui/layout/Workspaces.tsx";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import type { ExportDocManagerApiClient } from "../../api/index.ts";
 import { PageState, InlineNotice, ConcurrencyConflictNotice } from "../../ui/PageState.tsx";
 import { readApiError } from "../../ui/formUtils.ts";

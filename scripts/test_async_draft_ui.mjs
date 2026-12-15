@@ -4,7 +4,7 @@ import { createReactUiFixture } from './lib/react-ui-fixture.mjs';
 const { web, require, bundle, source: src, launch } = createReactUiFixture('async-draft-ui');
 await require('esbuild').build({ stdin: { resolveDir: web, loader: 'tsx', contents: `
 import React from 'react'; import {createRoot} from 'react-dom/client';
-import {MemoryRouter,useLocation} from 'react-router-dom';
+import {MemoryRouter,useLocation} from 'react-router';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {EmailTemplatePage} from ${src('features/email-templates/EmailTemplatePage.tsx')};
 import {StorageGovernancePanel} from ${src('features/settings/StorageGovernancePanel.tsx')};

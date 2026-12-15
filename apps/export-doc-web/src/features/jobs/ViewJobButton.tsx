@@ -1,5 +1,5 @@
 import { ListChecks } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { navigateToJobCenter, normalizeJobId } from "./jobNavigation.ts";
 
 export function ViewJobButton({

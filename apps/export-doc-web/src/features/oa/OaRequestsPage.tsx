@@ -1,7 +1,7 @@
 import { EditorWorkspace } from "../../ui/layout/Workspaces.tsx";
 import { useState } from "react";
 import { requestPersonLabel } from "../office/requestIdentity.ts";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import type { ApiUserDto, ExportDocManagerApiClient, OaRequest } from "../../api/index.ts";
 import { InlineNotice, PageState } from "../../ui/PageState.tsx";
 import { shouldRetryQueryFailure } from "../../api/queryRetryPolicy.ts";

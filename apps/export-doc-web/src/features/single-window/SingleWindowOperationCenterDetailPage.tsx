@@ -1,7 +1,7 @@
 import { RecordWorkspace } from "../../ui/layout/Workspaces.tsx";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Boxes } from "lucide-react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router";
 import {
   ExportDocManagerApiClient,
   SingleWindowOperationCenterDetail,

@@ -1,6 +1,6 @@
 import { ListWorkspace } from "../../ui/layout/Workspaces.tsx";
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router";
 import { Plus, RefreshCw, Search } from "lucide-react";
 import type { ApiUserDto, ExportDocManagerApiClient } from "../../api/index.ts";
 import { Pagination } from "../../ui/primitives/Pagination.tsx";

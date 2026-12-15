@@ -2,7 +2,7 @@ import { ListWorkspace } from "../../ui/layout/Workspaces.tsx";
 import { FilterBar } from "../../ui/primitives/Field.tsx";
 import { Edit3, Eye, Plus, RefreshCw, Search, Trash2 } from "lucide-react";
 import { KeyboardEvent as ReactKeyboardEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { ExportDocManagerApiClient } from "../../api/index.ts";
 import { queryKeys } from "../../api/queryKeys.ts";
 import { numberValue } from "../../ui/formUtils.ts";

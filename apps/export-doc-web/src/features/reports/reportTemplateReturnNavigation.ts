@@ -1,4 +1,4 @@
-import type { Location } from "react-router-dom";
+import type { Location } from "react-router";
 
 export type ReportTemplateReturnTarget = {
   path: string;

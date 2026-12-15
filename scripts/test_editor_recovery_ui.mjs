@@ -13,7 +13,7 @@ const source = name => JSON.stringify(path.join(web, "src", name).replaceAll("\\
 const bundle = await require("esbuild").build({ stdin: { resolveDir: web, loader: "tsx", contents: `
 import React from "react"; import {createRoot} from "react-dom/client";
 import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
-import {MemoryRouter,Routes,Route} from "react-router-dom";
+import {MemoryRouter,Routes,Route} from "react-router";
 import {useInvoiceEditorWorkspace} from ${source("features/invoices/hooks/useInvoiceEditorWorkspace.ts")};
 import {createEmptyInvoice} from ${source("features/invoices/invoiceModel.ts")};
 import {createEmptyInvoiceItem} from ${source("features/invoices/invoiceItemsEditorModel.ts")};

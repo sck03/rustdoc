@@ -1,4 +1,4 @@
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import type { SiteNotification } from "../../api/index.ts";
 import { formatBusinessDateTime } from "../../ui/businessTime.ts";
 import { StatusBadge } from "../../ui/primitives/Card.tsx";

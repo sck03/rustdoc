@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import type { ExportDocManagerApiClient } from "../../api/index.ts";
 import { useSupplierProductLinks } from "./useSupplierProductLinks.ts";
 import { ExactDecimal } from "../../ui/decimalSum.ts";

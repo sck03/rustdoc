@@ -6,7 +6,7 @@ import { createReactUiFixture } from "./lib/react-ui-fixture.mjs";
 const { root, web, output, require, bundle, source, launch } = createReactUiFixture("hs-example-workspaces-ui");
 await require("esbuild").build({stdin:{loader:"tsx",resolveDir:web,contents:`
 import React,{useState} from "react";import {createRoot} from "react-dom/client";
-import {QueryClient,QueryClientProvider} from "@tanstack/react-query";import {MemoryRouter} from "react-router-dom";
+import {QueryClient,QueryClientProvider} from "@tanstack/react-query";import {MemoryRouter} from "react-router";
 import {ExampleLibrary} from ${source("features/master-data/HsExampleLibrary.tsx")};
 import {RemoteCandidateReview} from ${source("features/master-data/HsRemoteCandidateReview.tsx")};
 import {ConfirmationProvider} from ${source("ui/ConfirmationProvider.tsx")};

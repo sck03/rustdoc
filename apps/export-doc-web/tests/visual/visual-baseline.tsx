@@ -15,7 +15,7 @@ import React from "react";
 import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Download, FolderOpen, RefreshCw, Search } from "lucide-react";
-import { HashRouter } from "react-router-dom";
+import { HashRouter } from "react-router";
 import { WorkspaceShell } from "../../src/app/WorkspaceShell.tsx";
 import { getWorkspaceRouteItems } from "../../src/app/workspaceNavigation.ts";
 import type { ApiUserDto, ExportDocManagerApiClient } from "../../src/api/index.ts";

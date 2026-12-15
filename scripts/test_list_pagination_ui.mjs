@@ -18,7 +18,7 @@ await require('esbuild').build({ stdin: { loader: 'tsx', resolveDir: web, conten
   import React from 'react';
   import { createRoot } from 'react-dom/client';
   import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
-  import { MemoryRouter, Routes, Route } from 'react-router-dom';
+  import { MemoryRouter, Routes, Route } from 'react-router';
   import ${source('styles/index.css')};
   import { PermissionAccessProvider } from ${source('app/PermissionAccessContext.tsx')};
   import { ConfirmationProvider } from ${source('ui/ConfirmationProvider.tsx')};

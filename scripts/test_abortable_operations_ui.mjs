@@ -22,7 +22,7 @@ await require('esbuild').build({ stdin: { loader: 'tsx', resolveDir: web, conten
   import { AttachmentUploadPanel } from ${source('ui/AttachmentUploadPanel.tsx')};
   import { FileUploadPolicyProvider } from ${source('ui/FileUploadPolicy.tsx')};
   import { ExporterSealField } from ${source('features/master-data/ExporterSealField.tsx')};
-  import { MemoryRouter, useLocation } from 'react-router-dom';
+  import { MemoryRouter, useLocation } from 'react-router';
   import { ConfirmationProvider } from ${source('ui/ConfirmationProvider.tsx')};
   import { UnsavedChangesProvider } from ${source('ui/unsavedChangesGuard.tsx')};
   import { PermissionAccessProvider } from ${source('app/PermissionAccessContext.tsx')};

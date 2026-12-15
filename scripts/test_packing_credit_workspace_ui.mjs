@@ -7,7 +7,7 @@ await require("esbuild").build({ stdin: { loader: "tsx", resolveDir: web, conten
 import ${source("styles/index.css")}; import ${source("styles/routes/container-packing.css")}; import ${source("styles/workspaces.css")}; import ${source("styles/responsive.css")};
 import React,{useState} from "react";import {createRoot} from "react-dom/client";
 import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
-import {MemoryRouter} from "react-router-dom";
+import {MemoryRouter} from "react-router";
 import {RecordWorkspace} from ${source("ui/layout/Workspaces.tsx")};
 import {ContainerPackingPanel} from ${source("features/tools/container-packing/ContainerPackingPanel.tsx")};
 import {InvoiceLetterOfCreditPanel} from ${source("features/invoices/InvoiceLetterOfCreditPanel.tsx")};

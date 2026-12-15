@@ -7,7 +7,7 @@ await require("esbuild").build({ stdin: { loader: "tsx", resolveDir: web, conten
 import React,{useState} from "react";
 import {createRoot} from "react-dom/client";
 import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
-import {MemoryRouter} from "react-router-dom";
+import {MemoryRouter} from "react-router";
 import {ApiError} from ${source("api/index.ts")};
 import {ConfirmationProvider} from ${source("ui/ConfirmationProvider.tsx")};
 import {UnsavedChangesProvider} from ${source("ui/unsavedChangesGuard.tsx")};

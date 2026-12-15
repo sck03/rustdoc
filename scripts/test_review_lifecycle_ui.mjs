@@ -3,7 +3,7 @@ import { createReactUiFixture } from "./lib/react-ui-fixture.mjs";
 const {web,require,source,launch}=createReactUiFixture("review-lifecycle-ui");
 const bundle=await require("esbuild").build({write:false,bundle:true,format:"iife",platform:"browser",jsx:"automatic",loader:{".css":"empty"},logLevel:"silent",stdin:{resolveDir:web,loader:"tsx",contents:`
 import React from 'react';import {createRoot} from 'react-dom/client';
-import {MemoryRouter} from 'react-router-dom';import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
+import {MemoryRouter} from 'react-router';import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {HsCodeKnowledgePage} from ${source('features/master-data/HsCodeKnowledgePage.tsx')};
 import {AnnouncementsPage} from ${source('features/communication/AnnouncementsPage.tsx')};
 import {ResourceSubmissionHistory} from ${source('features/office/ResourceSubmissionHistory.tsx')};

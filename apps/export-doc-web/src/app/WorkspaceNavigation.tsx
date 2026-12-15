@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type Ref } from "react";
 import { ChevronDown, ChevronRight, Search, X } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { isComposingKey } from "../ui/keyboardEvent.ts";
 import { searchWorkspaceNavGroups, type WorkspaceNavGroupConfig } from "./workspaceNavigation.ts";
 

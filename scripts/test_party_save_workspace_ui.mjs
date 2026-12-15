@@ -5,7 +5,7 @@ import { createReactUiFixture } from "./lib/react-ui-fixture.mjs";
 const { root, web, output, require, bundle, source, launch } = createReactUiFixture("party-save-workspace-ui");
 await require("esbuild").build({ stdin: { loader: "tsx", resolveDir: web, contents: `
 import React,{useRef,useState} from "react";import {createRoot} from "react-dom/client";
-import {QueryClient,QueryClientProvider,useQuery} from "@tanstack/react-query";import {MemoryRouter,Routes,Route,useLocation,useNavigate} from "react-router-dom";
+import {QueryClient,QueryClientProvider,useQuery} from "@tanstack/react-query";import {MemoryRouter,Routes,Route,useLocation,useNavigate} from "react-router";
 import {queryKeys} from ${source("api/queryKeys.ts")};
 import {MasterDataRoute} from ${source("features/master-data/MasterDataPages.tsx")};
 import {useOfficeOperation} from ${source("features/office/useOfficeData.ts")};

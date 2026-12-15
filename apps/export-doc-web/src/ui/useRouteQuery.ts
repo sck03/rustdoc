@@ -1,5 +1,5 @@
 import { useCallback, useRef } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import { patchRouteQuery, type RouteQueryPatch } from "./routeQueryState.ts";
 
 export function useRouteQuery() {

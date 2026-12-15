@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type Dispatch, type SetStateAction } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router";
 import type {
   ApiUserDto,
   ExportDocManagerApiClient,

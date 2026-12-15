@@ -1,4 +1,4 @@
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { usePermissionCapabilities } from "../app/PermissionAccessContext.tsx";
 import { useConfirmUnsavedChanges } from "./unsavedChangesGuard.tsx";
 import type { DocumentFieldGroup } from "../features/settings/settingsNavigationModel.ts";

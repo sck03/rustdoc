@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useLocation, useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router";
 import type { ExportDocManagerApiClient } from "../api/index.ts";
 import type { WebSessionState } from "./webSessionStorage.ts";
 import { getDefaultWorkspaceRoute } from "./productEdition.ts";

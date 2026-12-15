@@ -1,5 +1,5 @@
 import { DashboardWorkspace } from "../../ui/layout/Workspaces.tsx";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router";
 import { ArrowRight, CheckCheck, ClipboardList, FilePlus2, Settings2 } from "lucide-react";
 import { requestPersonLabel } from "../office/requestIdentity.ts";
 import type { ApiUserDto, ExportDocManagerApiClient } from "../../api/index.ts";

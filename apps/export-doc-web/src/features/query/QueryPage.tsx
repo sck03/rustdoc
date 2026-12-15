@@ -4,7 +4,7 @@ import { FocusEvent, FormEvent, KeyboardEvent, useEffect, useRef, useState } fro
 import "../../styles/audit-query.css";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Download, FolderOpen, RefreshCw, Search } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import { ApiCustomerDto, ApiExporterDto, ApiQueryInvoiceRowDto, ExportDocManagerApiClient } from "../../api/index.ts";
 import { useModulePermission } from "../../app/PermissionAccessContext.tsx";
 import { useWorkspaceDeviceMode } from "../../app/workspaceDevice.ts";

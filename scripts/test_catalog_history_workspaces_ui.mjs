@@ -6,7 +6,7 @@ import { createReactUiFixture } from "./lib/react-ui-fixture.mjs";
 const { root, web, output, require, bundle, source, launch } = createReactUiFixture("catalog-history-workspaces-ui");
 await require("esbuild").build({ stdin: { loader: "tsx", resolveDir: web, contents: `
 import React,{useState} from "react";import {createRoot} from "react-dom/client";
-import {QueryClient,QueryClientProvider} from "@tanstack/react-query";import {MemoryRouter} from "react-router-dom";
+import {QueryClient,QueryClientProvider} from "@tanstack/react-query";import {MemoryRouter} from "react-router";
 import {ApiError} from ${source("api/index.ts")};
 import {MasterDataListPage} from ${source("features/master-data/MasterDataListPage.tsx")};
 import {masterDataConfigs} from ${source("features/master-data/masterDataConfigs.ts")};

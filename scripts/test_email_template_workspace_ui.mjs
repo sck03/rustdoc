@@ -5,7 +5,7 @@ import { createReactUiFixture } from "./lib/react-ui-fixture.mjs";
 const { root: repo, web, output, require, bundle, source: src, launch } = createReactUiFixture("email-template-workspace-ui");
 await require('esbuild').build({stdin:{resolveDir:web,loader:'tsx',contents:`
 import React from 'react'; import { createRoot } from 'react-dom/client';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter } from 'react-router';
 import { EmailTemplatePage } from ${src('features/email-templates/EmailTemplatePage.tsx')};
 import { PermissionAccessProvider } from ${src('app/PermissionAccessContext.tsx')};
 import { ConfirmationProvider } from ${src('ui/ConfirmationProvider.tsx')};

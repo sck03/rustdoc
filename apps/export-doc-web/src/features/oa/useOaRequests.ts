@@ -1,7 +1,7 @@
 import { officePolling, oaRequestPollingInterval } from "../../api/queryPollingPolicy.ts";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router";
 import type { ApiUserDto, ExportDocManagerApiClient } from "../../api/index.ts";
 import { oaApi } from "./oaApi.ts";
 import { oaAccess, type OaKind } from "./oaModel.ts";

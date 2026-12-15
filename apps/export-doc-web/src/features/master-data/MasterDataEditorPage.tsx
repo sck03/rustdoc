@@ -2,7 +2,7 @@ import { EditorWorkspace } from "../../ui/layout/Workspaces.tsx";
 import { useMutation,useQuery,useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft,Edit3,Eye,Save,Trash2 } from "lucide-react";
 import { FormEvent,useEffect,useMemo,useRef,useState } from "react";
-import { useLocation,useNavigate,useParams } from "react-router-dom";
+import { useLocation,useNavigate,useParams } from "react-router";
 import { ExportDocManagerApiClient } from "../../api/index.ts";
 import { queryKeys } from "../../api/queryKeys.ts";
 import { handleEnterAsTabFormKeyDown } from "../../ui/formKeyboard.ts";

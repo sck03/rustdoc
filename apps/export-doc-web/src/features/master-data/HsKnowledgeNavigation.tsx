@@ -1,5 +1,5 @@
 import { BookOpen, CloudDownload, Database, Download, GraduationCap, Search } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 
 export const hsKnowledgeSections = [
   { key: "search", label: "智能查询", to: "/master-data/hs-knowledge/search", icon: Search },

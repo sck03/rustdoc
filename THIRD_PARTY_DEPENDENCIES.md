@@ -5,7 +5,7 @@ Generated from committed npm/Cargo lock files, Cargo metadata and signed native-
 Runtime image boundary: PostgreSQL client tools and their native library closure ship in web/server packages under Tools/PostgreSQL with license texts. The database server remains a separate OS/container input. Rust containers do not include .NET or a browser rendering service.
 The rust-workspace scope covers the complete locked desktop/server/build/test graph across supported platforms. It is not a desktop runtime inventory; the desktop feature closure is checked separately by verify-native-desktop.mjs.
 
-## npm (138)
+## npm (137)
 
 | Package | Version | Declared license | Used by |
 |---|---:|---|---|
@@ -54,8 +54,8 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | @rolldown/binding-win32-arm64-msvc | 1.3.4 | MIT | web |
 | @rolldown/binding-win32-x64-msvc | 1.3.4 | MIT | web |
 | @rolldown/pluginutils | 1.0.1 | MIT | web |
-| @tanstack/query-core | 5.108.4 | MIT | web |
-| @tanstack/react-query | 5.108.4 | MIT | web |
+| @tanstack/query-core | 5.108.7 | MIT | web |
+| @tanstack/react-query | 5.108.7 | MIT | web |
 | @tauri-apps/api | 2.13.0 | Apache-2.0 OR MIT | web |
 | @tauri-apps/cli | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
 | @tauri-apps/cli-darwin-arm64 | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
@@ -133,7 +133,6 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | react | 19.3.1 | MIT | web |
 | react-dom | 19.3.1 | MIT | web |
 | react-router | 7.18.7 | MIT | web |
-| react-router-dom | 7.18.7 | MIT | web |
 | rolldown | 1.3.4 | MIT | web |
 | scheduler | 0.28.0 | MIT | web |
 | set-cookie-parser | 2.7.3 | MIT | web |
@@ -148,7 +147,7 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | vite | 8.4.0 | MIT | web |
 | wawoff2 | 2.0.1 | MIT | web |
 
-## cargo (673)
+## cargo (658)
 
 | Package | Version | Declared license | Used by |
 |---|---:|---|---|
@@ -159,7 +158,6 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | aho-corasick | 1.1.5 | Unlicense OR MIT | rust-workspace |
 | alloc-no-stdlib | 3.0.0 | BSD-3-Clause | rust-workspace |
 | alloc-stdlib | 0.3.0 | BSD-3-Clause | rust-workspace |
-| android_system_properties | 0.1.6 | MIT OR Apache-2.0 | rust-workspace |
 | anyhow | 1.0.105 | MIT OR Apache-2.0 | ocr, rust-workspace |
 | arrayref | 0.3.9 | BSD-2-Clause | rust-workspace |
 | arrayvec | 0.7.9 | MIT OR Apache-2.0 | rust-workspace |
@@ -202,7 +200,6 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | borsh-derive | 1.8.1 | Apache-2.0 | rust-workspace |
 | brotli | 9.1.3 | BSD-3-Clause AND MIT | rust-workspace |
 | brotli-decompressor | 6.4.0 | BSD-3-Clause OR MIT | rust-workspace |
-| bs58 | 0.5.1 | MIT OR Apache-2.0 | rust-workspace |
 | bumpalo | 3.20.4 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
 | bytemuck | 1.25.2 | Zlib OR Apache-2.0 OR MIT | ocr, rust-workspace |
 | bytemuck_derive | 1.12.1 | Zlib OR Apache-2.0 OR MIT | rust-workspace |
@@ -225,7 +222,6 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | cfg-expr | 0.20.11 | MIT OR Apache-2.0 | rust-workspace |
 | cfg-if | 1.0.5 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
 | chacha20 | 0.10.2 | MIT OR Apache-2.0 | rust-workspace |
-| chrono | 0.4.45 | MIT OR Apache-2.0 | rust-workspace |
 | cipher | 0.5.2 | MIT OR Apache-2.0 | rust-workspace |
 | cmov | 0.5.4 | Apache-2.0 OR MIT | rust-workspace |
 | codepage | 0.1.3 | Apache-2.0 OR MIT | excel-analyzer, rust-workspace |
@@ -241,7 +237,6 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | core_detect | 1.0.0 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
 | core_maths | 0.1.1 | MIT | rust-workspace |
 | core-foundation | 0.10.1 | MIT OR Apache-2.0 | rust-workspace |
-| core-foundation | 0.9.4 | MIT OR Apache-2.0 | rust-workspace |
 | core-foundation-sys | 0.8.7 | MIT OR Apache-2.0 | rust-workspace |
 | core-graphics | 0.25.0 | MIT OR Apache-2.0 | rust-workspace |
 | core-graphics-types | 0.2.0 | MIT OR Apache-2.0 | rust-workspace |
@@ -284,7 +279,7 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | ego-tree | 0.11.1 | ISC | rust-workspace |
 | either | 1.19.0 | MIT OR Apache-2.0 | rust-workspace |
 | email_address | 0.2.10 | MIT OR Apache-2.0 | rust-workspace |
-| email-encoding | 0.4.3 | MIT OR Apache-2.0 | rust-workspace |
+| email-encoding | 0.4.4 | MIT OR Apache-2.0 | rust-workspace |
 | embed_plist | 1.2.2 | MIT OR Apache-2.0 | rust-workspace |
 | embed-resource | 3.0.12 | MIT | rust-workspace |
 | encoding_rs | 0.8.44 | (Apache-2.0 OR MIT) AND BSD-3-Clause | excel-analyzer, rust-workspace |
@@ -339,7 +334,8 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | gdkx11-sys | 0.19.0 | MIT | rust-workspace |
 | getrandom | 0.2.17 | MIT OR Apache-2.0 | rust-workspace |
 | getrandom | 0.3.4 | MIT OR Apache-2.0 | rust-workspace |
-| getrandom | 0.4.3 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
+| getrandom | 0.4.3 | MIT OR Apache-2.0 | excel-analyzer |
+| getrandom | 0.4.4 | MIT OR Apache-2.0 | rust-workspace |
 | ghash | 0.6.0 | Apache-2.0 OR MIT | rust-workspace |
 | gif | 0.14.2 | MIT OR Apache-2.0 | rust-workspace |
 | gio | 0.22.11 | MIT | rust-workspace |
@@ -368,11 +364,9 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | httparse | 1.10.1 | MIT OR Apache-2.0 | rust-workspace |
 | httpdate | 1.0.3 | MIT OR Apache-2.0 | rust-workspace |
 | hybrid-array | 0.4.15 | MIT OR Apache-2.0 | rust-workspace |
-| hyper | 1.13.0 | MIT | rust-workspace |
+| hyper | 1.13.1 | MIT | rust-workspace |
 | hyper-rustls | 0.27.10 | Apache-2.0 OR ISC OR MIT | rust-workspace |
-| hyper-util | 0.1.21 | MIT | rust-workspace |
-| iana-time-zone | 0.1.65 | MIT OR Apache-2.0 | rust-workspace |
-| iana-time-zone-haiku | 0.1.2 | MIT OR Apache-2.0 | rust-workspace |
+| hyper-util | 0.1.22 | MIT | rust-workspace |
 | ico | 0.6.0 | MIT | rust-workspace |
 | icu_collections | 2.4.0 | Unicode-3.0 | rust-workspace |
 | icu_locale_core | 2.4.0 | Unicode-3.0 | rust-workspace |
@@ -396,16 +390,10 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | itoa | 1.0.19 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
 | javascriptcore-rs | 2.0.0 | MIT | rust-workspace |
 | javascriptcore-rs-sys | 2.0.0 | MIT | rust-workspace |
-| jiff | 0.2.46 | Unlicense OR MIT | rust-workspace |
 | jiff | 1.0.3 | Unlicense OR MIT | rust-workspace |
-| jiff-core | 0.1.8 | Unlicense OR MIT | rust-workspace |
 | jiff-core | 1.0.2 | Unlicense OR MIT | rust-workspace |
-| jiff-static | 0.2.46 | Unlicense OR MIT | rust-workspace |
 | jiff-static | 1.0.3 | Unlicense OR MIT | rust-workspace |
-| jiff-tzdb | 0.1.10 | Unlicense OR MIT | rust-workspace |
 | jiff-tzdb | 1.0.0 | Unlicense OR MIT | rust-workspace |
-| jiff-tzdb-platform | 0.1.3 | Unlicense OR MIT | rust-workspace |
-| jiff-tzdb-platform | 1.0.0 | Unlicense OR MIT | rust-workspace |
 | jni | 0.21.1 | MIT OR Apache-2.0 | rust-workspace |
 | jni | 0.22.4 | MIT OR Apache-2.0 | rust-workspace |
 | jni-macros | 0.22.4 | MIT OR Apache-2.0 | rust-workspace |
@@ -419,7 +407,7 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | krilla | 0.8.2 | MIT OR Apache-2.0 | rust-workspace |
 | krilla-svg | 0.8.1 | MIT OR Apache-2.0 | rust-workspace |
 | kurbo | 0.13.1 | Apache-2.0 OR MIT | rust-workspace |
-| lettre | 0.11.24 | MIT | rust-workspace |
+| lettre | 0.11.26 | MIT | rust-workspace |
 | libappindicator | 0.10.0 | Apache-2.0 OR MIT | rust-workspace |
 | libappindicator-sys | 0.10.0 | Apache-2.0 OR MIT | rust-workspace |
 | libc | 0.2.191 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
@@ -504,7 +492,7 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | parking_lot_core | 0.9.12 | MIT OR Apache-2.0 | rust-workspace |
 | pbkdf2 | 0.13.0 | MIT OR Apache-2.0 | rust-workspace |
 | pdf-writer | 0.15.0 | MIT OR Apache-2.0 | rust-workspace |
-| pdfium-render | 0.9.6 | MIT OR Apache-2.0 | rust-workspace |
+| pdfium-render | 0.9.7 | MIT OR Apache-2.0 | rust-workspace |
 | pem-rfc7468 | 1.0.0 | Apache-2.0 OR MIT | rust-workspace |
 | percent-encoding | 2.3.2 | MIT OR Apache-2.0 | rust-workspace |
 | phf | 0.13.1 | MIT | rust-workspace |
@@ -527,10 +515,10 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | polyval | 0.7.3 | Apache-2.0 OR MIT | rust-workspace |
 | portable-atomic | 1.15.0 | Apache-2.0 OR MIT | ocr, rust-workspace |
 | portable-atomic-util | 0.2.8 | Apache-2.0 OR MIT | ocr, rust-workspace |
-| postgres | 0.19.14 | MIT OR Apache-2.0 | rust-workspace |
+| postgres | 0.19.15 | MIT OR Apache-2.0 | rust-workspace |
 | postgres-native-tls | 0.5.3 | MIT OR Apache-2.0 | rust-workspace |
-| postgres-protocol | 0.6.12 | MIT OR Apache-2.0 | rust-workspace |
-| postgres-types | 0.2.14 | MIT OR Apache-2.0 | rust-workspace |
+| postgres-protocol | 0.6.13 | MIT OR Apache-2.0 | rust-workspace |
+| postgres-types | 0.2.15 | MIT OR Apache-2.0 | rust-workspace |
 | potential_utf | 0.1.6 | Unicode-3.0 | rust-workspace |
 | powerfmt | 0.2.1 | MIT OR Apache-2.0 | rust-workspace |
 | ppv-lite86 | 0.2.21 | MIT OR Apache-2.0 | rust-workspace |
@@ -543,7 +531,8 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | quote | 1.0.47 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
 | quoted_printable | 0.5.2 | 0BSD | rust-workspace |
 | r-efi | 5.3.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | rust-workspace |
-| r-efi | 6.0.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | excel-analyzer, rust-workspace |
+| r-efi | 6.0.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | excel-analyzer |
+| r-efi | 7.2.0 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | rust-workspace |
 | rand | 0.10.4 | MIT OR Apache-2.0 | rust-workspace |
 | rand | 0.8.8 | MIT OR Apache-2.0 | rust-workspace |
 | rand | 0.9.5 | MIT OR Apache-2.0 | rust-workspace |
@@ -557,8 +546,6 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | read-fonts | 0.39.2 | MIT OR Apache-2.0 | rust-workspace |
 | redox_syscall | 0.5.18 | MIT | rust-workspace |
 | redox_users | 0.5.3 | MIT | rust-workspace |
-| ref-cast | 1.0.27 | MIT OR Apache-2.0 | rust-workspace |
-| ref-cast-impl | 1.0.27 | MIT OR Apache-2.0 | rust-workspace |
 | regex | 1.13.2 | MIT OR Apache-2.0 | rust-workspace |
 | regex-automata | 0.4.19 | MIT OR Apache-2.0 | rust-workspace |
 | regex-syntax | 0.8.12 | MIT OR Apache-2.0 | rust-workspace |
@@ -586,8 +573,6 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | same-file | 1.0.6 | Unlicense OR MIT | rust-workspace |
 | schannel | 0.1.30 | MIT | rust-workspace |
 | schemars | 0.8.22 | MIT | rust-workspace |
-| schemars | 0.9.0 | MIT | rust-workspace |
-| schemars | 1.2.3 | MIT | rust-workspace |
 | schemars_derive | 0.8.22 | MIT | rust-workspace |
 | scopeguard | 1.2.0 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
 | scraper | 0.29.0 | ISC | rust-workspace |
@@ -595,11 +580,11 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | security-framework-sys | 2.17.0 | MIT OR Apache-2.0 | rust-workspace |
 | selectors | 0.41.0 | MPL-2.0 | rust-workspace |
 | semver | 1.0.28 | MIT OR Apache-2.0 | rust-workspace |
-| serde | 1.0.229 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
-| serde_core | 1.0.229 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
-| serde_derive | 1.0.229 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
+| serde | 1.0.230 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
+| serde_core | 1.0.230 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
+| serde_derive | 1.0.230 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
 | serde_derive_internals | 0.29.1 | MIT OR Apache-2.0 | rust-workspace |
-| serde_json | 1.0.154 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
+| serde_json | 1.0.157 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
 | serde_path_to_error | 0.1.20 | MIT OR Apache-2.0 | rust-workspace |
 | serde_repr | 0.1.21 | MIT OR Apache-2.0 | rust-workspace |
 | serde_spanned | 1.1.3 | MIT OR Apache-2.0 | rust-workspace |
@@ -622,7 +607,6 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | slotmap | 1.1.1 | Zlib | rust-workspace |
 | smallvec | 1.16.6 | MIT OR Apache-2.0 | ocr, rust-workspace |
 | socket2 | 0.6.5 | MIT OR Apache-2.0 | rust-workspace |
-| softbuffer | 0.4.8 | MIT OR Apache-2.0 | rust-workspace |
 | soup3 | 0.9.0 | MIT | rust-workspace |
 | soup3-sys | 0.9.0 | MIT | rust-workspace |
 | spin | 0.9.9 | MIT | rust-workspace |
@@ -641,7 +625,7 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | syn | 3.0.10 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
 | sync_wrapper | 1.0.2 | Apache-2.0 | rust-workspace |
 | synstructure | 0.14.0 | MIT | rust-workspace |
-| system-configuration | 0.7.0 | MIT OR Apache-2.0 | rust-workspace |
+| system-configuration | 0.8.0 | MIT OR Apache-2.0 | rust-workspace |
 | system-configuration-sys | 0.6.0 | MIT OR Apache-2.0 | rust-workspace |
 | system-deps | 7.0.8 | MIT OR Apache-2.0 | rust-workspace |
 | system-deps | 9.0.1 | MIT OR Apache-2.0 | rust-workspace |
@@ -649,16 +633,16 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | tao-macros | 0.1.4 | MIT OR Apache-2.0 | rust-workspace |
 | tar | 0.4.46 | MIT OR Apache-2.0 | rust-workspace |
 | target-lexicon | 0.13.5 | Apache-2.0 WITH LLVM-exception | rust-workspace |
-| tauri | 2.13.0 | Apache-2.0 OR MIT | rust-workspace |
-| tauri-build | 2.8.0 | Apache-2.0 OR MIT | rust-workspace |
-| tauri-codegen | 2.8.0 | Apache-2.0 OR MIT | rust-workspace |
-| tauri-macros | 2.8.0 | Apache-2.0 OR MIT | rust-workspace |
+| tauri | 2.13.1 | Apache-2.0 OR MIT | rust-workspace |
+| tauri-build | 2.8.1 | Apache-2.0 OR MIT | rust-workspace |
+| tauri-codegen | 2.8.1 | Apache-2.0 OR MIT | rust-workspace |
+| tauri-macros | 2.8.1 | Apache-2.0 OR MIT | rust-workspace |
 | tauri-plugin | 2.8.0 | Apache-2.0 OR MIT | rust-workspace |
 | tauri-plugin-single-instance | 2.5.5 | Apache-2.0 OR MIT | rust-workspace |
 | tauri-plugin-updater | 2.14.1 | Apache-2.0 OR MIT | rust-workspace |
-| tauri-runtime | 2.13.0 | Apache-2.0 OR MIT | rust-workspace |
-| tauri-runtime-wry | 2.13.0 | Apache-2.0 OR MIT | rust-workspace |
-| tauri-utils | 2.11.0 | Apache-2.0 OR MIT | rust-workspace |
+| tauri-runtime | 2.13.1 | Apache-2.0 OR MIT | rust-workspace |
+| tauri-runtime-wry | 2.14.0 | Apache-2.0 OR MIT | rust-workspace |
+| tauri-utils | 2.11.1 | Apache-2.0 OR MIT | rust-workspace |
 | tauri-winres | 0.3.7 | MIT | rust-workspace |
 | tempfile | 3.27.0 | MIT OR Apache-2.0 | rust-workspace |
 | tendril | 0.5.1 | MIT OR Apache-2.0 | rust-workspace |
@@ -674,10 +658,10 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | tiny-skia-path | 0.12.0 | BSD-3-Clause | rust-workspace |
 | tinystr | 0.8.5 | Unicode-3.0 | rust-workspace |
 | tinyvec | 1.13.3 | Zlib OR Apache-2.0 OR MIT | rust-workspace |
-| tokio | 1.54.1 | MIT | rust-workspace |
+| tokio | 1.54.2 | MIT | rust-workspace |
 | tokio-macros | 2.7.2 | MIT | rust-workspace |
 | tokio-native-tls | 0.3.1 | MIT | rust-workspace |
-| tokio-postgres | 0.7.18 | MIT OR Apache-2.0 | rust-workspace |
+| tokio-postgres | 0.7.19 | MIT OR Apache-2.0 | rust-workspace |
 | tokio-rustls | 0.26.6 | MIT OR Apache-2.0 | rust-workspace |
 | tokio-util | 0.7.20 | MIT | rust-workspace |
 | toml | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0 | rust-workspace |

@@ -8,8 +8,8 @@ description = "Native MIME, SMTP and safe email template rendering"
 
 [dependencies]
 export-doc-contracts = { path = "../export-doc-contracts" }
-lettre = { version = "=0.11.24", default-features = false, features = ["builder", "smtp-transport", "tokio1-native-tls"] }
-tokio = { version = "=1.54.1", features = ["rt", "time", "net", "macros"] }
+lettre = { version = "=0.11.26", default-features = false, features = ["builder", "smtp-transport", "tokio1-native-tls"] }
+tokio = { workspace = true, features = ["rt", "time", "net", "macros"] }
 scraper = { version = "=0.29.0", default-features = false }
 ego-tree = "=0.11.1"
 url = "=2.5.9"

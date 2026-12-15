@@ -1,6 +1,6 @@
 import { useMemo, useRef, type Dispatch, type SetStateAction } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router";
 import type { ApiInvoiceDetailDto, ExportDocManagerApiClient, HsCodeKnowledgeFeedbackInput } from "../../api/index.ts";
 import { queryKeys } from "../../api/queryKeys.ts";
 import { isConcurrencyConflict, readApiError } from "../../ui/formUtils.ts";

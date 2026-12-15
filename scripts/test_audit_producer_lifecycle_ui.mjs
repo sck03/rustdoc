@@ -15,7 +15,7 @@ const nativeEntities = Object.fromEntries([...fs.readFileSync(path.join(root, 'c
   .match(/pub const ENTITIES[\s\S]*?\n];/)[0].matchAll(/\(\s*"[^"]+",\s*"([^"]+)",\s*"([^"]+)"\s*,?\s*\)/g)].map(match => [match[1], match[2]]));
 await require('esbuild').build({ stdin: { resolveDir: web, loader: 'tsx', contents: `
 import React from 'react'; import {createRoot} from 'react-dom/client';
-import {MemoryRouter} from 'react-router-dom'; import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
+import {MemoryRouter} from 'react-router'; import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {useAuditLogWorkspace} from ${src('features/audit-logs/hooks/useAuditLogWorkspace.ts')};
 import {entityLabels} from ${src('features/audit-logs/auditLogViewState.ts')};
 import {CustomsCooProducerProfileDialog} from ${src('features/single-window/CustomsCooProducerProfileDialog.tsx')};

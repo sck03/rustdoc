@@ -1,5 +1,5 @@
 import { ListWorkspace } from "../../ui/layout/Workspaces.tsx";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { RefreshCw } from "lucide-react";
 import type { ApiUserDto, ExportDocManagerApiClient } from "../../api/index.ts";
 import { Pagination } from "../../ui/primitives/Pagination.tsx";

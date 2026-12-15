@@ -1,6 +1,6 @@
 import { OaRequestContent } from "./OaRequestContent.tsx";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { requestPersonLabel } from "../office/requestIdentity.ts";
 import { useQuery } from "@tanstack/react-query";
 import type { ApiUserDto, ExportDocManagerApiClient, OaRequest } from "../../api/index.ts";

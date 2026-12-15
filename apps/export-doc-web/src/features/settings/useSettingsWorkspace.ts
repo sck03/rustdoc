@@ -1,7 +1,7 @@
 import { type FormEvent, useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useScopedMutation } from "../../ui/useScopedMutation.ts";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "react-router";
 import type { ApiSettingsResponse, ApiSettingsValidationResponse, AppSettings, ExportDocManagerApiClient } from "../../api/index.ts";
 import { queryKeys } from "../../api/queryKeys.ts";
 import { isConcurrencyConflict, readApiError } from "../../ui/formUtils.ts";

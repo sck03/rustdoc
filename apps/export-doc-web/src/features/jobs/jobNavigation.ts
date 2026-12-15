@@ -1,4 +1,4 @@
-import type { NavigateFunction, NavigateOptions } from "react-router-dom";
+import type { NavigateFunction, NavigateOptions } from "react-router";
 
 export function normalizeJobId(value: string | null | undefined) {
   return (value ?? "").trim();

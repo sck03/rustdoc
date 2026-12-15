@@ -4,7 +4,7 @@ import ${source("styles/index.css")};
 import ${source("styles/workspaces.css")}; import ${source("styles/responsive.css")};
 import React from 'react';
 import {createRoot} from 'react-dom/client';
-import {HashRouter,useLocation} from 'react-router-dom';
+import {HashRouter,useLocation} from 'react-router';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {WorkspaceShell} from ${source("app/WorkspaceShell.tsx")};
 import {AppWorkspaceRoutes} from ${source("app/AppWorkspaceRoutes.tsx")};

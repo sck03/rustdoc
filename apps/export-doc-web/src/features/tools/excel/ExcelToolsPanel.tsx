@@ -3,7 +3,7 @@ import { Field } from "../../../ui/primitives/Field.tsx";
 import { Download, FileSpreadsheet, Play, Save } from "lucide-react";
 import type { ExportDocManagerApiClient } from "../../../api/index.ts";
 import { DesktopIconButton, renderOpenPathAction } from "../../../ui/DesktopPathActions.tsx";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { PathField } from "../../../ui/PathField.tsx";
 import { ViewJobButton } from "../../jobs/ViewJobButton.tsx";
 import { InlineNotice } from "../../../ui/PageState.tsx";

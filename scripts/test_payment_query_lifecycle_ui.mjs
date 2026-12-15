@@ -7,7 +7,7 @@ const { root, web, output, require, bundle, source, launch } = createReactUiFixt
 await require("esbuild").build({ stdin: { loader: "tsx", resolveDir: web, contents: `
 import React,{useState} from "react";import {createRoot} from "react-dom/client";
 import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
-import {MemoryRouter,Routes,Route,useNavigate,useLocation} from "react-router-dom";
+import {MemoryRouter,Routes,Route,useNavigate,useLocation} from "react-router";
 import {PaymentEditorPage} from ${source("features/payments/PaymentEditorPage.tsx")};
 import {createEmptyPayment} from ${source("features/payments/paymentModel.ts")};
 import {QueryPage} from ${source("features/query/QueryPage.tsx")};

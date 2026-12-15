@@ -1,5 +1,5 @@
 import { lazy } from "react";
-import { Route } from "react-router-dom";
+import { Route } from "react-router";
 import type { ApiUserDto, ExportDocManagerApiClient } from "../../api/index.ts";
 import { oaKinds } from "../oa/oaModel.ts";
 

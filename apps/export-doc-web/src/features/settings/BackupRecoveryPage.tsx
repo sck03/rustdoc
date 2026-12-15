@@ -1,7 +1,7 @@
 import { RecordWorkspace } from "../../ui/layout/Workspaces.tsx";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "react-router";
 import type { ExportDocManagerApiClient } from "../../api/index.ts";
 import { queryKeys } from "../../api/queryKeys.ts";
 import { PageState, InlineNotice } from "../../ui/PageState.tsx";

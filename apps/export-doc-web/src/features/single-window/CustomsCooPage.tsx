@@ -3,7 +3,7 @@ import { FormEvent, useMemo, useState } from "react";
 import "../../styles/routes/single-window.css";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FileCheck2 } from "lucide-react";
-import { useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router";
 import {
   ApiCustomsCooDocumentDto,
   ApiCustomsCooEditorOptionsResponse,

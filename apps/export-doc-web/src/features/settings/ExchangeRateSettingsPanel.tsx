@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, ListChecks, Minus, Plus } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import type { ExportDocManagerApiClient } from "../../api/index.ts";
 import { InlineNotice } from "../../ui/PageState.tsx";
 import { readApiError } from "../../ui/formUtils.ts";

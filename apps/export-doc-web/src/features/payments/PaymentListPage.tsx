@@ -3,7 +3,7 @@ import { FilterBar } from "../../ui/primitives/Field.tsx";
 import { FormEvent, KeyboardEvent, useEffect, useState } from "react";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { Plus, RefreshCw, Search, X } from "lucide-react";
-import { Link, useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router";
 import { ApiPaymentDto, ExportDocManagerApiClient } from "../../api/index.ts";
 import { useModulePermission, usePermission } from "../../app/PermissionAccessContext.tsx";
 import { permissionActions, permissionResources } from "../../app/permissionCatalog.ts";

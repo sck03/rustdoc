@@ -1,7 +1,7 @@
 import { RecordWorkspace } from "../ui/layout/Workspaces.tsx";
 import { FileUploadPolicyProvider } from "../ui/FileUploadPolicy.tsx";
 import { type ComponentType, lazy, type LazyExoticComponent, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes } from "react-router";
 import type { ApiUserDto, ExportDocManagerApiClient } from "../api/index.ts";
 import { hasPermission } from "./PermissionAccessContext.tsx";
 import { permissionActions, permissionResources, resolveReportTemplateAccess } from "./permissionCatalog.ts";

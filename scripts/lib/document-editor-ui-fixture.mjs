@@ -5,7 +5,7 @@ import ${source("styles/workspaces.css")}; import ${source("styles/responsive.cs
 import React from 'react';
 import { createRoot } from 'react-dom/client';
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query';
-import { MemoryRouter, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
+import { MemoryRouter, Routes, Route, useLocation, useNavigate } from 'react-router';
 import { mockIPC } from '@tauri-apps/api/mocks';
 import { PermissionAccessProvider } from ${source("app/PermissionAccessContext.tsx")};
 import { permissionResources, permissionActions } from ${source("app/permissionCatalog.ts")};

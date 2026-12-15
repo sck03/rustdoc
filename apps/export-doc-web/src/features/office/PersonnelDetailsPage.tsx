@@ -1,7 +1,7 @@
 import { RecordWorkspace } from "../../ui/layout/Workspaces.tsx";
 import { PageHeader } from "../../ui/primitives/PageHeader.tsx";
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import type { ApiUserDto, ExportDocManagerApiClient, PersonnelDepartmentRecord, PersonnelImageKind, PersonnelRecord } from "../../api/index.ts";
 import { InlineNotice, PageState } from "../../ui/PageState.tsx";
 import { formatBusinessDateTime } from "../../ui/businessTime.ts";
