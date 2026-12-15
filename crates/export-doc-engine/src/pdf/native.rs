@@ -10,24 +10,14 @@ use crate::{
 use pdfium_render::prelude::*;
 use std::{io::Cursor, path::Path};
 
-struct BoundPdfium {
-    bindings: Box<dyn PdfiumLibraryBindings>,
-}
-
-impl BoundPdfium {
-    fn open(path: &Path) -> Result<Self, String> {
-        crate::paths::ensure_safe_absolute(path)?;
-        if !path.is_file() {
-            return Err(format!("随包 PDFium 不可用:{}", path.display()));
-        }
-        let bindings = Pdfium::bind_to_library(path)
-            .map_err(|error| format!("随包 PDFium 不可用({}):{error}", path.display()))?;
-        Ok(Self { bindings })
+fn open(path: &Path) -> Result<Pdfium, String> {
+    crate::paths::ensure_safe_absolute(path)?;
+    if !path.is_file() {
+        return Err(format!("随包 PDFium 不可用:{}", path.display()));
     }
-
-    fn into_pdfium(self) -> Pdfium {
-        Pdfium::new(self.bindings)
-    }
+    Pdfium::bind_to_library(path)
+        .map(Pdfium::new)
+        .map_err(|error| format!("随包 PDFium 不可用({}):{error}", path.display()))
 }
 
 pub struct Document<'a> {
@@ -48,7 +38,7 @@ pub(super) fn with_document_result<T>(
     path: &Path,
     work: impl FnOnce(Document<'_>) -> Result<T, ApiError>,
 ) -> Result<T, ApiError> {
-    let pdfium = BoundPdfium::open(path).map_err(unavailable)?.into_pdfium();
+    let pdfium = open(path).map_err(unavailable)?;
     let inner = pdfium
         .load_pdf_from_byte_slice(bytes, None)
         .map_err(|_| invalid("PDF 已损坏、受密码保护或格式不受支持。"))?;
@@ -56,9 +46,8 @@ pub(super) fn with_document_result<T>(
 }
 
 pub(super) fn merge(files: &[Vec<u8>], path: &Path, limit: usize) -> Result<Vec<u8>, String> {
-    let bound = BoundPdfium::open(path)?;
+    let pdfium = open(path)?;
     let total_bytes: usize = files.iter().map(Vec::len).sum();
-    let pdfium = bound.into_pdfium();
     let mut output = pdfium
         .create_new_pdf()
         .map_err(|_| "无法创建合并 PDF。".to_string())?;

@@ -121,6 +121,8 @@ jobs:
         run: ./scripts/build-native.ps1 -NoPause -SkipFrontendBuild -RustTarget ${{ matrix.target }}
       - name: Verify packaged OCR with real models
         run: node scripts/test_native_ocr.mjs artifacts/native-desktop/ExportDocManager.Tauri.Document
+      - name: Verify packaged PDF preview, text extraction and merge
+        run: node scripts/test_native_pdf.mjs artifacts/native-desktop/ExportDocManager.Tauri.Document
       - name: Upload green desktop package
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:

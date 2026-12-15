@@ -40,10 +40,6 @@
     "test_native_desktop_shutdown.mjs": {
       "environment": "Windows，已完成启动/业务验证的隔离便携包与对应 EXE；检测本实例进程，不使用业务 DataRoot。",
       "commands": ["node scripts/test_native_desktop_shutdown.mjs <package> <exe>"]
-    },
-    "test_native_pdf.mjs": {
-      "environment": "对应平台的已打包 EXE、PDFium、当前 OCR 资源和匿名 PDF；验证混合页面、同页文字/图片、页图、合并重开及错误分类。",
-      "commands": ["node scripts/test_native_pdf.mjs <exe> <pdfium-library> <sample.pdf> <AppRoot>"]
     }
   }
 }

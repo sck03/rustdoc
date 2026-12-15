@@ -4,19 +4,23 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { creditPdfFixtures } from './lib/credit-pdf-fixtures.mjs';
 
-assert(process.argv.length === 5 || process.argv.length === 6, 'Pass the packaged executable, PDFium library and an anonymous generated PDF.');
-const [executable, library, sample] = process.argv.slice(2).map(value => path.resolve(value));
-const appRoot = path.resolve(process.argv[5] ?? path.dirname(executable));
+const args = process.argv.slice(2).map(value => path.resolve(value));
+assert([1, 3, 4].includes(args.length), 'Pass AppRoot or the packaged executable, PDFium library and an anonymous generated PDF [AppRoot].');
+const appRoot = args.length === 1 ? args[0] : args[3] ?? path.dirname(args[0]);
+const executable = args.length === 1 ? path.join(appRoot, process.platform === 'win32' ? 'ExportDocManager.exe' : 'ExportDocManager') : args[0];
+const library = args[1] ?? path.join(appRoot, 'Resources/Pdf', process.platform === 'win32' ? 'pdfium.dll' : process.platform === 'darwin' ? 'libpdfium.dylib' : 'libpdfium.so');
+const fixtures = creditPdfFixtures();
+const sample = args[2] ?? fixtures[0][0];
 const output = path.resolve(import.meta.dirname, '../.codex-runtime/native-pdf-validation');
 fs.mkdirSync(output, { recursive: true });
-const input = fs.readFileSync(sample);
+const input = args[2] ? fs.readFileSync(sample) : fixtures[0][1];
 function invoke(mode, bytes, page = 0, success = true, pdfium = library) {
   const result = spawnSync(executable, [mode, '--pdfium', pdfium, '--page', String(page), '--ocr-root', appRoot, '--cache-root', output], {
     input: bytes, cwd: output, windowsHide: true, timeout: 590_000, maxBuffer: 64 * 1024 * 1024,
     env: { ...process.env, TEMP: output, TMP: output, TMPDIR: output },
   });
   assert.ifError(result.error);
-  assert.equal(result.status, success ? 0 : 1, result.stderr.toString());
+  assert.equal(result.status, success ? 0 : 1, `${mode}: exit=${result.status} ${result.stderr.toString()}`);
   if (!success) assert.equal(result.stdout.length, 0, 'Failure must not publish partial PDF output.');
   return result.stdout;
 }
@@ -46,7 +50,7 @@ invoke('--pdf-merge-worker', Buffer.alloc(4), 0, false);
 invoke('--pdf-merge-worker', Buffer.concat([count, size, input]), 0, false);
 assert.equal(JSON.parse(invoke('--pdf-credit-worker', Buffer.from('%PDF-corrupt'))).Err.status, 400);
 assert.equal(JSON.parse(invoke('--pdf-credit-worker', input, 0, true, path.join(output, 'missing-pdfium-library'))).Err.status, 503);
-for (const [name, fixture] of creditPdfFixtures()) {
+for (const [name, fixture] of fixtures) {
   fs.writeFileSync(path.join(output, name + '.pdf'), fixture);
   const result = JSON.parse(invoke('--pdf-credit-worker', fixture));
   assert(result.Ok?.includes('NATIVE CREDIT COVER'), JSON.stringify(result));
