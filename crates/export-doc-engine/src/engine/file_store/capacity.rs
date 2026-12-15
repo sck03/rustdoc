@@ -21,8 +21,7 @@ fn default_settings() -> Value {
 }
 fn disk(area: &mut Value, path: &Path, policy: &Value) -> Result<()> {
     paths::ensure_safe_absolute(path).map_err(invalid)?;
-    let total = fs2::total_space(path)?;
-    let available = fs2::available_space(path)?;
+    let (total, available) = paths::disk_space(path)?;
     area["availableBytes"] = json!(available);
     area["totalBytes"] = json!(total);
     let used = if total == 0 {

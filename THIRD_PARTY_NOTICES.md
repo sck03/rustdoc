@@ -16,15 +16,7 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | anyhow | 1.0.105 | MIT OR Apache-2.0 | ocr, rust-workspace |
 | cargo | arrayref | 0.3.9 | BSD-2-Clause | rust-workspace |
 | cargo | arrayvec | 0.7.9 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | async-broadcast | 0.7.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | async-channel | 2.5.0 | Apache-2.0 OR MIT | rust-workspace |
-| cargo | async-executor | 1.14.1 | Apache-2.0 OR MIT | rust-workspace |
-| cargo | async-io | 2.6.0 | Apache-2.0 OR MIT | rust-workspace |
-| cargo | async-lock | 3.5.0 | Apache-2.0 OR MIT | rust-workspace |
-| cargo | async-process | 2.5.0 | Apache-2.0 OR MIT | rust-workspace |
-| cargo | async-recursion | 1.2.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | async-signal | 0.2.14 | Apache-2.0 OR MIT | rust-workspace |
-| cargo | async-task | 4.7.1 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | async-trait | 0.1.92 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | atk | 0.19.0 | MIT | rust-workspace |
 | cargo | atk-sys | 0.19.0 | MIT | rust-workspace |
@@ -50,7 +42,6 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | bitflags | 2.13.2 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
 | cargo | block-buffer | 0.12.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | block2 | 0.6.2 | MIT | rust-workspace |
-| cargo | blocking | 1.7.0 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | borsh | 1.8.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | borsh-derive | 1.8.1 | Apache-2.0 | rust-workspace |
 | cargo | brotli | 9.1.3 | BSD-3-Clause AND MIT | rust-workspace |
@@ -90,7 +81,6 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | cookie | 0.18.3 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | cookie_store | 0.22.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | core_detect | 1.0.0 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
-| cargo | core_maths | 0.1.1 | MIT | rust-workspace |
 | cargo | core-foundation | 0.10.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | core-foundation-sys | 0.8.7 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | core-graphics | 0.25.0 | MIT OR Apache-2.0 | rust-workspace |
@@ -139,8 +129,6 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | embed-resource | 3.0.12 | MIT | rust-workspace |
 | cargo | encoding_rs | 0.8.44 | (Apache-2.0 OR MIT) AND BSD-3-Clause | excel-analyzer, rust-workspace |
 | cargo | endi | 1.1.1 | MIT | rust-workspace |
-| cargo | enumflags2 | 0.7.12 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | enumflags2_derive | 0.7.12 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | equivalent | 1.0.3 | Apache-2.0 OR MIT | excel-analyzer, rust-workspace |
 | cargo | erased-serde | 0.4.11 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | errno | 0.3.15 | MIT OR Apache-2.0 | rust-workspace |
@@ -154,28 +142,32 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | fastrand | 2.5.0 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | fax | 0.2.7 | MIT | ocr |
 | cargo | fdeflate | 0.3.7 | MIT OR Apache-2.0 | ocr, rust-workspace |
+| cargo | fearless_simd | 1.3.0 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | field-offset | 0.3.6 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | filetime | 0.2.30 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | filtra | 0.1.1 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | filtra_core | 0.1.1 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | filtra_kernels | 0.1.1 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | filtra_types | 0.1.1 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | find-msvc-tools | 0.1.16 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | flate2 | 1.1.11 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
 | cargo | float-cmp | 0.9.0 | MIT | rust-workspace |
 | cargo | fnv | 1.0.7 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | foldhash | 0.2.0 | Zlib | rust-workspace |
 | cargo | font-types | 0.11.3 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | fontconfig-parser | 0.5.8 | MIT | rust-workspace |
-| cargo | fontdb | 0.23.0 | MIT | rust-workspace |
+| cargo | font-types | 0.12.7 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | fontdb | 0.24.0 | MIT | rust-workspace |
 | cargo | foreign-types | 0.3.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | foreign-types | 0.5.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | foreign-types-macros | 0.2.4 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | foreign-types-shared | 0.1.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | foreign-types-shared | 0.3.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | form_urlencoded | 1.2.3 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | fs2 | 0.4.3 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | fs4 | 1.1.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | futures-channel | 0.3.34 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | futures-core | 0.3.34 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | futures-executor | 0.3.34 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | futures-io | 0.3.34 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | futures-lite | 2.6.1 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | futures-macro | 0.3.34 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | futures-sink | 0.3.34 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | futures-task | 0.3.34 | MIT OR Apache-2.0 | rust-workspace |
@@ -204,11 +196,11 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | gtk-sys | 0.19.0 | MIT | rust-workspace |
 | cargo | gtk3-macros | 0.19.0 | MIT | rust-workspace |
 | cargo | half | 2.7.1 | MIT OR Apache-2.0 | ocr |
+| cargo | harfrust | 0.16.2 | MIT | rust-workspace |
 | cargo | hashbrown | 0.12.3 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | hashbrown | 0.17.2 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
 | cargo | hashlink | 0.12.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | heck | 0.5.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | hermit-abi | 0.5.3 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | hex | 0.4.3 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | hmac | 0.13.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | html5ever | 0.40.1 | MIT OR Apache-2.0 | rust-workspace |
@@ -236,6 +228,7 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | image | 0.25.10 | MIT OR Apache-2.0 | ocr, rust-workspace |
 | cargo | image-webp | 0.2.4 | MIT OR Apache-2.0 | ocr, rust-workspace |
 | cargo | imagesize | 0.14.0 | MIT | rust-workspace |
+| cargo | imagesize | 0.15.0 | MIT | rust-workspace |
 | cargo | indexmap | 1.9.3 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | indexmap | 2.14.2 | Apache-2.0 OR MIT | excel-analyzer, rust-workspace |
 | cargo | infer | 0.22.0 | MIT | rust-workspace |
@@ -260,7 +253,7 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | jsonptr | 0.8.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | keyboard-types | 0.8.3 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | krilla | 0.8.2 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | krilla-svg | 0.8.1 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | krilla-svg | 0.8.1+git.f0c59ec0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | kurbo | 0.13.1 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | lettre | 0.11.26 | MIT | rust-workspace |
 | cargo | libappindicator | 0.10.0 | Apache-2.0 OR MIT | rust-workspace |
@@ -268,9 +261,8 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | libc | 0.2.191 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
 | cargo | libdbus-sys | 0.2.7 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | libloading | 0.9.1 | ISC | ocr, rust-workspace |
-| cargo | libm | 0.2.16 | MIT | rust-workspace |
 | cargo | libredox | 0.1.25 | MIT | rust-workspace |
-| cargo | libsqlite3-sys | 0.40.0 | MIT | rust-workspace |
+| cargo | libsqlite3-sys | 0.41.0 | MIT | rust-workspace |
 | cargo | link-section | 0.19.4 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | linux-raw-sys | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | rust-workspace |
 | cargo | litemap | 0.8.3 | Unicode-3.0 | rust-workspace |
@@ -283,7 +275,6 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | maybe-owned | 0.3.4 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | md-5 | 0.11.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | memchr | 2.8.3 | Unlicense OR MIT | excel-analyzer, ocr, rust-workspace |
-| cargo | memmap2 | 0.9.12 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | memoffset | 0.9.1 | MIT | rust-workspace |
 | cargo | mime | 0.3.18 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | mime_guess | 2.0.5 | MIT | rust-workspace |
@@ -359,12 +350,10 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | phf_shared | 0.14.0 | MIT | rust-workspace |
 | cargo | pico-args | 0.5.0 | MIT | rust-workspace |
 | cargo | pin-project-lite | 0.2.19 | Apache-2.0 OR MIT | ocr, rust-workspace |
-| cargo | piper | 0.2.5 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | piston-float | 1.0.1 | MIT | rust-workspace |
 | cargo | pkg-config | 0.3.34 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | plist | 1.10.5 | MIT | rust-workspace |
 | cargo | png | 0.18.1 | MIT OR Apache-2.0 | ocr, rust-workspace |
-| cargo | polling | 3.11.0 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | pollster | 1.0.3 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | polycool | 0.4.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | polyval | 0.7.3 | Apache-2.0 OR MIT | rust-workspace |
@@ -399,19 +388,19 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | raw-window-handle | 0.6.2 | MIT OR Apache-2.0 OR Zlib | rust-workspace |
 | cargo | rawpointer | 0.2.1 | MIT OR Apache-2.0 | ocr |
 | cargo | read-fonts | 0.39.2 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | read-fonts | 0.47.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | redox_syscall | 0.5.18 | MIT | rust-workspace |
 | cargo | redox_users | 0.5.3 | MIT | rust-workspace |
 | cargo | regex | 1.13.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | regex-automata | 0.4.19 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | regex-syntax | 0.8.12 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | reqwest | 0.13.5 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | resvg | 0.47.0 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | resvg | 0.51.0 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | rfd | 0.18.0 | MIT | rust-workspace |
 | cargo | rgb | 0.8.53 | MIT | rust-workspace |
 | cargo | ring | 0.17.14 | Apache-2.0 AND ISC | rust-workspace |
-| cargo | roxmltree | 0.20.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | roxmltree | 0.21.2 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | rusqlite | 0.43.0 | MIT | rust-workspace |
+| cargo | rusqlite | 0.44.0 | MIT | rust-workspace |
 | cargo | rust_decimal | 1.43.0 | MIT | rust-workspace |
 | cargo | rustc_version | 0.4.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | rustc-hash | 2.1.3 | Apache-2.0 OR MIT | rust-workspace |
@@ -423,7 +412,6 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | rustls-platform-verifier-android | 0.2.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | rustls-webpki | 0.103.17 | ISC | rust-workspace |
 | cargo | rustversion | 1.0.23 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
-| cargo | rustybuzz | 0.20.1 | MIT | rust-workspace |
 | cargo | ryu | 1.0.23 | Apache-2.0 OR BSL-1.0 | rust-workspace |
 | cargo | same-file | 1.0.6 | Unlicense OR MIT | rust-workspace |
 | cargo | schannel | 0.1.30 | MIT | rust-workspace |
@@ -458,6 +446,7 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | simplecss | 0.2.2 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | siphasher | 1.0.4 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | skrifa | 0.42.1 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | skrifa | 0.50.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | slab | 0.4.12 | MIT | rust-workspace |
 | cargo | slotmap | 1.1.1 | Zlib | rust-workspace |
 | cargo | smallvec | 1.16.6 | MIT OR Apache-2.0 | ocr, rust-workspace |
@@ -534,15 +523,12 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | tracing-core | 0.1.36 | MIT | ocr, rust-workspace |
 | cargo | tray-icon | 0.27.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | try-lock | 0.2.5 | MIT | rust-workspace |
-| cargo | ttf-parser | 0.25.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | typed-path | 0.13.0 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
 | cargo | typeid | 1.0.3 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | typenum | 1.20.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | uds_windows | 1.2.1 | MIT | rust-workspace |
 | cargo | unicase | 2.10.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | unicode-bidi | 0.3.18 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | unicode-bidi-mirroring | 0.4.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | unicode-ccc | 0.4.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | unicode-ident | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 | excel-analyzer, ocr, rust-workspace |
 | cargo | unicode-normalization | 0.1.26 | (MIT OR Apache-2.0) AND Unicode-3.0 | rust-workspace |
 | cargo | unicode-properties | 0.1.5 | (MIT OR Apache-2.0) AND Unicode-3.0 | rust-workspace |
@@ -555,7 +541,7 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | ureq-proto | 0.7.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | url | 2.5.9 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | urlpattern | 0.6.0 | MIT | rust-workspace |
-| cargo | usvg | 0.47.0 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | usvg | 0.51.0 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | utf_types | 1.0.0 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | utf16string | 0.2.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | utf8_iter | 1.1.0 | Apache-2.0 OR MIT | rust-workspace |
@@ -617,11 +603,13 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | windows-future | 0.3.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | windows-implement | 0.60.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | windows-interface | 0.59.3 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | windows-link | 0.101.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | windows-link | 0.2.1 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
 | cargo | windows-numerics | 0.3.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | windows-registry | 0.6.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | windows-result | 0.4.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | windows-strings | 0.5.1 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | windows-sys | 0.101.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | windows-sys | 0.45.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | windows-sys | 0.52.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | windows-sys | 0.61.2 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
@@ -642,9 +630,9 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | xmp-writer | 0.3.3 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | yoke | 0.8.4 | Unicode-3.0 | rust-workspace |
 | cargo | yoke-derive | 0.8.4 | Unicode-3.0 | rust-workspace |
-| cargo | zbus | 5.19.0 | MIT | rust-workspace |
-| cargo | zbus_macros | 5.19.0 | MIT | rust-workspace |
-| cargo | zbus_names | 4.3.5 | MIT | rust-workspace |
+| cargo | zbus | 6.6.0 | MIT | rust-workspace |
+| cargo | zbus_macros | 6.6.0 | MIT | rust-workspace |
+| cargo | zbus_utils | 6.2.0 | MIT | rust-workspace |
 | cargo | zcheapstr | 1.4.0 | MIT | rust-workspace |
 | cargo | zerocopy | 0.8.66 | BSD-2-Clause OR Apache-2.0 OR MIT | ocr, rust-workspace |
 | cargo | zerocopy-derive | 0.8.66 | BSD-2-Clause OR Apache-2.0 OR MIT | ocr, rust-workspace |
@@ -659,11 +647,9 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | zlib-rs | 0.6.9 | Zlib | excel-analyzer, ocr, rust-workspace |
 | cargo | zmij | 1.0.23 | MIT | excel-analyzer, ocr, rust-workspace |
 | cargo | zopfli | 0.8.4 | Apache-2.0 | excel-analyzer, rust-workspace |
+| cargo | zruntime | 0.2.5 | MIT | rust-workspace |
 | cargo | zune-core | 0.5.3 | MIT OR Apache-2.0 OR Zlib | ocr, rust-workspace |
 | cargo | zune-jpeg | 0.5.15 | MIT OR Apache-2.0 OR Zlib | ocr, rust-workspace |
-| cargo | zvariant | 5.15.1 | MIT | rust-workspace |
-| cargo | zvariant_derive | 5.15.1 | MIT | rust-workspace |
-| cargo | zvariant_utils | 4.2.0 | MIT | rust-workspace |
 | native-resource | bblanchon.pdfium.linux | 160.0.8179 | Apache-2.0 | Rust native library only; managed assemblies excluded |
 | native-resource | bblanchon.pdfium.macos | 160.0.8179 | Apache-2.0 | Rust native library only; managed assemblies excluded |
 | native-resource | bblanchon.pdfium.win32 | 160.0.8179 | Apache-2.0 | Rust native library only; managed assemblies excluded |
@@ -811,7 +797,53 @@ This file is the unified redistribution notice for package-manager dependencies 
 
 spdx-exceptions copies SPDX exception identifiers from the SPDX specification. Copyright © 2010–2015 Linux Foundation and its Contributors. Licensed under Creative Commons Attribution 3.0 Unported: https://creativecommons.org/licenses/by/3.0/ . The identifier data is used without modification by the build-time license parser. SPDX is a trademark of the Linux Foundation.
 
-## Reviewed source patch
+## Reviewed source patches
+
+krilla-svg (upstream f0c59ec0) connects usvg 0.51 to Krilla 0.8.2. The stable PDF core has no font palette state. The Tauri single-instance 2.5.5 Linux adapter uses zbus 6 on the host runtime. See third_party/README.md for provenance and modifications.
+
+MIT License
+
+Copyright (c) 2024 Laurenz Stampfl
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+MIT License
+
+Copyright (c) 2017 - Present The Tauri Programme in the Commons Conservancy
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
 
 calamine 0.38.0 includes the BIFF8 row-index overflow correction. The application and standalone analyzer use the same source; archive checksum and patch provenance are recorded in third_party/README.md.
 

@@ -649,7 +649,7 @@ impl Visitor for Sizes {
 }
 fn space(root: &Path, bytes: u64) -> Result<()> {
     paths::ensure_safe_absolute(root).map_err(invalid)?;
-    let available = fs2::available_space(root)?;
+    let (_, available) = crate::paths::disk_space(root)?;
     let required = bytes.saturating_add(256 * 1024 * 1024);
     if available < required {
         return Err(invalid(format!(

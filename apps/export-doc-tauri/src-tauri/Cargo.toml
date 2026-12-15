@@ -19,7 +19,6 @@ serde_json.workspace = true
 export-doc-single-window = { path = "../../../crates/export-doc-single-window" }
 export-doc-engine = { path = "../../../crates/export-doc-engine", features = ["s3-backup"] }
 export-doc-server = { path = "../../export-doc-server", default-features = false, features = ["business"] }
-fs2 = "=0.4.3"
 libloading = "=0.9.1"
 getrandom.workspace = true
 rfd = { workspace = true, features = ["common-controls-v6"] }
@@ -45,3 +44,15 @@ workspace = true
 
 [dev-dependencies]
 base64.workspace = true
+tauri = { version = "=2.13.1", default-features = false, features = ["test"] }
+
+[target.'cfg(target_os = "linux")'.dev-dependencies]
+zbus = { version = "=6.6.0", default-features = false, features = ["tokio", "service"] }
+
+[[test]]
+name = "instance_lock"
+path = "../../../third_party/tauri-plugin-single-instance-2.5.5/tests/instance_lock.rs"
+
+[[test]]
+name = "dbus_errors"
+path = "../../../third_party/tauri-plugin-single-instance-2.5.5/tests/dbus_errors.rs"

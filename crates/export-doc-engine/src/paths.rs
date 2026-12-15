@@ -9,6 +9,12 @@ use std::{
 use unicode_normalization::UnicodeNormalization;
 mod temporary;
 pub use temporary::anonymous_file;
+
+/// Total and caller-available bytes from the same volume sample.
+pub fn disk_space(path: &Path) -> std::io::Result<(u64, u64)> {
+    let stats = fs4::statvfs(path)?;
+    Ok((stats.total_space(), stats.available_space()))
+}
 mod containment;
 pub(crate) use containment::overlaps;
 mod volume;

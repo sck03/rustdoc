@@ -7,7 +7,7 @@ export function validationPlan(files, mode = 'quick', force = false) {
   const changed=files.map(file=>file.replaceAll('\\','/'));
   const all=force||mode==='full'||changed.some(file=>file.startsWith('.github/actions/')||['scripts/github/native-validation-plan.mjs','.github/workflows/rust-native-validation.yml'].includes(file));
   const shared=/^(?:Cargo\.(?:toml|lock)|version\.json|rust-toolchain\.toml|\.cargo\/|crates\/|apps\/export-doc-server\/|tools\/excel-analyzer-rs\/|third_party\/|eng\/native-runtime-packages\.json|Resources\/|Templates\/|OcrModels\/)/u;
-  const desktop=/^apps\/export-doc-tauri\//u;
+  const desktop=/^(?:apps\/export-doc-tauri\/|third_party\/tauri-plugin-single-instance-)/u;
   const ocr=all||changed.some(file=>/^(?:apps\/exportdoc-ocr-rs\/|OcrModels\/|eng\/native-runtime-packages\.json)/u.test(file));
   const rust=all||ocr||changed.some(file=>shared.test(file)||desktop.test(file));
   const web=all||changed.some(file=>/^(?:apps\/export-doc-web\/|crates\/export-doc-contracts\/|Resources\/Fonts\/|Templates\/|scripts\/(?:(?:test_|check_).*\.mjs|baselines\/|lib\/.*\.(?:mjs|ts)|provision-report-fonts\.mjs))/u.test(file));

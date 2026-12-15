@@ -1,0 +1,16 @@
+[package]
+name = "krilla-svg"
+version = "0.8.1+git.f0c59ec0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/LaurenzV/krilla/tree/f0c59ec0c48d33629cb548abde0ac824d83aaa37/crates/krilla-svg"
+publish = false
+
+[dependencies]
+krilla = { version = "=0.8.2", default-features = false, features = ["raster-images"] }
+usvg = { version = "=0.51.0", default-features = false, features = ["text"] }
+resvg = { version = "=0.51.0", default-features = false, features = ["raster-images"] }
+tiny-skia = "0.12"
+flate2 = "1.1"
+skrifa = "0.50"
+smallvec = { version = "1.15", features = ["union", "const_new", "write"] }

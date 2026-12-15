@@ -4,7 +4,7 @@
 //! Measuring those real faces avoids the previous per-character estimate while
 //! keeping browser preview and Rust PDF output on the same approved resources.
 use crate::{Result, error::unavailable};
-use rustybuzz::{Face, UnicodeBuffer};
+use harfrust::{Buffer, Font, ShapeOptions, ShaperFont};
 use std::{
     cell::RefCell,
     collections::HashMap,
@@ -14,10 +14,10 @@ use std::{
     sync::{Arc, Mutex, OnceLock},
 };
 
-const FONT_FILES: [&str; 3] = [
-    "NotoSansCJKsc-Regular.otf",
-    "NotoSansCJKsc-Bold.otf",
-    "NotoSerifCJKsc-Regular.otf",
+const FONT_FILES: [(FaceKey, &str); 3] = [
+    (FaceKey::SansRegular, "NotoSansCJKsc-Regular.otf"),
+    (FaceKey::SansBold, "NotoSansCJKsc-Bold.otf"),
+    (FaceKey::SerifRegular, "NotoSerifCJKsc-Regular.otf"),
 ];
 
 #[derive(Clone, Copy, Debug, Eq, Hash, PartialEq)]
@@ -28,7 +28,7 @@ enum FaceKey {
 }
 
 struct FaceData {
-    data: Arc<Vec<u8>>,
+    font: Font,
     widths: Mutex<Widths>,
 }
 
@@ -56,7 +56,7 @@ impl Widths {
 
 struct FontSet {
     faces: HashMap<FaceKey, FaceData>,
-    database: Arc<usvg::fontdb::Database>,
+    resolver: usvg::FontdbResolver,
 }
 
 /// Owned by one runtime. Loading is lazy; all its requests/jobs share the same
@@ -93,17 +93,7 @@ impl Fonts {
 
     fn load(&self) -> Result<Arc<FontSet>> {
         self.loaded
-            .get_or_init(|| {
-                let faces = load_faces(&self.root)?;
-                let mut database = usvg::fontdb::Database::new();
-                for face in faces.values() {
-                    database.load_font_source(usvg::fontdb::Source::Binary(face.data.clone()));
-                }
-                Ok(Arc::new(FontSet {
-                    faces,
-                    database: Arc::new(database),
-                }))
-            })
+            .get_or_init(|| load_faces(&self.root).map(Arc::new))
             .as_ref()
             .cloned()
             .map_err(|error| unavailable(error.clone()))
@@ -119,37 +109,48 @@ impl Fonts {
         })
     }
 
-    pub(crate) fn svg_options(&self) -> Result<usvg::Options<'static>> {
-        Ok(usvg::Options {
-            fontdb: self.load()?.database.clone(),
+    pub(crate) fn parse_svg(&self, svg: &usvg::roxmltree::Document<'_>) -> Result<usvg::Tree> {
+        let fonts = self.load()?;
+        let options = usvg::Options {
             font_family: "Noto Sans CJK SC".into(),
             ..Default::default()
-        })
+        };
+        let resolvers = usvg::Resolvers {
+            font: &fonts.resolver,
+            image_href: usvg::ImageHrefResolver {
+                resolve_string: Box::new(|_, _, _| None),
+                ..Default::default()
+            },
+        };
+        usvg::Tree::from_xmltree(svg, &options, &resolvers)
+            .map_err(|e| crate::error::invalid(format!("报表布局无效：{e}")))
     }
 }
 
-fn load_faces(root: &Path) -> std::result::Result<HashMap<FaceKey, FaceData>, String> {
+fn load_faces(root: &Path) -> std::result::Result<FontSet, String> {
+    let mut database = usvg::fontdb::Database::new();
     let mut faces = HashMap::new();
-    for (key, file) in [
-        (FaceKey::SansRegular, FONT_FILES[0]),
-        (FaceKey::SansBold, FONT_FILES[1]),
-        (FaceKey::SerifRegular, FONT_FILES[2]),
-    ] {
+    for (key, file) in FONT_FILES {
         let path = root.join(file);
         let data = std::fs::read(&path)
             .map_err(|error| format!("无法读取随包报表字体 {}:{error}", path.display()))?;
-        if Face::from_slice(&data, 0).is_none() {
-            return Err(format!("随包报表字体 {} 无法解析。", path.display()));
-        }
+        let data: Arc<dyn AsRef<[u8]> + Send + Sync> = Arc::new(data);
+        let font = Font::new(data.clone(), 0)
+            .filter(|font| font.metrics().units_per_em > 0)
+            .ok_or_else(|| format!("随包报表字体 {} 无法解析。", path.display()))?;
+        database.load_font_source(usvg::fontdb::Source::Binary(data));
         faces.insert(
             key,
             FaceData {
-                data: Arc::new(data),
+                font,
                 widths: Mutex::default(),
             },
         );
     }
-    Ok(faces)
+    Ok(FontSet {
+        faces,
+        resolver: usvg::FontdbResolver::new(move || database),
+    })
 }
 
 fn with_face<T>(key: FaceKey, action: impl FnOnce(&FaceData) -> Result<T>) -> Result<T> {
@@ -181,16 +182,17 @@ pub fn text_width_mm(text: &str, family: &str, bold: bool, size_mm: f32) -> Resu
         {
             return Ok(width * size_mm);
         }
-        let face =
-            Face::from_slice(&data.data, 0).ok_or_else(|| unavailable("随包报表字体无法解析。"))?;
-        let units_per_em = face.units_per_em() as f32;
-        if units_per_em <= 0. {
-            return Err(unavailable("随包报表字体缺少有效的 em 单位。"));
-        }
-        let mut buffer = UnicodeBuffer::new();
+        let units_per_em = data.font.metrics().units_per_em as f32;
+        let mut buffer = Buffer::new();
         buffer.push_str(text);
-        let glyphs = rustybuzz::shape(&face, &[], buffer);
-        let width_units: i64 = glyphs
+        buffer.guess_segment_properties();
+        harfrust::shape(
+            &ShaperFont::new(&data.font),
+            &mut buffer,
+            ShapeOptions::new(),
+        )
+        .map_err(|_| unavailable("报表文字整形失败，请检查字体与文本。"))?;
+        let width_units: i64 = buffer
             .glyph_positions()
             .iter()
             .map(|position| i64::from(position.x_advance))
@@ -251,15 +253,12 @@ mod tests {
                     text_width_mm("并发 Invoice", "Noto Sans CJK SC", false, 4.).unwrap(),
                     width
                 );
-                assert!(Arc::ptr_eq(
-                    &good.svg_options().unwrap().fontdb,
-                    &good.svg_options().unwrap().fontdb
-                ));
+                assert!(Arc::ptr_eq(&good.load().unwrap(), &good.load().unwrap()));
             });
             threads.spawn(move || {
                 ready_rx.recv_timeout(Duration::from_secs(30)).unwrap();
                 assert!(missing.enter().is_err());
-                assert!(missing.svg_options().is_err());
+                assert!(missing.load().is_err());
                 assert!(
                     text_width_mm("no inherited runtime", "Noto Sans CJK SC", false, 4.).is_err()
                 );

@@ -107,7 +107,7 @@ impl Reservation {
         if let Some(available) = budget.available {
             return self.ensure_available(&mut pending, bytes, available);
         }
-        let available = fs2::available_space(&budget.root).map_err(|_| {
+        let (_, available) = crate::paths::disk_space(&budget.root).map_err(|_| {
             unavailable("无法检查上传暂存空间，请核对运行数据目录的挂载与访问权限。")
         })?;
         self.ensure_available(&mut pending, bytes, available)

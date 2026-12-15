@@ -153,9 +153,9 @@ jobs:
         run: |
           mkdir -p artifacts/dependency-governance
           status=0
-          "$GITHUB_WORKSPACE/.codex-runtime/cargo-audit/bin/cargo-audit" audit --deny unsound --deny yanked --file Cargo.lock --json > artifacts/dependency-governance/rustsec-workspace.json || status=1
-          "$GITHUB_WORKSPACE/.codex-runtime/cargo-audit/bin/cargo-audit" audit --deny unsound --deny yanked --file apps/exportdoc-ocr-rs/Cargo.lock --json > artifacts/dependency-governance/rustsec-ocr.json || status=1
-          "$GITHUB_WORKSPACE/.codex-runtime/cargo-audit/bin/cargo-audit" audit --deny unsound --deny yanked --file tools/excel-analyzer-rs/Cargo.lock --json > artifacts/dependency-governance/rustsec-excel.json || status=1
+          "$GITHUB_WORKSPACE/.codex-runtime/cargo-audit/bin/cargo-audit" audit --deny unsound --deny yanked --deny unmaintained --file Cargo.lock --json > artifacts/dependency-governance/rustsec-workspace.json || status=1
+          "$GITHUB_WORKSPACE/.codex-runtime/cargo-audit/bin/cargo-audit" audit --deny unsound --deny yanked --deny unmaintained --file apps/exportdoc-ocr-rs/Cargo.lock --json > artifacts/dependency-governance/rustsec-ocr.json || status=1
+          "$GITHUB_WORKSPACE/.codex-runtime/cargo-audit/bin/cargo-audit" audit --deny unsound --deny yanked --deny unmaintained --file tools/excel-analyzer-rs/Cargo.lock --json > artifacts/dependency-governance/rustsec-excel.json || status=1
           node scripts/summarize-rustsec-reports.mjs artifacts/dependency-governance/rustsec-{workspace,ocr,excel}.json
           exit "$status"
 

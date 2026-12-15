@@ -15,10 +15,10 @@ rust_decimal.workspace = true
 jiff.workspace = true
 base64.workspace = true
 zip.workspace = true
-krilla = "=0.8.2"
-krilla-svg = "=0.8.1"
-rustybuzz = "=0.20.1"
-usvg = "=0.47.0"
+krilla = { version = "=0.8.2", default-features = false, features = ["raster-images"] }
+krilla-svg = { path = "../../third_party/krilla-svg" }
+harfrust = "=0.16.2"
+usvg = { version = "=0.51.0", default-features = false, features = ["fontdb"] }
 
 [lints]
 workspace = true

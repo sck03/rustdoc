@@ -1,5 +1,15 @@
 # Reviewed source dependencies
 
+## krilla-svg (0.8.1 + upstream f0c59ec0)
+
+- Source: https://codeload.github.com/LaurenzV/krilla/tar.gz/f0c59ec0c48d33629cb548abde0ac824d83aaa37 (SHA-256 `410f276556776c7eed55d53f76ab6df55f3c7d8b29ecb6966bcddd4f9b67cf16`). MIT or Apache-2.0; both license texts retained.
+- Keep only `crates/krilla-svg/src` and the licenses. The standalone manifest uses registry dependencies and stable Krilla 0.8.2 without its optional legacy shaper. Omit the upstream palette save/reset/restore calls: this core has no palette state. No PDF renderer fork or runtime download. Replace with a registry release once it supports the same HarfRust/usvg chain; recheck selectable text, paths, images, pagination, preview and PDF reopening.
+
+## tauri-plugin-single-instance 2.5.5
+
+- Source: https://crates.io/api/v1/crates/tauri-plugin-single-instance/2.5.5/download (SHA-256 `726b6da0dd5bd1344f84f4108a622c07d01923baacb5c803a605189672c5352f`). MIT or Apache-2.0; both license texts retained.
+- Keep library, tests, manifest, README and licenses. Linux uses zbus 6 on Tauri's Tokio runtime with bounded registration, forwarding and name release. Windows and macOS implementation files are unchanged. Tests run from the application workspace with its lockfile. Replace the patch when stable Tauri 2 supports zbus 6 and passes the multi-process tests including Linux `dbus-run-session`.
+
 ## calamine 0.38.0
 
 - Source: https://crates.io/api/v1/crates/calamine/0.38.0/download

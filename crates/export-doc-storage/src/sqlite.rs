@@ -46,7 +46,7 @@ impl From<rusqlite::Error> for Error {
             ) {
                 return Self::new(ErrorKind::Busy, "数据库繁忙，请稍后重试。");
             }
-            if [1555, 2067, 787, 1811, 275].contains(&failure.extended_code) {
+            if matches!(failure.extended_code.get(), 1555 | 2067 | 787 | 1811 | 275) {
                 return Self::new(ErrorKind::Conflict, "记录重复或仍被其他业务引用。");
             }
         }

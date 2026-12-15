@@ -280,7 +280,10 @@ function buildNotices(items) {
 
   lines.push("", "## SPDX identifier dataset attribution", "",
     "spdx-exceptions copies SPDX exception identifiers from the SPDX specification. Copyright © 2010–2015 Linux Foundation and its Contributors. Licensed under Creative Commons Attribution 3.0 Unported: https://creativecommons.org/licenses/by/3.0/ . The identifier data is used without modification by the build-time license parser. SPDX is a trademark of the Linux Foundation.",
-    "", "## Reviewed source patch", "",
+    "", "## Reviewed source patches", "",
+    "krilla-svg (upstream f0c59ec0) connects usvg 0.51 to Krilla 0.8.2. The stable PDF core has no font palette state. The Tauri single-instance 2.5.5 Linux adapter uses zbus 6 on the host runtime. See third_party/README.md for provenance and modifications.",
+    "", readRequiredText("third_party/krilla-svg/LICENSE_MIT"),
+    "", readRequiredText("third_party/tauri-plugin-single-instance-2.5.5/LICENSE_MIT"), "",
     "calamine 0.38.0 includes the BIFF8 row-index overflow correction. The application and standalone analyzer use the same source; archive checksum and patch provenance are recorded in third_party/README.md.",
     "", readRequiredText("third_party/calamine-0.38.0/LICENSE-MIT.md"));
   const usedExtractedLicenses = resolveUsedExtractedLicenses(items);

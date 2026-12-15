@@ -14,6 +14,8 @@ assert.equal(validationPlan(['scripts/test_permission_scheme_model.mjs']).rust,f
 assert.equal(validationPlan(['scripts/test_oa_custom_ui.mjs']).web,true);
 for (const input of ['scripts/check_frontend_style_governance.mjs', 'scripts/check_source_size_governance.mjs', 'scripts/baselines/source-size-governance.json', 'scripts/provision-report-fonts.mjs']) assert.equal(validationPlan([input]).web, true, input);
 assert.equal(validationPlan(['apps/export-doc-tauri/src-tauri/src/lib.rs']).desktop,true);
+assert.equal(validationPlan(['third_party/tauri-plugin-single-instance-2.5.5/src/platform_impl/linux.rs']).desktop,true);
+assert.equal(validationPlan(['third_party/krilla-svg/src/text.rs']).rust,true);
 assert.equal(validationPlan(['Resources/Fonts/OpenSource/font-manifest.json']).web,true);
 assert.equal(validationPlan(['OcrModels/model.json']).rust,true);
 assert.equal(validationPlan(['apps/exportdoc-ocr-rs/Cargo.lock']).rust,true);

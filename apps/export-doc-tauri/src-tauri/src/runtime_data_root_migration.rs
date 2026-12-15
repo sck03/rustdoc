@@ -352,7 +352,7 @@ pub(crate) fn startup_profile(runtime_config_root: &Path) -> Result<PathBuf, Box
 
 fn ensure_migration_disk_capacity(source: &Path, target: &Path) -> Result<(), Box<dyn Error>> {
     let required = required_migration_capacity(directory_tree_size(source)?);
-    let available = fs2::available_space(target)?;
+    let (_, available) = export_doc_engine::paths::disk_space(target)?;
     if available < required {
         return Err(format!(
             "新数据目录磁盘空间不足：至少需要 {}，当前可用 {}。",

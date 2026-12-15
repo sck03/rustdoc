@@ -114,8 +114,8 @@ for (const invocation of cargoAuditInvocations) {
   if (!/cargo-audit"\s+audit\b/u.test(invocation)) {
     failures.push("dependency-governance.yml: direct cargo-audit execution must include the audit subcommand.");
   }
-  if (!invocation.includes("--deny unsound") || !invocation.includes("--deny yanked")) {
-    failures.push("dependency-governance.yml: RustSec invocations must reject new unsound and yanked dependencies.");
+  for (const category of ["unsound", "yanked", "unmaintained"]) {
+    if (!invocation.includes(`--deny ${category}`)) failures.push(`dependency-governance.yml: missing --deny ${category}.`);
   }
 }
 if (failures.length > 0) {

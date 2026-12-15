@@ -17,10 +17,11 @@ members = [
     "apps/export-doc-server",
 ]
 default-members = ["apps/export-doc-tauri/src-tauri", "crates/export-doc-engine", "crates/export-doc-domain"]
-exclude = ["apps/exportdoc-ocr-rs", "tools/excel-analyzer-rs", "third_party/calamine-0.38.0"]
+exclude = ["apps/exportdoc-ocr-rs", "tools/excel-analyzer-rs", "third_party/calamine-0.38.0", "third_party/krilla-svg", "third_party/tauri-plugin-single-instance-2.5.5"]
 
 [patch.crates-io]
 calamine = { path = "third_party/calamine-0.38.0" }
+tauri-plugin-single-instance = { path = "third_party/tauri-plugin-single-instance-2.5.5" }
 
 [workspace.package]
 version = "0.1.2"
