@@ -79,10 +79,14 @@ pub fn action(
         let state=text(&value,"status");
         match operation.id {
             "TransitionInvoiceStatus"=>{
-                let next=text(&body,"targetStatus");let allowed=matches!((state.as_str(),next.as_str()),("Draft","Verified")|("Verified","Shipped")|("Shipped","Completed"))||(state!="Cancelled"&&next=="Cancelled");
+                let next=text(&body,"targetStatus");let allowed=matches!((state.as_str(),next.as_str()),("Draft","Verified")|("Verified","Shipped")|("Shipped","Completed"))||(matches!(state.as_str(),"Draft"|"Verified"|"Shipped"|"Completed")&&next=="Cancelled");
                 if !allowed{return Err(conflict("发票状态不允许此项变更。"));}
                 if next=="Verified"{let review=review(&value)?;if review["ready"]!=true{return Err(invalid(format!("发票核对未通过：{}",review["issues"][0]["message"].as_str().unwrap_or("资料未齐全"))));}}
-                if next=="Cancelled"{required(&body,"note","作废原因",500)?;}
+                if next=="Cancelled"{
+                    auth::authorize(actor,resource.permission,"manage")?;
+                    if !auth::visible(actor,resource.permission,"manage",&value){return Err(super::error::error(403,"该发票不在您的作废管理范围内。"));}
+                    required(&body,"note","作废原因",500)?;
+                }
                 value["status"]=json!(next);
             },
             "UnverifyInvoice"=>{if !["Verified","Shipped","Completed"].contains(&state.as_str()){return Err(conflict("当前发票状态不能撤销核对。"));}required(&body,"note","撤销核对原因",500)?;value["status"]=json!("Draft");},

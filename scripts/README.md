@@ -1,5 +1,9 @@
 # 脚本使用说明
 
+2026-12-17：`npm --prefix apps/export-doc-web run test:invoice-editing` 增加同名档案复制、CRM 跨页版本、撤权与筛选取消、唛头迟到响应回归，已纳入四组 Chromium 门禁。`business_service` 和真实 PostgreSQL `team_service` 共用同名资料及批量回滚合同；同批 Cargo 操作统一使用 `.codex-runtime/cargo-home` 并串行执行。完整实现、门禁与清理见[本批记录](../docs/archive/2026-12/2026-12-17档案发票一致性与重构验收.md)。
+
+需要真实 HTTP 验收时，先以相同 CARGO_HOME 执行 `cargo build --locked -p export-doc-server --example office_review`，再设置 `EXPORTDOC_NATIVE_HTTP_TEST=1` 运行 `node scripts/test_party_invoice_consistency_ui.mjs`。该模式额外启动隔离的当前 Rust HTTP 服务，检查同名资料目录与 CRM 批量版本冲突／重新提交；默认前端回归仍使用独立 React 夹具。
+
 2026-12-15：`node scripts/test_office_model.mjs` 检查九类申请的回执恢复、取消和草稿删除；`pwsh -NoProfile -File scripts/generate-api-client.ps1 -Check` 核对生成契约。`test-native-postgres.ps1 -Scope All` 包含跨单位审批及批量字段查询验证，需指定隔离测试用 PostgreSQL 18 的 `-PostgresBin`。工作区、独立 OCR、Excel、打包和 PostgreSQL 测试串行使用同一仓库 Cargo 缓存；只有已复制出的独立包可与编译并行。验收见[本批记录](../docs/archive/2026-12/2026-12-15回执依赖与空间治理.md)。
 
 `test-native-postgres.ps1 -Scope All` 在独立数据库运行候选人员权限与办理交接回归。只复测这组用例时使用 `-Scope ProjectRefinement`。两个入口复用同一测试文件。

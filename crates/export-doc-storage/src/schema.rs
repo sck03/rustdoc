@@ -28,6 +28,9 @@ pub fn model_fingerprint(postgres: bool) -> String {
         ]
     };
     let mut digest = Sha256::new();
+    // Stored natural keys are part of the fresh model even when the SQL shape is unchanged.
+    // Earlier experimental databases used company + party name and must not be reopened.
+    digest.update(b"record-identities:party-business-details-v1\0");
     for source in sources {
         digest.update(source.replace("\r\n", "\n").as_bytes());
         digest.update([0]);

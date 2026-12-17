@@ -1,11 +1,6 @@
-import type { ApiInvoiceDetailDto, ApiInvoiceItemDto } from "../../api/index.ts";
+import type { ApiInvoiceItemDto } from "../../api/index.ts";
 import { decimalText } from "../../ui/decimalSum.ts";
-import { normalizeInvoiceForSave } from "./invoiceModel.ts";
 import { normalizeInvoiceItemSpareColumnCount } from "./invoiceItemColumnVisibility.ts";
-
-export function buildInvoiceSnapshot(invoice: ApiInvoiceDetailDto, id: number) {
-  return JSON.stringify(normalizeInvoiceForSave(invoice, id));
-}
 
 function readInvoiceSystemSetting(settings: object | undefined, key: string) {
   const system = settings && typeof settings === "object"

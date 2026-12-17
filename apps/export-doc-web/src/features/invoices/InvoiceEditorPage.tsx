@@ -15,6 +15,7 @@ import { InvoiceEditorDocumentSections } from "./InvoiceEditorDocumentSections.t
 import { readInvoiceItemSpareColumnCount } from "./invoiceEditorHelpers.ts";
 import { InvoiceReviewPanel } from "./InvoiceReviewPanel.tsx";
 import { useInvoiceEditorWorkspace } from "./hooks/useInvoiceEditorWorkspace.ts";
+import { routeDraftScopeKey } from "../../ui/routeDraftScope.ts";
 
 type InvoiceEditorProps = {
   businessDate: string;
@@ -25,7 +26,7 @@ type InvoiceEditorProps = {
 
 export function InvoiceEditorPage(props: InvoiceEditorProps) {
   const { invoiceId } = useParams();
-  return <InvoiceEditor key={`${props.mode}:${invoiceId ?? ""}`} {...props} />;
+  return <InvoiceEditor key={`${routeDraftScopeKey(props.client)}:${props.mode}:${invoiceId ?? ""}`} {...props} />;
 }
 
 function InvoiceEditor({

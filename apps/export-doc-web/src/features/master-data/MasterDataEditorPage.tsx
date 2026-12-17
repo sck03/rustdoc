@@ -1,6 +1,8 @@
 import { EditorWorkspace } from "../../ui/layout/Workspaces.tsx";
 import { useMutation,useQuery,useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft,Edit3,Eye,Save,Trash2 } from "lucide-react";
+import { ArrowLeft,Copy,Edit3,Eye,Save,Trash2 } from "lucide-react";
+import { isParty, newPartyDraft } from "./partyRecords.ts";
+import { isRouteDraftScopeCurrent, routeDraftScopeKey, withRouteDraftScope } from "../../ui/routeDraftScope.ts";
 import { FormEvent,useEffect,useMemo,useRef,useState } from "react";
 import { useLocation,useNavigate,useParams } from "react-router";
 import { ExportDocManagerApiClient } from "../../api/index.ts";
@@ -56,7 +58,11 @@ import { HsCodeObsoleteAction } from "./HsCodeObsoleteAction.tsx";
 
 const masterDataCustomOptionTypeSet = new Set<string>(masterDataCustomOptionTypes);
 
-export function MasterDataEditorPage({
+export function MasterDataEditorPage(props: Parameters<typeof MasterDataEditor>[0]) {
+  return <MasterDataEditor key={routeDraftScopeKey(props.client)} {...props} />;
+}
+
+function MasterDataEditor({
   client,
   config,
   mode,
@@ -152,9 +158,9 @@ export function MasterDataEditorPage({
 
   useEffect(() => {
     if (isNew) {
-      const nextRecord = config.emptyRecord();
-      setRecord(nextRecord);
-      setPersistedRecord(nextRecord);
+      const copy = isRouteDraftScopeCurrent(client, location.state) ? location.state?.partyCopy : undefined;
+      setRecord(newPartyDraft(config, copy?.kind === config.key ? copy.record : undefined));
+      setPersistedRecord(config.emptyRecord());
       setMessage(null);
       setProductUnitMessage(null);
       setAutoFilledProductUnits({});
@@ -170,7 +176,7 @@ export function MasterDataEditorPage({
       setAutoFilledProductUnits({});
       setSuccessMessage(null);
     }
-  }, [config, isNew, isRecordKeyValid]);
+  }, [client, config, isNew, isRecordKeyValid, location.state]);
 
   useEffect(() => {
     if (!isNew && detailQuery.isError) {
@@ -442,6 +448,14 @@ export function MasterDataEditorPage({
           {canOperate ? <Edit3 size={18} aria-hidden="true" /> : <Eye size={18} aria-hidden="true" />}
           <span>{title}</span>
         </div>
+        {!isNew && canOperate && isParty(config.key) && record && (
+          <button className="command-button secondary" type="button" disabled={isBusy || hasUnsavedRecordChanges || hasConcurrencyConflict}
+            onClick={() => navigate(`/master-data/${config.key}/new`, {
+              state: withRouteDraftScope(client, { partyCopy: { kind: config.key, record: newPartyDraft(config, record) } }),
+            })}>
+            <Copy size={17} aria-hidden="true" /><span>复制{config.newLabel}</span>
+          </button>
+        )}
         {!isNew && isRecordKeyValid && canManage ? (
           <button
             className="command-button secondary danger"

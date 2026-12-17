@@ -24,15 +24,19 @@ pub(super) fn normalize(id: i64, previous: &Value, value: &mut Value) -> Result<
         SavedItems::default()
     };
     if id > 0 && saved.status != "Draft" {
-        return Err(conflict(
-            "已核对、出运、结汇或作废的发票不能编辑，请先按业务流程撤销核对。",
-        ));
+        return Err(conflict(match saved.status.as_str() {
+            "Cancelled" => "已作废的发票不能修改或反审核，请新建发票。",
+            "Verified" | "Shipped" | "Completed" => {
+                "请先在基础信息中反审核，退回草稿后再修改发票。"
+            }
+            _ => "发票状态无效，请刷新并核对数据。",
+        }));
     }
     let dto = ApiInvoiceDetailDto::deserialize(&*value)
         .map_err(|cause| invalid(format!("发票字段无效：{cause}")))?;
     let (dto, next) = prepare(id, dto, saved)?;
     value["_nextItemId"] = json!(next);
-    *value = contracts::overlay(value.clone(), &serde_json::to_value(dto)?);
+    *value = contracts::overlay(value.take(), &serde_json::to_value(dto)?);
     Ok(())
 }
 fn prepare(

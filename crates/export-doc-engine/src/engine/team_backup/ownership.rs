@@ -309,24 +309,6 @@ pub(in crate::engine) fn owned_counts(tx: &Connection, user: i64) -> Result<[i64
     Ok(counts)
 }
 
-fn identity_for(kind: &str, body: &Value) -> Option<String> {
-    if kind == INVOICE_KIND {
-        Some(
-            serde_json::to_string(&[&body["companyScope"], &body["invoiceNo"], &body["type"]])
-                .ok()?,
-        )
-    } else {
-        let resource = super::super::catalog::resource(kind)?;
-        if resource.identity.is_empty() {
-            None
-        } else {
-            Some(super::super::store::normalize(
-                &super::super::records::text(body, resource.identity),
-            ))
-        }
-    }
-}
-
 /// 复用与正常保存一致的版本号与身份键更新路径，仅改归属三字段。
 fn apply_ownership(
     connection: &Connection,
@@ -346,7 +328,10 @@ fn apply_ownership(
     record["versionNumber"] = json!(previous_version + 1);
     record["rowVersion"] = json!(format!("native:{}", previous_version + 1));
     record["updatedAt"] = json!(super::super::store::timestamp());
-    let identity = identity_for(kind, &record);
+    let key = super::super::catalog::resource(kind)
+        .filter(|r| !r.identity.is_empty())
+        .map(|r| super::super::records::text(&record, r.identity));
+    let identity = super::super::store::business_identity(kind, &record, key)?;
     let written = connection.update(
         id,
         previous_version,
@@ -361,6 +346,5 @@ fn apply_ownership(
             "记录版本已变化，归属改派已取消，请重试。",
         ));
     }
-    connection.set_body(id, &record)?;
     Ok(())
 }

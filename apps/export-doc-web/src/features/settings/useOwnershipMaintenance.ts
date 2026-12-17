@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { ExportDocManagerApiClient } from "../../api/index.ts";
-import { queryKeys } from "../../api/queryKeys.ts";
+import { crmCustomerViews, queryKeys } from "../../api/queryKeys.ts";
 import { useConfirmation } from "../../ui/confirmationContext.ts";
 import { readApiError } from "../../ui/formUtils.ts";
 import { useScopedMutation } from "../../ui/useScopedMutation.ts";
@@ -59,7 +59,8 @@ export function useOwnershipMaintenance(client: ExportDocManagerApiClient, canMa
     },
     onSuccess: response => { if (response) { setMessage(null); setSuccessMessage(response.message || "归属改派完成。"); } },
     refreshKeys: response => response ? [queryKeys.sharedDatabaseOwnership(), queryKeys.invoicesRoot(), queryKeys.queryInvoicesRoot(),
-      queryKeys.paymentsRoot(), queryKeys.crmDashboard(), queryKeys.containerPackingProjects(), ["reports", "user-templates"]] : [],
+      queryKeys.paymentsRoot(), queryKeys.dashboard(), ["master-data"], ...crmCustomerViews,
+      queryKeys.containerPackingProjects(), ["reports", "user-templates"]] : [],
     onError: error => { setMessage(readApiError(error)); setSuccessMessage(null); },
   });
 

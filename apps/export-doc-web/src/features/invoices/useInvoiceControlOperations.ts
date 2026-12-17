@@ -7,6 +7,7 @@ import { readApiError } from "../../ui/formUtils.ts";
 import { useScopedMutation } from "../../ui/useScopedMutation.ts";
 import { getInvoiceStatusLabel, normalizeInvoiceForSave, normalizeInvoiceStatus } from "./invoiceModel.ts";
 import { invoiceViewKeys } from "./invoiceCache.ts";
+import { withInvoiceItemDrafts } from "./invoiceItemIdentity.ts";
 import type { InvoicePersistenceOptions } from "./useInvoiceSaveMutation.ts";
 
 type Options = Pick<InvoicePersistenceOptions, "client" | "invoice" | "invoiceId" | "isNew" | "setInvoice" | "setMessage" | "setSuccessMessage" | "setPersistedInvoiceDraft" | "setPersistedInvoiceStatus">;
@@ -20,7 +21,7 @@ export function useInvoiceControlOperations(options: Options) {
   const onRefreshError = (error: unknown) => setMessage(`操作已完成，但关联列表刷新失败：${readApiError(error)}`);
   const refreshKeys = (response: { id: number }) => invoiceViewKeys(response.id);
   const accept = (response: Pick<ApiInvoiceSaveResponse, "id" | "invoice">, message: string) => {
-    setInvoice(response.invoice);
+    setInvoice(withInvoiceItemDrafts(response.invoice));
     setPersistedInvoiceDraft(normalizeInvoiceForSave(response.invoice, response.id));
     setPersistedInvoiceStatus(normalizeInvoiceStatus(response.invoice.status));
     setMessage(null); setSuccessMessage(message);

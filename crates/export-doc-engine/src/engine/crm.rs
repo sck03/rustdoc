@@ -309,44 +309,58 @@ pub fn batch_status(store: &Store, actor: &Actor, body: &Value) -> Result<Value>
         "客户状态",
     )
     .map_err(invalid)?;
-    let mut ids = vec![];
-    for value in body["ids"].as_array().into_iter().flatten() {
-        let id = value.as_i64().unwrap_or(0);
-        if id > 0 && !ids.contains(&id) {
-            ids.push(id);
+    let request: ApiCrmCustomerBatchStatusRequest = serde::Deserialize::deserialize(body)
+        .map_err(|_| invalid("请重新选择客户并提交记录版本。"))?;
+    if !(1..=500).contains(&request.targets.len()) || request.status.trim().is_empty() {
+        return Err(invalid("请选择 1 至 500 家 CRM 客户和目标状态。"));
+    }
+    let mut versions = std::collections::BTreeMap::new();
+    for target in request.targets {
+        if target.id <= 0
+            || target.expected_version <= 0
+            || versions
+                .insert(target.id, target.expected_version)
+                .is_some()
+        {
+            return Err(invalid("客户编号重复或记录版本无效，请刷新后重新选择。"));
         }
     }
-    if ids.is_empty() {
-        return Err(invalid("请选择 CRM 客户。"));
-    }
-    if ids.len() > 500 {
-        return Err(invalid(
-            "单次最多修改 500 家 CRM 客户，请分批提交；超出部分不会被静默忽略。",
-        ));
-    }
-    let affected = store.transaction_as(actor, |transaction, actor| {
-        let mut count = 0;
+    let ids: Vec<_> = versions.keys().copied().collect();
+    store.transaction_as(actor, |transaction, actor| {
+        auth::authorize(actor, "sales.customers", "deactivate")?;
+        let (mut updated, mut unchanged) = (0usize, 0usize);
         for mut row in transaction.records_by_ids("crm-customers", &ids, &[])? {
             if !auth::visible(actor, "sales.customers", "deactivate", &row) {
                 continue;
             }
+            let id = row["id"]
+                .as_i64()
+                .ok_or_else(|| unavailable("客户记录缺少编号。"))?;
+            let version = versions
+                .get(&id)
+                .ok_or_else(|| unavailable("客户编号与选择不一致。"))?;
+            if row["versionNumber"] != *version {
+                return Err(super::error::concurrency(format!(
+                    "客户 #{id} 已被修改，本批未更新。请刷新并重新选择。"
+                )));
+            }
             if text(&row, "status") == normalized {
-                count += 1;
+                unchanged += 1;
                 continue;
             }
             row["status"] = json!(normalized);
             store::save(
                 transaction,
                 "crm-customers",
-                row["id"].as_i64().unwrap_or(0),
+                id,
                 row,
                 None,
                 actor,
                 "deactivate",
             )?;
-            count += 1;
+            updated += 1;
         }
-        Ok(count)
-    })?;
-    Ok(json!({"affectedCount": affected, "status": normalized}))
+        Ok(json!({"affectedCount":updated,"unchangedCount":unchanged,
+            "skippedCount":ids.len()-updated-unchanged,"status":normalized}))
+    })
 }

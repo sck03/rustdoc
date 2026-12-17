@@ -18,6 +18,7 @@ import { Pagination } from "../../ui/primitives/Pagination.tsx";
 import { useServerPageNumber } from "../../ui/useServerPageNumber.ts";
 import { ResponsiveTableFrame } from "../../ui/ResponsiveTable.tsx";
 import { RemoteSelectField } from "../../ui/RemoteSelectField.tsx";
+import { partyLabel } from "../master-data/partyRecords.ts";
 import { InlineNotice } from "../../ui/PageState.tsx";
 import { formatAmount, formatPlainNumber, readApiError } from "../../ui/formUtils.ts";
 import { ViewJobButton } from "../jobs/ViewJobButton.tsx";
@@ -234,7 +235,7 @@ export function QueryPage({ businessDate, client }: { businessDate: string; clie
                   pageSize: 50,
                 }, { signal })).items}
                 getValue={(customer) => String(customer.id)}
-                getLabel={(customer) => customer.displayName || customer.customerNameEN || "-"}
+                getLabel={partyLabel}
                 dataQueryFilter="customerId"
                 onChange={(customer) => updateFilter("customerId", customer ? String(customer.id) : "0")}
               />
@@ -253,7 +254,7 @@ export function QueryPage({ businessDate, client }: { businessDate: string; clie
                   pageSize: 50,
                 }, { signal })).items}
                 getValue={(exporter) => String(exporter.id)}
-                getLabel={(exporter) => exporter.exporterNameEN || exporter.exporterNameCN || "-"}
+                getLabel={partyLabel}
                 dataQueryFilter="exporterId"
                 onChange={(exporter) => updateFilter("exporterId", exporter ? String(exporter.id) : "0")}
               />

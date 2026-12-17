@@ -76,6 +76,10 @@ fn find_invoice(tx: &Connection, actor: &Actor, invoice: &Value) -> Result<Optio
     Ok(tx.find_identity("invoices", &identity)?)
 }
 fn find_party(tx: &Connection, actor: &Actor, kind: &str, value: &Value) -> Result<Option<Value>> {
+    let identity = store::party_identity(kind, &actor.company, value)?;
+    if let Some(exact) = tx.find_identity(kind, &identity)? {
+        return Ok(Some(exact));
+    }
     let keys: &[&str] = if kind == "customers" {
         &["customerNameEN", "taxId"]
     } else {
@@ -88,7 +92,7 @@ fn find_party(tx: &Connection, actor: &Actor, kind: &str, value: &Value) -> Resu
     let mut candidates = tx.party_candidates(kind, &actor.company, &keys)?;
     if candidates.len() > 1 {
         return Err(conflict(
-            "单据包的名称与税号/信用代码匹配多个往来单位，请核对档案后重新导入。",
+            "单据包匹配多个往来单位，地址或联系人等资料未完全匹配。请核对来源档案后重新导入。",
         ));
     }
     if let Some(candidate) = candidates.pop() {
@@ -105,10 +109,9 @@ fn find_party(tx: &Connection, actor: &Actor, kind: &str, value: &Value) -> Resu
                 "单据包与现有往来单位的税号/信用代码不一致，请核对档案后重新导入。",
             ));
         }
-        Ok(Some(candidate))
-    } else {
-        Ok(None)
     }
+    // A different address or contact is a separate record, even for a unique name.
+    Ok(None)
 }
 fn preview(tx: &Connection, actor: &Actor, package: &Package) -> Result<Value> {
     let existing = find_invoice(tx, actor, &package.invoice)?;
@@ -160,6 +163,31 @@ fn party(
     let mut value = source
         .cloned()
         .unwrap_or_else(|| contracts::initial(contracts::schema(resource.schema)));
+    if source.is_none() {
+        let fields: &[(&str, &str)] = if kind == "customers" {
+            &[
+                ("addressEN", "customerAddressEN"),
+                ("notifyPartyMode", "notifyPartyMode"),
+                ("notifyPartyName", "notifyPartyName"),
+                ("notifyPartyAddress", "notifyPartyAddress"),
+            ]
+        } else {
+            &[
+                ("addressEN", "exporterAddressEN"),
+                ("addressCN", "exporterAddressCN"),
+                ("creditCode", "exporterCreditCode"),
+                ("customsCode", "exporterCustomsCode"),
+                ("bankName", "bankName"),
+                ("bankAccount", "bankAccount"),
+                ("swiftCode", "swiftCode"),
+            ]
+        };
+        for &(field, key) in fields {
+            if let Some(v) = invoice.get(key) {
+                value[field] = v.clone();
+            }
+        }
+    }
     let names: &[&str] = if kind == "customers" {
         &["customerNameEN"]
     } else {

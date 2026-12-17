@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from 
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { ApiInvoiceDetailDto, ApiInvoiceItemDto, ApiProductDto, ExportDocManagerApiClient, HsCodeKnowledgeFeedbackInput } from "../../api/index.ts";
 import { acknowledgeInvoiceHsFeedback, attachInvoiceHsFeedback } from "./invoiceHsFeedbackDraft.ts";
+import { newInvoiceItemDraft } from "./invoiceItemIdentity.ts";
 import { queryKeys } from "../../api/queryKeys.ts";
 import { useConfirmation } from "../../ui/confirmationContext.ts";
 import { useScopedMutation } from "../../ui/useScopedMutation.ts";
@@ -245,7 +246,7 @@ export function useInvoiceItemsWorkspace({
     setInvoiceItems((items, invoiceId) => {
       const source = items[index];
       if (!source) return items;
-      const duplicated = { ...createEmptyInvoiceItem(invoiceId), ...source, id: 0, invoiceId };
+      const duplicated = newInvoiceItemDraft({ ...source, id: 0, invoiceId });
       return [...items.slice(0, index + 1), duplicated, ...items.slice(index + 1)];
     });
   }

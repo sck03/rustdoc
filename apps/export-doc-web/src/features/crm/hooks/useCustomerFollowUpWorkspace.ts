@@ -4,7 +4,7 @@ import { useRouteQuery } from "../../../ui/useRouteQuery.ts";
 import { readRouteId } from "../../../ui/routeQueryState.ts";
 import { useDirectoryLocation } from "../../../ui/useDirectoryLocation.ts";
 import type { ApiCrmCustomerDto, ApiCrmFollowUpDto, ExportDocManagerApiClient } from "../../../api/index.ts";
-import { queryKeys } from "../../../api/queryKeys.ts";
+import { crmCustomerViews, queryKeys } from "../../../api/queryKeys.ts";
 import { requestErrorFeedback, type OperationFeedbackState } from "../../../ui/OperationFeedback.tsx";
 import { usePermission } from "../../../app/PermissionAccessContext.tsx";
 import { permissionActions, permissionResources } from "../../../app/permissionCatalog.ts";
@@ -152,19 +152,17 @@ export function useCustomerFollowUpWorkspace({ businessTimeZone, client }: Custo
     return () => controller.abort();
   }, [client, customerId, canViewCustomers, selectedCustomer]);
 
-  async function refresh() {
+  function refresh() {
     setFollowUpRevision((value) => value + 1);
+    void queryClient.invalidateQueries({ queryKey: queryKeys.worklistRoot() });
+    void queryClient.invalidateQueries({ queryKey: queryKeys.crmDashboard() });
   }
 
   async function reloadCustomers(preferred?: ApiCrmCustomerDto, signal?: AbortSignal) {
     signal?.throwIfAborted();
     if (preferred) { acceptCustomer(preferred); setCustomerId(preferred.id); }
     else { setCustomerSelection(undefined); setCustomerId(0); }
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: ["crm-customer-options", queryScope] }, { throwOnError: true }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.crmCustomersRoot() }, { throwOnError: true }),
-      queryClient.invalidateQueries({ queryKey: queryKeys.crmDashboard() }, { throwOnError: true }),
-    ]);
+    await Promise.all(crmCustomerViews.map(queryKey => queryClient.invalidateQueries({ queryKey }, { throwOnError: true })));
     signal?.throwIfAborted();
   }
 

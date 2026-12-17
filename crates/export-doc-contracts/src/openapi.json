@@ -2788,23 +2788,21 @@
       "ApiCrmCustomerBatchStatusRequest": {
         "type": "object",
         "properties": {
-          "ids": {
+          "status": {
+            "type": "string",
+            "minLength": 1
+          },
+          "targets": {
             "type": "array",
             "items": {
-              "type": [
-                "integer",
-                "string"
-              ],
-              "format": "int32",
-              "pattern": "^-?(?:0|[1-9]\\d*)$"
-            }
-          },
-          "status": {
-            "type": "string"
+              "$ref": "#/components/schemas/ApiCrmCustomerTarget"
+            },
+            "minItems": 1,
+            "maxItems": 500
           }
         },
         "required": [
-          "ids",
+          "targets",
           "status"
         ]
       },
@@ -2812,19 +2810,22 @@
         "type": "object",
         "properties": {
           "affectedCount": {
-            "type": [
-              "integer",
-              "string"
-            ],
-            "format": "int32",
-            "pattern": "^-?(?:0|[1-9]\\d*)$"
+            "type": "integer"
+          },
+          "skippedCount": {
+            "type": "integer"
           },
           "status": {
             "type": "string"
+          },
+          "unchangedCount": {
+            "type": "integer"
           }
         },
         "required": [
           "affectedCount",
+          "unchangedCount",
+          "skippedCount",
           "status"
         ]
       },
@@ -3092,6 +3093,25 @@
           "website",
           "source",
           "notes"
+        ]
+      },
+      "ApiCrmCustomerTarget": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "id": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          }
+        },
+        "required": [
+          "id",
+          "expectedVersion"
         ]
       },
       "ApiCrmDashboardDto": {
@@ -47945,6 +47965,16 @@
           },
           "403": {
             "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
             "content": {
               "application/json": {
                 "schema": {

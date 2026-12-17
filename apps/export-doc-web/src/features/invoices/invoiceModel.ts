@@ -3,6 +3,8 @@ import { dateInputToApiDate, toDateInputValue } from "../../ui/formUtils.ts";
 import { decimalText } from "../../ui/decimalSum.ts";
 import { mapDocumentSpareFields } from "../../ui/documentSpareFields.ts";
 import { collectInvoiceHsFeedback } from "./invoiceHsFeedbackDraft.ts";
+import { isRouteDraftScopeCurrent } from "../../ui/routeDraftScope.ts";
+import { invoiceItemIdentityRevision, newInvoiceItemDraft, resolveInvoiceItemIdentity } from "./invoiceItemIdentity.ts";
 import {
   calculateInvoiceTotals,
   haveInvoiceTotalsInputsChanged,
@@ -24,7 +26,6 @@ const invoiceStatusOptions = [
   { value: "Cancelled", label: "已作废" },
 ];
 
-const lockedInvoiceStatuses = new Set(["Verified", "Shipped", "Completed", "Cancelled"]);
 const reversibleInvoiceStatuses = new Set(["Verified", "Shipped", "Completed"]);
 
 export function normalizeInvoiceType(value?: string) {
@@ -46,16 +47,15 @@ export function normalizeInvoiceStatus(value?: string) {
 }
 
 export function canUnverifyInvoiceStatus(value?: string) {
-  const normalized = normalizeInvoiceStatus(value);
-  return reversibleInvoiceStatuses.has(normalized);
+  return reversibleInvoiceStatuses.has(value ?? "");
 }
 
 export function isInvoiceEditableStatus(value?: string) {
-  return !lockedInvoiceStatuses.has(normalizeInvoiceStatus(value));
+  return value === "Draft";
 }
 
 export function canDeleteInvoiceStatus(value?: string) {
-  return normalizeInvoiceStatus(value) === "Draft";
+  return value === "Draft";
 }
 
 export function getInvoiceStatusLabel(value?: string) {
@@ -64,7 +64,7 @@ export function getInvoiceStatusLabel(value?: string) {
 }
 
 export function getNextInvoiceStatus(value?: string) {
-  switch (normalizeInvoiceStatus(value)) {
+  switch (value) {
     case "Draft": return "Verified";
     case "Verified": return "Shipped";
     case "Shipped": return "Completed";
@@ -82,9 +82,10 @@ export function getInvoiceStatusActionLabel(value?: string) {
 }
 
 export function canTransitionInvoiceStatus(value?: string, target?: string) {
+  if (!invoiceStatusOptions.some(option => option.value === value)) return false;
   const current = normalizeInvoiceStatus(value);
   const next = normalizeInvoiceStatus(target);
-  return getNextInvoiceStatus(current) === next || (next === "Cancelled" && current !== "Cancelled");
+  return Boolean(next) && (getNextInvoiceStatus(current) === next || (next === "Cancelled" && ["Draft", "Verified", "Shipped", "Completed"].includes(current)));
 }
 
 export function createEmptyInvoice(businessDate: string): ApiInvoiceDetailDto {
@@ -155,8 +156,8 @@ export function createEmptyInvoice(businessDate: string): ApiInvoiceDetailDto {
   };
 }
 
-export function readRouteInvoiceDraft(state: unknown, businessDate: string): ApiInvoiceDetailDto | null {
-  if (!state || typeof state !== "object" || !("invoiceDraft" in state)) {
+export function readRouteInvoiceDraft(state: unknown, businessDate: string, owner: object): ApiInvoiceDetailDto | null {
+  if (!isRouteDraftScopeCurrent(owner, state) || !state || typeof state !== "object" || !("invoiceDraft" in state)) {
     return null;
   }
 
@@ -171,7 +172,7 @@ export function readRouteInvoiceDraft(state: unknown, businessDate: string): Api
     ...invoiceDraft,
     id: 0,
     rowVersion: "",
-    items: (invoiceDraft.items ?? []).map((item) => ({
+    items: (invoiceDraft.items ?? []).map((item) => newInvoiceItemDraft({
       ...createEmptyInvoiceItem(0),
       ...item,
       id: 0,
@@ -301,14 +302,19 @@ export function createInvoiceDetailsProjector() {
   let previous: ReturnType<typeof normalizeInvoiceDetailsForSave> | undefined;
   let previousItems: ApiInvoiceItemDto[] | undefined;
   let previousRate: string | null | undefined, previousCurrency: string | undefined;
+  let previousIdentityRevision = -1;
   return (invoice: Pick<ApiInvoiceDetailDto, "items" | "exchangeRate" | "currency">) => {
+    const identityRevision = invoiceItemIdentityRevision();
     if (previous && previousItems === invoice.items && previousRate === invoice.exchangeRate
-      && previousCurrency === invoice.currency) return previous;
+      && previousCurrency === invoice.currency && previousIdentityRevision === identityRevision) return previous;
     const items: ApiInvoiceItemDto[] = [];
     for (const item of invoice.items ?? []) {
+      const cached = rows.get(item), identity = resolveInvoiceItemIdentity(item);
       if (!rows.has(item)) {
         const normalized = normalizeInvoiceItemForSave(item);
         rows.set(item, isMeaningfulInvoiceItem(normalized) || normalized.printRows?.length ? normalized : null);
+      } else if (cached && (cached.id !== identity.id || cached.invoiceId !== identity.invoiceId)) {
+        rows.set(item, { ...cached, ...identity });
       }
       const normalized = rows.get(item);
       if (normalized) items.push(normalized);
@@ -318,6 +324,7 @@ export function createInvoiceDetailsProjector() {
       ? previous : calculateInvoiceTotals(items, invoice.exchangeRate, invoice.currency);
     previousRate = invoice.exchangeRate; previousCurrency = invoice.currency;
     previousItems = invoice.items;
+    previousIdentityRevision = identityRevision;
     previous = { ...totals, items };
     return previous;
   };

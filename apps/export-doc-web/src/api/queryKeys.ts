@@ -1,6 +1,7 @@
 export const queryKeys = {
   dashboard: () => ["dashboard"] as const,
   crmDashboard: () => ["crm", "dashboard"] as const,
+  worklistRoot: () => ["worklist"] as const,
   crmCustomers: (keyword: string, status: string, pageNumber: number, pageSize: number) =>
     ["crm-customers", { keyword, status, pageNumber, pageSize }] as const,
   crmCustomersRoot: () => ["crm-customers"] as const,
@@ -110,6 +111,9 @@ export const queryKeys = {
   singleWindowReferenceCatalog: () => ["single-window", "reference-catalog"] as const,
   singleWindowOperationCenterRoot: () => ["single-window", "operation-center"] as const,
 };
+
+export const crmCustomerViews = [queryKeys.crmCustomersRoot(), ["crm-customer-options"],
+  queryKeys.crmDashboard(), queryKeys.worklistRoot()] as const;
 
 export const identityQueryRoots = [queryKeys.users(), queryKeys.organizationDirectory(), ["organization-managers"],
   queryKeys.permissionTemplates(), queryKeys.unitMembers(), queryKeys.unitAccess(), queryKeys.unitSchemes(),

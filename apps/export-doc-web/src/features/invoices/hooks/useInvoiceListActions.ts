@@ -4,6 +4,8 @@ import type { QueryClient } from "@tanstack/react-query";
 import type { NavigateFunction } from "react-router";
 import type { ApiInvoiceListItemDto, ExportDocManagerApiClient } from "../../../api/index.ts";
 import { queryKeys } from "../../../api/queryKeys.ts";
+import { invoiceViewKeys } from "../invoiceCache.ts";
+import { withRouteDraftScope } from "../../../ui/routeDraftScope.ts";
 import { isDesktopBridgeAvailable, openPath, selectExcelFile } from "../../../desktop/desktopBridge.ts";
 import { downloadBlob } from "../../../ui/downloadBlob.ts";
 import { readApiError } from "../../../ui/formUtils.ts";
@@ -33,7 +35,7 @@ export function useInvoiceListActions({ client, queryClient, navigate, defaultEx
   const copy = useScopedSave(String(canOperate), client);
   const file = useScopedSave(`${canOperate}:${canImportExcel}:${canDownloadExcelTemplate}:${canExport}`, client);
   const [fileAction, setFileAction] = useState<FileAction>("preview");
-  const refresh = () => Promise.all([queryKeys.invoicesRoot(), queryKeys.queryInvoicesRoot(), queryKeys.dashboard()].map(queryKey => queryClient.invalidateQueries({ queryKey })));
+  const refresh = () => Promise.all(invoiceViewKeys().map(queryKey => queryClient.invalidateQueries({ queryKey })));
 
   function closeCopyPanel() { copy.cancel(); setCopyDraft(null); setCopyMessage(null); }
   function openCopyPanel(invoice: ApiInvoiceListItemDto) {
@@ -145,7 +147,7 @@ export function useInvoiceListActions({ client, queryClient, navigate, defaultEx
       checkCurrent();
       if (!response.invoice) throw new Error("Excel 已解析，但没有生成可用的发票草稿。请检查模板内容。");
       setTransferDraft(null); setTransferUploadFile(null);
-      navigate("/invoices/new", { state: { invoiceDraft: response.invoice, successMessage: buildExcelImportRouteSuccessMessage(response) } });
+      navigate("/invoices/new", { state: withRouteDraftScope(client, { invoiceDraft: response.invoice, successMessage: buildExcelImportRouteSuccessMessage(response) }) });
     });
   }
   function handleChooseExcelImport() {

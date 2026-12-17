@@ -15,11 +15,13 @@ import { useScopedConfirmation } from "../../../ui/useScopedConfirmation.ts";
 import { hasCustomOptionValue } from "../../custom-options/customOptionModel.ts";
 import { canDeleteInvoiceStatus, canUnverifyInvoiceStatus, canTransitionInvoiceStatus, createEmptyInvoice, getCounterpartInvoiceType, getInvoiceStatusActionLabel, getInvoiceStatusLabel, getNextInvoiceStatus, isInvoiceEditableStatus, createInvoiceDetailsProjector, normalizeInvoiceForSave, normalizeInvoiceStatus, normalizeInvoiceType, readRouteInvoiceDraft, uppercaseInvoiceEnglishText } from "../invoiceModel.ts";
 import { createInvoiceDraftComparer } from "../invoiceDraftEquality.ts";
-import { buildInvoiceSnapshot, readInvoiceItemBlankRowCount } from "../invoiceEditorHelpers.ts";
+import { readInvoiceItemBlankRowCount } from "../invoiceEditorHelpers.ts";
 import { useInvoiceEditorReferenceData } from "../useInvoiceEditorReferenceData.ts";
 import { useInvoiceItemsWorkspace } from "../useInvoiceItemsWorkspace.ts";
 import { useInvoicePersistenceOperations } from "../useInvoicePersistenceOperations.ts";
 import { readInvoiceSaveContinuation } from "../invoiceSaveModel.ts";
+import { withInvoiceItemDrafts } from "../invoiceItemIdentity.ts";
+import { isRouteDraftScopeCurrent } from "../../../ui/routeDraftScope.ts";
 import { useInvoiceControlOperations } from "../useInvoiceControlOperations.ts";
 import { readInvoiceEditorSection, type InvoiceEditorSectionId } from "../invoiceEditorSections.ts";
 
@@ -43,13 +45,13 @@ export function useInvoiceEditorWorkspace({ businessDate, client, mode }: {
   const workspaceDeviceCapabilities = workspaceDeviceProfile.capabilities;
   const [pageBusinessDate] = useState(() => businessDate);
   const [initialNewRouteState] = useState(() => ({
-    invoiceDraft: readRouteInvoiceDraft(location.state, pageBusinessDate),
-    successMessage: readRouteSuccessMessage(location.state),
+    invoiceDraft: readRouteInvoiceDraft(location.state, pageBusinessDate, client),
+    successMessage: readRouteSuccessMessage(isRouteDraftScopeCurrent(client, location.state) ? location.state : null),
   }));
   const routeSuccessMessage = mode === "new" ? initialNewRouteState.successMessage : readRouteSuccessMessage(location.state);
   const routeInvoiceDraft = useMemo(
-    () => (mode === "new" ? initialNewRouteState.invoiceDraft : readRouteInvoiceDraft(location.state, pageBusinessDate)),
-    [initialNewRouteState.invoiceDraft, location.state, mode, pageBusinessDate],
+    () => (mode === "new" ? initialNewRouteState.invoiceDraft : readRouteInvoiceDraft(location.state, pageBusinessDate, client)),
+    [client, initialNewRouteState.invoiceDraft, location.state, mode, pageBusinessDate],
   );
   const [invoice, setInvoice] = useState<ApiInvoiceDetailDto | null>(() =>
     mode === "new" ? routeInvoiceDraft ?? createEmptyInvoice(pageBusinessDate) : null,
@@ -117,6 +119,7 @@ export function useInvoiceEditorWorkspace({ businessDate, client, mode }: {
     invoice,
     invoiceId: parsedInvoiceId,
     isNew,
+    getCurrentDraft: () => currentInvoiceDraft,
     resetItemEditHistory: itemsWorkspace.resetEditHistory,
     setConcurrencyMessage,
     setInvoice,
@@ -209,10 +212,10 @@ export function useInvoiceEditorWorkspace({ businessDate, client, mode }: {
     incomingValue: isNew ? null : invoiceQuery.data,
     persistedValue: persistedInvoiceDraft,
     isDirty: hasUnsavedInvoiceChanges,
-    fingerprint: (serverInvoice) => buildInvoiceSnapshot(serverInvoice, serverInvoice.id),
+    fingerprint: (serverInvoice) => `${serverInvoice.id}:${serverInvoice.rowVersion}`,
     applyIncoming: (serverInvoice) => {
-      const continuation = readInvoiceSaveContinuation(location.state, serverInvoice);
-      setInvoice(continuation?.invoice ?? serverInvoice);
+      const continuation = readInvoiceSaveContinuation(location.state, serverInvoice, client);
+      setInvoice(continuation?.invoice ?? withInvoiceItemDrafts(serverInvoice));
       setPersistedInvoiceDraft(normalizeInvoiceForSave(serverInvoice, parsedInvoiceId));
       setPersistedInvoiceStatus(normalizeInvoiceStatus(serverInvoice.status));
       if (!continuation) itemsWorkspace.reset();
@@ -288,8 +291,7 @@ export function useInvoiceEditorWorkspace({ businessDate, client, mode }: {
     setMessage(null);
     setSuccessMessage(null);
 
-    const body = normalizeInvoiceForSave(invoice, isNew ? 0 : parsedInvoiceId);
-    saveInvoiceMutation.mutate(body);
+    if (currentInvoiceDraft) saveInvoiceMutation.mutate(currentInvoiceDraft);
   }
 
   useEffect(() => {

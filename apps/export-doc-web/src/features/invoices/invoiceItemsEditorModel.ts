@@ -1,4 +1,5 @@
 import { stripInvoiceHsFeedback } from "./invoiceHsFeedbackDraft.ts";
+import { newInvoiceItemDraft, resolveInvoiceItemIdentity } from "./invoiceItemIdentity.ts";
 import type { ApiInvoiceItemDto, ApiUnitDto } from "../../api/index.ts";
 import { ApiInvoiceEditingLimitsContractDefaults } from "../../api/index.ts";
 import { normalizeText, numberValue } from "../../ui/formUtils.ts";
@@ -312,7 +313,7 @@ export function readInvoiceItemNumberInput(value: string) {
 }
 
 export function createEmptyInvoiceItem(invoiceId = 0): ApiInvoiceItemDto {
-  return {
+  return newInvoiceItemDraft({
     id: 0,
     invoiceId,
     poNumber: "",
@@ -347,11 +348,12 @@ export function createEmptyInvoiceItem(invoiceId = 0): ApiInvoiceItemDto {
     taxRefundAmount: "0",
     ...mapDocumentSpareFields({}),
     customFieldsJson: "",
-  };
+  });
 }
 
 
 export function normalizeInvoiceItemForSave(item: ApiInvoiceItemDto): ApiInvoiceItemDto {
+  const identity = resolveInvoiceItemIdentity(item);
   const normalized = {
     ...createEmptyInvoiceItem(numberValue(item.invoiceId)),
     ...stripInvoiceHsFeedback(item),
@@ -365,8 +367,8 @@ export function normalizeInvoiceItemForSave(item: ApiInvoiceItemDto): ApiInvoice
     gwTotal: roundWeight(decimalText(item.gwTotal)),
     height: decimalText(item.height),
     hsCode: normalizeText(item.hsCode),
-    id: numberValue(item.id),
-    invoiceId: numberValue(item.invoiceId),
+    id: numberValue(identity.id),
+    invoiceId: numberValue(identity.invoiceId),
     length: decimalText(item.length),
     nwPerCtn: roundWeight(decimalText(item.nwPerCtn)),
     nwTotal: roundWeight(decimalText(item.nwTotal)),

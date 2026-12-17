@@ -29,12 +29,15 @@ const formUtilsPath = path
 const draftEqualityPath = path
   .join(repoRoot, "apps", "export-doc-web", "src", "features", "invoices", "invoiceDraftEquality.ts")
   .replaceAll("\\", "/");
-fs.writeFileSync(entry, `import * as model from ${JSON.stringify(modelPath)}; import * as hsModel from ${JSON.stringify(hsModelPath)}; import * as itemModel from ${JSON.stringify(itemModelPath)}; import * as productLibrary from ${JSON.stringify(productLibraryPath)}; import * as formUtils from ${JSON.stringify(formUtilsPath)}; import * as draftEquality from ${JSON.stringify(draftEqualityPath)}; globalThis.__model = model; globalThis.__hsModel = hsModel; globalThis.__itemModel = itemModel; globalThis.__productLibrary = productLibrary; globalThis.__formUtils = formUtils; globalThis.__draftEquality = draftEquality;`, "utf8");
+const routeScopePath = path.join(repoRoot, "apps/export-doc-web/src/ui/routeDraftScope.ts").replaceAll("\\", "/");
+const draftOwner = {};
+fs.writeFileSync(entry, `import * as model from ${JSON.stringify(modelPath)}; import * as hsModel from ${JSON.stringify(hsModelPath)}; import * as itemModel from ${JSON.stringify(itemModelPath)}; import * as productLibrary from ${JSON.stringify(productLibraryPath)}; import * as formUtils from ${JSON.stringify(formUtilsPath)}; import * as draftEquality from ${JSON.stringify(draftEqualityPath)}; import * as routeScope from ${JSON.stringify(routeScopePath)}; globalThis.__model = model; globalThis.__hsModel = hsModel; globalThis.__itemModel = itemModel; globalThis.__productLibrary = productLibrary; globalThis.__formUtils = formUtils; globalThis.__draftEquality = draftEquality; globalThis.__routeScope = routeScope;`, "utf8");
 const esbuild = require(path.join(repoRoot, "apps", "export-doc-web", "node_modules", "esbuild"));
 await esbuild.build({ entryPoints: [entry], outfile: bundle, bundle: true, format: "esm", platform: "node", logLevel: "silent" });
 await import(pathToFileURL(bundle).href);
 
 const model = globalThis.__model;
+const routeScope = globalThis.__routeScope;
 const hsModel = globalThis.__hsModel;
 const itemModel = globalThis.__itemModel;
 const productLibrary = globalThis.__productLibrary;
@@ -136,8 +139,9 @@ assert(formUtils.dateInputToApiDate("2026-07-29") === "2026-07-29", "date inputs
 assert(formUtils.currentLocalDateInputValue(new Date(2026, 6, 29, 0, 30, 0)) === "2026-07-29", "local date input uses the operator calendar day instead of UTC");
 
 const imported = model.readRouteInvoiceDraft(
-  { invoiceDraft: { ...draft, customerNameEN: "mixed Case buyer" } },
+  routeScope.withRouteDraftScope(draftOwner, { invoiceDraft: { ...draft, customerNameEN: "mixed Case buyer" } }),
   "2026-07-29",
+  draftOwner,
 );
 assert(imported?.customerNameEN === "MIXED CASE BUYER", "routed Excel draft uppercased automatically");
 assert(model.canDeleteInvoiceStatus("Draft") === true, "draft invoice can be physically deleted");

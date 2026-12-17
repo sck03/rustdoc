@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { FileText, Image as ImageIcon, Pencil, Plus } from "lucide-react";
 import type {
   ApiInvoiceDetailDto,
@@ -9,11 +9,10 @@ import type {
   HsCodeKnowledgeFeedbackInput,
 } from "../../api/index.ts";
 import { TextAreaField } from "../../ui/FormFields.tsx";
-import { readApiError } from "../../ui/formUtils.ts";
 import { type InvoiceItemCellSelection, InvoiceItemsEditor } from "./InvoiceItemsEditor.tsx";
 import type { EditableInvoiceItemField } from "./invoiceItemTableModel.ts";
 import { ShippingMarkEditorDialog } from "./ShippingMarkEditorDialog.tsx";
-import { normalizeInvoiceShippingMarks } from "./invoiceModel.ts";
+import { useInvoiceShippingMarks } from "./useInvoiceShippingMarks.ts";
 import { InvoicePrintRowsEditor, type EditInvoiceItems } from "./InvoicePrintRowsEditor.tsx";
 import { InvoiceItemsSummary } from "./InvoiceItemsSummary.tsx";
 import { isMeaningfulInvoiceItem } from "./invoiceItemsEditorModel.ts";
@@ -113,53 +112,11 @@ export function InvoiceMarksAndItemsPanel({
     setShowPrintRows(print);
     setVisitedEditors(current => ({ ...current, [print ? "print" : "data"]: true }));
   }
-  const [isShippingMarkSaving, setIsShippingMarkSaving] = useState(false);
-  const [isShippingMarkPreviewBusy, setIsShippingMarkPreviewBusy] = useState(false);
-  const [shippingMarkPreviewDataUrl, setShippingMarkPreviewDataUrl] = useState<string | null>(null);
-  const [shippingMarkMessage, setShippingMarkMessage] = useState<string | null>(null);
-
-  const shippingMarksMode = normalizeInvoiceShippingMarks(invoice).shippingMarksType;
-  const shippingMarksImagePath = invoice.shippingMarksImage?.trim() ?? "";
-
-  useEffect(() => {
-    if (shippingMarksMode !== "Image" || !shippingMarksImagePath) {
-      setShippingMarkPreviewDataUrl(null);
-      setIsShippingMarkPreviewBusy(false);
-      return;
-    }
-
-    let isCancelled = false;
-    setIsShippingMarkPreviewBusy(true);
-    setShippingMarkMessage(null);
-
-    client
-      .previewShippingMarkImage({ body: { imagePath: shippingMarksImagePath } })
-      .then((response) => {
-        if (isCancelled) {
-          return;
-        }
-
-        setShippingMarkPreviewDataUrl(response.dataUrl);
-        setShippingMarkMessage(null);
-      })
-      .catch((error) => {
-        if (isCancelled) {
-          return;
-        }
-
-        setShippingMarkPreviewDataUrl(null);
-        setShippingMarkMessage(readApiError(error));
-      })
-      .finally(() => {
-        if (!isCancelled) {
-          setIsShippingMarkPreviewBusy(false);
-        }
-      });
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [client, shippingMarksImagePath, shippingMarksMode]);
+  const { mode: shippingMarksMode, imagePath: shippingMarksImagePath,
+    isSaving: isShippingMarkSaving, isPreviewBusy: isShippingMarkPreviewBusy,
+    previewDataUrl: shippingMarkPreviewDataUrl, message: shippingMarkMessage,
+    setMessage: setShippingMarkMessage, saveImage: saveShippingMarkImage, cancelSave } =
+    useInvoiceShippingMarks(client, invoice, isEditable, onChange, () => setIsShippingMarkEditorOpen(false));
 
   function changeShippingMarksMode(nextMode: "Text" | "Image") {
     if (nextMode === shippingMarksMode) {
@@ -168,28 +125,6 @@ export function InvoiceMarksAndItemsPanel({
 
     setShippingMarkMessage(null);
     onChange({ shippingMarksType: nextMode });
-  }
-
-  async function saveShippingMarkImage(imageDataUrl: string) {
-    setIsShippingMarkSaving(true);
-    setShippingMarkMessage(null);
-
-    try {
-      const response = await client.saveShippingMarkImage({ body: { imageDataUrl } });
-      setShippingMarkPreviewDataUrl(imageDataUrl);
-      onChange({
-        shippingMarks: "",
-        shippingMarksType: "Image",
-        shippingMarksImage: response.imagePath,
-      });
-      setShippingMarkMessage("唛头图片已保存。");
-      setIsShippingMarkEditorOpen(false);
-    } catch (error) {
-      setShippingMarkMessage(readApiError(error));
-      throw error;
-    } finally {
-      setIsShippingMarkSaving(false);
-    }
   }
 
   const supportFields = (
@@ -342,7 +277,7 @@ export function InvoiceMarksAndItemsPanel({
           initialImageDataUrl={shippingMarkPreviewDataUrl}
           isSaving={isShippingMarkSaving}
           message={shippingMarkMessage}
-          onClose={() => setIsShippingMarkEditorOpen(false)}
+          onClose={() => { cancelSave(); setIsShippingMarkEditorOpen(false); }}
           onSave={saveShippingMarkImage}
         />
       ) : null}

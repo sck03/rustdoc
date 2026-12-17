@@ -616,13 +616,15 @@ export interface ApiCrmContactSaveRequest {
 }
 
 export interface ApiCrmCustomerBatchStatusRequest {
-  ids: number[];
   status: string;
+  targets: ApiCrmCustomerTarget[];
 }
 
 export interface ApiCrmCustomerBatchStatusResult {
   affectedCount: number;
+  skippedCount: number;
   status: string;
+  unchangedCount: number;
 }
 
 export interface ApiCrmCustomerDto {
@@ -680,6 +682,11 @@ export interface ApiCrmCustomerSaveRequest {
   notes: string;
   source: string;
   website: string;
+}
+
+export interface ApiCrmCustomerTarget {
+  expectedVersion: number;
+  id: number;
 }
 
 export interface ApiCrmDashboardDto {

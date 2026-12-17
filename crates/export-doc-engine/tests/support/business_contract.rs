@@ -38,6 +38,8 @@ fn version(row: &Value) -> Value {
 
 /// Provider-independent regressions for the complete customer/supplier workflow.
 pub fn exercise(request: &Request<'_>) {
+    party_profiles(request);
+    crm_batch_versions(request);
     invoice_status_history(request);
     let option_type = [("optionType", "PaymentPayerName".into())];
     let option = format!("payer-{}", nonce().unwrap());
@@ -550,6 +552,140 @@ pub fn exercise(request: &Request<'_>) {
         .unwrap_err()
         .status,
         Some(409)
+    );
+}
+
+fn party_profiles(request: &Request<'_>) {
+    for (create, update, get, name, fields) in [
+        (
+            CREATE_CUSTOMER,
+            UPDATE_CUSTOMER,
+            GET_CUSTOMER,
+            "customerNameEN",
+            vec!["addressEN", "contactPerson", "phone", "email", "taxId"],
+        ),
+        (
+            CREATE_EXPORTER,
+            UPDATE_EXPORTER,
+            GET_EXPORTER,
+            "exporterNameEN",
+            vec![
+                "addressEN",
+                "addressCN",
+                "contactPerson",
+                "phone",
+                "bankAccount",
+                "creditCode",
+            ],
+        ),
+    ] {
+        let base = json!({name:format!("Same company {}", nonce().unwrap()), "addressEN":"88 King Street", "contactPerson":"Jack"});
+        let original = save(request, create, &[], base.clone());
+        assert_eq!(
+            request(
+                create,
+                &[],
+                &[],
+                Some(contracts::overlay(
+                    contracts::object(create.id, true),
+                    &base
+                ))
+            )
+            .unwrap_err()
+            .status,
+            Some(409)
+        );
+        for field in fields {
+            let mut variant = base.clone();
+            variant[field] = json!(format!("Different {field}"));
+            let variant = save(request, create, &[], variant);
+            assert_ne!(original["id"], variant["id"]);
+            let path = [("id", variant["id"].to_string())];
+            let duplicate = contracts::overlay(
+                original.clone(),
+                &json!({"id":variant["id"], "expectedVersion":variant["versionNumber"], "rowVersion":variant["rowVersion"]}),
+            );
+            assert_eq!(
+                request(update, &path, &[], Some(duplicate))
+                    .unwrap_err()
+                    .status,
+                Some(409)
+            );
+            assert_eq!(read(request, get, &path, &[], None)[field], variant[field]);
+        }
+        let mut note = original.clone();
+        note["notes"] = json!("Notes do not change business identity");
+        save(request, update, &[("id", original["id"].to_string())], note);
+    }
+}
+
+fn crm_batch_versions(request: &Request<'_>) {
+    let first = save(
+        request,
+        CREATE_CRM_CUSTOMER,
+        &[],
+        json!({"name":nonce().unwrap()}),
+    );
+    let second = save(
+        request,
+        CREATE_CRM_CUSTOMER,
+        &[],
+        json!({"name":nonce().unwrap()}),
+    );
+    let target = |row: &Value| json!({"id":row["id"], "expectedVersion":row["versionNumber"]});
+    let second_path = [("id", second["id"].to_string())];
+    let mut edited = second.clone();
+    edited["expectedVersion"] = second["versionNumber"].clone();
+    edited["source"] = json!("Edited by another user");
+    let second_updated = save(request, UPDATE_CRM_CUSTOMER, &second_path, edited);
+    let stale = request(
+        UPDATE_CRM_CUSTOMER_BATCH_STATUS,
+        &[],
+        &[],
+        Some(json!({"status":"跟进中", "targets":[target(&first),target(&second)]})),
+    )
+    .unwrap_err();
+    assert_eq!(
+        stale.code,
+        Some(export_doc_engine::api::ErrorCode::ConcurrencyConflict)
+    );
+    let first_path = [("id", first["id"].to_string())];
+    assert_eq!(
+        read(request, GET_CRM_CUSTOMER, &first_path, &[], None)["versionNumber"],
+        first["versionNumber"],
+        "a stale second row rolls back the whole batch"
+    );
+    let body = json!({"status":"跟进中", "targets":[target(&first),target(&second_updated),{"id":i64::MAX,"expectedVersion":1}]});
+    let result = read(
+        request,
+        UPDATE_CRM_CUSTOMER_BATCH_STATUS,
+        &[],
+        &[],
+        Some(body),
+    );
+    assert_eq!(result["affectedCount"], 2);
+    assert_eq!(result["unchangedCount"], 0);
+    assert_eq!(result["skippedCount"], 1);
+    let first = read(request, GET_CRM_CUSTOMER, &first_path, &[], None);
+    let unchanged = read(
+        request,
+        UPDATE_CRM_CUSTOMER_BATCH_STATUS,
+        &[],
+        &[],
+        Some(json!({"status":"跟进中", "targets":[target(&first)]})),
+    );
+    assert_eq!(unchanged["affectedCount"], 0);
+    assert_eq!(unchanged["unchangedCount"], 1);
+    assert_eq!(
+        request(
+            UPDATE_CRM_CUSTOMER_BATCH_STATUS,
+            &[],
+            &[],
+            Some(json!({"status":"跟进中", "targets":[target(&first),target(&first)]}))
+        )
+        .unwrap_err()
+        .status,
+        Some(400)
     );
 }
 

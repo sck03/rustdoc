@@ -14,6 +14,7 @@ use serde_json::{Value, json};
 use std::{fs::File, time::Duration};
 use unicode_normalization::UnicodeNormalization;
 mod record_policy;
+pub(in crate::engine) use record_policy::{business_identity, party_identity};
 pub(in crate::engine) mod sqlite_layout;
 
 pub struct Store {
@@ -493,16 +494,12 @@ pub fn save_in_scope(
     connection: &Connection,
     kind: &str,
     id: i64,
-    mut body: Value,
+    body: Value,
     identity: Option<String>,
     actor: &Actor,
     action: &str,
     scope: Option<&Value>,
 ) -> Result<Value> {
-    let now = timestamp();
-    let command_receipt = body
-        .as_object_mut()
-        .and_then(|v| v.remove(super::command_receipts::FIELD));
     let previous = if id > 0 {
         let mut previous = get(connection, kind, id)?;
         if kind == "people" {
@@ -512,8 +509,37 @@ pub fn save_in_scope(
     } else {
         None
     };
-    let version = if id > 0 {
-        let previous = previous.as_ref().expect("existing record");
+    save_revision(
+        connection,
+        kind,
+        id,
+        body,
+        identity,
+        actor,
+        action,
+        scope,
+        previous.as_ref(),
+    )
+}
+
+/// Reuse an authorized snapshot from the same transaction. UPDATE still compares the version.
+#[allow(clippy::too_many_arguments)]
+pub(super) fn save_revision(
+    connection: &Connection,
+    kind: &str,
+    id: i64,
+    mut body: Value,
+    identity: Option<String>,
+    actor: &Actor,
+    action: &str,
+    scope: Option<&Value>,
+    previous: Option<&Value>,
+) -> Result<Value> {
+    let now = timestamp();
+    let command_receipt = body
+        .as_object_mut()
+        .and_then(|v| v.remove(super::command_receipts::FIELD));
+    let version = if let Some(previous) = previous {
         check_version(previous, expected(&body))?;
         previous["versionNumber"].as_i64().unwrap_or(0) + 1
     } else {
@@ -529,15 +555,12 @@ pub fn save_in_scope(
             id,
             version,
             timestamp: &now,
-            previous: previous.as_ref(),
+            previous,
             inherited_scope: scope,
         },
     )?;
     let private_profile = if kind == "people" {
-        Some(super::personnel_privacy::split(
-            &mut body,
-            previous.as_ref(),
-        )?)
+        Some(super::personnel_privacy::split(&mut body, previous)?)
     } else {
         None
     };
@@ -546,6 +569,20 @@ pub fn save_in_scope(
         identity: identity.as_deref(),
         body: &body,
     };
+    if matches!(kind, "customers" | "exporters")
+        && let Some(key) = identity.as_deref()
+        && let Some(other) = connection.find_identity(kind, key)?
+        && other["id"] != id
+    {
+        let label = if kind == "customers" {
+            "客户"
+        } else {
+            "出口商"
+        };
+        return Err(conflict(format!(
+            "相同的{label}业务资料已存在，请选择已有档案，或核对地址、联系人等资料。"
+        )));
+    }
     let record_id = if id == 0 {
         connection.insert(&record)?
     } else {
@@ -576,7 +613,7 @@ pub fn save_in_scope(
             occurred_at: &now,
             note: "",
         },
-        &super::audit_values::changes(previous.as_ref(), Some(&body)),
+        &super::audit_values::changes(previous, Some(&body)),
     )?;
     if let Some(receipt) = command_receipt {
         connection.put_command_receipt(&receipt, &body)?;

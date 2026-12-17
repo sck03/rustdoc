@@ -16,9 +16,11 @@ export * as table from ${source("features/invoices/invoiceItemTableModel.ts")};
 export * as invoice from ${source("features/invoices/invoiceModel.ts")};
 export * as feedback from ${source("features/invoices/invoiceHsFeedbackDraft.ts")};
 export * as save from ${source("features/invoices/invoiceSaveModel.ts")};
+export * as routeDraft from ${source("ui/routeDraftScope.ts")};
 export * as grid from ${source("features/report-designer/reportDesignerGridTextImport.ts")};
 export * as decimal from ${source("ui/decimalSum.ts")};` }, outfile: bundle, bundle: true, platform: "node", format: "esm", logLevel: "silent" });
-const { items, table, invoice, save, feedback, grid, decimal } = await import(pathToFileURL(bundle).href);
+const { items, table, invoice, save, feedback, grid, decimal, routeDraft } = await import(pathToFileURL(bundle).href);
+const draftOwner = {};
 const cases = JSON.parse(fs.readFileSync(path.join(root, "tests/ContractFixtures/invoice-arithmetic.json"), "utf8"));
 for (const test of cases) {
   const input = { ...items.createEmptyInvoiceItem(), quantity: test.quantity, unitPrice: test.unitPrice };
@@ -106,9 +108,53 @@ const current = { ...before, invoiceNo:"new unsaved" };
 const kept = save.reconcileSavedInvoice(current, invoice.normalizeInvoiceForSave(before, 7), saved);
 assert.equal(kept.changed, true); assert.equal(kept.invoice.invoiceNo, "new unsaved"); assert.equal(kept.invoice.rowVersion, "native:2");
 assert.equal(save.reconcileSavedInvoice(before, invoice.normalizeInvoiceForSave(before, 7), saved).changed, false);
-assert.equal(save.readInvoiceSaveContinuation({ invoiceSaveContinuation:{invoice:kept.invoice} }, saved).invoice.invoiceNo, "new unsaved");
-assert.equal(save.readInvoiceSaveContinuation({ invoiceSaveContinuation:{invoice:kept.invoice} }, { ...saved, rowVersion:"native:3" }), null);
+const continuationState = routeDraft.withRouteDraftScope(draftOwner, { invoiceSaveContinuation:{invoice:kept.invoice} });
+assert.equal(save.readInvoiceSaveContinuation(continuationState, saved, draftOwner).invoice.invoiceNo, "new unsaved");
+assert.equal(save.readInvoiceSaveContinuation(continuationState, { ...saved, rowVersion:"native:3" }, draftOwner), null);
+assert.equal(save.readInvoiceSaveContinuation(continuationState, saved, {}), null, "another authorization scope cannot restore a private continuation");
+const importState = routeDraft.withRouteDraftScope(draftOwner, { invoiceDraft: before });
+assert.equal(invoice.readRouteInvoiceDraft(importState, "2026-12-18", draftOwner).invoiceNo, before.invoiceNo.toUpperCase());
+assert.equal(invoice.readRouteInvoiceDraft(importState, "2026-12-18", {}), null);
+assert.equal(invoice.readRouteInvoiceDraft({invoiceDraft:before}, "2026-12-18", draftOwner), null);
 console.log(`Invoice editing contracts passed; ${cases.length} shared Rust/React arithmetic cases, exact totals, TSV and save reconciliation.`);
+
+{
+  const row = { ...items.createEmptyInvoiceItem(7), styleName: "First" };
+  const other = { ...items.createEmptyInvoiceItem(7), styleName: "Second" };
+  const draft = { ...before, items: [row, other] };
+  const projector = invoice.createInvoiceDetailsProjector();
+  const submitted = invoice.normalizeInvoiceForSave(draft, 7, projector(draft));
+  const savedRows = submitted.items.map((item, i) => ({ ...item, id: 39 + i, invoiceId: 7 }));
+  // New HTTP rows do not contain editor metadata.
+  const response = JSON.parse(JSON.stringify({ ...saved, items: savedRows }));
+  const added = { ...items.createEmptyInvoiceItem(7), styleName: "Added while saving" };
+  const continued = save.reconcileSavedInvoice({ ...draft, contractNo: "AFTER", items: [{ ...other, styleName: "Edited" }, added, row] }, submitted, response);
+  assert.equal(continued.changed, true);
+  assert.deepEqual(continued.invoice.items.map(item => item.id), [40, 0, 39], "edits, inserts and reordering retain server IDs without matching by row position");
+  assert.equal(continued.invoice.items[0].styleName, "Edited");
+  const restoredRoute = save.readInvoiceSaveContinuation(JSON.parse(JSON.stringify(routeDraft.withRouteDraftScope(draftOwner, { invoiceSaveContinuation: { invoice: continued.invoice } }))), response, draftOwner).invoice;
+  const routeSubmission = invoice.normalizeInvoiceForSave(restoredRoute, 7);
+  const routeSaved = { ...response, items: routeSubmission.items.map((item, i) => ({ ...item, id: item.id || 90 + i })) };
+  const routeContinued = save.reconcileSavedInvoice({ ...restoredRoute, contractNo: "After navigation" }, routeSubmission, routeSaved);
+  assert.equal(routeContinued.invoice.items[1].id, 91, "browser history restores draft identities for a row inserted during the first save");
+  assert.equal(projector(draft).items[0].id, 39, "undo snapshots resolve an ID assigned after their projection was cached");
+  assert.equal(invoice.normalizeInvoiceForSave(draft, 7).items[1].id, 40);
+  const restored = continued.invoice.items[2];
+  const restoredDraft = { ...before, items: [restored] };
+  const restoredSubmission = invoice.normalizeInvoiceForSave(restoredDraft, 7);
+  const remapped = save.reconcileSavedInvoice({ ...restoredDraft, contractNo: "After undo" }, restoredSubmission,
+    { ...response, items: [{ ...response.items[0], id: 80 }] });
+  assert.equal(remapped.invoice.items[0].id, 80, "an undo-restored deleted item accepts its new server identity");
+  const removed = save.reconcileSavedInvoice({ ...draft, items: [] }, submitted, response);
+  assert.deepEqual(removed.invoice.items, [], "a removed row is not restored by a late save");
+  assert.equal(invoice.isInvoiceEditableStatus("Unknown"), false);
+  assert.equal(invoice.isInvoiceEditableStatus("Cancelled"), false);
+  assert.equal(invoice.isInvoiceEditableStatus("Draft"), true);
+  assert.equal(invoice.canTransitionInvoiceStatus("Unknown", "Cancelled"), false);
+  assert.equal(invoice.canTransitionInvoiceStatus(undefined, "Verified"), false);
+  assert.equal(invoice.canUnverifyInvoiceStatus("verified"), false);
+  assert.equal(invoice.getNextInvoiceStatus(undefined), "");
+}
 
 {
 const confirmation = { queryText:"cotton",candidateCode:"6109100000",productName:"shirt",specification:"cotton",accepted:true };

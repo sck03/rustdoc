@@ -8,6 +8,7 @@ import type {
 import { SelectField, TextAreaField, TextField } from "../../ui/FormFields.tsx";
 import { InlineNotice } from "../../ui/PageState.tsx";
 import { RemoteSelectField } from "../../ui/RemoteSelectField.tsx";
+import { partyLabel } from "../master-data/partyRecords.ts";
 import { ExporterSealField, type ExporterSealType } from "../master-data/ExporterSealField.tsx";
 
 type InvoicePatch = Partial<ApiInvoiceDetailDto>;
@@ -128,7 +129,7 @@ export function InvoicePartiesPanel({
               disabled={isBusy || !isEditable} queryKey={["master-data", "customers", "lookup"]}
               loadOptions={async (keyword, signal) => (await client.listCustomersPage({ keyword: keyword || undefined, pageNumber: 1, pageSize: 50 }, { signal })).items}
               getValue={(customer) => String(customer.id)}
-              getLabel={(customer) => customer.displayName || customer.customerNameEN || "-"} onChange={applyCustomer}
+              getLabel={partyLabel} onChange={applyCustomer}
             />
             <TextField className="field-grid-span-all" label="客户英文名" value={invoice.customerNameEN} disabled={!isEditable} onChange={(value) => onChange({ customerNameEN: value })} />
           </div>
@@ -156,7 +157,7 @@ export function InvoicePartiesPanel({
               selectedOption={selectedExporter} selectedLabel={invoice.exporterNameEN || invoice.exporterNameCN || undefined}
               disabled={isBusy || !isEditable} queryKey={["master-data", "exporters", "lookup"]}
               loadOptions={async (keyword, signal) => (await client.listExportersPage({ keyword: keyword || undefined, pageNumber: 1, pageSize: 50 }, { signal })).items}
-              getValue={(exporter) => String(exporter.id)} getLabel={(exporter) => exporter.exporterNameEN || exporter.exporterNameCN || "-"} onChange={applyExporter}
+              getValue={(exporter) => String(exporter.id)} getLabel={partyLabel} onChange={applyExporter}
             />
             <TextField className="field-grid-span-all" label="出口商英文名" value={invoice.exporterNameEN} disabled={!isEditable} onChange={(value) => onChange({ exporterNameEN: value })} />
             <TextField className="field-grid-span-all" label="出口商中文名" value={invoice.exporterNameCN ?? ""} disabled={!isEditable} onChange={(value) => onChange({ exporterNameCN: value })} />

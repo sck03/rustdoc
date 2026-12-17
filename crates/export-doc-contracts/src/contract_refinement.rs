@@ -9,6 +9,17 @@ pub(super) fn apply(baseline: &mut Value) {
             .chain(include_str!("../tests/fixtures/oa-deployment-check-changes.jsonl").lines())
             .chain(include_str!("../tests/fixtures/output-version-changes.jsonl").lines()),
     );
+    let schemas = &mut baseline["components"]["schemas"];
+    let positive = json!({"type":"integer","format":"int64","minimum":1});
+    schemas["ApiCrmCustomerTarget"] = json!({"type":"object","properties":{"id":positive,"expectedVersion":positive},"required":["id","expectedVersion"]});
+    schemas["ApiCrmCustomerBatchStatusRequest"] = json!({"type":"object","properties":{
+        "targets":{"type":"array","minItems":1,"maxItems":500,"items":{"$ref":"#/components/schemas/ApiCrmCustomerTarget"}},
+        "status":{"type":"string","minLength":1}},"required":["targets","status"]});
+    schemas["ApiCrmCustomerBatchStatusResult"] = json!({"type":"object","properties":{
+        "affectedCount":{"type":"integer"},"unchangedCount":{"type":"integer"},"skippedCount":{"type":"integer"},"status":{"type":"string"}},
+        "required":["affectedCount","unchangedCount","skippedCount","status"]});
+    baseline["paths"]["/api/crm/customers/batch-status"]["post"]["responses"]["409"] =
+        json!({"description":"Conflict"});
     let descriptions = std::collections::BTreeMap::from([
         ("400", "Bad Request"),
         ("401", "Unauthorized"),

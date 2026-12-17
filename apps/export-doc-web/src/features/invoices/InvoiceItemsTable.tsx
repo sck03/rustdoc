@@ -2,6 +2,7 @@ import type { ClipboardEvent, KeyboardEvent, MouseEvent, Ref, UIEvent } from "re
 import { ArrowDown, ArrowUp, Copy, Trash2 } from "lucide-react";
 import type { ApiInvoiceDetailDto, ApiInvoiceItemDto } from "../../api/index.ts";
 import { InvoiceItemCellInput } from "./InvoiceItemCellInput.tsx";
+import { invoiceItemRenderKey } from "./invoiceItemIdentity.ts";
 import { InvoiceItemsSummary } from "./InvoiceItemsSummary.tsx";
 import {
   createCellKey,
@@ -61,7 +62,7 @@ export function InvoiceItemsTable(props:Props){
                 const index = virtualRowRange.startIndex + rowOffset;
                 const isPlaceholderRow = index >= itemsCount;
                 return (
-                <tr key={`${item.id || "new"}-${index}`} className={isPlaceholderRow ? "item-placeholder-row" : undefined}>
+                <tr key={invoiceItemRenderKey(item, index)} className={isPlaceholderRow ? "item-placeholder-row" : undefined}>
                   <td className="item-action-cell">
                     <div className="item-row-actions">
                       <button

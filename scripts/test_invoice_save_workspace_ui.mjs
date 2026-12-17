@@ -65,7 +65,7 @@ return <div><form onKeyDownCapture={handleEnterAsTabFormKeyDown} onSubmit={event
 <button onClick={window.actions.save}>save</button><button onClick={window.actions.product}>product</button><button onClick={window.actions.paste}>paste</button>
 <output data-message>{message}</output><output data-success>{success}</output><output data-product>{items.productLibraryMessage}</output>{grid}</div>;
 }
-window.finish=(index=0)=>{const item=window.requests[index];item.resolve({id:7,isUpdate:!window.newInvoice,invoice:{...item.request.body,id:7,rowVersion:"native:2"}})};
+window.finish=(index=0)=>{const item=window.requests[index];item.resolve({id:7,isUpdate:!window.newInvoice,invoice:{...item.request.body,id:7,rowVersion:"native:2",items:item.request.body.items.map((row,i)=>({...row,id:row.id||39+i,invoiceId:7}))}})};
 createRoot(document.getElementById("root")).render(<MemoryRouter><QueryClientProvider client={queryClient}><ConfirmationProvider><Harness/></ConfirmationProvider></QueryClientProvider></MemoryRouter>);
 ` }, outfile:bundle,bundle:true,platform:"browser",format:"iife",jsx:"automatic",logLevel:"silent" });
 const context=await launch();
@@ -81,6 +81,17 @@ async function scenario(check,{isNew=false,gridMode=false,initialRows=1}={}){
   finally{await page.close();}
 }
 try{
+  await scenario(async page=>{
+    const cell=page.locator(".item-editor-table tbody input").nth(1);
+    await cell.focus();
+    await page.evaluate(()=>{window.focusedCell=document.activeElement;window.actions.save()});
+    await page.waitForFunction(()=>window.requests.length===1);
+    await page.evaluate(()=>window.finish());
+    await page.waitForFunction(()=>window.invoice.items[0].id===39);
+    assert.equal(await page.evaluate(()=>window.focusedCell===document.activeElement&&document.activeElement.isConnected),true,"assigning a saved row ID keeps the focused input and IME host mounted");
+    await cell.fill("继续编辑");
+    assert.equal(await cell.inputValue(),"继续编辑");
+  },{gridMode:true});
   await scenario(async page=>{
     for(let n=0;n<8;n++){
       await page.evaluate(()=>window.actions.save());

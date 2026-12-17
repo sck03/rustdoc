@@ -1,6 +1,46 @@
 //! Record preparation owns business identity and scope rules; Store owns atomic persistence.
 use super::{Actor, Result, company_identity, invoice_identity, normalize};
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
+
+// The ID identifies the record. This bounded key only prevents duplicate business
+// details; notes, ownership, display labels and managed file paths are not facts.
+pub(in crate::engine) fn party_identity(kind: &str, company: &str, body: &Value) -> Result<String> {
+    let fields: &[&str] = match kind {
+        "customers" => &[
+            "customerNameEN",
+            "addressEN",
+            "contactPerson",
+            "phone",
+            "email",
+            "taxId",
+            "notifyPartyMode",
+            "notifyPartyName",
+            "notifyPartyAddress",
+        ],
+        "exporters" => &[
+            "exporterNameEN",
+            "exporterNameCN",
+            "addressEN",
+            "addressCN",
+            "contactPerson",
+            "phone",
+            "creditCode",
+            "customsCode",
+            "bankName",
+            "bankAccount",
+            "swiftCode",
+        ],
+        _ => return Err(super::unavailable("往来单位类型无效。")),
+    };
+    let mut digest = Sha256::new();
+    for field in fields {
+        let value = normalize(body[field].as_str().unwrap_or_default());
+        digest.update((value.len() as u64).to_be_bytes());
+        digest.update(value.as_bytes());
+    }
+    company_identity(company, &crate::paths::hex(&digest.finalize()))
+}
 
 pub(super) struct Revision<'a> {
     pub id: i64,
@@ -69,9 +109,24 @@ pub(super) fn prepare(
         object.remove("expectedVersion");
         object.remove("resetPassword");
     }
-    // The original invoice key is company + invoice number + data type. A
-    // length-delimited JSON tuple keeps both data versions and tenant keys distinct.
-    let identity = if kind == "departments" {
+    if id > 0 {
+        identify_record(body, kind, id);
+    }
+    business_identity(kind, body, identity)
+}
+
+pub(in crate::engine) fn business_identity(
+    kind: &str,
+    body: &Value,
+    identity: Option<String>,
+) -> Result<Option<String>> {
+    let identity = if matches!(kind, "customers" | "exporters") {
+        Some(party_identity(
+            kind,
+            body["companyScope"].as_str().unwrap_or_default(),
+            body,
+        )?)
+    } else if kind == "departments" {
         Some(company_identity(
             &crate::engine::records::text(body, "companyCode"),
             &crate::engine::records::text(body, "code"),
@@ -87,10 +142,7 @@ pub(super) fn prepare(
             &body["invoiceNo"],
             &body["type"],
         )?)
-    } else if matches!(
-        kind,
-        "customers" | "exporters" | "products" | "units" | "ports" | "rooms" | "supplies"
-    ) {
+    } else if matches!(kind, "products" | "units" | "ports" | "rooms" | "supplies") {
         identity
             .filter(|key| !key.is_empty())
             .map(|key| company_identity(body["companyScope"].as_str().unwrap_or(""), &key))
@@ -100,9 +152,6 @@ pub(super) fn prepare(
             .filter(|key| !key.is_empty())
             .map(|key| normalize(&key))
     };
-    if id > 0 {
-        identify_record(body, kind, id);
-    }
     Ok(identity)
 }
 

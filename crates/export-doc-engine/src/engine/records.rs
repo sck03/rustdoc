@@ -394,22 +394,15 @@ pub(super) fn save_in_transaction(
     let actor = &current;
     let action = if record_id > 0 { "edit" } else { "create" };
     auth::authorize(actor, resource.permission, action)?;
-    if record_id > 0
-        && !auth::visible(
-            actor,
-            resource.permission,
-            action,
-            &store::get(transaction, resource.key, record_id)?,
-        )
-    {
-        return Err(error(403, "记录不在当前账号的操作范围内。"));
-    }
     let previous = if record_id > 0 {
         store::get(transaction, resource.key, record_id)?
     } else {
         contracts::initial(contracts::schema(resource.schema))
     };
     if record_id > 0 {
+        if !auth::visible(actor, resource.permission, action, &previous) {
+            return Err(error(403, "记录不在当前账号的操作范围内。"));
+        }
         store::check_version(&previous, store::expected(&request))?;
     }
     let mut value = contracts::overlay(previous.clone(), &request);
@@ -480,7 +473,7 @@ pub(super) fn save_in_transaction(
     if resource.key == "invoices" {
         invoice_feedback::apply(transaction, actor, &mut value, business_date)?;
     }
-    let mut saved = store::save_in_scope(
+    let mut saved = store::save_revision(
         transaction,
         resource.key,
         record_id,
@@ -489,6 +482,7 @@ pub(super) fn save_in_transaction(
         actor,
         action,
         scope,
+        (record_id > 0).then_some(&previous),
     )?;
     if matches!(resource.key, "bookings" | "supply-requests") {
         saved = super::oa::resource_created(transaction, actor, saved)?;

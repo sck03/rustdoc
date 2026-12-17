@@ -13,8 +13,9 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
         ("success",b()),("id",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("document",r("ApiAgentConsignmentDocumentDto")),
         ("message",s())
     ]).required(vec!["success","id","document","message"])),
-    ("ApiCrmCustomerBatchStatusRequest",o(vec![("ids",a(Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$"))),("status",s())]).required(vec!["ids","status"])),
-    ("ApiCrmCustomerBatchStatusResult",o(vec![("affectedCount",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("status",s())]).required(vec!["affectedCount","status"])),
+    ("ApiCrmCustomerTarget",o(vec![("id",i().minimum(num("1")).format("int64")),("expectedVersion",i().minimum(num("1")).format("int64"))]).required(vec!["id","expectedVersion"])),
+    ("ApiCrmCustomerBatchStatusRequest",o(vec![("targets",a(r("ApiCrmCustomerTarget")).min_items(1).max_items(500)),("status",s().min_length(1))]).required(vec!["targets","status"])),
+    ("ApiCrmCustomerBatchStatusResult",o(vec![("affectedCount",i()),("unchangedCount",i()),("skippedCount",i()),("status",s())]).required(vec!["affectedCount","unchangedCount","skippedCount","status"])),
     ("ApiCrmCustomerDto",o(vec![
         ("id",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("name",s()),("countryRegion",s()),
         ("website",s()),("status",s()),("source",s()),

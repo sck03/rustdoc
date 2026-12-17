@@ -22,6 +22,7 @@ import {ApiError} from ${source("api/index.ts")};
 import {PermissionAccessProvider} from ${source("app/PermissionAccessContext.tsx")};
 import {ConfirmationProvider} from ${source("ui/ConfirmationProvider.tsx")};
 import {UnsavedChangesProvider} from ${source("ui/unsavedChangesGuard.tsx")};
+import {withRouteDraftScope} from ${source("ui/routeDraftScope.ts")};
 window.serverInvoice={...createEmptyInvoice("2026-11-08"),id:7,invoiceNo:"SERVER-1",rowVersion:"native:1",
   items:Array.from({length:window.rows??1},()=>({...createEmptyInvoiceItem(7),styleName:"item",quantity:"1",unitPrice:"2"}))};
 window.pending=[];window.jobCalls=0;
@@ -38,7 +39,7 @@ function Invoice(){window.ws=useInvoiceEditorWorkspace({businessDate:"2026-11-08
 function Backup(){window.backup=useBackupPlan(client,true);return <output>{window.backup.jobError}</output>}
 const qc=new QueryClient({defaultOptions:{queries:{retry:false,staleTime:30000,refetchOnWindowFocus:false},mutations:{retry:false}}});
 const permissions=["view","operate","manage"].map(action=>({resourceKey:"document.invoices",action,dataScope:"all"}));
-createRoot(document.getElementById("root")).render(<React.StrictMode><MemoryRouter initialEntries={[window.mode==="imported"?{pathname:"/invoices/new",state:{invoiceDraft:{...window.serverInvoice,id:0}}}:window.mode==="new"?"/invoices/new":"/invoices/7"]}><QueryClientProvider client={qc}>
+createRoot(document.getElementById("root")).render(<React.StrictMode><MemoryRouter initialEntries={[window.mode==="imported"?{pathname:"/invoices/new",state:withRouteDraftScope(client,{invoiceDraft:{...window.serverInvoice,id:0}})}:window.mode==="new"?"/invoices/new":"/invoices/7"]}><QueryClientProvider client={qc}>
 <PermissionAccessProvider permissions={permissions} subject={{id:1,companyScope:"",departmentId:""}} canManageSettings><ConfirmationProvider><UnsavedChangesProvider>
 {window.mode==="backup"?<Backup/>:<Routes><Route path="/invoices/:invoiceId" element={<Invoice/>}/></Routes>}
 </UnsavedChangesProvider></ConfirmationProvider></PermissionAccessProvider></QueryClientProvider></MemoryRouter></React.StrictMode>);
