@@ -8,7 +8,9 @@
 ## tauri-plugin-single-instance 2.5.5
 
 - Source: https://crates.io/api/v1/crates/tauri-plugin-single-instance/2.5.5/download (SHA-256 `726b6da0dd5bd1344f84f4108a622c07d01923baacb5c803a605189672c5352f`). MIT or Apache-2.0; both license texts retained.
-- Keep library, tests, manifest, README and licenses. Linux uses zbus 6 on Tauri's Tokio runtime with bounded registration, forwarding and name release. Windows and macOS implementation files are unchanged. Tests run from the application workspace with its lockfile. Replace the patch when stable Tauri 2 supports zbus 6 and passes the multi-process tests including Linux `dbus-run-session`.
+- Keep library, tests, manifest, README and licenses. Linux uses zbus 6.8.0 on Tauri's Tokio runtime with bounded registration, forwarding and name release. macOS is unchanged.
+- Windows: [upstream #3890](https://github.com/tauri-apps/plugins-workspace/pull/3890), [windows.rs at 9d551919](https://raw.githubusercontent.com/tauri-apps/plugins-workspace/9d55191909bf4cc4f7ccd255feb3c4c055981c9e/plugins/single-instance/src/platform_impl/windows.rs) (SHA-256 `161f0b024e189e988d6c6587eb279c050ec81671b816dfedadb2dd24dbdc1458`, same license). Use the upstream message-only receiver for both creation and lookup; it must not appear as a top-level application window. The digest refers to the upstream bytes, before checkout line-ending conversion.
+- Tests run from the application workspace with its lockfile. Replace the patch when a stable Tauri 2 plugin supports the maintained zbus chain and the Windows message-only receiver, and passes window lifetime and multi-process forwarding/release tests including Linux `dbus-run-session`.
 
 ## calamine 0.38.0
 

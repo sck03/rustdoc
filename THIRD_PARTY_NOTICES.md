@@ -238,9 +238,9 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | itoa | 1.0.19 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
 | cargo | javascriptcore-rs | 2.0.0 | MIT | rust-workspace |
 | cargo | javascriptcore-rs-sys | 2.0.0 | MIT | rust-workspace |
-| cargo | jiff | 1.0.3 | Unlicense OR MIT | rust-workspace |
-| cargo | jiff-core | 1.0.2 | Unlicense OR MIT | rust-workspace |
-| cargo | jiff-static | 1.0.3 | Unlicense OR MIT | rust-workspace |
+| cargo | jiff | 1.1.1 | Unlicense OR MIT | rust-workspace |
+| cargo | jiff-core | 1.1.1 | Unlicense OR MIT | rust-workspace |
+| cargo | jiff-static | 1.1.1 | Unlicense OR MIT | rust-workspace |
 | cargo | jiff-tzdb | 1.0.0 | Unlicense OR MIT | rust-workspace |
 | cargo | jni | 0.21.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | jni | 0.22.4 | MIT OR Apache-2.0 | rust-workspace |
@@ -258,7 +258,8 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | lettre | 0.11.26 | MIT | rust-workspace |
 | cargo | libappindicator | 0.10.0 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | libappindicator-sys | 0.10.0 | Apache-2.0 OR MIT | rust-workspace |
-| cargo | libc | 0.2.191 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
+| cargo | libc | 0.2.191 | MIT OR Apache-2.0 | excel-analyzer |
+| cargo | libc | 0.2.192 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | libdbus-sys | 0.2.7 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | libloading | 0.9.1 | ISC | ocr, rust-workspace |
 | cargo | libredox | 0.1.25 | MIT | rust-workspace |
@@ -338,7 +339,7 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | parking_lot_core | 0.9.12 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | pbkdf2 | 0.13.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | pdf-writer | 0.15.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | pdfium-render | 0.9.7 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | pdfium-render | 0.9.8 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | pem-rfc7468 | 1.0.0 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | percent-encoding | 2.3.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | phf | 0.13.1 | MIT | rust-workspace |
@@ -502,7 +503,7 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | tiny-skia-path | 0.12.0 | BSD-3-Clause | rust-workspace |
 | cargo | tinystr | 0.8.5 | Unicode-3.0 | rust-workspace |
 | cargo | tinyvec | 1.13.3 | Zlib OR Apache-2.0 OR MIT | rust-workspace |
-| cargo | tokio | 1.54.2 | MIT | rust-workspace |
+| cargo | tokio | 1.55.0 | MIT | rust-workspace |
 | cargo | tokio-macros | 2.7.2 | MIT | rust-workspace |
 | cargo | tokio-native-tls | 0.3.1 | MIT | rust-workspace |
 | cargo | tokio-postgres | 0.7.19 | MIT OR Apache-2.0 | rust-workspace |
@@ -537,8 +538,8 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | unicode-vo | 0.1.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | universal-hash | 0.6.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | untrusted | 0.9.0 | ISC | rust-workspace |
-| cargo | ureq | 3.5.2 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | ureq-proto | 0.7.1 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | ureq | 3.6.0 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | ureq-proto | 0.7.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | url | 2.5.9 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | urlpattern | 0.6.0 | MIT | rust-workspace |
 | cargo | usvg | 0.51.0 | Apache-2.0 OR MIT | rust-workspace |
@@ -630,8 +631,8 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | xmp-writer | 0.3.3 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | yoke | 0.8.4 | Unicode-3.0 | rust-workspace |
 | cargo | yoke-derive | 0.8.4 | Unicode-3.0 | rust-workspace |
-| cargo | zbus | 6.6.0 | MIT | rust-workspace |
-| cargo | zbus_macros | 6.6.0 | MIT | rust-workspace |
+| cargo | zbus | 6.8.0 | MIT | rust-workspace |
+| cargo | zbus_macros | 6.8.0 | MIT | rust-workspace |
 | cargo | zbus_utils | 6.2.0 | MIT | rust-workspace |
 | cargo | zcheapstr | 1.4.0 | MIT | rust-workspace |
 | cargo | zerocopy | 0.8.66 | BSD-2-Clause OR Apache-2.0 OR MIT | ocr, rust-workspace |
@@ -643,9 +644,11 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | zerotrie | 0.2.5 | Unicode-3.0 | rust-workspace |
 | cargo | zerovec | 0.11.9 | Unicode-3.0 | rust-workspace |
 | cargo | zerovec-derive | 0.11.7 | Unicode-3.0 | rust-workspace |
-| cargo | zip | 9.9.0 | MIT | excel-analyzer, rust-workspace |
+| cargo | zip | 9.10.1 | MIT | rust-workspace |
+| cargo | zip | 9.9.0 | MIT | excel-analyzer |
 | cargo | zlib-rs | 0.6.9 | Zlib | excel-analyzer, ocr, rust-workspace |
 | cargo | zmij | 1.0.23 | MIT | excel-analyzer, ocr, rust-workspace |
+| cargo | zocket | 0.2.1 | MIT | rust-workspace |
 | cargo | zopfli | 0.8.4 | Apache-2.0 | excel-analyzer, rust-workspace |
 | cargo | zruntime | 0.2.5 | MIT | rust-workspace |
 | cargo | zune-core | 0.5.3 | MIT OR Apache-2.0 OR Zlib | ocr, rust-workspace |
@@ -682,68 +685,69 @@ This file is the unified redistribution notice for package-manager dependencies 
 | npm | @esbuild/win32-arm64 | 0.28.2 | MIT | web |
 | npm | @esbuild/win32-ia32 | 0.28.2 | MIT | web |
 | npm | @esbuild/win32-x64 | 0.28.2 | MIT | web |
-| npm | @oxc-project/types | 0.160.0 | MIT | web |
-| npm | @rolldown/binding-android-arm-eabi | 1.3.4 | MIT | web |
-| npm | @rolldown/binding-android-arm64 | 1.3.4 | MIT | web |
-| npm | @rolldown/binding-darwin-arm64 | 1.3.4 | MIT | web |
-| npm | @rolldown/binding-darwin-x64 | 1.3.4 | MIT | web |
-| npm | @rolldown/binding-freebsd-x64 | 1.3.4 | MIT | web |
-| npm | @rolldown/binding-linux-arm-gnueabihf | 1.3.4 | MIT | web |
-| npm | @rolldown/binding-linux-arm64-gnu | 1.3.4 | MIT | web |
-| npm | @rolldown/binding-linux-arm64-musl | 1.3.4 | MIT | web |
-| npm | @rolldown/binding-linux-ppc64-gnu | 1.3.4 | MIT | web |
-| npm | @rolldown/binding-linux-s390x-gnu | 1.3.4 | MIT | web |
-| npm | @rolldown/binding-linux-x64-gnu | 1.3.4 | MIT | web |
-| npm | @rolldown/binding-linux-x64-musl | 1.3.4 | MIT | web |
-| npm | @rolldown/binding-openharmony-arm64 | 1.3.4 | MIT | web |
-| npm | @rolldown/binding-wasm32-wasi | 1.3.4 | MIT | web |
-| npm | @rolldown/binding-win32-arm64-msvc | 1.3.4 | MIT | web |
-| npm | @rolldown/binding-win32-x64-msvc | 1.3.4 | MIT | web |
-| npm | @rolldown/pluginutils | 1.0.1 | MIT | web |
-| npm | @tanstack/query-core | 5.108.7 | MIT | web |
-| npm | @tanstack/react-query | 5.108.7 | MIT | web |
+| npm | @oxc-project/types | 0.163.0 | MIT | web |
+| npm | @rolldown/binding-android-arm-eabi | 1.5.1 | MIT | web |
+| npm | @rolldown/binding-android-arm64 | 1.5.1 | MIT | web |
+| npm | @rolldown/binding-darwin-arm64 | 1.5.1 | MIT | web |
+| npm | @rolldown/binding-darwin-x64 | 1.5.1 | MIT | web |
+| npm | @rolldown/binding-freebsd-x64 | 1.5.1 | MIT | web |
+| npm | @rolldown/binding-linux-arm-gnueabihf | 1.5.1 | MIT | web |
+| npm | @rolldown/binding-linux-arm64-gnu | 1.5.1 | MIT | web |
+| npm | @rolldown/binding-linux-arm64-musl | 1.5.1 | MIT | web |
+| npm | @rolldown/binding-linux-ppc64-gnu | 1.5.1 | MIT | web |
+| npm | @rolldown/binding-linux-s390x-gnu | 1.5.1 | MIT | web |
+| npm | @rolldown/binding-linux-x64-gnu | 1.5.1 | MIT | web |
+| npm | @rolldown/binding-linux-x64-musl | 1.5.1 | MIT | web |
+| npm | @rolldown/binding-openharmony-arm64 | 1.5.1 | MIT | web |
+| npm | @rolldown/binding-wasm32-wasi | 1.5.1 | MIT | web |
+| npm | @rolldown/binding-win32-arm64-msvc | 1.5.1 | MIT | web |
+| npm | @rolldown/binding-win32-x64-msvc | 1.5.1 | MIT | web |
+| npm | @rolldown/pluginutils | 1.1.2 | MIT | web |
+| npm | @tanstack/query-core | 5.108.9 | MIT | web |
+| npm | @tanstack/react-query | 5.108.9 | MIT | web |
 | npm | @tauri-apps/api | 2.13.0 | Apache-2.0 OR MIT | web |
-| npm | @tauri-apps/cli | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
-| npm | @tauri-apps/cli-darwin-arm64 | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
-| npm | @tauri-apps/cli-darwin-x64 | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
-| npm | @tauri-apps/cli-linux-arm-gnueabihf | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
-| npm | @tauri-apps/cli-linux-arm64-gnu | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
-| npm | @tauri-apps/cli-linux-arm64-musl | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
-| npm | @tauri-apps/cli-linux-riscv64-gnu | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
-| npm | @tauri-apps/cli-linux-x64-gnu | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
-| npm | @tauri-apps/cli-linux-x64-musl | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
-| npm | @tauri-apps/cli-win32-arm64-msvc | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
-| npm | @tauri-apps/cli-win32-ia32-msvc | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
-| npm | @tauri-apps/cli-win32-x64-msvc | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
+| npm | @tauri-apps/cli | 2.13.1 | Apache-2.0 OR MIT | tauri-build |
+| npm | @tauri-apps/cli-darwin-arm64 | 2.13.1 | Apache-2.0 OR MIT | tauri-build |
+| npm | @tauri-apps/cli-darwin-x64 | 2.13.1 | Apache-2.0 OR MIT | tauri-build |
+| npm | @tauri-apps/cli-linux-arm-gnueabihf | 2.13.1 | Apache-2.0 OR MIT | tauri-build |
+| npm | @tauri-apps/cli-linux-arm64-gnu | 2.13.1 | Apache-2.0 OR MIT | tauri-build |
+| npm | @tauri-apps/cli-linux-arm64-musl | 2.13.1 | Apache-2.0 OR MIT | tauri-build |
+| npm | @tauri-apps/cli-linux-riscv64-gnu | 2.13.1 | Apache-2.0 OR MIT | tauri-build |
+| npm | @tauri-apps/cli-linux-x64-gnu | 2.13.1 | Apache-2.0 OR MIT | tauri-build |
+| npm | @tauri-apps/cli-linux-x64-musl | 2.13.1 | Apache-2.0 OR MIT | tauri-build |
+| npm | @tauri-apps/cli-win32-arm64-msvc | 2.13.1 | Apache-2.0 OR MIT | tauri-build |
+| npm | @tauri-apps/cli-win32-ia32-msvc | 2.13.1 | Apache-2.0 OR MIT | tauri-build |
+| npm | @tauri-apps/cli-win32-x64-msvc | 2.13.1 | Apache-2.0 OR MIT | tauri-build |
 | npm | @tweenjs/tween.js | 23.1.3 | MIT | web |
-| npm | @types/node | 26.6.11 | MIT | web |
+| npm | @types/node | 26.6.12 | MIT | web |
 | npm | @types/pngjs | 6.0.5 | MIT | web |
-| npm | @types/react | 19.3.3 | MIT | web |
+| npm | @types/react | 19.3.4 | MIT | web |
 | npm | @types/react-dom | 19.3.0 | MIT | web |
 | npm | @types/stats.js | 0.17.4 | MIT | web |
 | npm | @types/three | 0.187.0 | MIT | web |
 | npm | @types/webxr | 0.5.24 | MIT | web |
-| npm | @typescript/typescript-aix-ppc64 | 7.0.2 | Apache-2.0 | web |
-| npm | @typescript/typescript-darwin-arm64 | 7.0.2 | Apache-2.0 | web |
-| npm | @typescript/typescript-darwin-x64 | 7.0.2 | Apache-2.0 | web |
-| npm | @typescript/typescript-freebsd-arm64 | 7.0.2 | Apache-2.0 | web |
-| npm | @typescript/typescript-freebsd-x64 | 7.0.2 | Apache-2.0 | web |
-| npm | @typescript/typescript-linux-arm | 7.0.2 | Apache-2.0 | web |
-| npm | @typescript/typescript-linux-arm64 | 7.0.2 | Apache-2.0 | web |
-| npm | @typescript/typescript-linux-loong64 | 7.0.2 | Apache-2.0 | web |
-| npm | @typescript/typescript-linux-mips64el | 7.0.2 | Apache-2.0 | web |
-| npm | @typescript/typescript-linux-ppc64 | 7.0.2 | Apache-2.0 | web |
-| npm | @typescript/typescript-linux-riscv64 | 7.0.2 | Apache-2.0 | web |
-| npm | @typescript/typescript-linux-s390x | 7.0.2 | Apache-2.0 | web |
-| npm | @typescript/typescript-linux-x64 | 7.0.2 | Apache-2.0 | web |
-| npm | @typescript/typescript-netbsd-arm64 | 7.0.2 | Apache-2.0 | web |
-| npm | @typescript/typescript-netbsd-x64 | 7.0.2 | Apache-2.0 | web |
-| npm | @typescript/typescript-openbsd-arm64 | 7.0.2 | Apache-2.0 | web |
-| npm | @typescript/typescript-openbsd-x64 | 7.0.2 | Apache-2.0 | web |
-| npm | @typescript/typescript-sunos-x64 | 7.0.2 | Apache-2.0 | web |
-| npm | @typescript/typescript-win32-arm64 | 7.0.2 | Apache-2.0 | web |
-| npm | @typescript/typescript-win32-x64 | 7.0.2 | Apache-2.0 | web |
-| npm | @vitejs/plugin-react | 6.3.0 | MIT | web |
+| npm | @typescript/typescript-aix-ppc64 | 7.1.2 | Apache-2.0 | web |
+| npm | @typescript/typescript-android-arm64 | 7.1.2 | Apache-2.0 | web |
+| npm | @typescript/typescript-darwin-arm64 | 7.1.2 | Apache-2.0 | web |
+| npm | @typescript/typescript-darwin-x64 | 7.1.2 | Apache-2.0 | web |
+| npm | @typescript/typescript-freebsd-arm64 | 7.1.2 | Apache-2.0 | web |
+| npm | @typescript/typescript-freebsd-x64 | 7.1.2 | Apache-2.0 | web |
+| npm | @typescript/typescript-linux-arm | 7.1.2 | Apache-2.0 | web |
+| npm | @typescript/typescript-linux-arm64 | 7.1.2 | Apache-2.0 | web |
+| npm | @typescript/typescript-linux-loong64 | 7.1.2 | Apache-2.0 | web |
+| npm | @typescript/typescript-linux-mips64el | 7.1.2 | Apache-2.0 | web |
+| npm | @typescript/typescript-linux-ppc64 | 7.1.2 | Apache-2.0 | web |
+| npm | @typescript/typescript-linux-riscv64 | 7.1.2 | Apache-2.0 | web |
+| npm | @typescript/typescript-linux-s390x | 7.1.2 | Apache-2.0 | web |
+| npm | @typescript/typescript-linux-x64 | 7.1.2 | Apache-2.0 | web |
+| npm | @typescript/typescript-netbsd-arm64 | 7.1.2 | Apache-2.0 | web |
+| npm | @typescript/typescript-netbsd-x64 | 7.1.2 | Apache-2.0 | web |
+| npm | @typescript/typescript-openbsd-arm64 | 7.1.2 | Apache-2.0 | web |
+| npm | @typescript/typescript-openbsd-x64 | 7.1.2 | Apache-2.0 | web |
+| npm | @typescript/typescript-sunos-x64 | 7.1.2 | Apache-2.0 | web |
+| npm | @typescript/typescript-win32-arm64 | 7.1.2 | Apache-2.0 | web |
+| npm | @typescript/typescript-win32-x64 | 7.1.2 | Apache-2.0 | web |
+| npm | @vitejs/plugin-react | 6.4.0 | MIT | web |
 | npm | argparse | 2.0.1 | Python-2.0 | web |
 | npm | axe-core | 4.14.1 | MPL-2.0 | web |
 | npm | cookie | 1.1.1 | MIT | web |
@@ -775,22 +779,22 @@ This file is the unified redistribution notice for package-manager dependencies 
 | npm | playwright | 1.65.1 | Apache-2.0 | web |
 | npm | playwright-core | 1.65.1 | Apache-2.0 | web |
 | npm | pngjs | 7.0.0 | MIT | web |
-| npm | postcss | 8.5.34 | MIT | web |
+| npm | postcss | 8.5.35 | MIT | web |
 | npm | react | 19.3.1 | MIT | web |
 | npm | react-dom | 19.3.1 | MIT | web |
-| npm | react-router | 7.18.7 | MIT | web |
-| npm | rolldown | 1.3.4 | MIT | web |
+| npm | react-router | 7.18.8 | MIT | web |
+| npm | rolldown | 1.5.1 | MIT | web |
 | npm | scheduler | 0.28.0 | MIT | web |
 | npm | set-cookie-parser | 2.7.3 | MIT | web |
-| npm | source-map-js | 1.2.4 | BSD-3-Clause | web |
+| npm | source-map-js | 1.3.0 | BSD-3-Clause | web |
 | npm | spdx-exceptions | 2.5.0 | CC-BY-3.0 | web |
 | npm | spdx-expression-parse | 5.0.0 | MIT | web |
 | npm | spdx-license-ids | 3.0.24 | CC0-1.0 | web |
 | npm | three | 0.187.0 | MIT | web |
 | npm | tinyglobby | 0.2.17 | MIT | web |
-| npm | typescript | 7.0.2 | Apache-2.0 | web |
+| npm | typescript | 7.1.2 | Apache-2.0 | web |
 | npm | undici-types | 8.9.0 | MIT | web |
-| npm | vite | 8.4.0 | MIT | web |
+| npm | vite | 8.4.5 | MIT | web |
 | npm | wawoff2 | 2.0.1 | MIT | web |
 
 ## SPDX identifier dataset attribution

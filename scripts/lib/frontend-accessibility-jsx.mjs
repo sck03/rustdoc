@@ -4,14 +4,14 @@ import { pathToFileURL } from "node:url";
 
 // Resolve public API exports from the exact TypeScript version used to build the app.
 const require = createRequire(new URL("../../apps/export-doc-web/package.json", import.meta.url));
-const { API } = await import(pathToFileURL(require.resolve("typescript/unstable/sync")).href);
-const ts = await import(pathToFileURL(require.resolve("typescript/unstable/ast")).href);
+const { API } = await import(pathToFileURL(require.resolve("typescript/sync")).href);
+const ts = await import(pathToFileURL(require.resolve("typescript/ast")).href);
 
 export function inspectTypeScriptSources(files, inspect) {
   const api = new API({ cwd: path.resolve(import.meta.dirname, "../../apps/export-doc-web") });
   let snapshot;
   try {
-    snapshot = api.updateSnapshot({ openFiles: files });
+    snapshot = api.createSnapshot({ openFiles: files });
     for (const file of files) {
       const program = snapshot.getDefaultProjectForFile(file)?.program;
       const source = program?.getSourceFile(file);

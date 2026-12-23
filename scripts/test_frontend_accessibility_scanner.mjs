@@ -33,7 +33,7 @@ try {
   }
   fs.writeFileSync(malformed, "export const Broken = () => <button");
   assert.throws(() => inspectTypeScriptSources([malformed], () => assert.fail("malformed JSX must not be inspected as valid")), /malformed\.tsx/);
-  assert.throws(() => inspectTypeScriptSources([path.join(directory, "missing.tsx")], () => assert.fail("missing source must not pass")), /could not load source/);
+  assert.throws(() => inspectTypeScriptSources([path.join(directory, "missing.tsx")], () => assert.fail("missing source must not pass")), /missing\.tsx/);
   console.log("Frontend accessibility scanner regression passed (five rules, valid JSX, parse failure, missing source).");
 } finally {
   fs.rmSync(directory, { recursive: true, force: true });

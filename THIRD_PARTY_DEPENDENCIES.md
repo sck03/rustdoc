@@ -5,7 +5,7 @@ Generated from committed npm/Cargo lock files, Cargo metadata and signed native-
 Runtime image boundary: PostgreSQL client tools and their native library closure ship in web/server packages under Tools/PostgreSQL with license texts. The database server remains a separate OS/container input. Rust containers do not include .NET or a browser rendering service.
 The rust-workspace scope covers the complete locked desktop/server/build/test graph across supported platforms. It is not a desktop runtime inventory; the desktop feature closure is checked separately by verify-native-desktop.mjs.
 
-## npm (137)
+## npm (138)
 
 | Package | Version | Declared license | Used by |
 |---|---:|---|---|
@@ -36,68 +36,69 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | @esbuild/win32-arm64 | 0.28.2 | MIT | web |
 | @esbuild/win32-ia32 | 0.28.2 | MIT | web |
 | @esbuild/win32-x64 | 0.28.2 | MIT | web |
-| @oxc-project/types | 0.160.0 | MIT | web |
-| @rolldown/binding-android-arm-eabi | 1.3.4 | MIT | web |
-| @rolldown/binding-android-arm64 | 1.3.4 | MIT | web |
-| @rolldown/binding-darwin-arm64 | 1.3.4 | MIT | web |
-| @rolldown/binding-darwin-x64 | 1.3.4 | MIT | web |
-| @rolldown/binding-freebsd-x64 | 1.3.4 | MIT | web |
-| @rolldown/binding-linux-arm-gnueabihf | 1.3.4 | MIT | web |
-| @rolldown/binding-linux-arm64-gnu | 1.3.4 | MIT | web |
-| @rolldown/binding-linux-arm64-musl | 1.3.4 | MIT | web |
-| @rolldown/binding-linux-ppc64-gnu | 1.3.4 | MIT | web |
-| @rolldown/binding-linux-s390x-gnu | 1.3.4 | MIT | web |
-| @rolldown/binding-linux-x64-gnu | 1.3.4 | MIT | web |
-| @rolldown/binding-linux-x64-musl | 1.3.4 | MIT | web |
-| @rolldown/binding-openharmony-arm64 | 1.3.4 | MIT | web |
-| @rolldown/binding-wasm32-wasi | 1.3.4 | MIT | web |
-| @rolldown/binding-win32-arm64-msvc | 1.3.4 | MIT | web |
-| @rolldown/binding-win32-x64-msvc | 1.3.4 | MIT | web |
-| @rolldown/pluginutils | 1.0.1 | MIT | web |
-| @tanstack/query-core | 5.108.7 | MIT | web |
-| @tanstack/react-query | 5.108.7 | MIT | web |
+| @oxc-project/types | 0.163.0 | MIT | web |
+| @rolldown/binding-android-arm-eabi | 1.5.1 | MIT | web |
+| @rolldown/binding-android-arm64 | 1.5.1 | MIT | web |
+| @rolldown/binding-darwin-arm64 | 1.5.1 | MIT | web |
+| @rolldown/binding-darwin-x64 | 1.5.1 | MIT | web |
+| @rolldown/binding-freebsd-x64 | 1.5.1 | MIT | web |
+| @rolldown/binding-linux-arm-gnueabihf | 1.5.1 | MIT | web |
+| @rolldown/binding-linux-arm64-gnu | 1.5.1 | MIT | web |
+| @rolldown/binding-linux-arm64-musl | 1.5.1 | MIT | web |
+| @rolldown/binding-linux-ppc64-gnu | 1.5.1 | MIT | web |
+| @rolldown/binding-linux-s390x-gnu | 1.5.1 | MIT | web |
+| @rolldown/binding-linux-x64-gnu | 1.5.1 | MIT | web |
+| @rolldown/binding-linux-x64-musl | 1.5.1 | MIT | web |
+| @rolldown/binding-openharmony-arm64 | 1.5.1 | MIT | web |
+| @rolldown/binding-wasm32-wasi | 1.5.1 | MIT | web |
+| @rolldown/binding-win32-arm64-msvc | 1.5.1 | MIT | web |
+| @rolldown/binding-win32-x64-msvc | 1.5.1 | MIT | web |
+| @rolldown/pluginutils | 1.1.2 | MIT | web |
+| @tanstack/query-core | 5.108.9 | MIT | web |
+| @tanstack/react-query | 5.108.9 | MIT | web |
 | @tauri-apps/api | 2.13.0 | Apache-2.0 OR MIT | web |
-| @tauri-apps/cli | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
-| @tauri-apps/cli-darwin-arm64 | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
-| @tauri-apps/cli-darwin-x64 | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
-| @tauri-apps/cli-linux-arm-gnueabihf | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
-| @tauri-apps/cli-linux-arm64-gnu | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
-| @tauri-apps/cli-linux-arm64-musl | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
-| @tauri-apps/cli-linux-riscv64-gnu | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
-| @tauri-apps/cli-linux-x64-gnu | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
-| @tauri-apps/cli-linux-x64-musl | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
-| @tauri-apps/cli-win32-arm64-msvc | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
-| @tauri-apps/cli-win32-ia32-msvc | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
-| @tauri-apps/cli-win32-x64-msvc | 2.13.0 | Apache-2.0 OR MIT | tauri-build |
+| @tauri-apps/cli | 2.13.1 | Apache-2.0 OR MIT | tauri-build |
+| @tauri-apps/cli-darwin-arm64 | 2.13.1 | Apache-2.0 OR MIT | tauri-build |
+| @tauri-apps/cli-darwin-x64 | 2.13.1 | Apache-2.0 OR MIT | tauri-build |
+| @tauri-apps/cli-linux-arm-gnueabihf | 2.13.1 | Apache-2.0 OR MIT | tauri-build |
+| @tauri-apps/cli-linux-arm64-gnu | 2.13.1 | Apache-2.0 OR MIT | tauri-build |
+| @tauri-apps/cli-linux-arm64-musl | 2.13.1 | Apache-2.0 OR MIT | tauri-build |
+| @tauri-apps/cli-linux-riscv64-gnu | 2.13.1 | Apache-2.0 OR MIT | tauri-build |
+| @tauri-apps/cli-linux-x64-gnu | 2.13.1 | Apache-2.0 OR MIT | tauri-build |
+| @tauri-apps/cli-linux-x64-musl | 2.13.1 | Apache-2.0 OR MIT | tauri-build |
+| @tauri-apps/cli-win32-arm64-msvc | 2.13.1 | Apache-2.0 OR MIT | tauri-build |
+| @tauri-apps/cli-win32-ia32-msvc | 2.13.1 | Apache-2.0 OR MIT | tauri-build |
+| @tauri-apps/cli-win32-x64-msvc | 2.13.1 | Apache-2.0 OR MIT | tauri-build |
 | @tweenjs/tween.js | 23.1.3 | MIT | web |
-| @types/node | 26.6.11 | MIT | web |
+| @types/node | 26.6.12 | MIT | web |
 | @types/pngjs | 6.0.5 | MIT | web |
-| @types/react | 19.3.3 | MIT | web |
+| @types/react | 19.3.4 | MIT | web |
 | @types/react-dom | 19.3.0 | MIT | web |
 | @types/stats.js | 0.17.4 | MIT | web |
 | @types/three | 0.187.0 | MIT | web |
 | @types/webxr | 0.5.24 | MIT | web |
-| @typescript/typescript-aix-ppc64 | 7.0.2 | Apache-2.0 | web |
-| @typescript/typescript-darwin-arm64 | 7.0.2 | Apache-2.0 | web |
-| @typescript/typescript-darwin-x64 | 7.0.2 | Apache-2.0 | web |
-| @typescript/typescript-freebsd-arm64 | 7.0.2 | Apache-2.0 | web |
-| @typescript/typescript-freebsd-x64 | 7.0.2 | Apache-2.0 | web |
-| @typescript/typescript-linux-arm | 7.0.2 | Apache-2.0 | web |
-| @typescript/typescript-linux-arm64 | 7.0.2 | Apache-2.0 | web |
-| @typescript/typescript-linux-loong64 | 7.0.2 | Apache-2.0 | web |
-| @typescript/typescript-linux-mips64el | 7.0.2 | Apache-2.0 | web |
-| @typescript/typescript-linux-ppc64 | 7.0.2 | Apache-2.0 | web |
-| @typescript/typescript-linux-riscv64 | 7.0.2 | Apache-2.0 | web |
-| @typescript/typescript-linux-s390x | 7.0.2 | Apache-2.0 | web |
-| @typescript/typescript-linux-x64 | 7.0.2 | Apache-2.0 | web |
-| @typescript/typescript-netbsd-arm64 | 7.0.2 | Apache-2.0 | web |
-| @typescript/typescript-netbsd-x64 | 7.0.2 | Apache-2.0 | web |
-| @typescript/typescript-openbsd-arm64 | 7.0.2 | Apache-2.0 | web |
-| @typescript/typescript-openbsd-x64 | 7.0.2 | Apache-2.0 | web |
-| @typescript/typescript-sunos-x64 | 7.0.2 | Apache-2.0 | web |
-| @typescript/typescript-win32-arm64 | 7.0.2 | Apache-2.0 | web |
-| @typescript/typescript-win32-x64 | 7.0.2 | Apache-2.0 | web |
-| @vitejs/plugin-react | 6.3.0 | MIT | web |
+| @typescript/typescript-aix-ppc64 | 7.1.2 | Apache-2.0 | web |
+| @typescript/typescript-android-arm64 | 7.1.2 | Apache-2.0 | web |
+| @typescript/typescript-darwin-arm64 | 7.1.2 | Apache-2.0 | web |
+| @typescript/typescript-darwin-x64 | 7.1.2 | Apache-2.0 | web |
+| @typescript/typescript-freebsd-arm64 | 7.1.2 | Apache-2.0 | web |
+| @typescript/typescript-freebsd-x64 | 7.1.2 | Apache-2.0 | web |
+| @typescript/typescript-linux-arm | 7.1.2 | Apache-2.0 | web |
+| @typescript/typescript-linux-arm64 | 7.1.2 | Apache-2.0 | web |
+| @typescript/typescript-linux-loong64 | 7.1.2 | Apache-2.0 | web |
+| @typescript/typescript-linux-mips64el | 7.1.2 | Apache-2.0 | web |
+| @typescript/typescript-linux-ppc64 | 7.1.2 | Apache-2.0 | web |
+| @typescript/typescript-linux-riscv64 | 7.1.2 | Apache-2.0 | web |
+| @typescript/typescript-linux-s390x | 7.1.2 | Apache-2.0 | web |
+| @typescript/typescript-linux-x64 | 7.1.2 | Apache-2.0 | web |
+| @typescript/typescript-netbsd-arm64 | 7.1.2 | Apache-2.0 | web |
+| @typescript/typescript-netbsd-x64 | 7.1.2 | Apache-2.0 | web |
+| @typescript/typescript-openbsd-arm64 | 7.1.2 | Apache-2.0 | web |
+| @typescript/typescript-openbsd-x64 | 7.1.2 | Apache-2.0 | web |
+| @typescript/typescript-sunos-x64 | 7.1.2 | Apache-2.0 | web |
+| @typescript/typescript-win32-arm64 | 7.1.2 | Apache-2.0 | web |
+| @typescript/typescript-win32-x64 | 7.1.2 | Apache-2.0 | web |
+| @vitejs/plugin-react | 6.4.0 | MIT | web |
 | argparse | 2.0.1 | Python-2.0 | web |
 | axe-core | 4.14.1 | MPL-2.0 | web |
 | cookie | 1.1.1 | MIT | web |
@@ -129,25 +130,25 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | playwright | 1.65.1 | Apache-2.0 | web |
 | playwright-core | 1.65.1 | Apache-2.0 | web |
 | pngjs | 7.0.0 | MIT | web |
-| postcss | 8.5.34 | MIT | web |
+| postcss | 8.5.35 | MIT | web |
 | react | 19.3.1 | MIT | web |
 | react-dom | 19.3.1 | MIT | web |
-| react-router | 7.18.7 | MIT | web |
-| rolldown | 1.3.4 | MIT | web |
+| react-router | 7.18.8 | MIT | web |
+| rolldown | 1.5.1 | MIT | web |
 | scheduler | 0.28.0 | MIT | web |
 | set-cookie-parser | 2.7.3 | MIT | web |
-| source-map-js | 1.2.4 | BSD-3-Clause | web |
+| source-map-js | 1.3.0 | BSD-3-Clause | web |
 | spdx-exceptions | 2.5.0 | CC-BY-3.0 | web |
 | spdx-expression-parse | 5.0.0 | MIT | web |
 | spdx-license-ids | 3.0.24 | CC0-1.0 | web |
 | three | 0.187.0 | MIT | web |
 | tinyglobby | 0.2.17 | MIT | web |
-| typescript | 7.0.2 | Apache-2.0 | web |
+| typescript | 7.1.2 | Apache-2.0 | web |
 | undici-types | 8.9.0 | MIT | web |
-| vite | 8.4.0 | MIT | web |
+| vite | 8.4.5 | MIT | web |
 | wawoff2 | 2.0.1 | MIT | web |
 
-## cargo (644)
+## cargo (647)
 
 | Package | Version | Declared license | Used by |
 |---|---:|---|---|
@@ -383,9 +384,9 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | itoa | 1.0.19 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
 | javascriptcore-rs | 2.0.0 | MIT | rust-workspace |
 | javascriptcore-rs-sys | 2.0.0 | MIT | rust-workspace |
-| jiff | 1.0.3 | Unlicense OR MIT | rust-workspace |
-| jiff-core | 1.0.2 | Unlicense OR MIT | rust-workspace |
-| jiff-static | 1.0.3 | Unlicense OR MIT | rust-workspace |
+| jiff | 1.1.1 | Unlicense OR MIT | rust-workspace |
+| jiff-core | 1.1.1 | Unlicense OR MIT | rust-workspace |
+| jiff-static | 1.1.1 | Unlicense OR MIT | rust-workspace |
 | jiff-tzdb | 1.0.0 | Unlicense OR MIT | rust-workspace |
 | jni | 0.21.1 | MIT OR Apache-2.0 | rust-workspace |
 | jni | 0.22.4 | MIT OR Apache-2.0 | rust-workspace |
@@ -403,7 +404,8 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | lettre | 0.11.26 | MIT | rust-workspace |
 | libappindicator | 0.10.0 | Apache-2.0 OR MIT | rust-workspace |
 | libappindicator-sys | 0.10.0 | Apache-2.0 OR MIT | rust-workspace |
-| libc | 0.2.191 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
+| libc | 0.2.191 | MIT OR Apache-2.0 | excel-analyzer |
+| libc | 0.2.192 | MIT OR Apache-2.0 | rust-workspace |
 | libdbus-sys | 0.2.7 | Apache-2.0 OR MIT | rust-workspace |
 | libloading | 0.9.1 | ISC | ocr, rust-workspace |
 | libredox | 0.1.25 | MIT | rust-workspace |
@@ -483,7 +485,7 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | parking_lot_core | 0.9.12 | MIT OR Apache-2.0 | rust-workspace |
 | pbkdf2 | 0.13.0 | MIT OR Apache-2.0 | rust-workspace |
 | pdf-writer | 0.15.0 | MIT OR Apache-2.0 | rust-workspace |
-| pdfium-render | 0.9.7 | MIT OR Apache-2.0 | rust-workspace |
+| pdfium-render | 0.9.8 | MIT OR Apache-2.0 | rust-workspace |
 | pem-rfc7468 | 1.0.0 | Apache-2.0 OR MIT | rust-workspace |
 | percent-encoding | 2.3.2 | MIT OR Apache-2.0 | rust-workspace |
 | phf | 0.13.1 | MIT | rust-workspace |
@@ -647,7 +649,7 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | tiny-skia-path | 0.12.0 | BSD-3-Clause | rust-workspace |
 | tinystr | 0.8.5 | Unicode-3.0 | rust-workspace |
 | tinyvec | 1.13.3 | Zlib OR Apache-2.0 OR MIT | rust-workspace |
-| tokio | 1.54.2 | MIT | rust-workspace |
+| tokio | 1.55.0 | MIT | rust-workspace |
 | tokio-macros | 2.7.2 | MIT | rust-workspace |
 | tokio-native-tls | 0.3.1 | MIT | rust-workspace |
 | tokio-postgres | 0.7.19 | MIT OR Apache-2.0 | rust-workspace |
@@ -682,8 +684,8 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | unicode-vo | 0.1.0 | MIT OR Apache-2.0 | rust-workspace |
 | universal-hash | 0.6.1 | MIT OR Apache-2.0 | rust-workspace |
 | untrusted | 0.9.0 | ISC | rust-workspace |
-| ureq | 3.5.2 | MIT OR Apache-2.0 | rust-workspace |
-| ureq-proto | 0.7.1 | MIT OR Apache-2.0 | rust-workspace |
+| ureq | 3.6.0 | MIT OR Apache-2.0 | rust-workspace |
+| ureq-proto | 0.7.2 | MIT OR Apache-2.0 | rust-workspace |
 | url | 2.5.9 | MIT OR Apache-2.0 | rust-workspace |
 | urlpattern | 0.6.0 | MIT | rust-workspace |
 | usvg | 0.51.0 | Apache-2.0 OR MIT | rust-workspace |
@@ -775,8 +777,8 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | xmp-writer | 0.3.3 | MIT OR Apache-2.0 | rust-workspace |
 | yoke | 0.8.4 | Unicode-3.0 | rust-workspace |
 | yoke-derive | 0.8.4 | Unicode-3.0 | rust-workspace |
-| zbus | 6.6.0 | MIT | rust-workspace |
-| zbus_macros | 6.6.0 | MIT | rust-workspace |
+| zbus | 6.8.0 | MIT | rust-workspace |
+| zbus_macros | 6.8.0 | MIT | rust-workspace |
 | zbus_utils | 6.2.0 | MIT | rust-workspace |
 | zcheapstr | 1.4.0 | MIT | rust-workspace |
 | zerocopy | 0.8.66 | BSD-2-Clause OR Apache-2.0 OR MIT | ocr, rust-workspace |
@@ -788,9 +790,11 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | zerotrie | 0.2.5 | Unicode-3.0 | rust-workspace |
 | zerovec | 0.11.9 | Unicode-3.0 | rust-workspace |
 | zerovec-derive | 0.11.7 | Unicode-3.0 | rust-workspace |
-| zip | 9.9.0 | MIT | excel-analyzer, rust-workspace |
+| zip | 9.10.1 | MIT | rust-workspace |
+| zip | 9.9.0 | MIT | excel-analyzer |
 | zlib-rs | 0.6.9 | Zlib | excel-analyzer, ocr, rust-workspace |
 | zmij | 1.0.23 | MIT | excel-analyzer, ocr, rust-workspace |
+| zocket | 0.2.1 | MIT | rust-workspace |
 | zopfli | 0.8.4 | Apache-2.0 | excel-analyzer, rust-workspace |
 | zruntime | 0.2.5 | MIT | rust-workspace |
 | zune-core | 0.5.3 | MIT OR Apache-2.0 OR Zlib | ocr, rust-workspace |

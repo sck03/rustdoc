@@ -34,7 +34,7 @@ tauri-plugin-updater = { version = "=2.14.1", default-features = false, features
 url = "=2.5.9"
 
 [target.'cfg(unix)'.dependencies]
-libc = "=0.2.191"
+libc.workspace = true
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "=0.61.2", features = ["Win32_Security", "Win32_Storage_FileSystem", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_System_Threading"] }
@@ -47,7 +47,7 @@ base64.workspace = true
 tauri = { version = "=2.13.1", default-features = false, features = ["test"] }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
-zbus = { version = "=6.6.0", default-features = false, features = ["tokio", "service"] }
+zbus = { version = "=6.8.0", default-features = false, features = ["tokio", "service"] }
 
 [[test]]
 name = "instance_lock"

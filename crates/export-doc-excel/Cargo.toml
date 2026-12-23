@@ -11,7 +11,7 @@ export-doc-contracts = { path = "../export-doc-contracts" }
 export-doc-domain = { path = "../export-doc-domain" }
 exportdoc-excel-analyzer = { path = "../../tools/excel-analyzer-rs" }
 calamine = "=0.38.0"
-quick-xml = "=0.42.0"
+quick-xml.workspace = true
 zip.workspace = true
 serde_json.workspace = true
 serde.workspace = true

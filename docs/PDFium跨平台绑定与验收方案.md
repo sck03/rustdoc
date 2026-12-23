@@ -12,7 +12,7 @@
 | 原生库来源、版本及哈希 | [中央原生资源清单](../eng/native-runtime-packages.json) |
 | React 编辑和样例/单据预览 | 同一 Rust 排版结果生成矢量 SVG，或编码正式 PDF 后通过隔离 PDFium worker 按页显示；页图绑定模板/单据/图片修订 |
 
-[Engine 清单](../crates/export-doc-engine/Cargo.toml)固定 `pdfium-render = 0.9.7`，关闭默认功能，启用 `pdfium_7881`、`image_025` 和 `thread_safe`；原生载荷为 `160.0.8179`。绑定版本、API 集和原生构建分别核验。此版 `Pdfium::new` 只在启用 `thread_safe` 时调用初始化函数；缺少它会导致 Windows 实包加载页面时报错退出。无需 `dates` 或 Chrono。升级时运行 `node scripts/test_native_pdf.mjs <AppRoot>`，用生成的匿名 PDF 验证包内程序和原生库组合。
+[Engine 清单](../crates/export-doc-engine/Cargo.toml)固定 `pdfium-render = 0.9.8`，关闭默认功能，启用 `pdfium_7881`、`image_025` 和 `thread_safe`；原生载荷为 `160.0.8179`。绑定版本、API 集和原生构建分别核验。此版 `Pdfium::new` 只在启用 `thread_safe` 时调用初始化函数；缺少它会导致 Windows 实包加载页面时报错退出。无需 `dates` 或 Chrono。升级时运行 `node scripts/test_native_pdf.mjs <AppRoot>`，用生成的匿名 PDF 验证包内程序和原生库组合。
 
 已没有第二套手写 PDFium 绑定，也未采用 pdfium-sys 或 firecrawl-pdfium。封装负责 C ABI 和对象生命周期，本项目继续负责受管路径、输入/输出限制、错误分类和 worker 隔离。PDFium 本体仍是原生 C++ 库。
 
@@ -52,7 +52,7 @@ Windows 本机的报表导出和界面预览记录见[进度](./程序改进重�
 
 ## 上游参考
 
-- [pdfium-render 0.9.7 API](https://docs.rs/pdfium-render/0.9.7/pdfium_render/)
+- [pdfium-render 0.9.8 API](https://docs.rs/pdfium-render/0.9.8/pdfium_render/)
 - [PDFium 公共头文件](https://pdfium.googlesource.com/pdfium/+/refs/heads/main/public/)
 - [Rust ABI 说明](https://doc.rust-lang.org/reference/items/external-blocks.html#abi)
 - [Apple dlsym](https://developer.apple.com/library/archive/documentation/System/Conceptual/ManPages_iPhoneOS/man3/dlsym.3.html)

@@ -68,6 +68,32 @@ fn primary(identifier: &str) -> (App<MockRuntime>, Forwarded) {
     (build_app(identifier, Some(tx)), rx)
 }
 
+#[cfg(windows)]
+#[test]
+fn event_target_is_message_only_and_destroyed_with_the_lock() {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        FindWindowExW, HWND_MESSAGE, IsWindowVisible,
+    };
+
+    let id = unique_identifier();
+    let (app, _rx) = primary(&id);
+    let class: Vec<_> = format!("{id}-sic\0").encode_utf16().collect();
+    let title: Vec<_> = format!("{id}-siw\0").encode_utf16().collect();
+    let find = || unsafe {
+        FindWindowExW(
+            HWND_MESSAGE,
+            std::ptr::null_mut(),
+            class.as_ptr(),
+            title.as_ptr(),
+        )
+    };
+    let hwnd = find();
+    assert!(!hwnd.is_null());
+    assert_eq!(unsafe { IsWindowVisible(hwnd) }, 0);
+    tauri_plugin_single_instance::destroy(&app);
+    assert!(find().is_null());
+}
+
 /// The Windows plugin receives the second instance's arguments through a window owned by the
 /// thread that set it up, so that thread must keep pumping messages while it waits.
 #[cfg(windows)]

@@ -39,17 +39,17 @@ unicode-normalization.workspace = true
 sha2.workspace = true
 getrandom.workspace = true
 image.workspace = true
-# Pdfium::new in 0.9.7 initializes the native library only with thread_safe.
-pdfium-render = { version = "=0.9.7", default-features = false, features = ["pdfium_7881", "image_025", "thread_safe"] }
+# Keep native initialization and access synchronized across PDF worker threads.
+pdfium-render = { version = "=0.9.8", default-features = false, features = ["pdfium_7881", "image_025", "thread_safe"] }
 jiff.workspace = true
 base64.workspace = true
 aws-sigv4 = { workspace = true, optional = true }
 aws-credential-types = { workspace = true, optional = true }
 aes-gcm = { version = "=0.11.1", default-features = false, features = ["aes", "alloc", "zeroize"] }
 zeroize = "=1.9.2"
-ureq = { version = "=3.5.2", default-features = false, features = ["json", "native-tls"] }
+ureq = { workspace = true, features = ["json", "native-tls"] }
 url = "=2.5.9"
-quick-xml = "=0.42.0"
+quick-xml.workspace = true
 fs4 = { version = "=1.1.1", default-features = false }
 pbkdf2 = { version = "=0.13.0", features = ["sha2"] }
 hmac = "=0.13.0"
@@ -61,7 +61,7 @@ cfb = "=0.16.0"
 windows = { version = "=0.62.2", features = ["Win32_System_JobObjects", "Win32_System_Threading", "Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Globalization", "Win32_Storage_FileSystem"] }
 
 [target.'cfg(unix)'.dependencies]
-libc = "=0.2.191"
+libc.workspace = true
 
 [lints]
 workspace = true
