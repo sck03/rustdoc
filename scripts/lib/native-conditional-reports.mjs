@@ -19,7 +19,12 @@ export async function verifyDesktopConditionalReports({ run, request, token, cdp
   const fileTemplate = name => { const selected = catalog.find(item => item.templatePath.endsWith(name)); assert(selected, name); return selected.templatePath; };
   const seal = await request('SaveInvoiceSealImage', token, { imageDataUrl: 'data:image/png;base64,' + fs.readFileSync(path.join(repo, 'tests/ReportTemplateFixtures/sample-seal.png')).toString('base64') });
   assert.equal(seal.status, 200);
-  const draft = { ...createEmptyInvoice('2026-10-10'), invoiceNo: 'CONDITION-DESKTOP-001', exporterNameEN: 'SAMPLE EXPORT COMPANY', customerNameEN: 'SAMPLE CUSTOMER', currency: 'USD', tradeTerms: 'FOB SHANGHAI', portOfLoading: 'SHANGHAI', docSealPath: seal.body.imagePath, customsSealPath: seal.body.imagePath };
+  const address = ['Warehouse 16, Riverside Business Park', '28 River Street, London', 'United Kingdom'];
+  const draft = {
+    ...createEmptyInvoice('2026-10-10'), invoiceNo: 'CONDITION-DESKTOP-001', exporterNameEN: 'SAMPLE EXPORT COMPANY',
+    customerNameEN: 'SAMPLE CUSTOMER', customerAddressEN: address.join('\n'), currency: 'USD', tradeTerms: 'FOB SHANGHAI',
+    portOfLoading: 'SHANGHAI', docSealPath: seal.body.imagePath, customsSealPath: seal.body.imagePath,
+  };
   draft.items = [1, 2, 3].map(n => ({ ...createEmptyInvoiceItem(), styleNo: `STYLE-${n}`, styleName: `Sample product ${n}`, quantity: String(100 * n), cartons: String(10 * n), unitEN: 'PCS', ctnUnitEN: 'CTNS', unitPrice: "120", totalPrice: String(12000 * n) }));
   const created = await request('CreateInvoice', token, draft);
   assert.equal(created.status, 201);
@@ -88,7 +93,7 @@ export async function verifyDesktopConditionalReports({ run, request, token, cdp
   assert.equal(preview.status, 200);
   assert.match(preview.body.html, /Special Terms: DELIVERY BY APPOINTMENT/);
   assert.match(preview.body.html, /备注：仅作模板验收/);
-  for (const text of ['FOB SHANGHAI', 'RECEIVED DEPOSIT', '-USD10963.50', 'SAMPLE CHARGE', 'Courier included', 'USD61161.80']) assert(preview.body.html.includes(text), text);
+  for (const text of [draft.customerNameEN, ...address, 'FOB SHANGHAI', 'RECEIVED DEPOSIT', '-USD10963.50', 'SAMPLE CHARGE', 'Courier included', 'USD61161.80']) assert(preview.body.html.includes(text), text);
   fs.writeFileSync(path.join(output, 'desktop-conditional-preview.html'), preview.body.html);
   const source = await request('GetInvoice', token, undefined, { id: invoiceId });
   assert.equal(source.status, 200);

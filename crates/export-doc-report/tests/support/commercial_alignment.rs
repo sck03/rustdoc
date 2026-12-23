@@ -78,6 +78,42 @@ fn invoice_column_bounds(id: &str) -> (f32, f32) {
 }
 
 #[test]
+fn customer_name_and_three_address_lines_share_one_print_size() {
+    let mut data = invoice(1);
+    let name = "NORTHSHORE TRADING LTD.";
+    let address = [
+        "Warehouse 16, Riverside Business Park",
+        "28 River Street, London",
+        "United Kingdom",
+    ];
+    data.root["Customer"] = json!({"CustomerNameEN": name, "AddressEN": address.join("\n")});
+    for (template, next_section) in [
+        (Builtin::Invoice, 65.),
+        (Builtin::PackingList, 65.),
+        (Builtin::Contract, 60.),
+    ] {
+        let document = render_builtin(template, &data, &AtomicBool::new(false)).unwrap();
+        let texts = nodes(&document.pages[0].svg, "text");
+        let mut previous = 0.;
+        for line in std::iter::once(name).chain(address) {
+            let suffix = format!(">{line}");
+            let (node, offset) = texts
+                .iter()
+                .find(|(node, _)| node.ends_with(&suffix))
+                .unwrap_or_else(|| panic!("{template:?}: missing {line}"));
+            let y = attribute(node, "y") + offset;
+            assert!((attribute(node, "font-size") - 8. * 25.4 / 72.).abs() < 0.001);
+            assert!(y - previous > 3.5, "{template:?}: overlapping {line}");
+            previous = y;
+        }
+        assert!(
+            previous + 1. < next_section,
+            "{template:?}: address overflow"
+        );
+    }
+}
+
+#[test]
 fn packing_stamp_follows_totals_and_contract_stamp_meets_seller_signature() {
     for rows in [1, 36] {
         let mut data = invoice(rows);

@@ -41,14 +41,20 @@ function table(id,x,y,w,columns,size=8,first=12,next=12) {
 function summary(table,cells,label="TOTAL:") {
   table.block.summaryRow={label,labelColumnSpan:1,style:{fontSizePt:7,bold:true},cells:Object.entries(cells).map(([columnId,fieldPath])=>({columnId,contentKind:"Field",fieldPath,text:""}))};
 }
+function customerFields(id, y, width) {
+  const size = 8, nameHeight = 6;
+  return [
+    field(id, "Customer.CustomerNameEN", 15, y, width, nameHeight, size),
+    field(`${id}-address`, "Customer.AddressEN", 15, y + nameHeight, width, 11, size),
+  ];
+}
 function commercialHeader(d,title) {
   d.layers[0].elements=[
     field("company","Exporter.ExporterNameEN",15,16,180,7,12,"Center",true),
     field("company-address","Exporter.AddressEN",15,23,180,8,7,"Center"),
     text("title",title,15,33,180,7,11,"Center",true),
-    text("to","TO: M/S",15,44,85,5,8),
-    field("customer","Customer.CustomerNameEN",15,49,107,6,8),
-    field("customer-address","Customer.AddressEN",15,55,107,9,7),
+    text("to","TO: M/S",15,42,85,5,8),
+    ...customerFields("customer", 47, 122),
     text("invoice-label","Invoice No.:",143,44,19,5,7,"Right"),field("invoice-no","Invoice.InvoiceNo",163,44,32,5,7,"Right"),
     text("contract-label","Contract No.:",143,50,19,5,7,"Right"),field("contract-no","Invoice.ContractNo",163,50,32,5,7,"Right"),
     text("date-label","Date:",143,56,19,5,7,"Right"),field("invoice-date","Invoice.InvoiceDate",163,56,32,5,7,"Right"),
@@ -133,7 +139,19 @@ function packing() {
 function contract() {
   const d=document("ExportDocument");
   d.layers[0].print.repeatOnEveryPage=false;
-  d.layers[0].elements=[field("company","Exporter.ExporterNameEN",15,16,180,7,12,"Center",true),text("title","售货合同",15,25,180,7,11,"Center",true),text("buyer-label","买方 / Buyer:",15,35,90,5,8),field("buyer","Customer.CustomerNameEN",15,41,95,6,8),field("buyer-address","Customer.AddressEN",15,48,95,10,7),text("seller-label","卖方 / Seller:",15,60,95,5,8),field("seller","Exporter.ExporterNameEN",15,65,180,6,8),text("contract-label","合同号码 (Contract No.):",116,41,39,6,8),field("contract-no","Invoice.ContractNo",155,41,40,6,8,"Right"),text("date-label","日期 (Date):",116,57,35,5,8),field("date","Invoice.InvoiceDate",151,57,44,5,8,"Right"),text("agreement","双方同意按本合同所列条款由卖方出售，买方购进下列货物：\nThe sellers agree to sell and the Buyers agree to buy the under-mentioned commodities on the terms and conditions stated below:",15,76,180,10,7)];
+  d.layers[0].elements=[
+    field("company","Exporter.ExporterNameEN",15,16,180,7,12,"Center",true),
+    text("title","售货合同",15,25,180,7,11,"Center",true),
+    text("buyer-label","买方 / Buyer:",15,35,90,5,8),
+    ...customerFields("buyer", 41, 95),
+    text("seller-label","卖方 / Seller:",15,60,95,5,8),
+    field("seller","Exporter.ExporterNameEN",15,65,180,6,8),
+    text("contract-label","合同号码 (Contract No.):",116,41,39,6,8),
+    field("contract-no","Invoice.ContractNo",155,41,40,6,8,"Right"),
+    text("date-label","日期 (Date):",116,57,35,5,8),
+    field("date","Invoice.InvoiceDate",151,57,44,5,8,"Right"),
+    text("agreement","双方同意按本合同所列条款由卖方出售，买方购进下列货物：\nThe sellers agree to sell and the Buyers agree to buy the under-mentioned commodities on the terms and conditions stated below:",15,76,180,10,7),
+  ];
   const t=table("contract-items",15,88,180,[column("goods","Name of Commodity","item.StyleName",110),column("quantity","Quantity","item.Quantity",23,"Right",[F("item.Quantity"),F("item.UnitEN")]),column("price","Unit Price","item.UnitPrice",23,"Right",[F("Invoice.Currency"),F("item.UnitPrice")]),column("amount","Total Amount","item.TotalPrice",24,"Right",[F("Invoice.Currency"),F("item.TotalPrice")])],7,20,20);
   t.block.print.firstPageRows=24; t.block.print.continuationPageRows=40;
   t.heightHundredthMm=mm(40); summary(t,{quantity:"total_by_qty_unit",amount:"Invoice.TotalAmount"});

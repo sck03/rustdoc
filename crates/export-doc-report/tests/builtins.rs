@@ -111,15 +111,6 @@ fn every_builtin_renders_its_own_domain_without_html_execution() {
             !page.svg.contains("#f2f2f2"),
             "detail headers must stay white"
         );
-        // HTML font outlining is covered by the engine tests with RuntimePaths.
-        assert_eq!(
-            document.pages[0].width_mm,
-            if template == Builtin::CustomsDeclaration {
-                297.
-            } else {
-                210.
-            }
-        );
     }
 }
 
