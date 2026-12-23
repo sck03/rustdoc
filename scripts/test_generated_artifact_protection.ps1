@@ -94,6 +94,14 @@ function Test-ExportDocProtectedArtifact {
     foreach ($relative in $testOutputs) {
         if ((Join-Path $testTarget $relative) -notin $testPlan) { throw "Missing test output: $relative" }
     }
+    # Two Cargo markers resolving to one output must not double-count it.
+    $duplicate = Join-Path $testTarget 'debug/build/sample/0123456789abcdef/fingerprint/test-bin-sample-test.json'
+    [IO.File]::WriteAllText($duplicate, '{}')
+    $preview = & pwsh -NoProfile -File (Join-Path $planScripts 'clean-generated-artifacts.ps1') -RustTestOutputsOnly -ListOnly
+    if ($LASTEXITCODE -ne 0 -or ($preview -match 'Targets\s+: 3$').Count -ne 1) { throw 'Unexpected test-only cleanup plan' }
+    foreach ($relative in $testOutputs) {
+        if (-not (Test-Path -LiteralPath (Join-Path $testTarget $relative))) { throw "Inventory removed $relative" }
+    }
     [IO.File]::WriteAllText((Join-Path $testTarget 'CACHEDIR.TAG'), 'untrusted')
     if (@(Get-ExportDocRustTestArtifactPaths -TargetRoot $testTarget).Count) { throw 'Missing Cargo identity must fail closed' }
     [IO.File]::WriteAllText((Join-Path $testTarget 'CACHEDIR.TAG'), "Signature: 8a477f597d28d172789f06886806bc55`n")

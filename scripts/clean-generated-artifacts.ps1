@@ -210,7 +210,7 @@ function New-CleanupTarget {
 
 function Add-Target {
     param(
-        [System.Collections.Generic.List[object]]$Targets,
+        [System.Collections.Generic.Dictionary[string,object]]$Targets,
 
         [Parameter(Mandatory = $true)]
         [string]$Path,
@@ -224,26 +224,18 @@ function Add-Target {
         return
     }
 
-    $alreadyAdded = $false
-    foreach ($existingTarget in $Targets) {
-        if (Test-ExportDocPathEqual -Left $existingTarget.Path -Right $target.Path) {
-            $alreadyAdded = $true
-            break
-        }
-    }
-
-    if (-not $alreadyAdded) {
-        [void]$Targets.Add($target)
-    }
+    $key = [IO.Path]::TrimEndingDirectorySeparator($target.Path)
+    [void]$Targets.TryAdd($key, $target)
 }
 
 function Get-GeneratedArtifactCleanupPlan {
-    $targets = [System.Collections.Generic.List[object]]::new()
+    $comparer = [StringComparer]::FromComparison((Get-ExportDocPathComparison))
+    $targets = [System.Collections.Generic.Dictionary[string,object]]::new($comparer)
     if ($RustTestOutputsOnly) {
         foreach ($path in Get-ExportDocRustTestArtifactPaths -TargetRoot (Join-Path $workspaceRoot 'target')) {
             Add-Target -Targets $targets -Path $path -Reason 'completed Cargo test executable or its debug/dependency metadata'
         }
-        return $targets | Sort-Object -Property SizeBytes -Descending
+        return $targets.Values | Sort-Object -Property SizeBytes -Descending
     }
     $artifactsRoot = Join-Path $workspaceRoot "artifacts"
     $codexRuntimeRoot = Join-Path $workspaceRoot ".codex-runtime"
@@ -386,7 +378,7 @@ function Get-GeneratedArtifactCleanupPlan {
     }
 
     $topLevelTargets = [System.Collections.Generic.List[object]]::new()
-    foreach ($candidate in $targets | Sort-Object -Property @{ Expression = { $_.Path.Length } }, Path) {
+    foreach ($candidate in $targets.Values | Sort-Object -Property @{ Expression = { $_.Path.Length } }, Path) {
         $coveredByParent = $false
         foreach ($existingTarget in $topLevelTargets) {
             if (Test-ExportDocPathUnderRoot -Path $candidate.Path -Root $existingTarget.Path -AllowRoot) {

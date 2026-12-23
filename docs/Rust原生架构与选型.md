@@ -1,5 +1,7 @@
 # Tauri 2 + React + Rust 架构与选型
 
+2026-12-23：请求时限由 Contracts 定义，OpenAPI 投影到 HTTP 和生成客户端，Engine 区分超时与取消。HS 批读复用当前事务快照，保留单条版本校验及审计；SQLite 缓存高频写语句。内置单据的客户名称与地址共用模板生成规则，不在 React 预览或 PDF 输出端补样式。依赖取舍、实测及验收边界见[本批记录](./archive/2026-12/2026-12-23请求时限与依赖治理.md)。
+
 2026-12-18：往来业务身份键归 Engine `store::record_policy`，正常保存、单据包匹配和归属改派共用；Storage 模型指纹显式包含存储键语义。保存复用同事务授权快照，最终版本和审计保留。React 分离唛头预览／保存，商品草稿身份使用 Symbol 与弱引用编号映射，复用既有精确计算、作用域命令和关联查询失效；服务器同步按 ID／版本判断，删除完整 JSON 快照包装。无依赖升级或旧库兼容，Rust／双库／Windows／PDF 集中验收及清理见[本批记录](./archive/2026-12/2026-12-17档案发票一致性与重构验收.md)。
 
 2026-12-15：OA 回执与目标校验独立于用例分发，React 复用按生成客户端推导的申请适配器。Storage 批读账号和单位授权，Engine 按事务构建候选目录；报表按字体分配两代短文本宽度缓存。标准库承担文件锁，Engine 的 `paths::disk_space` 通过 fs4 一次采集总量和可用量。React Router v7 直接使用 `react-router`。字体整形和 Linux 单实例的迁移见[本批记录](./archive/2026-12/2026-12-15回执依赖与空间治理.md)。
@@ -187,7 +189,7 @@ Tauri 是桌面宿主；浏览器与 Docker 不运行 Tauri 窗口。Node 只用
 
 2026-09-20 用户确认报表继续使用 **krilla + PDFium** 联动：`export-doc-report` 负责统一 V3 模型、排版和 krilla PDF 编码，隔离的 PDFium worker 负责已有 PDF 的预览、文字提取、OCR 页图及合并。HTML/Scriban 不作为报表模板运行时。当前原生包版本及逐项差距见[《Rust 与 C# 后端功能差距及修正方案》](./Rust与CSharp后端功能差距及修正方案.md)；封装/原生包升级单独验证和治理。
 
-当前使用 `pdfium-render 0.9.7`，显式启用 `pdfium_7881 + image_025 + thread_safe`，不启用 `dates`，原生包为 `160.0.8179`。各平台使用成品包独立验收，见[《PDFium 跨平台绑定与验收方案》](./PDFium跨平台绑定与验收方案.md)。
+当前使用 `pdfium-render 0.9.8`，显式启用 `pdfium_7881 + image_025 + thread_safe`，不启用 `dates`，原生包为 `160.0.8179`。各平台使用成品包独立验收，见[《PDFium 跨平台绑定与验收方案》](./PDFium跨平台绑定与验收方案.md)。
 
 2026-09-21 选择轻量原生路线，2026-09-23 收口为唯一 `.dtpl` 模板格式。六份默认模板按原版字段/布局生成可编辑结构化文档，预览与 PDF 共用 Rust 排版；不建设任意 HTML/CSS/Scriban 原生解释器。文件模板 API 返回可编辑 JSON，磁盘保持带校验的二进制容器，React 可视化设计器可直接打开。内部 schema 版本仍为 3，产品界面不附版本号。`export-doc-report` 的 Builtin 读取同一套 `.dtpl` 资产，没有另一套硬编码票面；默认引用也指向这些文件。六份匿名 PDF 已生成并检查，客户数据逐页签字与跨平台打印仍须独立验收，见[《模板与原版 PDF 验收方案》](./Rust统一V3模板与原版PDF验收方案.md)。
 
@@ -241,7 +243,7 @@ AppRoot／DataRoot 由组合根明确注入；便携版数据在包旁 App_Data�
 
 ## 版本与许可
 
-2026-12-15 项目锁定 Tauri `2.13.1`、tauri-build `2.8.1`、single-instance `2.5.5`、updater `2.14.1`；CLI 与前端 API 均为 `2.13.0`。Rust `1.100.1`、React `19.3.1`、Vite `8.4.0`，构建用 Node `26.13.1`。版本精确写入清单、锁文件及构建镜像；原生资源 PDFium `160.0.8179`、ONNX Runtime `1.32.0`。实际验证见[本批记录](./archive/2026-12/2026-12-15回执依赖与空间治理.md)。
+2026-12-23 项目锁定 Tauri `2.13.1`、tauri-build `2.8.1`、single-instance `2.5.5`（受管源码）、updater `2.14.1`；CLI `2.13.1`、前端 API `2.13.0`。Rust `1.100.1`、React `19.3.1`、Vite `8.4.5`、TypeScript `7.1.2`，构建用 Node `26.13.1`。原生资源 PDFium `160.0.8179`、ONNX Runtime `1.32.0`。选型和受管源码恢复条件见[依赖更新与安全检查](./依赖更新与安全检查.md)。
 
 依赖裁剪关闭未用的 Tauri 动态 ACL、tower-http limit feature，移除无引用的 serde 与 Engine 测试 tokio/lettre 声明。保留实际所需的平台显示、OCR、Excel、报表和网络能力。calamine 升至 `0.38.0`，保留上游仍缺少的 BIFF8 末行索引、稀疏／稠密范围分配及共享字符串／公式索引边界保护；供应源码仅保留库、清单、说明及许可。报表测量和 SVG 统一使用 HarfRust 0.16.2；usvg 0.51.0、受管 krilla-svg 和 Krilla 0.8.2 共用一条矢量输出路径。开发与测试统一使用行号调试信息，避免每份产物重复包含完整类型信息；Release 优化不变。
 
