@@ -151,8 +151,16 @@ mod tests {
         for path in baseline["paths"].as_object_mut().unwrap().values_mut() {
             for operation in path.as_object_mut().unwrap().values_mut() {
                 if let Some(id) = operation["operationId"].as_str().map(str::to_owned) {
-                    operation["x-exportdoc-timeout-seconds"] =
-                        serde_json::json!(crate::request_limits::seconds(&id));
+                    // Historical patches below require the original 30-second default.
+                    let seconds = crate::request_limits::seconds(&id);
+                    operation["x-exportdoc-timeout-seconds"] = if seconds
+                        == crate::request_limits::DEFAULT_SECONDS
+                        || crate::request_limits::BULK_IMPORT_OPERATIONS.contains(&id.as_str())
+                    {
+                        serde_json::json!(30)
+                    } else {
+                        serde_json::json!(seconds)
+                    };
                 }
             }
         }
@@ -330,6 +338,20 @@ mod tests {
         cohesive_refactor::apply(&mut baseline);
         refinement::apply(&mut baseline);
         download_mail::apply(&mut baseline);
+        baseline["x-exportdoc-default-timeout-seconds"] = serde_json::json!(60);
+        let mut changed = 0;
+        for path in baseline["paths"].as_object_mut().unwrap().values_mut() {
+            for op in path.as_object_mut().unwrap().values_mut() {
+                if op["x-exportdoc-timeout-seconds"] == 30 {
+                    let id = op["operationId"].as_str().unwrap();
+                    let bulk = crate::request_limits::BULK_IMPORT_OPERATIONS.contains(&id);
+                    op["x-exportdoc-timeout-seconds"] =
+                        serde_json::json!(if bulk { 600 } else { 60 });
+                    changed += 1;
+                }
+            }
+        }
+        assert_eq!(changed, 712);
         if let Some(change) = difference("contract", &document(), &baseline) {
             panic!("undeclared contract change: {change}");
         }

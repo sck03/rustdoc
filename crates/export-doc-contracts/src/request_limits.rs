@@ -1,4 +1,6 @@
 //! Execution budgets shared by the HTTP host and generated browser clients.
+pub const DEFAULT_SECONDS: u64 = 60;
+pub const BULK_IMPORT_SECONDS: u64 = 10 * 60;
 pub const TRANSFER_SECONDS: u64 = 24 * 60 * 60;
 pub const MAX_JSON_RESPONSE_BYTES: usize = 64 * 1024 * 1024;
 
@@ -65,6 +67,32 @@ pub fn execution_seconds(operation: &str) -> u64 {
         .expect("generated operation execution budget")
 }
 
+// Synchronous parsing and transactional writes only. Paging a preview and
+// starting a background restore do not perform the import themselves.
+pub(crate) const BULK_IMPORT_OPERATIONS: &[&str] = &[
+    "PreviewHsCodesImportFromPath",
+    "PreviewHsCodesImportUpload",
+    "CommitHsCodesImport",
+    "ImportHsCodeKnowledge",
+    "PreviewCrmCustomerImport",
+    "ImportCrmCustomers",
+    "PreviewSupplierImport",
+    "ImportSuppliers",
+    "PreviewSingleWindowReferenceCatalogExcelImport",
+    "ImportSingleWindowReferenceCatalogJson",
+    "UpdateSingleWindowReferenceCatalog",
+    "ResetSingleWindowReferenceCatalog",
+    "ImportReportTemplatePackage",
+    "UploadReportTemplatePackage",
+    "PreviewExcelImport",
+    "PreviewUploadedExcelImport",
+    "PreviewSingleWindowExcelImport",
+    "PreviewInvoiceTransferPackage",
+    "PreviewUploadedInvoiceTransferPackage",
+    "ImportInvoiceTransferPackage",
+    "ImportUploadedInvoiceTransferPackage",
+];
+
 pub fn seconds(operation: &str) -> u64 {
     match operation {
         "StageServerMigrationRestore"
@@ -82,7 +110,8 @@ pub fn seconds(operation: &str) -> u64 {
         "ReviewLetterOfCreditCompliance" => 125,
         "UploadOcrImage" | "RecognizeOcrImage" => 95,
         "SendEmail" | "TestEmailConnection" => 65,
-        _ => 30,
+        _ if BULK_IMPORT_OPERATIONS.contains(&operation) => BULK_IMPORT_SECONDS,
+        _ => DEFAULT_SECONDS,
     }
 }
 
@@ -108,6 +137,10 @@ mod tests {
     #[test]
     fn long_running_operations_publish_their_execution_budgets() {
         let document = crate::openapi::document();
+        assert_eq!(document["x-exportdoc-default-timeout-seconds"], 60);
+        for id in super::BULK_IMPORT_OPERATIONS {
+            assert_eq!(super::execution_seconds(id), 600, "{id}");
+        }
         assert_eq!(
             document["x-exportdoc-json-response-limit-bytes"],
             super::MAX_JSON_RESPONSE_BYTES
@@ -126,7 +159,15 @@ mod tests {
             );
         }
         for (id, expected) in [
-            ("getHealth", 30),
+            ("getHealth", 60),
+            ("getReadiness", 1),
+            ("PreviewUploadedOcrImage", 60),
+            ("ListHsCodeImportPreviewItems", 60),
+            ("RestorePostgreSqlPhysicalBackup", 60),
+            ("CommitHsCodesImport", 600),
+            ("ImportCrmCustomers", 600),
+            ("ImportSuppliers", 600),
+            ("UpdateSingleWindowReferenceCatalog", 600),
             ("UploadLetterOfCreditDocument", 600),
             ("ReviewLetterOfCreditCompliance", 125),
             ("RecognizeOcrImage", 95),

@@ -203,7 +203,19 @@ try {
     return originalTimeout(callback, delay, ...args);
   };
   try {
-    const budgetClient = createExportDocManagerApiClient({ baseUrl: "https://api.example.test", fetch: async url => new Response("{}", { headers: { "content-type": String(url).includes("/jobs/") ? "application/octet-stream" : "application/json" } }) });
+    const budgetClient = createExportDocManagerApiClient({ baseUrl: "https://api.example.test", fetch: async url => {
+      if (new URL(url).pathname === "/readyz") return new Response(null, { status: 204 });
+      return new Response("{}", { headers: { "content-type": String(url).includes("/jobs/") ? "application/octet-stream" : "application/json" } });
+    } });
+    await budgetClient.getHealth();
+    await budgetClient.getReadiness();
+    await budgetClient.previewHsCodesImportUpload({ fileName: "hs.xlsx", body: template });
+    await budgetClient.commitHsCodesImport({ body: {} }, { timeoutMs: undefined });
+    await budgetClient.importCrmCustomers({ body: {} });
+    await budgetClient.importSuppliers({ body: {} });
+    await budgetClient.updateSingleWindowReferenceCatalog({ body: {} });
+    await budgetClient.commitHsCodesImport({ body: {} }, { timeoutMs: 2345 });
+    assert.deepEqual(scheduledTimeouts.splice(0), [60000, 1000, 610000, 610000, 610000, 610000, 610000, 2345]);
     await budgetClient.uploadLetterOfCreditDocument({ fileName: "credit.pdf", body: template });
     await budgetClient.reviewLetterOfCreditCompliance({ body: {} });
     await budgetClient.recognizeOcrImage({ body: {} });
@@ -215,6 +227,9 @@ try {
     globalThis.setTimeout = originalTimeout;
   }
 
+  await assert.rejects(client.commitHsCodesImport({ body: {} }, { timeoutMs: 20 }), {
+    name: "TimeoutError", message: /核对处理回执或当前数据，避免重复提交/,
+  });
   const customCancellation = new AbortController();
   const cancellationReason = new Error("caller changed workspace");
   const customRequest = tokenClient.getHealth({ signal: customCancellation.signal });

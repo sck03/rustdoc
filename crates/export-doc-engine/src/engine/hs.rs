@@ -22,11 +22,13 @@ pub const EXAMPLES: &str = "hs-examples";
 pub const FEEDBACK: &str = "hs-feedback";
 pub const REPLACEMENTS: &str = "hs-replacements";
 pub const CANDIDATES: &str = "hs-candidates";
-#[derive(Clone, Copy, PartialEq, Eq)]
+// Carry the snapshot read by the caller in this transaction through the
+// versioned write and audit, without looking up the same record again.
 pub(super) enum SaveMode {
     Create,
-    Edit,
-    Import,
+    Edit(Value),
+    #[cfg(feature = "excel")]
+    Import(Option<Value>),
 }
 pub(super) use export_doc_contracts::hs_maintenance::MAX_BATCH;
 pub const OPERATIONS: &[Operation] = &[
@@ -157,7 +159,7 @@ pub fn handle(
             )
             .map_err(invalid)?;
             let mut body = contracts::dto(contracts::request(operation.id), body.clone());
-            if operation == UPDATE_HS_CODE {
+            let mode = if operation == UPDATE_HS_CODE {
                 let code = hs::code(read(parameters, "code")).map_err(invalid)?;
                 if hs::code(&text(&body, "code")).map_err(invalid)? != code {
                     return Err(invalid("不能通过编辑更改 HS 编码。"));
@@ -171,17 +173,11 @@ pub fn handle(
                     return Err(invalid("记录编号与编码不一致。"));
                 }
                 body["id"] = previous["id"].clone();
-            }
-            save_code(
-                tx,
-                actor,
-                &body,
-                if operation == CREATE_HS_CODE {
-                    SaveMode::Create
-                } else {
-                    SaveMode::Edit
-                },
-            )
+                SaveMode::Edit(previous)
+            } else {
+                SaveMode::Create
+            };
+            save_code(tx, actor, body, mode)
         }
         DELETE_HS_CODE | DELETE_HS_CODES_BATCH => {
             mutations::delete_codes(tx, actor, operation, parameters, query, body)
@@ -262,15 +258,13 @@ pub(super) fn annotate_year(row: &mut Value, year: i32) {
 pub(super) fn save_code(
     tx: &Connection,
     actor: &Actor,
-    body: &Value,
+    body: Value,
     mode: SaveMode,
 ) -> Result<Value> {
-    let managed = mode == SaveMode::Import;
-    let mut dto: ApiHsCodeDto = serde_json::from_value(contracts::project(
-        contracts::schema("ApiHsCodeDto"),
-        body.clone(),
-    ))
-    .map_err(|e| invalid(e.to_string()))?;
+    let expected = store::expected(&body);
+    let mut dto: ApiHsCodeDto =
+        serde_json::from_value(contracts::project(contracts::schema("ApiHsCodeDto"), body))
+            .map_err(|e| invalid(e.to_string()))?;
     hs::normalize(&mut dto).map_err(invalid)?;
     for date in [&dto.last_verified_at, &dto.update_time, &dto.observed_at]
         .into_iter()
@@ -278,22 +272,25 @@ pub(super) fn save_code(
     {
         timestamp::parse(date).map_err(|_| invalid("HS 验证时间须为包含时区的有效时间。"))?;
     }
-    let previous = tx.find_identity(CODES, &dto.code)?;
+    let (previous, managed) = match mode {
+        SaveMode::Create if dto.id != 0 => {
+            return Err(invalid("新建 HS 编码不能指定已有记录编号。"));
+        }
+        SaveMode::Create if tx.find_identity(CODES, &dto.code)?.is_some() => {
+            return Err(conflict("此 HS 编码已存在，请读取最新记录后编辑。"));
+        }
+        SaveMode::Create => (None, false),
+        SaveMode::Edit(previous) => (Some(previous), false),
+        #[cfg(feature = "excel")]
+        SaveMode::Import(previous) => (previous, true),
+    };
+    if previous.as_ref().is_some_and(|row| row["code"] != dto.code) {
+        return Err(invalid("记录编号与编码不一致。"));
+    }
     let record_id = previous
         .as_ref()
         .and_then(|r| r["id"].as_i64())
         .unwrap_or(0);
-    match mode {
-        SaveMode::Create if dto.id != 0 => {
-            return Err(invalid("新建 HS 编码不能指定已有记录编号。"));
-        }
-        SaveMode::Create if previous.is_some() => {
-            return Err(conflict("此 HS 编码已存在，请读取最新记录后编辑。"));
-        }
-        SaveMode::Edit if previous.is_none() => return Err(error(404, "HS 编码记录不存在。")),
-        SaveMode::Edit if dto.id != record_id => return Err(invalid("记录编号与编码不一致。")),
-        _ => {}
-    }
     if !managed
         && dto.status == "Active"
         && previous.as_ref().is_some_and(|row| {
@@ -337,8 +334,8 @@ pub(super) fn save_code(
             value.as_object_mut().unwrap().remove(field);
         }
     }
-    value["expectedVersion"] = json!(store::expected(body));
-    store::save(
+    value["expectedVersion"] = json!(expected);
+    store::save_revision(
         tx,
         CODES,
         record_id,
@@ -346,6 +343,8 @@ pub(super) fn save_code(
         Some(dto.code),
         actor,
         if record_id == 0 { "create" } else { "edit" },
+        None,
+        previous.as_ref(),
     )
 }
 pub fn ids(body: &Value) -> Result<BTreeSet<i64>> {

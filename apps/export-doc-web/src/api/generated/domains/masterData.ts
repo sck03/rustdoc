@@ -33,6 +33,7 @@ export default function createApi(transport: ApiTransport) {
   commitHsCodesImport(request: CommitHsCodesImportRequest, init?: ApiRequestInit): Promise<ApiHsCodeImportCommitResponse> {
     const path = "/api/master-data/hs-codes/import-commit";
     return transport.request<ApiHsCodeImportCommitResponse>("POST", path, {
+      timeoutMs: 610000,
       body: request.body,
       init,
     });
@@ -212,9 +213,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   exportHsCodeKnowledge(request: ExportHsCodeKnowledgeRequest = {}, init?: ApiRequestInit): Promise<Blob> {
-    init = { timeoutMs: 86400000, ...init };
     const path = "/api/master-data/hs-knowledge/export";
     return transport.request<Blob>("GET", path, {
+      timeoutMs: 86400000,
       response: { file: "application/vnd.exportdocmanager.hs-knowledge+zip" },
       query: {
         "since": request.since,
@@ -279,6 +280,7 @@ export default function createApi(transport: ApiTransport) {
   importHsCodeKnowledge(request: ImportHsCodeKnowledgeRequest, init?: ApiRequestInit): Promise<ApiHsCodeKnowledgeImportResponse> {
     const path = "/api/master-data/hs-knowledge/import";
     return transport.request<ApiHsCodeKnowledgeImportResponse>("POST", path, {
+      timeoutMs: 610000,
       body: request.body,
       init,
     });
@@ -424,6 +426,7 @@ export default function createApi(transport: ApiTransport) {
   previewHsCodesImportFromPath(request: PreviewHsCodesImportFromPathRequest, init?: ApiRequestInit): Promise<ApiHsCodeImportPreviewResponse> {
     const path = "/api/master-data/hs-codes/import-preview-path";
     return transport.request<ApiHsCodeImportPreviewResponse>("POST", path, {
+      timeoutMs: 610000,
       body: request.body,
       init,
     });
@@ -432,6 +435,7 @@ export default function createApi(transport: ApiTransport) {
   previewHsCodesImportUpload(request: PreviewHsCodesImportUploadRequest, init?: ApiRequestInit): Promise<ApiHsCodeImportPreviewResponse> {
     const path = "/api/master-data/hs-codes/import-preview-upload";
     return transport.request<ApiHsCodeImportPreviewResponse>("POST", path, {
+      timeoutMs: 610000,
       query: {
         "fileName": request.fileName,
         "mode": request.mode,

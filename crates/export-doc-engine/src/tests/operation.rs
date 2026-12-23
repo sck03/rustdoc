@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn committed_finalization_survives_cancel_and_preserves_partial_outcome() {
     let scope = OperationScope::new(Duration::from_secs(30));
-    scope.run(|| {
+    let result = scope.run_result(|| {
         scope.cancel();
         assert!(check().is_err());
         finish_committed("已提交", check).unwrap();
@@ -15,7 +15,9 @@ fn committed_finalization_survives_cancel_and_preserves_partial_outcome() {
         assert_eq!(failure.public_body("test")["outcome"], "PartiallyCommitted");
         assert!(failure.message.contains("文件库已切换"));
         assert!(check().is_err());
+        Err::<(), _>(failure)
     });
+    assert!(result.unwrap_err().partially_committed);
 }
 
 #[test]
@@ -67,7 +69,9 @@ fn result_boundary_preserves_cancellation_after_an_adapter_erases_the_error() {
             ..Default::default()
         })
     });
-    assert_eq!(result.unwrap_err().status, Some(504));
+    let error = result.unwrap_err();
+    assert_eq!(error.status, Some(504));
+    assert_eq!(error.public_body("cancel")["code"], "OPERATION_CANCELLED");
     check().unwrap(); // The caller's scope is restored on error too.
 }
 
@@ -79,7 +83,14 @@ fn expired_work_does_not_start_and_genuine_validation_errors_keep_their_category
         Ok(())
     });
     assert!(!started);
-    assert_eq!(result.unwrap_err().status, Some(504));
+    let error = result.unwrap_err();
+    assert_eq!(error.status, Some(504));
+    let body = error.public_body("timeout");
+    assert_eq!(body["code"], "OPERATION_TIMEOUT");
+    assert!(body["message"].as_str().unwrap().contains("执行超时"));
+    assert_eq!(body["outcome"], "Unknown");
+    assert_eq!(body["retryability"], "CheckReceipt");
+    assert_eq!(body["actions"][0], "QueryReceipt");
     let result: Result<(), ApiError> =
         OperationScope::new(Duration::from_secs(30)).run_result(|| {
             Err(ApiError {

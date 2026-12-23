@@ -74,9 +74,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   downloadReportTemplateFile(request: DownloadReportTemplateFileRequest, init?: ApiRequestInit): Promise<Blob> {
-    init = { timeoutMs: 86400000, ...init };
     const path = "/api/reports/templates/file/download";
     return transport.request<Blob>("POST", path, {
+      timeoutMs: 86400000,
       response: { file: "text/html" },
       body: request.body,
       init,
@@ -84,18 +84,18 @@ export default function createApi(transport: ApiTransport) {
   },
 
   downloadReportTemplatePackage(init?: ApiRequestInit): Promise<Blob> {
-    init = { timeoutMs: 86400000, ...init };
     const path = "/api/reports/templates/package/download";
     return transport.request<Blob>("POST", path, {
+      timeoutMs: 86400000,
       response: { file: "application/octet-stream" },
       init,
     });
   },
 
   downloadReportTemplateV3ImageResource(request: DownloadReportTemplateV3ImageResourceRequest, init?: ApiRequestInit): Promise<Blob> {
-    init = { timeoutMs: 86400000, ...init };
     const path = `/api/reports/templates/v3/resources/${encodePath(request.resourceId)}`;
     return transport.request<Blob>("GET", path, {
+      timeoutMs: 86400000,
       response: { file: "application/octet-stream" },
       init: {
         ...init,
@@ -153,6 +153,7 @@ export default function createApi(transport: ApiTransport) {
   importReportTemplatePackage(request: ImportReportTemplatePackageRequest, init?: ApiRequestInit): Promise<ApiReportTemplatePackageImportResponse> {
     const path = "/api/reports/templates/package/import";
     return transport.request<ApiReportTemplatePackageImportResponse>("POST", path, {
+      timeoutMs: 610000,
       body: request.body,
       init,
     });
@@ -447,6 +448,7 @@ export default function createApi(transport: ApiTransport) {
   uploadReportTemplatePackage(request: UploadReportTemplatePackageRequest, init?: ApiRequestInit): Promise<ApiReportTemplatePackageImportResponse> {
     const path = "/api/reports/templates/package/upload";
     return transport.request<ApiReportTemplatePackageImportResponse>("POST", path, {
+      timeoutMs: 610000,
       query: {
         "strategy": request.strategy,
         "fileName": request.fileName,

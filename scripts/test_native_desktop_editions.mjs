@@ -33,7 +33,10 @@ const output = path.resolve(process.env.EXPORTDOCMANAGER_DESKTOP_VALIDATION_OUTP
 fs.mkdirSync(output, { recursive: true });
 const openapi = JSON.parse(fs.readFileSync(path.join(repo, 'crates/export-doc-contracts/src/openapi.json'), 'utf8'));
 const operations = new Map(Object.entries(openapi.paths).flatMap(([url, methods]) =>
-  Object.entries(methods).filter(([, value]) => value.operationId).map(([method, value]) => [value.operationId, { url, method, parameters: value.parameters ?? [], request: value.requestBody?.content?.['application/json']?.schema }])));
+  Object.entries(methods).filter(([, value]) => value.operationId).map(([method, value]) => [value.operationId, {
+    url, method, parameters: value.parameters ?? [], request: value.requestBody?.content?.['application/json']?.schema,
+    timeoutMs: value['x-exportdoc-timeout-seconds'] * 1000,
+  }])));
 const results = [];
 const catalog = { ...productEditionCatalog.editions, ...productEditionCatalog.localTestEditions };
 const selected = process.argv[3] ? [process.argv[3]] : Object.keys(productEditionCatalog.editions);
@@ -170,7 +173,8 @@ for (const edition of selected) {
       assert(text.includes('行政与人事') && text.includes('申请与审批') && text.includes('通知与公告'));
       await verifyDesktopMaintenance({run,request,token:login.body.accessToken,businessDate:login.body.user.businessDate,cdp,output});
       await verifyDesktopListPagination({ run, request, token: login.body.accessToken, cdp, output });
-      await verifyDesktopDetailDesigner({ run, request, token: login.body.accessToken, cdp, output });
+      await verifyDesktopDetailDesigner({ run, request, token: login.body.accessToken, cdp, output,
+        previewTimeoutMs: operations.get('PreviewReportTemplateContent').timeoutMs });
       const invoice = await verifyDesktopConditionalReports({ run, request, token: login.body.accessToken, cdp, output });
       const { invoiceId } = await verifyDesktopEntryRows({ run, request, token: login.body.accessToken, cdp, output });
       await verifyDesktopSingleWindow({ run, cdp, output, token: login.body.accessToken, invoiceId });

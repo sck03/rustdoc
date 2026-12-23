@@ -35,9 +35,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   downloadContainerPackingPdf(request: DownloadContainerPackingPdfRequest, init?: ApiRequestInit): Promise<Blob> {
-    init = { timeoutMs: 86400000, ...init };
     const path = "/api/tools/container-packing/pdf/download";
     return transport.request<Blob>("POST", path, {
+      timeoutMs: 86400000,
       response: { file: "application/pdf" },
       body: request.body,
       init,
@@ -55,9 +55,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   importLetterOfCreditDocument(request: ImportLetterOfCreditDocumentRequest, init?: ApiRequestInit): Promise<ApiLetterOfCreditImportResponse> {
-    init = { timeoutMs: 610000, ...init };
     const path = "/api/tools/letter-of-credit/import";
     return transport.request<ApiLetterOfCreditImportResponse>("POST", path, {
+      timeoutMs: 610000,
       body: request.body,
       init,
     });
@@ -106,6 +106,7 @@ export default function createApi(transport: ApiTransport) {
   previewExcelImport(request: PreviewExcelImportRequest, init?: ApiRequestInit): Promise<ApiExcelImportPreviewResponse> {
     const path = "/api/tools/excel/import-preview";
     return transport.request<ApiExcelImportPreviewResponse>("POST", path, {
+      timeoutMs: 610000,
       body: request.body,
       init,
     });
@@ -130,6 +131,7 @@ export default function createApi(transport: ApiTransport) {
   previewUploadedExcelImport(request: PreviewUploadedExcelImportRequest, init?: ApiRequestInit): Promise<ApiExcelImportPreviewResponse> {
     const path = "/api/tools/excel/import-preview-upload";
     return transport.request<ApiExcelImportPreviewResponse>("POST", path, {
+      timeoutMs: 610000,
       query: {
         "fileName": request.fileName,
         "schemeName": request.schemeName,
@@ -149,18 +151,18 @@ export default function createApi(transport: ApiTransport) {
   },
 
   recognizeOcrImage(request: RecognizeOcrImageRequest, init?: ApiRequestInit): Promise<ApiOcrRecognizeImageResponse> {
-    init = { timeoutMs: 105000, ...init };
     const path = "/api/tools/ocr/recognize-image";
     return transport.request<ApiOcrRecognizeImageResponse>("POST", path, {
+      timeoutMs: 105000,
       body: request.body,
       init,
     });
   },
 
   reviewLetterOfCreditCompliance(request: ReviewLetterOfCreditComplianceRequest, init?: ApiRequestInit): Promise<ApiLetterOfCreditReviewResponse> {
-    init = { timeoutMs: 135000, ...init };
     const path = "/api/tools/letter-of-credit/review";
     return transport.request<ApiLetterOfCreditReviewResponse>("POST", path, {
+      timeoutMs: 135000,
       body: request.body,
       init,
     });
@@ -191,9 +193,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   sendEmail(request: SendEmailRequest, init?: ApiRequestInit): Promise<ApiEmailSendResponse> {
-    init = { timeoutMs: 75000, ...init };
     const path = "/api/tools/email/send";
     return transport.request<ApiEmailSendResponse>("POST", path, {
+      timeoutMs: 75000,
       body: request.body,
       init: {
         ...init,
@@ -268,9 +270,11 @@ export default function createApi(transport: ApiTransport) {
   },
 
   testEmailConnection(init?: ApiRequestInit): Promise<ApiEmailTestResponse> {
-    init = { timeoutMs: 75000, ...init };
     const path = "/api/tools/email/test-connection";
-    return transport.request<ApiEmailTestResponse>("POST", path, { init });
+    return transport.request<ApiEmailTestResponse>("POST", path, {
+      timeoutMs: 75000,
+      init,
+    });
   },
 
   uploadAndStartBookingSheetConvertDownloadJob(request: UploadAndStartBookingSheetConvertDownloadJobRequest, init?: ApiRequestInit): Promise<BackgroundJobSnapshot> {
@@ -293,9 +297,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   uploadLetterOfCreditDocument(request: UploadLetterOfCreditDocumentRequest, init?: ApiRequestInit): Promise<ApiLetterOfCreditImportResponse> {
-    init = { timeoutMs: 610000, ...init };
     const path = "/api/tools/letter-of-credit/import-upload";
     return transport.request<ApiLetterOfCreditImportResponse>("POST", path, {
+      timeoutMs: 610000,
       query: {
         "fileName": request.fileName,
       },
@@ -305,9 +309,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   uploadOcrImage(request: UploadOcrImageRequest, init?: ApiRequestInit): Promise<ApiOcrRecognizeImageResponse> {
-    init = { timeoutMs: 105000, ...init };
     const path = "/api/tools/ocr/recognize-image-upload";
     return transport.request<ApiOcrRecognizeImageResponse>("POST", path, {
+      timeoutMs: 105000,
       query: {
         "sourceName": request.sourceName,
         "sourceMimeType": request.sourceMimeType,

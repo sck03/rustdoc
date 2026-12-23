@@ -81,7 +81,16 @@ export function HsCodeToolsPanel({
   }, [client, disabled]);
 
   const importScope = `hs-import:${workspace}:${disabled}:${importMode}:${importSourceName}:${importEffectiveYear}`;
+  const previewHandlers = {
+    onSuccess: (response: ApiHsCodeImportPreviewResponse | null) => {
+      if (!response) return;
+      setImportPreview(response);
+      showSuccess("文件分析完成，请核对识别结果和数据变更后再确认导入。");
+    },
+    onError: (error: unknown) => showError(`税则预检：${readApiError(error)}`),
+  };
   const importPathMutation = useScopedMutation(importScope, client, {
+    ...previewHandlers,
     mutationFn: async (_: void, signal) => {
       const filePath = await selectExcelFile();
       signal.throwIfAborted();
@@ -95,15 +104,10 @@ export function HsCodeToolsPanel({
         },
       }, { signal });
     },
-    onSuccess: (response) => {
-      if (!response) return;
-      setImportPreview(response);
-      showSuccess("文件分析完成，请核对识别结果和数据变更后再确认导入。");
-    },
-    onError: (error) => showError(readApiError(error)),
   });
 
   const uploadImportMutation = useScopedMutation(importScope, client, {
+    ...previewHandlers,
     mutationFn: (file: File, signal) =>
       client.previewHsCodesImportUpload({
         fileName: file.name,
@@ -112,11 +116,6 @@ export function HsCodeToolsPanel({
         effectiveYear: parseImportYear(importEffectiveYear),
         body: file,
       }, { signal }),
-    onSuccess: (response) => {
-      setImportPreview(response);
-      showSuccess("文件分析完成，请核对识别结果和数据变更后再确认导入。");
-    },
-    onError: (error) => showError(readApiError(error)),
   });
 
   const commandScope = `hs-tools:${disabled}:${readOnlySearch}`;
@@ -128,7 +127,7 @@ export function HsCodeToolsPanel({
       setWorkspace(mode === "hub" ? "none" : mode);
     },
     refresh: onLocalDataChanged,
-    onError: (error) => showError(readApiError(error)),
+    onError: (error) => showError(`税则确认导入：${readApiError(error)}`),
   });
 
   const remoteHealthMutation = useScopedMutation(commandScope, client, {

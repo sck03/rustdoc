@@ -236,6 +236,8 @@ pub(super) fn document() -> Value {
     ]);
     document["x-exportdoc-json-response-limit-bytes"] =
         serde_json::json!(crate::request_limits::MAX_JSON_RESPONSE_BYTES);
+    document["x-exportdoc-default-timeout-seconds"] =
+        serde_json::json!(crate::request_limits::DEFAULT_SECONDS);
     document["components"]["schemas"] = serde_json::to_value(schemas).expect("native schemas");
     document["paths"] = serde_json::to_value(paths).expect("native operations");
     document

@@ -214,7 +214,7 @@ pub fn generate(document: &Value, operations: &[Operation<'_>]) -> Result<(Strin
             .unwrap();
         }
         let mut contract = json!({"policy":op.value["x-exportdoc-policy"], "office":op.value["x-exportdoc-office"], "parameters":op.value.get("parameters").cloned().unwrap_or(json!([])), "requestBody":op.value["requestBody"], "responses":op.value["responses"], "request":request, "response":response});
-        contract["timeoutSeconds"] = op.value["x-exportdoc-timeout-seconds"].clone();
+        contract["timeoutSeconds"] = op.timeout_seconds.into();
         contract["maxJsonResponseBytes"] =
             op.value["x-exportdoc-json-response-limit-bytes"].clone();
         contract["requiresProcessingSlot"] = op.value["x-exportdoc-processing-slot"].clone();

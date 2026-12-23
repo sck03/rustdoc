@@ -43,9 +43,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   uploadAndRestorePostgreSqlPhysicalBackup(request: UploadAndRestorePostgreSqlPhysicalBackupRequest, init?: ApiRequestInit): Promise<BackgroundJobSnapshot> {
-    init = { timeoutMs: 86400000, ...init };
     const path = "/api/postgresql-maintenance/backups/upload-restore";
     return transport.request<BackgroundJobSnapshot>("POST", path, {
+      timeoutMs: 86400000,
       body: request.body,
       init: {
         ...init,

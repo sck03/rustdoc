@@ -42,6 +42,43 @@ pub fn exercise(service: &NativeService, token: &str, day: &str) {
         "preview creation must return only the summary"
     );
     commit(&first).unwrap();
+
+    // The last row is in the second batch. Recreating it at the same version
+    // must roll back both the first batch and consumption of the preview.
+    let get = |code: &str| call(GET_HS_CODE, &[("code", code.into())], &[], None);
+    let original = get("9900987653").unwrap();
+    let mut batch = String::from("HS编码,商品名称\n");
+    for index in 0..200 {
+        batch.push_str(&format!("9800{index:06},批量新增\n"));
+    }
+    batch.push_str("9900987653,原名称\n");
+    let stale = preview(&batch);
+    assert_eq!(stale["addCount"], 200);
+    assert_eq!(stale["unchangedCount"], 1);
+    call(
+        DELETE_HS_CODE,
+        &[("id", original["id"].to_string())],
+        &[(
+            "expectedRowVersion",
+            original["rowVersion"].as_str().unwrap().into(),
+        )],
+        None,
+    )
+    .unwrap();
+    commit(&preview(csv)).unwrap();
+    let recreated = get("9900987653").unwrap();
+    assert_ne!(recreated["id"], original["id"]);
+    assert_eq!(recreated["rowVersion"], original["rowVersion"]);
+    let error = commit(&stale).unwrap_err();
+    assert_eq!(error.status, Some(409));
+    assert!(error.message.contains("9900987653"));
+    assert_eq!(get("9800000000").unwrap_err().status, Some(404));
+    let stale_path = [("token", stale["token"].as_str().unwrap().into())];
+    assert_eq!(
+        call(LIST_HS_CODE_IMPORT_PREVIEW_ITEMS, &stale_path, &[], None).unwrap()["totalCount"],
+        201
+    );
+
     let update = preview("HS编码,商品名称\n9900987653,新名称\n");
     let path = [("token", update["token"].as_str().unwrap().into())];
     let page = call(
@@ -80,7 +117,7 @@ pub fn exercise(service: &NativeService, token: &str, day: &str) {
     );
     let clear = preview("HS编码,商品名称,备注\n9900987653,新名称,\n");
     commit(&clear).unwrap();
-    let saved = call(GET_HS_CODE, &[("code", "9900987653".into())], &[], None).unwrap();
+    let saved = get("9900987653").unwrap();
     assert_eq!(saved["notes"], "");
     assert_eq!(saved["rebateRate"], "13%");
     assert_eq!(saved["elements"], "原要素");

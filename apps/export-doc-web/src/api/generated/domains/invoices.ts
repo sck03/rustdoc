@@ -49,9 +49,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   downloadInvoiceTransferPackage(request: DownloadInvoiceTransferPackageRequest, init?: ApiRequestInit): Promise<Blob> {
-    init = { timeoutMs: 86400000, ...init };
     const path = `/api/invoices/${encodePath(request.id)}/transfer-package/download`;
     return transport.request<Blob>("POST", path, {
+      timeoutMs: 86400000,
       response: { file: "application/octet-stream" },
       init,
     });
@@ -70,6 +70,7 @@ export default function createApi(transport: ApiTransport) {
   importInvoiceTransferPackage(request: ImportInvoiceTransferPackageRequest, init?: ApiRequestInit): Promise<ApiInvoiceTransferImportResponse> {
     const path = "/api/invoices/transfer-package/import";
     return transport.request<ApiInvoiceTransferImportResponse>("POST", path, {
+      timeoutMs: 610000,
       body: request.body,
       init,
     });
@@ -78,6 +79,7 @@ export default function createApi(transport: ApiTransport) {
   importUploadedInvoiceTransferPackage(request: ImportUploadedInvoiceTransferPackageRequest, init?: ApiRequestInit): Promise<ApiInvoiceTransferImportResponse> {
     const path = "/api/invoices/transfer-package/upload/import";
     return transport.request<ApiInvoiceTransferImportResponse>("POST", path, {
+      timeoutMs: 610000,
       query: {
         "fileName": request.fileName,
         "previewId": request.previewId,
@@ -117,6 +119,7 @@ export default function createApi(transport: ApiTransport) {
   previewInvoiceTransferPackage(request: PreviewInvoiceTransferPackageRequest, init?: ApiRequestInit): Promise<ApiInvoiceTransferPreviewResponse> {
     const path = "/api/invoices/transfer-package/preview";
     return transport.request<ApiInvoiceTransferPreviewResponse>("POST", path, {
+      timeoutMs: 610000,
       body: request.body,
       init,
     });
@@ -133,6 +136,7 @@ export default function createApi(transport: ApiTransport) {
   previewUploadedInvoiceTransferPackage(request: PreviewUploadedInvoiceTransferPackageRequest, init?: ApiRequestInit): Promise<ApiInvoiceTransferPreviewResponse> {
     const path = "/api/invoices/transfer-package/upload/preview";
     return transport.request<ApiInvoiceTransferPreviewResponse>("POST", path, {
+      timeoutMs: 610000,
       query: {
         "fileName": request.fileName,
       },
@@ -209,9 +213,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   uploadBusinessAttachment(request: UploadBusinessAttachmentRequest, init?: ApiRequestInit): Promise<BusinessAttachmentRecord> {
-    init = { timeoutMs: 86400000, ...init };
     const path = `/api/invoices/${encodePath(request.invoiceId)}/attachments`;
     return transport.request<BusinessAttachmentRecord>("POST", path, {
+      timeoutMs: 86400000,
       body: request.body,
       init,
     });

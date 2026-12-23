@@ -1,7 +1,7 @@
 //! A request's deadline and cancellation follow synchronous application work.
 //! Transactions check the scope before commit, including after a disconnected
 //! HTTP request has dropped its waiter.
-use crate::api::ApiError;
+use crate::api::{ApiError, ErrorCode};
 use std::{
     cell::RefCell,
     sync::{
@@ -141,7 +141,13 @@ impl OperationScope {
         self.run(|| {
             check()?;
             let result = operation();
-            check()?;
+            // A known partial commit is more informative than a late cancellation.
+            if !result
+                .as_ref()
+                .is_err_and(|error| error.partially_committed)
+            {
+                check()?;
+            }
             result
         })
     }
@@ -149,23 +155,29 @@ impl OperationScope {
 
 pub fn check() -> Result<(), ApiError> {
     CURRENT.with(|current| {
-        if current.borrow().as_ref().is_some_and(|scope| {
-            scope.cancelled.flag.load(Ordering::Acquire)
-                || scope
-                    .parents
-                    .iter()
-                    .any(|signal| signal.flag.load(Ordering::Acquire))
-                || Instant::now() >= scope.deadline
-        }) {
-            return Err(ApiError {
-                status: Some(504),
-                message: "操作已取消或超过时限，未提交后续修改。".into(),
-                code: None,
-                diagnostic: Some("cancelled-or-timeout"),
-                ..Default::default()
-            });
-        }
-        Ok(())
+        let current = current.borrow();
+        let Some(scope) = current.as_ref() else {
+            return Ok(());
+        };
+        let (code, reason, diagnostic) = if Instant::now() >= scope.deadline {
+            (ErrorCode::Timeout, "操作执行超时", "operation-timeout")
+        } else if scope.cancelled.flag.load(Ordering::Acquire)
+            || scope
+                .parents
+                .iter()
+                .any(|signal| signal.flag.load(Ordering::Acquire))
+        {
+            (ErrorCode::Cancelled, "操作已取消", "operation-cancelled")
+        } else {
+            return Ok(());
+        };
+        Err(ApiError {
+            status: Some(504),
+            message: format!("{reason}。如涉及写入，请先核对处理回执或当前数据，避免重复提交。"),
+            code: Some(code),
+            diagnostic: Some(diagnostic),
+            ..Default::default()
+        })
     })
 }
 

@@ -14,7 +14,9 @@ use serde_json::{Value, json};
 use std::{fs::File, time::Duration};
 use unicode_normalization::UnicodeNormalization;
 mod record_policy;
-pub(in crate::engine) use record_policy::{business_identity, party_identity};
+pub(in crate::engine) use record_policy::business_identity;
+#[cfg(feature = "invoice-transfer")]
+pub(in crate::engine) use record_policy::party_identity;
 pub(in crate::engine) mod sqlite_layout;
 
 pub struct Store {

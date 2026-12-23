@@ -36,9 +36,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   downloadRetainedFile(request: DownloadRetainedFileRequest, init?: ApiRequestInit): Promise<Blob> {
-    init = { timeoutMs: 86400000, ...init };
     const path = `/api/file-storage/retention/${encodePath(request.id)}/download`;
     return transport.request<Blob>("GET", path, {
+      timeoutMs: 86400000,
       response: { file: "application/octet-stream" },
       init: {
         ...init,
@@ -50,9 +50,11 @@ export default function createApi(transport: ApiTransport) {
   },
 
   getFileStorage(init?: ApiRequestInit): Promise<ApiFileStorageStatus> {
-    init = { timeoutMs: 130000, ...init };
     const path = "/api/file-storage";
-    return transport.request<ApiFileStorageStatus>("GET", path, { init });
+    return transport.request<ApiFileStorageStatus>("GET", path, {
+      timeoutMs: 130000,
+      init,
+    });
   },
 
   getFileStoragePolicy(init?: ApiRequestInit): Promise<ApiFileStoragePolicy> {
@@ -127,9 +129,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   updateFileStorageCredentials(request: UpdateFileStorageCredentialsRequest, init?: ApiRequestInit): Promise<ApiFileStorageCredentialsReceipt> {
-    init = { timeoutMs: 130000, ...init };
     const path = "/api/file-storage/credentials";
     return transport.request<ApiFileStorageCredentialsReceipt>("PUT", path, {
+      timeoutMs: 130000,
       body: request.body,
       init,
     });

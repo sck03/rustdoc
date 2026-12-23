@@ -41,9 +41,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   downloadBusinessAttachmentWithTicket(request: DownloadBusinessAttachmentWithTicketRequest, init?: ApiRequestInit): Promise<Blob> {
-    init = { timeoutMs: 86400000, ...init };
     const path = `/downloads/business-attachments/${encodePath(request.token)}`;
     return transport.request<Blob>("GET", path, {
+      timeoutMs: 86400000,
       response: { file: "application/octet-stream" },
       init: {
         ...init,
@@ -55,9 +55,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   downloadJobResultWithTicket(request: DownloadJobResultWithTicketRequest, init?: ApiRequestInit): Promise<Blob> {
-    init = { timeoutMs: 86400000, ...init };
     const path = `/downloads/jobs/${encodePath(request.token)}`;
     return transport.request<Blob>("GET", path, {
+      timeoutMs: 86400000,
       response: { file: "application/octet-stream" },
       init: {
         ...init,
@@ -69,9 +69,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   downloadOfficeFileWithTicket(request: DownloadOfficeFileWithTicketRequest, init?: ApiRequestInit): Promise<Blob> {
-    init = { timeoutMs: 86400000, ...init };
     const path = `/downloads/office/${encodePath(request.token)}`;
     return transport.request<Blob>("GET", path, {
+      timeoutMs: 86400000,
       response: { file: "application/octet-stream" },
       init: {
         ...init,
@@ -83,9 +83,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   downloadPostgreSqlPhysicalBackupWithTicket(request: DownloadPostgreSqlPhysicalBackupWithTicketRequest, init?: ApiRequestInit): Promise<Blob> {
-    init = { timeoutMs: 86400000, ...init };
     const path = `/downloads/postgresql-backups/${encodePath(request.token)}`;
     return transport.request<Blob>("GET", path, {
+      timeoutMs: 86400000,
       response: { file: "application/octet-stream" },
       init: {
         ...init,
@@ -97,9 +97,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   downloadRetainedFileWithTicket(request: DownloadRetainedFileWithTicketRequest, init?: ApiRequestInit): Promise<Blob> {
-    init = { timeoutMs: 86400000, ...init };
     const path = `/downloads/retained-files/${encodePath(request.token)}`;
     return transport.request<Blob>("GET", path, {
+      timeoutMs: 86400000,
       response: { file: "application/octet-stream" },
       init: {
         ...init,
@@ -196,6 +196,7 @@ export default function createApi(transport: ApiTransport) {
   getLiveness(init?: ApiRequestInit): Promise<void> {
     const path = "/livez";
     return transport.request<void>("GET", path, {
+      timeoutMs: 1000,
       response: 'empty',
       init,
     });
@@ -204,6 +205,7 @@ export default function createApi(transport: ApiTransport) {
   getReadiness(init?: ApiRequestInit): Promise<void> {
     const path = "/readyz";
     return transport.request<void>("GET", path, {
+      timeoutMs: 1000,
       response: 'empty',
       init,
     });
@@ -212,6 +214,7 @@ export default function createApi(transport: ApiTransport) {
   headLiveness(init?: ApiRequestInit): Promise<void> {
     const path = "/livez";
     return transport.request<void>("HEAD", path, {
+      timeoutMs: 1000,
       response: 'empty',
       init,
     });
@@ -220,6 +223,7 @@ export default function createApi(transport: ApiTransport) {
   headReadiness(init?: ApiRequestInit): Promise<void> {
     const path = "/readyz";
     return transport.request<void>("HEAD", path, {
+      timeoutMs: 1000,
       response: 'empty',
       init,
     });

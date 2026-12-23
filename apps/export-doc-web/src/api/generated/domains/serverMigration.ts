@@ -28,9 +28,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   stageServerMigrationRestore(request: StageServerMigrationRestoreRequest, init?: ApiRequestInit): Promise<BackgroundJobSnapshot> {
-    init = { timeoutMs: 86400000, ...init };
     const path = "/api/server-migration/restore";
     return transport.request<BackgroundJobSnapshot>("POST", path, {
+      timeoutMs: 86400000,
       body: request.body,
       init: {
         ...init,

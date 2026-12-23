@@ -44,6 +44,7 @@ fn complete_contract_preserves_types_requests_runtime_and_endpoint_metadata() {
                 let projected = &operations[text(&op["operationId"])];
                 for (source, target) in [
                     ("x-exportdoc-policy", "policy"),
+                    ("x-exportdoc-timeout-seconds", "timeoutSeconds"),
                     ("responses", "responses"),
                     ("requestBody", "requestBody"),
                     (
@@ -63,6 +64,7 @@ fn multipart_binary_headers_defaults_and_nullable_items_are_preserved() {
     let mut doc = export_doc_contracts::openapi::document();
     doc["paths"] = json!({"/files/{id}": {"post": {
         "operationId":"uploadFile", "x-exportdoc-policy":{"requiresAuthentication":true},
+        "x-exportdoc-timeout-seconds":600,
         "parameters":[{"name":"id","in":"path","schema":{"type":"string"}},{"name":"X-Revision","in":"header","required":true,"schema":{"type":"integer"}}],
         "requestBody":{"required":true,"content":{"multipart/form-data":{}}},
         "responses":{"200":{"content":{"application/pdf":{"schema":{"type":"string","format":"binary"}}}}}
@@ -71,6 +73,7 @@ fn multipart_binary_headers_defaults_and_nullable_items_are_preserved() {
     doc["x-exportdoc-shared-schemas"] = json!(["Example"]);
     let generated = generate(&doc).unwrap();
     for expected in [
+        "timeoutMs: 610000",
         "body: FormData;",
         "Promise<Blob>",
         "encodePath(request.id)",
@@ -126,8 +129,7 @@ fn invalid_references_duplicate_names_and_missing_security_fail_closed() {
     doc["x-exportdoc-shared-schemas"] = json!(["Missing"]);
     assert!(generate(&doc).is_err());
     let mut doc = original.clone();
-    let operation =
-        json!({"operationId":"same", "x-exportdoc-policy":{"requiresAuthentication":true}});
+    let operation = json!({"operationId":"same", "x-exportdoc-policy":{"requiresAuthentication":true}, "x-exportdoc-timeout-seconds":60});
     doc["paths"] = json!({"/a":{"get":operation},"/b":{"post":operation}});
     assert!(generate(&doc).is_err());
     let mut doc = original.clone();
@@ -136,4 +138,22 @@ fn invalid_references_duplicate_names_and_missing_security_fail_closed() {
     let mut doc = original;
     doc["x-exportdoc-permissions"] = Value::Null;
     assert!(generate(&doc).is_err());
+}
+
+#[test]
+fn invalid_timeouts_identify_the_source_before_projection() {
+    let mut doc = json!({"openapi":"3.1.0", "components":{"schemas":{}}, "paths":{
+        "/import":{"post":{"operationId":"importRows", "x-exportdoc-policy":{}}}
+    }});
+    let fails_at = |doc: &Value, scope: &str| {
+        let error = generate(doc).err().expect("invalid timeout").to_string();
+        assert!(error.contains(scope), "{error}");
+    };
+    fails_at(&doc, "API default");
+    doc["x-exportdoc-default-timeout-seconds"] = json!(60);
+    fails_at(&doc, "importRows");
+    for invalid in [0, 86401] {
+        doc["paths"]["/import"]["post"]["x-exportdoc-timeout-seconds"] = json!(invalid);
+        fails_at(&doc, "importRows");
+    }
 }

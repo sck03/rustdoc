@@ -17,15 +17,19 @@ use std::{
 pub struct Sqlite {
     connection: RefCell<SqliteConnection>,
 }
-// Relational projections are compiled once per connection. Bound parameters
+// Repeated reads and writes are compiled once per connection. Bound parameters
 // remain per-call, and rusqlite invalidates statements when the schema changes.
 trait CachedQuery {
+    fn execute_cached(&self, sql: &str, values: impl rusqlite::Params) -> rusqlite::Result<usize>;
     fn query_cached<T, P, F>(&self, sql: &str, values: P, map: F) -> rusqlite::Result<T>
     where
         P: rusqlite::Params,
         F: FnOnce(&rusqlite::Row<'_>) -> rusqlite::Result<T>;
 }
 impl CachedQuery for SqliteConnection {
+    fn execute_cached(&self, sql: &str, values: impl rusqlite::Params) -> rusqlite::Result<usize> {
+        self.prepare_cached(sql)?.execute(values)
+    }
     fn query_cached<T, P, F>(&self, sql: &str, values: P, map: F) -> rusqlite::Result<T>
     where
         P: rusqlite::Params,
@@ -490,7 +494,12 @@ impl Adapter for Sqlite {
             let b = stored.as_ref();
             let id = {
                 let c = self.connection.borrow();
-                c.execute("INSERT INTO records(kind,identity,version,owner_id,company,department,body,hs_search) VALUES(?1,?2,?3,?4,?5,?6,?7,?8)",params![r.kind,r.identity,b["versionNumber"].as_i64(),b["ownerUserId"].as_i64(),b["companyScope"].as_str().unwrap_or(""),b["departmentId"].as_str().unwrap_or(""),serde_json::to_string(b)?,crate::hs_query::search_document(r.kind,b)])?;
+                c.execute_cached(
+                    "INSERT INTO records(kind,identity,version,owner_id,company,department,body,hs_search) VALUES(?1,?2,?3,?4,?5,?6,?7,?8)",
+                    params![r.kind, r.identity, b["versionNumber"].as_i64(), b["ownerUserId"].as_i64(),
+                        b["companyScope"].as_str().unwrap_or(""), b["departmentId"].as_str().unwrap_or(""),
+                        serde_json::to_string(b)?, crate::hs_query::search_document(r.kind, b)],
+                )?;
                 c.last_insert_rowid()
             };
             crate::record_projection::persist(self, id, r.kind, r.body)?;
@@ -501,7 +510,13 @@ impl Adapter for Sqlite {
         crate::record_projection::atomic(self, r.kind, || {
             let stored = crate::record_projection::document(r.kind, r.body);
             let b = stored.as_ref();
-            let changed=self.connection.borrow().execute("UPDATE records SET identity=?1,version=?2,body=?3,owner_id=?4,company=?5,department=?6,hs_search=?10 WHERE kind=?7 AND id=?8 AND version=?9",params![r.identity,b["versionNumber"].as_i64(),serde_json::to_string(b)?,b["ownerUserId"].as_i64(),b["companyScope"].as_str().unwrap_or(""),b["departmentId"].as_str().unwrap_or(""),r.kind,id,expected,crate::hs_query::search_document(r.kind,b)])?==1;
+            let changed = self.connection.borrow().execute_cached(
+                "UPDATE records SET identity=?1,version=?2,body=?3,owner_id=?4,company=?5,department=?6,hs_search=?10 WHERE kind=?7 AND id=?8 AND version=?9",
+                params![r.identity, b["versionNumber"].as_i64(), serde_json::to_string(b)?,
+                    b["ownerUserId"].as_i64(), b["companyScope"].as_str().unwrap_or(""),
+                    b["departmentId"].as_str().unwrap_or(""), r.kind, id, expected,
+                    crate::hs_query::search_document(r.kind, b)],
+            )? == 1;
             if changed {
                 crate::record_projection::persist(self, id, r.kind, r.body)?;
             }
@@ -510,14 +525,14 @@ impl Adapter for Sqlite {
     }
     fn set_body(&self, id: i64, body: &Value) -> Result<()> {
         let kind: String = self.connection.borrow().query_cached(
-            "SELECT kind FROM record_rows WHERE id=?1",
+            "SELECT kind FROM records WHERE id=?1",
             [id],
             |row| row.get(0),
         )?;
         crate::record_projection::atomic(self, &kind, || {
             let stored = crate::record_projection::document(&kind, body);
             let body = stored.as_ref();
-            if self.connection.borrow().execute(
+            if self.connection.borrow().execute_cached(
                 "UPDATE records SET body=?1,hs_search=?3 WHERE id=?2",
                 params![
                     serde_json::to_string(body)?,
@@ -544,9 +559,9 @@ impl Adapter for Sqlite {
     fn append_audit_details(&self, a: &AuditWrite<'_>, details: &Value) -> Result<()> {
         let mut connection = self.connection.borrow_mut();
         let transaction = connection.savepoint()?;
-        transaction.execute("INSERT INTO history(kind,record_id,version,action,actor_id,occurred_at,note) VALUES(?1,?2,?3,?4,?5,?6,?7)",
+        transaction.execute_cached("INSERT INTO history(kind,record_id,version,action,actor_id,occurred_at,note) VALUES(?1,?2,?3,?4,?5,?6,?7)",
             params![a.kind,a.record_id,a.version,a.action,a.actor_id,a.occurred_at,a.note])?;
-        transaction.execute("INSERT INTO audit_logs(kind,record_id,version,action,actor_id,occurred_at,body) VALUES(?1,?2,?3,?4,?5,?6,?7)",
+        transaction.execute_cached("INSERT INTO audit_logs(kind,record_id,version,action,actor_id,occurred_at,body) VALUES(?1,?2,?3,?4,?5,?6,?7)",
             params![a.kind,a.record_id,a.version,a.action,a.actor_id,a.occurred_at,serde_json::to_string(details)?])?;
         transaction.commit()?;
         Ok(())

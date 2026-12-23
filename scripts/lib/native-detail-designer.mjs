@@ -5,9 +5,10 @@ import { waitFor } from './web-runtime-smoke-common.mjs';
 import { verifyInvoiceCanvasAlignment } from './report-designer-canvas-geometry-ui.mjs';
 import { doubleClickDesignerNode } from './report-designer-pointer-ui.mjs';
 
-export async function verifyDesktopDetailDesigner({ run, request, token, cdp, output }) {
-  const wait = async expression => {
-    try { await waitFor(() => run(expression), 30000, 'Desktop detail designer timed out'); }
+export async function verifyDesktopDetailDesigner({ run, request, token, cdp, output, previewTimeoutMs }) {
+  assert(Number.isSafeInteger(previewTimeoutMs) && previewTimeoutMs > 0, 'Missing template preview budget');
+  const wait = async (expression, timeoutMs = 30000) => {
+    try { await waitFor(() => run(expression), timeoutMs, 'Desktop detail designer timed out'); }
     catch (error) { throw new Error(`${error.message}: ${expression}\n${await run('document.body.innerText')}`); }
   };
   const catalog = await request('ListReportTemplates', token);
@@ -43,14 +44,14 @@ export async function verifyDesktopDetailDesigner({ run, request, token, cdp, ou
   assert.equal(savedTable.columns[0].title, '桌面货物说明\nDescription');
   assert.deepEqual(savedTable.summaryRow, table.block.summaryRow);
   await run("[...document.querySelectorAll('[role=tab]')].find(node=>node.textContent.trim()==='预览').click(); true");
-  await wait("Boolean(document.querySelector('iframe[title=模板预览]')?.srcdoc.includes('桌面货物说明'))");
+  await wait("Boolean(document.querySelector('iframe[title=模板预览]')?.srcdoc.includes('桌面货物说明'))", previewTimeoutMs);
   await verifyPreviewGeometry(cdp, '.report-page');
   await run('window.scrollTo(0,0); document.activeElement?.blur(); true');
   await captureScreenshot(cdp, path.join(output, 'Full-detail-native-preview.png'), { captureBeyondViewport: false });
   await run("const select=[...document.querySelectorAll('select')].find(node=>[...node.options].some(option=>option.value==='PdfPage'));select.value='PdfPage';select.dispatchEvent(new Event('change',{bubbles:true}));true");
   await wait("Boolean([...document.querySelectorAll('[role=tab]')].find(node=>node.textContent.trim()==='预览'&&!node.disabled))");
   await run("[...document.querySelectorAll('[role=tab]')].find(node=>node.textContent.trim()==='预览').click(); true");
-  await wait("Boolean(document.querySelector('iframe[title=模板预览]')?.srcdoc.includes('data:image/png;base64,'))");
+  await wait("Boolean(document.querySelector('iframe[title=模板预览]')?.srcdoc.includes('data:image/png;base64,'))", previewTimeoutMs);
   await verifyPreviewGeometry(cdp, 'img');
   await run('window.scrollTo(0,0); document.activeElement?.blur(); true');
   await captureScreenshot(cdp, path.join(output, 'Full-detail-pdf-preview.png'), { captureBeyondViewport: false });

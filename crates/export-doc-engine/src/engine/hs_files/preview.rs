@@ -1,5 +1,6 @@
 //! Tariff reconciliation has no database writes; replacement names are indexed once.
 use super::*;
+use serde::Deserialize;
 
 pub(super) struct Input<'a> {
     pub table: &'a export_doc_excel::TableData,
@@ -51,7 +52,7 @@ pub(super) fn items(
         item["sourceName"] = json!(input.source);
         item["effectiveYear"] = json!(input.year);
         item["lastVerifiedAt"] = json!(input.verified_at);
-        let parsed: Result<ApiHsCodeDto> = serde_json::from_value(item.clone())
+        let parsed: Result<ApiHsCodeDto> = ApiHsCodeDto::deserialize(&item)
             .map_err(|cause| invalid(cause.to_string()))
             .and_then(|mut dto| {
                 rules::normalize(&mut dto).map_err(invalid)?;
@@ -73,7 +74,6 @@ pub(super) fn items(
                         change = "Unchanged";
                     }
                 }
-                seen.insert(dto.code.clone(), (facts.clone(), rules::text(&dto.name)));
                 if let Some(old) = existing.get(&dto.code) {
                     let old = serde_json::to_value(old)?;
                     item["id"] = old["id"].clone();
@@ -99,9 +99,16 @@ pub(super) fn items(
                         };
                     }
                 }
+                seen.insert(dto.code, (facts, rules::text(&dto.name)));
             }
         }
-        items.push(json!({"changeType":change,"rowNumber":index+input.table.first_row,"item":item,"changes":changed,"replacementCandidates":[],"message":message}));
+        let mut entry = json!({
+            "changeType": change, "rowNumber": index + input.table.first_row,
+            "replacementCandidates": [], "message": message,
+        });
+        entry["item"] = item;
+        entry["changes"] = Value::Array(changed);
+        items.push(entry);
     }
     if items.is_empty() {
         return Err(invalid("税则文件没有可读取的明细。"));

@@ -47,9 +47,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   downloadAnnouncementAttachment(request: DownloadAnnouncementAttachmentRequest, init?: ApiRequestInit): Promise<Blob> {
-    init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/announcements/${encodePath(request.id)}/attachments/${encodePath(request.attachmentId)}`;
     return transport.request<Blob>("GET", path, {
+      timeoutMs: 86400000,
       response: { file: "application/octet-stream" },
       init: {
         ...init,
@@ -148,9 +148,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   uploadAnnouncementAttachment(request: UploadAnnouncementAttachmentRequest, init?: ApiRequestInit): Promise<Announcement> {
-    init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/announcements/${encodePath(request.id)}/attachments`;
     return transport.request<Announcement>("POST", path, {
+      timeoutMs: 86400000,
       body: request.body,
       init,
     });

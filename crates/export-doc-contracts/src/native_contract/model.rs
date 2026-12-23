@@ -313,7 +313,7 @@ pub fn ep(
                 .max()
                 .unwrap_or(crate::request_limits::MAX_JSON_RESPONSE_BYTES),
             timeout_seconds: if matches!(id, "PreviewOcrImage" | "PreviewUploadedOcrImage") {
-                30
+                crate::request_limits::DEFAULT_SECONDS
             } else if responses.values().any(|response| {
                 response
                     .content

@@ -113,9 +113,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   exportSuppliers(request: ExportSuppliersRequest = {}, init?: ApiRequestInit): Promise<Blob> {
-    init = { timeoutMs: 86400000, ...init };
     const path = "/api/suppliers/export";
     return transport.request<Blob>("GET", path, {
+      timeoutMs: 86400000,
       response: { file: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
       query: {
         "keyword": request.keyword,
@@ -155,6 +155,7 @@ export default function createApi(transport: ApiTransport) {
   importSuppliers(request: ImportSuppliersRequest, init?: ApiRequestInit): Promise<ApiSupplierImportResultDto> {
     const path = "/api/suppliers/import";
     return transport.request<ApiSupplierImportResultDto>("POST", path, {
+      timeoutMs: 610000,
       body: request.body,
       init,
     });
@@ -174,6 +175,7 @@ export default function createApi(transport: ApiTransport) {
   previewSupplierImport(request: PreviewSupplierImportRequest, init?: ApiRequestInit): Promise<ApiSupplierImportPreviewDto> {
     const path = "/api/suppliers/import/preview";
     return transport.request<ApiSupplierImportPreviewDto>("POST", path, {
+      timeoutMs: 610000,
       query: {
         "fileName": request.fileName,
       },

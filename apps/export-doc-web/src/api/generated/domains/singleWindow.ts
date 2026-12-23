@@ -64,9 +64,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   downloadAgentConsignmentSubmitPackage(request: DownloadAgentConsignmentSubmitPackageRequest, init?: ApiRequestInit): Promise<Blob> {
-    init = { timeoutMs: 86400000, ...init };
     const path = `/api/single-window/acd/${encodePath(request.sourceId)}/submit-package/download`;
     return transport.request<Blob>("POST", path, {
+      timeoutMs: 86400000,
       response: { file: "application/octet-stream" },
       body: request.body,
       init,
@@ -74,9 +74,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   downloadCustomsCooSubmitPackage(request: DownloadCustomsCooSubmitPackageRequest, init?: ApiRequestInit): Promise<Blob> {
-    init = { timeoutMs: 86400000, ...init };
     const path = `/api/single-window/coo/${encodePath(request.sourceId)}/submit-package/download`;
     return transport.request<Blob>("POST", path, {
+      timeoutMs: 86400000,
       response: { file: "application/octet-stream" },
       body: request.body,
       init,
@@ -144,6 +144,7 @@ export default function createApi(transport: ApiTransport) {
   importSingleWindowReferenceCatalogJson(request: ImportSingleWindowReferenceCatalogJsonRequest, init?: ApiRequestInit): Promise<ApiSingleWindowReferenceCatalogSaveResponse> {
     const path = "/api/single-window/reference-catalog/import-json";
     return transport.request<ApiSingleWindowReferenceCatalogSaveResponse>("POST", path, {
+      timeoutMs: 610000,
       query: {
         "expectedRevision": request.expectedRevision,
       },
@@ -201,6 +202,7 @@ export default function createApi(transport: ApiTransport) {
   previewSingleWindowExcelImport(request: PreviewSingleWindowExcelImportRequest, init?: ApiRequestInit): Promise<ApiSingleWindowExcelImportPreviewResponse> {
     const path = "/api/single-window/sources/excel/preview";
     return transport.request<ApiSingleWindowExcelImportPreviewResponse>("POST", path, {
+      timeoutMs: 610000,
       query: {
         "fileName": request.fileName,
         "schemeName": request.schemeName,
@@ -213,6 +215,7 @@ export default function createApi(transport: ApiTransport) {
   previewSingleWindowReferenceCatalogExcelImport(request: PreviewSingleWindowReferenceCatalogExcelImportRequest, init?: ApiRequestInit): Promise<ApiSingleWindowReferenceCatalogExcelImportPreviewResponse> {
     const path = "/api/single-window/reference-catalog/excel/preview";
     return transport.request<ApiSingleWindowReferenceCatalogExcelImportPreviewResponse>("POST", path, {
+      timeoutMs: 610000,
       query: {
         "fileName": request.fileName,
         "catalogKey": request.catalogKey,
@@ -245,6 +248,7 @@ export default function createApi(transport: ApiTransport) {
   resetSingleWindowReferenceCatalog(request: ResetSingleWindowReferenceCatalogRequest, init?: ApiRequestInit): Promise<ApiSingleWindowReferenceCatalogSaveResponse> {
     const path = "/api/single-window/reference-catalog";
     return transport.request<ApiSingleWindowReferenceCatalogSaveResponse>("DELETE", path, {
+      timeoutMs: 610000,
       query: {
         "expectedRevision": request.expectedRevision,
       },
@@ -340,6 +344,7 @@ export default function createApi(transport: ApiTransport) {
   updateSingleWindowReferenceCatalog(request: UpdateSingleWindowReferenceCatalogRequest, init?: ApiRequestInit): Promise<ApiSingleWindowReferenceCatalogSaveResponse> {
     const path = "/api/single-window/reference-catalog";
     return transport.request<ApiSingleWindowReferenceCatalogSaveResponse>("PUT", path, {
+      timeoutMs: 610000,
       body: request.body,
       init,
     });

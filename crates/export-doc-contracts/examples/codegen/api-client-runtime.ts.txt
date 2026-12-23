@@ -52,7 +52,7 @@ export class ExportDocManagerApiClient {
     this.baseUrl = `${options.baseUrl.replace(/\/+$/, "")}/`;
     this.accessToken = options.accessToken;
     this.desktopAccessToken = options.desktopAccessToken;
-    this.defaultTimeoutMs = normalizeTimeout(options.defaultTimeoutMs ?? 60_000);
+    this.defaultTimeoutMs = normalizeTimeout(options.defaultTimeoutMs ?? DEFAULT_TIMEOUT_MS);
     if (typeof options.fetch === "function") {
       this.fetchImpl = options.fetch;
     } else if (typeof globalThis.fetch === "function") {
@@ -99,10 +99,10 @@ export class ExportDocManagerApiClient {
   private async request<T>(
     method: string,
     path: string,
-    options: { query?: Record<string, QueryValue>; body?: unknown; init?: ApiRequestInit; response?: 'empty' | 'text' | { file: string } } = {},
+    options: { query?: Record<string, QueryValue>; body?: unknown; init?: ApiRequestInit; timeoutMs?: number; response?: 'empty' | 'text' | { file: string } } = {},
   ): Promise<T> {
     const { headers: initHeaders, body: _ignoredBody, signal: callerSignal, timeoutMs, maxBlobBytes, ...restInit } = options.init ?? {};
-    const timeout = createRequestTimeout(callerSignal, timeoutMs ?? this.defaultTimeoutMs);
+    const timeout = createRequestTimeout(callerSignal, timeoutMs ?? options.timeoutMs ?? this.defaultTimeoutMs, method);
     try {
       this.checkCurrent?.();
       const headers = new Headers(initHeaders);
@@ -250,13 +250,16 @@ async function awaitWithSignal<T>(value: PromiseLike<T> | T, signal: AbortSignal
   });
 }
 
-function createRequestTimeout(callerSignal: AbortSignal | null | undefined, timeoutMs: number): { signal?: AbortSignal; dispose: () => void } {
+function createRequestTimeout(callerSignal: AbortSignal | null | undefined, timeoutMs: number, method: string): { signal?: AbortSignal; dispose: () => void } {
   const normalizedTimeout = normalizeTimeout(timeoutMs);
   if (normalizedTimeout === 0) {
     return { signal: callerSignal ?? undefined, dispose: () => undefined };
   }
   const timeoutController = new AbortController();
-  const timeoutId = setTimeout(() => timeoutController.abort(new DOMException("请求超过等待时限，请检查操作结果后重试。", "TimeoutError")), normalizedTimeout);
+  const timeoutId = setTimeout(() => {
+    const action = method === "GET" || method === "HEAD" ? "请检查连接后重新查询。" : "请先核对处理回执或当前数据，避免重复提交。";
+    timeoutController.abort(new DOMException(`等待服务器响应超过 ${normalizedTimeout / 1000} 秒。${action}`, "TimeoutError"));
+  }, normalizedTimeout);
   const signals = [callerSignal, timeoutController.signal].filter((signal): signal is AbortSignal => Boolean(signal));
   if (signals.length === 1) {
     return { signal: signals[0], dispose: () => clearTimeout(timeoutId) };

@@ -42,9 +42,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   downloadPersonnelAttachment(request: DownloadPersonnelAttachmentRequest, init?: ApiRequestInit): Promise<Blob> {
-    init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/people/${encodePath(request.id)}/attachments/${encodePath(request.attachmentId)}`;
     return transport.request<Blob>("GET", path, {
+      timeoutMs: 86400000,
       response: { file: "application/octet-stream" },
       init: {
         ...init,
@@ -61,9 +61,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   getPersonnelAvatar(request: GetPersonnelAvatarRequest, init?: ApiRequestInit): Promise<Blob> {
-    init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/people/${encodePath(request.id)}/avatar`;
     return transport.request<Blob>("GET", path, {
+      timeoutMs: 86400000,
       response: { file: "application/octet-stream" },
       init: {
         ...init,
@@ -91,9 +91,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   getPersonnelImage(request: GetPersonnelImageRequest, init?: ApiRequestInit): Promise<Blob> {
-    init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/people/${encodePath(request.id)}/images/${encodePath(request.kind)}`;
     return transport.request<Blob>("GET", path, {
+      timeoutMs: 86400000,
       response: { file: "application/octet-stream" },
       init: {
         ...init,
@@ -190,9 +190,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   uploadPersonnelAttachment(request: UploadPersonnelAttachmentRequest, init?: ApiRequestInit): Promise<PersonnelRecord> {
-    init = { timeoutMs: 86400000, ...init };
     const path = `/api/office/people/${encodePath(request.id)}/attachments`;
     return transport.request<PersonnelRecord>("POST", path, {
+      timeoutMs: 86400000,
       body: request.body,
       init,
     });

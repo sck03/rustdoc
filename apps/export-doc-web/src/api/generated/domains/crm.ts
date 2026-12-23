@@ -93,9 +93,9 @@ export default function createApi(transport: ApiTransport) {
   },
 
   exportCrmCustomers(request: ExportCrmCustomersRequest = {}, init?: ApiRequestInit): Promise<Blob> {
-    init = { timeoutMs: 86400000, ...init };
     const path = "/api/crm/customers/export";
     return transport.request<Blob>("GET", path, {
+      timeoutMs: 86400000,
       response: { file: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
       query: {
         "keyword": request.keyword,
@@ -133,6 +133,7 @@ export default function createApi(transport: ApiTransport) {
   importCrmCustomers(request: ImportCrmCustomersRequest, init?: ApiRequestInit): Promise<ApiCrmCustomerImportResultDto> {
     const path = "/api/crm/import";
     return transport.request<ApiCrmCustomerImportResultDto>("POST", path, {
+      timeoutMs: 610000,
       body: request.body,
       init,
     });
@@ -152,6 +153,7 @@ export default function createApi(transport: ApiTransport) {
   previewCrmCustomerImport(request: PreviewCrmCustomerImportRequest, init?: ApiRequestInit): Promise<ApiCrmCustomerImportPreviewDto> {
     const path = "/api/crm/import/preview";
     return transport.request<ApiCrmCustomerImportPreviewDto>("POST", path, {
+      timeoutMs: 610000,
       query: {
         "fileName": request.fileName,
       },

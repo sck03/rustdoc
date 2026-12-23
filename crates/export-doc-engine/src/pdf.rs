@@ -115,7 +115,12 @@ mod tests {
                 .err()
                 .unwrap();
             assert_eq!(error.status, Some(504));
-            assert_eq!(error.diagnostic, Some("cancelled-or-timeout"));
+            let expected = if cancelled {
+                crate::api::ErrorCode::Cancelled
+            } else {
+                crate::api::ErrorCode::Timeout
+            };
+            assert_eq!(error.code, Some(expected));
         }
     }
 }

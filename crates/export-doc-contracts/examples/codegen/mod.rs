@@ -21,6 +21,16 @@ pub struct Operation<'a> {
     pub method: &'a str,
     pub path: &'a str,
     pub value: &'a Value,
+    pub timeout_seconds: u64,
+}
+fn timeout_seconds(value: &Value, scope: &str) -> Result<u64> {
+    use export_doc_contracts::request_limits::TRANSFER_SECONDS;
+    value
+        .as_u64()
+        .filter(|seconds| (1..=TRANSFER_SECONDS).contains(seconds))
+        .ok_or_else(|| {
+            format!("Invalid timeout for {scope}: expected 1..={TRANSFER_SECONDS} seconds").into()
+        })
 }
 pub fn ordered(value: &Value) -> Vec<(&str, &Value)> {
     let mut entries = value
@@ -79,6 +89,10 @@ pub fn generate(document: &Value) -> Result<Generated> {
         Ok(())
     }
     validate_refs(document, &document["components"]["schemas"])?;
+    let default_seconds = timeout_seconds(
+        &document["x-exportdoc-default-timeout-seconds"],
+        "API default",
+    )?;
     let mut operations = Vec::new();
     let mut names = HashSet::new();
     for (path, item) in ordered(&document["paths"]) {
@@ -98,11 +112,12 @@ pub fn generate(document: &Value) -> Result<Generated> {
                     method,
                     path,
                     value,
+                    timeout_seconds: timeout_seconds(&value["x-exportdoc-timeout-seconds"], id)?,
                 });
             }
         }
     }
-    let (web, web_modules) = typescript::generate(document, &operations);
+    let (web, web_modules) = typescript::generate(document, &operations, default_seconds);
     let (rust, contract, schema_count) = native::generate(document, &operations)?;
     Ok(Generated {
         web,

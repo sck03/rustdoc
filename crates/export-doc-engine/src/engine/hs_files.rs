@@ -4,7 +4,7 @@ use super::{
     error::{Result, conflict, invalid, unavailable},
     hs, import_previews, media,
     records::text,
-    store::{self, Actor},
+    store::{self, Actor, Connection},
 };
 use crate::{contracts, generated_api::*, operation, paths};
 use export_doc_contracts::timestamp::format_utc;
@@ -75,6 +75,7 @@ pub fn upload(
     let existing = service.store.read_for(actor, operation, &[], |tx, _| {
         hs::codes(tx, imported.as_deref())
     })?;
+    drop(imported);
     let items = preview::items(
         &preview::Input {
             table: &table,
@@ -88,18 +89,27 @@ pub fn upload(
         &existing,
     )?;
     drop(existing);
+    let counts = |kind: &str| items.iter().filter(|row| row["changeType"] == kind).count();
+    let mut response = json!({
+        "fileName": name, "mode": mode, "sourceName": source, "effectiveYear": year,
+        "worksheetName": table.sheet_name, "headerRowNumber": header + table.first_row, "confidence": 100,
+        "columns": mapping.iter().map(|(field,column)| json!({
+            "field": field, "header": table.rows[header][*column], "columnNumber": column + 1, "confidence": 100,
+        })).collect::<Vec<_>>(),
+        "addCount": counts("Add"), "updateCount": counts("Update"), "unchangedCount": counts("Unchanged"),
+        "suspectedObsoleteCount": counts("SuspectedObsolete"), "conflictCount": counts("Conflict"), "invalidCount": counts("Invalid"),
+        "warnings": if mode == "CompleteSnapshot" { vec!["完整年度库会标记缺失编码为疑似作废，请核对全部预检结果。"] } else { vec![] },
+        "storagePolicy": "预检尚未写入税则；30 分钟内确认有效，只能提交一次。",
+    });
+    drop(table);
     let prepared = import_previews::prepare("hs-tariffs", &items)?;
+    drop(items);
     let token = service
         .store
         .transaction_for(actor, operation, &[], |tx, actor| {
             import_previews::save_prepared(tx, actor, &service.clock, &prepared)
         })?;
-    drop(prepared);
-    let counts = |kind: &str| items.iter().filter(|row| row["changeType"] == kind).count();
-    let response = json!({"token":token,"fileName":name,"mode":mode,"sourceName":source,"effectiveYear":year,"worksheetName":table.sheet_name,"headerRowNumber":header+table.first_row,"confidence":100,
-            "columns":mapping.iter().map(|(field,column)|json!({"field":field,"header":table.rows[header][*column],"columnNumber":column+1,"confidence":100})).collect::<Vec<_>>(),
-            "addCount":counts("Add"),"updateCount":counts("Update"),"unchangedCount":counts("Unchanged"),"suspectedObsoleteCount":counts("SuspectedObsolete"),"conflictCount":counts("Conflict"),"invalidCount":counts("Invalid"),
-            "warnings":if mode=="CompleteSnapshot"{vec!["完整年度库会标记缺失编码为疑似作废，请核对全部预检结果。"]}else{vec![]},"storagePolicy":"预检尚未写入税则；30 分钟内确认有效，只能提交一次。"});
+    response["token"] = json!(token);
     Ok(response)
 }
 pub fn handle(
@@ -166,20 +176,84 @@ fn commit(
     operation: Operation,
     body: &Value,
 ) -> Result<Value> {
-    service.store.transaction_for(actor, operation, &[], |tx, actor|{
-        let items=import_previews::consume(tx,actor,&service.clock,"hs-tariffs",&text(body,"token"))?;
-        let (mut added,mut updated,mut unchanged,mut obsolete,mut skipped)=(0,0,0,0,0);let mut written=BTreeSet::new();
-        for row in items{
-            operation::check()?;let change=text(&row,"changeType");let mut item=row["item"].clone();let code=text(&item,"code");
-            if ["Invalid","Conflict"].contains(&change.as_str()){skipped+=1;continue;}
-            if !written.insert(code.clone()){unchanged+=1;continue;}
-            let current=tx.find_identity(hs::CODES,&code)?;
-            if current.as_ref().map(|r|store::expected(r)).unwrap_or(0)!=store::expected(&item){return Err(conflict("税则在预检后已变化，请重新预检后提交。"));}
-            if change=="Unchanged"{unchanged+=1;continue;}
-            if change=="SuspectedObsolete"{item["status"]=json!("SuspectedObsolete");item["replacedByCodes"]=json!(row["replacementCandidates"].as_array().into_iter().flatten().filter_map(|v|v.as_str()).collect::<Vec<_>>().join(","));obsolete+=1;}
-            else if current.is_none(){added+=1;}else{updated+=1;}
-            hs::save_code(tx,actor,&item,hs::SaveMode::Import)?;
+    service
+        .store
+        .transaction_for(actor, operation, &[], |tx, actor| {
+            let items = import_previews::consume(
+                tx,
+                actor,
+                &service.clock,
+                "hs-tariffs",
+                &text(body, "token"),
+            )?;
+            apply_rows(tx, actor, items)
+        })
+}
+
+fn apply_rows(tx: &Connection, actor: &Actor, mut items: Vec<Value>) -> Result<Value> {
+    let total = items.len();
+    items.retain(|row| !matches!(row["changeType"].as_str(), Some("Invalid" | "Conflict")));
+    let skipped = total - items.len();
+    let (mut added, mut updated, mut unchanged, mut obsolete) = (0, 0, 0, 0);
+    let mut written = BTreeSet::new();
+    // Limit the live snapshot, not the transaction. A conflict in any batch
+    // must also roll back preview consumption and every per-record audit.
+    for batch in items.chunks_mut(200) {
+        operation::check()?;
+        let codes: Vec<_> = batch.iter().map(|row| text(&row["item"], "code")).collect();
+        let mut existing: BTreeMap<_, _> = tx
+            .records_by_identities(hs::CODES, &codes, &[])?
+            .into_iter()
+            .map(|row| (text(&row, "code"), row))
+            .collect();
+        for row in batch {
+            operation::check()?;
+            let mut row = row.take();
+            let mut item = row["item"].take();
+            let change = row["changeType"].as_str();
+            let code = item["code"]
+                .as_str()
+                .ok_or_else(|| unavailable("预检缺少 HS 编码。"))?;
+            if !written.insert(code.to_owned()) {
+                unchanged += 1;
+                continue;
+            }
+            let current = existing.remove(code);
+            // A deleted and re-created code can have the same version.
+            let revision = |row: &Value| (row["id"].as_i64().unwrap_or(0), store::expected(row));
+            if current.as_ref().map(revision).unwrap_or_default() != revision(&item) {
+                return Err(conflict(format!(
+                    "HS 编码 {code} 在预检后已变化，请重新预检后提交。"
+                )));
+            }
+            match change {
+                Some("Unchanged") => {
+                    unchanged += 1;
+                    continue;
+                }
+                Some("SuspectedObsolete") => {
+                    item["status"] = json!("SuspectedObsolete");
+                    item["replacedByCodes"] = json!(
+                        row["replacementCandidates"]
+                            .as_array()
+                            .into_iter()
+                            .flatten()
+                            .filter_map(Value::as_str)
+                            .collect::<Vec<_>>()
+                            .join(",")
+                    );
+                    obsolete += 1;
+                }
+                Some("Add") => added += 1,
+                Some("Update") => updated += 1,
+                _ => return Err(unavailable("税则预检变更类别无效。")),
+            }
+            hs::save_code(tx, actor, item, hs::SaveMode::Import(current))?;
         }
-        Ok(json!({"success":true,"addedCount":added,"updatedCount":updated,"unchangedCount":unchanged,"suspectedObsoleteCount":obsolete,"skippedCount":skipped,"message":format!("税则导入完成：新增 {added}，更新 {updated}，未变 {unchanged}，疑似作废 {obsolete}，跳过 {skipped}。") }))
-    })
+    }
+    Ok(json!({
+        "success": true, "addedCount": added, "updatedCount": updated, "unchangedCount": unchanged,
+        "suspectedObsoleteCount": obsolete, "skippedCount": skipped,
+        "message": format!("税则导入完成：新增 {added}，更新 {updated}，未变 {unchanged}，疑似作废 {obsolete}，跳过 {skipped}。"),
+    }))
 }

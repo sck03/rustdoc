@@ -212,7 +212,7 @@ export function usePostgreSqlMaintenance(
           ),
           "X-ExportDocManager-Restore-Confirmation": migrationRestoreConfirmation.trim(),
         },
-        { signal, timeoutMs: 24 * 60 * 60 * 1000 },
+        { signal },
       );
       return waitForJobCompletion(client, job, { signal, timeoutMessage: "迁移校验仍在进行，请到文件任务查看，成功后再停止服务。" });
     },
@@ -243,7 +243,7 @@ export function usePostgreSqlMaintenance(
             confirmationText: databaseRestoreConfirmation.trim(),
           },
         },
-        { signal, timeoutMs: 24 * 60 * 60 * 1000 },
+        { signal },
       );
       return waitForJobCompletion(client, job, { signal, timeoutMessage: "恢复校验仍在进行，请到文件任务查看，成功后再停止服务。" });
     },
@@ -295,7 +295,7 @@ export function usePostgreSqlMaintenance(
           ),
           "X-ExportDocManager-Restore-Confirmation": databaseRestoreConfirmation.trim(),
         },
-        { signal, timeoutMs: 24 * 60 * 60 * 1000 },
+        { signal },
       );
       return waitForJobCompletion(client, job, { signal, timeoutMessage: "恢复校验仍在进行，请到文件任务查看，成功后再停止服务。" });
     },

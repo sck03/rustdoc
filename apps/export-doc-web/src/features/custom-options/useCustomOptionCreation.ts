@@ -48,7 +48,7 @@ export function useCustomOptionCreation(client: ExportDocManagerApiClient, optio
     setError(null);
     try {
       await run(async (signal) => {
-        const response = await client.saveCustomOption({ optionType, body: { value } }, { signal, timeoutMs: 30_000 });
+        const response = await client.saveCustomOption({ optionType, body: { value } }, { signal });
         if (signal.aborted) return;
         queryClient.setQueriesData<CustomOptionMap>({ queryKey: ["custom-options", "group"] }, (current) =>
           current && optionType in current ? { ...current, [optionType]: response.options } : current);
