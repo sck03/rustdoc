@@ -4,6 +4,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { CdpClient, delay } from './lib/chromium-cdp.mjs';
 import { captureScreenshot, evaluate, getFreePort } from './lib/web-runtime-browser-session.mjs';
+import { waitFor } from './lib/web-runtime-smoke-common.mjs';
 import { spawnProcessTree, stopProcessTree } from './lib/child-process-tree.mjs';
 import { productEditionCatalog } from './lib/product-editions.mjs';
 import { verifyDesktopOfficePermissions } from './lib/native-office-permissions.mjs';
@@ -64,6 +65,21 @@ for (const edition of selected) {
   let cdp, failure;
   child.once('error', error => { failure = error; });
   const run = async expression => (await evaluate(cdp, expression, true)).value;
+  const wait = (expression, message, timeout = 15000) => waitFor(() => run(expression), timeout, `${edition}: ${message}`);
+  async function signIn(username, password) {
+    const fields = [['username', username]];
+    if (password) fields.push(['current-password', password]);
+    for (const [field, text] of fields) {
+      await run(`document.querySelector('input[autocomplete="${field}"]').focus()`);
+      for (const type of ['keyDown', 'keyUp']) {
+        await cdp.send('Input.dispatchKeyEvent', { type, key: 'a', code: 'KeyA', modifiers: 2, windowsVirtualKeyCode: 65 });
+      }
+      await cdp.send('Input.insertText', { text });
+    }
+    await run("document.querySelector('button[type=submit]').click(); true");
+    await wait("!document.querySelector('input[autocomplete=username]') && !!document.querySelector('#workspace-primary-navigation')",
+      'React login did not reach the workspace', operations.get('Login').timeoutMs);
+  }
   try {
     const deadline = Date.now() + 60000;
     while (Date.now() < deadline) {
@@ -77,8 +93,7 @@ for (const edition of selected) {
       await delay(200);
     }
     assert(cdp, `${edition}: packaged WebView did not open`);
-    while (Date.now() < deadline && !await run("!!document.querySelector('input[autocomplete=username]')")) await delay(100);
-    assert(await run("!!document.querySelector('input[autocomplete=username]')"), `${edition}: login missing`);
+    await wait("!!document.querySelector('input[autocomplete=username]')", 'login missing', deadline - Date.now());
     assert.equal(await run('document.title'), catalog[edition].productName, `${edition}: login title matches the package`);
     await captureScreenshot(cdp, path.join(output, `${edition}-login.png`));
     const context = await run("window.__TAURI_INTERNALS__.invoke('get_desktop_runtime_context')");
@@ -101,7 +116,7 @@ for (const edition of selected) {
       const route = operation.url.replace(/\{([^}]+)\}/gu, (_, key) => encodeURIComponent(parameters[key]));
       const query = new URLSearchParams(operation.parameters.filter(p => p.in === 'query' && parameters[p.name] !== undefined).map(p => [p.name, String(parameters[p.name])]));
       const response = await fetch(context.apiBaseUrl + route + (query.size ? '?' + query : ''), {
-        method: operation.method, signal: AbortSignal.timeout(15000),
+        method: operation.method, signal: AbortSignal.timeout(operation.timeoutMs),
         headers: { 'Content-Type': 'application/json', 'X-ExportDocManager-Desktop-Token': context.desktopAccessToken,
           ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         ...(body ? { body: JSON.stringify(body) } : {}),
@@ -126,20 +141,11 @@ for (const edition of selected) {
     }
     assert.equal(login.body.user.capabilities.canManageUsers, edition === 'Full');
     assert(!Object.hasOwn(login.body.user.capabilities, "usesOfficeRegister"));
-    await run("document.querySelector('input[autocomplete=username]').focus()");
-    await cdp.send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'a', code: 'KeyA', modifiers: 2, windowsVirtualKeyCode: 65 });
-    await cdp.send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'a', code: 'KeyA', modifiers: 2, windowsVirtualKeyCode: 65 });
-    await cdp.send('Input.insertText', { text: 'admin' });
-    await run("document.querySelector('button[type=submit]').click()");
-    const loginDeadline = Date.now() + 30000;
-    while (Date.now() < loginDeadline && await run("!!document.querySelector('input[autocomplete=username]')")) await delay(100);
-    assert(!await run("!!document.querySelector('input[autocomplete=username]')"), `${edition}: React login failed`);
-    await delay(500);
+    await signIn('admin');
+    await wait("!!document.querySelector('.dashboard-metric-grid > *')", 'dashboard metrics missing');
     const text = await run('document.body.innerText');
     const expectedHome = edition === 'Sales' ? '/crm/dashboard' : '/dashboard';
     assert.equal(await run('location.hash'), `#${expectedHome}`, `${edition}: fixed edition home`);
-    const metricDeadline = Date.now() + 15000;
-    while (Date.now() < metricDeadline && !await run("!!document.querySelector('.dashboard-metric-grid > *')")) await delay(100);
     assert.equal(await run("getComputedStyle(document.querySelector('.dashboard-metric-grid')).display"), 'grid', `${edition}: initial dashboard loads its own metric layout`);
     assert(!text.includes('当前页面不可用'), `${edition}: first login must not show a permission redirect warning`);
     assert(text.includes(catalog[edition].displayName), `${edition}: wrong product title`);
@@ -148,10 +154,8 @@ for (const edition of selected) {
     assert.equal(health.status, 200);
     assert.equal(health.body.productVersion, marker.version, 'the package label must match the running Rust binary');
     await run("location.hash='#/system/about'; true");
-    const aboutDeadline = Date.now() + 15000;
-    while (Date.now() < aboutDeadline && !await run(`document.querySelector('.about-detail-grid')?.textContent.includes(${JSON.stringify(health.body.informationalVersion)})`)) await delay(100);
+    await wait(`document.querySelector('.about-detail-grid')?.textContent.includes(${JSON.stringify(health.body.informationalVersion)})`, 'build version missing from About');
     assert(await run(`document.querySelector('.about-detail-grid')?.textContent.includes(${JSON.stringify('v' + marker.version)})`));
-    assert(await run(`document.querySelector('.about-detail-grid')?.textContent.includes(${JSON.stringify(health.body.informationalVersion)})`));
     await captureScreenshot(cdp, path.join(output, `${edition}-about.png`));
     if(edition==='Full') await verifySharedControlLayout({run,station:true,capture:name=>captureScreenshot(cdp,path.join(output,`${edition}-${name}.png`))});
     if (marker.ocr && !salesOnly && !process.argv.includes('--blank-grid-only') && !process.argv.includes('--entry-rows-only')) await verifyDesktopOcr({ run, cdp, repo, output, context, token: login.body.accessToken, operations });
@@ -166,7 +170,8 @@ for (const edition of selected) {
     } else if (process.argv.includes('--blank-grid-only')) {
       await verifyDesktopBlankGrid({ run, request, token: login.body.accessToken, businessDate: login.body.user.businessDate, cdp, output });
     } else if (edition === 'Full') {
-      await verifyDesktopPacking({ run, request, token: login.body.accessToken, cdp, output });
+      await verifyDesktopPacking({ run, request, token: login.body.accessToken, cdp, output,
+        listTimeoutMs: operations.get('ListContainerPackingProjects').timeoutMs });
       await verifyDesktopSupplierOverview({ run, request, token: login.body.accessToken, businessDate: login.body.user.businessDate, cdp, output });
       await verifyDesktopHsExamples({ run, request, token: login.body.accessToken, cdp, output });
       await verifyDesktopBackupSave({run,request,token:login.body.accessToken,cdp,output,dataRoot:path.join(output,edition)});
@@ -184,11 +189,9 @@ for (const edition of selected) {
       await verifyDesktopBusinessAttachments({ run, request, token: login.body.accessToken, invoice, cdp, output });
       await verifyDesktopBlankGrid({ run, request, token: login.body.accessToken, businessDate: login.body.user.businessDate, cdp, output });
       await run("location.hash='#/office/announcements'; true");
-      const pageDeadline = Date.now() + 15000;
-      while (Date.now() < pageDeadline && !await run("!!document.querySelector('[aria-label=公司公告]')")) await delay(100);
-      assert(await run("!!document.querySelector('[aria-label=公司公告]')"), 'Full SQLite announcement page missing');
+      await wait("!!document.querySelector('[aria-label=公司公告]')", 'SQLite announcement page missing');
       await captureScreenshot(cdp, path.join(output, `${edition}-announcements.png`));
-      await verifyDesktopOfficePermissions({ run, request, token: login.body.accessToken, cdp, output, edition });
+      await verifyDesktopOfficePermissions({ run, wait, signIn, request, token: login.body.accessToken, cdp, output, edition });
     } else { assert(!text.includes('行政与人事') && !text.includes('申请与审批') && !text.includes('账号与权限')); }
     results.push({ edition, home: expectedHome, version: health.body.productVersion, build: health.body.informationalVersion, ocr: marker.ocr, documentResources: marker.documentResources, statuses, screenshot: `${edition}.png` });
     await run("setTimeout(() => window.__TAURI_INTERNALS__.invoke('request_app_exit'), 100); true");

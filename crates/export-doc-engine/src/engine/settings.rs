@@ -263,23 +263,8 @@ mod tests {
 
     #[test]
     fn corrupted_credentials_are_not_reported_as_unconfigured() {
-        let root = std::env::temp_dir().join(format!(
-            "exportdoc-credential-test-{}",
-            crate::paths::nonce().unwrap()
-        ));
-        std::fs::create_dir_all(&root).unwrap();
-        let paths = RuntimePaths {
-            disk_space: std::sync::Arc::new(crate::temporary_space::Budget::new(
-                root.join("Cache"),
-            )),
-            app_root: root.clone(),
-            data_root: root.clone(),
-            cache_root: root.join("Cache"),
-            log_root: root.join("Logs"),
-            font_path: root.join("font.otf"),
-            file_storage_roots: Default::default(),
-        };
-        let store = Store::open(&paths).unwrap();
+        let root = crate::engine::test_support::ScratchDirectory::new();
+        let store = Store::open(&root.paths()).unwrap();
         store
             .connection()
             .unwrap()
@@ -292,11 +277,10 @@ mod tests {
         assert!(
             credential(
                 &store,
-                &crate::secrets::Protector::new(&root),
+                &crate::secrets::Protector::new(&root.0),
                 "/webDav/password"
             )
             .is_err()
         );
-        let _ = std::fs::remove_dir_all(root);
     }
 }

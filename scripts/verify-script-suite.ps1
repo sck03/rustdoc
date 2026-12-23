@@ -19,32 +19,49 @@ $moduleScripts = @($scriptFiles | Where-Object Extension -eq ".mjs")
 $shellScripts = @($scriptFiles | Where-Object Extension -eq ".sh")
 
 $parseFailures = New-Object System.Collections.Generic.List[string]
+$directNativeCommands = New-Object System.Collections.Generic.List[string]
+$nativeCommandNames = @("dotnet", "node", "npm", "cargo", "rustc", "curl.exe", "cmd.exe", "pwsh.exe", "powershell.exe")
+$forbiddenPowerShellPatterns = @(
+    '(?im)^\s*Invoke-Expression\b',
+    '(?im)^\s*Set-ExecutionPolicy\b',
+    'Path\.GetTempPath',
+    'Environment\.GetFolderPath',
+    'SpecialFolder\.',
+    '(?i)(?:^|["''])C:\\'
+)
 foreach ($file in $powerShellScripts) {
+    $content = Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8
     $tokens = $null
     $parseErrors = $null
-    [void][System.Management.Automation.Language.Parser]::ParseFile(
-        $file.FullName,
-        [ref]$tokens,
-        [ref]$parseErrors)
+    $ast = [System.Management.Automation.Language.Parser]::ParseInput($content, $file.FullName, [ref]$tokens, [ref]$parseErrors)
     foreach ($parseError in @($parseErrors)) {
         $parseFailures.Add("$($file.FullName):$($parseError.Extent.StartLineNumber) $($parseError.Message)")
+    }
+    if ($parseErrors.Count) { continue }
+    foreach ($pattern in $forbiddenPowerShellPatterns) {
+        if ($content -match $pattern) {
+            throw "PowerShell script contains forbidden system-state or system-drive pattern '$pattern': $($file.FullName)"
+        }
+    }
+    foreach ($command in $ast.FindAll({ param($node) $node -is [System.Management.Automation.Language.CommandAst] }, $true)) {
+        $name = $command.GetCommandName()
+        if ($name -in $nativeCommandNames) {
+            $directNativeCommands.Add("$($file.FullName):$($command.Extent.StartLineNumber): $name")
+        }
     }
 }
 if ($parseFailures.Count -gt 0) {
     throw "PowerShell syntax validation failed:`n$($parseFailures -join "`n")"
 }
+if ($directNativeCommands.Count) {
+    throw "Native commands must use Invoke-ExportDocExternal to preserve exit codes:`n$($directNativeCommands -join "`n")"
+}
 Invoke-ExportDocExternal -FilePath 'node' -Arguments @('scripts/sync-version.mjs', '--check') -WorkingDirectory $repoRoot
-Invoke-ExportDocExternal -FilePath 'node' -Arguments @('scripts/verify-test-suite-registry.mjs') -WorkingDirectory $repoRoot
+Invoke-ExportDocExternal -FilePath 'node' -Arguments @('--experimental-vm-modules', 'scripts/verify-test-suite-registry.mjs', '--check-modules') -WorkingDirectory $repoRoot
 Invoke-ExportDocExternal -FilePath 'node' -Arguments @('scripts/lib/frontend-refactor-guard.mjs') -WorkingDirectory $repoRoot
 
-foreach ($file in $moduleScripts) {
-    Invoke-ExportDocExternal -FilePath "node" -Arguments @("--check", $file.FullName) -WorkingDirectory $repoRoot
-}
-
-$dependencyPolicyScript = Join-Path $scriptRoot "verify-dependency-policy.mjs"
-Invoke-ExportDocExternal -FilePath "node" -Arguments @($dependencyPolicyScript) -WorkingDirectory $repoRoot
-$dependencyPolicyTestScript = Join-Path $scriptRoot "test_dependency_policy.mjs"
-Invoke-ExportDocExternal -FilePath "node" -Arguments @($dependencyPolicyTestScript) -WorkingDirectory $repoRoot
+Invoke-ExportDocExternal -FilePath 'node' -Arguments @('scripts/verify-dependency-policy.mjs') -WorkingDirectory $repoRoot
+Invoke-ExportDocExternal -FilePath 'node' -Arguments @('scripts/test_dependency_policy.mjs') -WorkingDirectory $repoRoot
 Invoke-ExportDocExternal -FilePath "node" -Arguments @('scripts/test_dependency_audit.mjs') -WorkingDirectory $repoRoot
 foreach ($test in @('assert-tauri-command-permissions.ps1', 'test_generated_artifact_protection.ps1', 'test_rust_build_paths.ps1', 'test_native_docker_lifecycle.ps1', 'test_native_docker_runtime.ps1', 'test_postgresql_macos_client.ps1')) {
     # Negative subprocess tests must not leak their expected LASTEXITCODE into the CI host.
@@ -120,55 +137,6 @@ foreach ($requiredPattern in @(
 )) {
     if ($hostContent -notmatch $requiredPattern) {
         throw "Shared CMD host is missing required behavior '$requiredPattern': $hostPath"
-    }
-}
-
-$forbiddenPowerShellPatterns = @(
-    '(?im)^\s*Invoke-Expression\b',
-    '(?im)^\s*Set-ExecutionPolicy\b',
-    'Path\.GetTempPath',
-    'Environment\.GetFolderPath',
-    'SpecialFolder\.',
-    '(?i)(?:^|["''])C:\\'
-)
-foreach ($file in $powerShellScripts) {
-    $content = Get-Content -LiteralPath $file.FullName -Raw -Encoding UTF8
-    foreach ($pattern in $forbiddenPowerShellPatterns) {
-        if ($content -match $pattern) {
-            throw "PowerShell script contains forbidden system-state or system-drive pattern '$pattern': $($file.FullName)"
-        }
-    }
-}
-
-$approvedDirectNativeCommands = @{}
-$nativeCommandNames = @("dotnet", "node", "npm", "cargo", "rustc", "curl.exe", "cmd.exe", "pwsh.exe", "powershell.exe")
-$directNativeCommands = New-Object System.Collections.Generic.List[object]
-foreach ($file in $powerShellScripts) {
-    $tokens = $null
-    $parseErrors = $null
-    $ast = [System.Management.Automation.Language.Parser]::ParseFile(
-        $file.FullName,
-        [ref]$tokens,
-        [ref]$parseErrors)
-    $commandAsts = $ast.FindAll({
-        param($node)
-        $node -is [System.Management.Automation.Language.CommandAst]
-    }, $true)
-    foreach ($commandAst in $commandAsts) {
-        $commandName = $commandAst.GetCommandName()
-        if ([string]::IsNullOrWhiteSpace($commandName) -or $commandName.ToLowerInvariant() -notin $nativeCommandNames) {
-            continue
-        }
-
-        $allowedNames = @($approvedDirectNativeCommands[$file.Name])
-        if ($commandName.ToLowerInvariant() -notin $allowedNames) {
-            throw "Native command '$commandName' must use Invoke-ExportDocExternal so its exit code is preserved: $($file.FullName):$($commandAst.Extent.StartLineNumber)"
-        }
-        $directNativeCommands.Add([pscustomobject]@{
-            File = $file.Name
-            Command = $commandName.ToLowerInvariant()
-            Line = $commandAst.Extent.StartLineNumber
-        })
     }
 }
 

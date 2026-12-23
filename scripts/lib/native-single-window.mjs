@@ -12,9 +12,15 @@ export async function verifyDesktopSingleWindow({ run, cdp, output, token, invoi
   const context = await run("window.__TAURI_INTERNALS__.invoke('get_desktop_runtime_context')");
   const client = createExportDocManagerApiClient({ baseUrl: context.apiBaseUrl, accessToken: token, desktopAccessToken: context.desktopAccessToken });
   const wait = expression => waitFor(() => run(`Boolean(${expression})`), 30000, expression);
+  async function clickAction(label) {
+    // The import settings can render while the invoice list is still fetching.
+    const button = `[...document.querySelectorAll('button:enabled')].find(e=>e.textContent.trim()===${JSON.stringify(label)})`;
+    await wait(button);
+    await run(`${button}.click(); true`);
+  }
   async function saveExcelTemplate(label, destination) {
     await withNativeFilePicker({ run, command: 'select_save_excel_path', destination }, async () => {
-      await run(`[...document.querySelectorAll('button')].find(e=>e.textContent.trim()===${JSON.stringify(label)}).click(); true`);
+      await clickAction(label);
       const jobId = await waitFor(() => run("document.body.textContent.match(/已创建模板任务：([^，\\s]+)/u)?.[1]"), 30000, `${label}未返回文件任务编号`);
       const job = await waitFor(async () => {
         const snapshot = await client.getJob({ jobId });
@@ -142,7 +148,7 @@ export async function verifyDesktopSingleWindow({ run, cdp, output, token, invoi
   assert.equal(downloadedInvoiceTemplate.invoice?.items.length ?? 0, 0);
   await captureScreenshot(cdp, path.join(output, 'Full-invoice-excel-mode.png'), { captureBeyondViewport: false });
   await withNativeFilePicker({run,command:'select_excel_file',destination:workbook}, async () => {
-    await run("[...document.querySelectorAll('button')].find(e=>e.textContent.trim()==='导入 Excel').click(); true");
+    await clickAction('导入 Excel');
     await wait("location.hash.startsWith('#/invoices/new')");
     const itemsTab = "[...document.querySelectorAll('button')].find(e=>e.textContent.trim().startsWith('商品明细'))";
     await wait(itemsTab);
@@ -152,7 +158,6 @@ export async function verifyDesktopSingleWindow({ run, cdp, output, token, invoi
   await run("location.hash='#/single-window/sources'; true");
   const sourceField = "[...document.querySelectorAll('label')].find(e=>e.textContent.includes('资料编号 / 客户发票号'))?.querySelector('input')";
   await waitFor(() => run(`(()=>{[...document.querySelectorAll('[role="dialog"] button')].find(e=>e.textContent.trim()==='离开当前编辑页')?.click(); return Boolean(${sourceField});})()`), 30000, 'Invoice import draft did not close');
-  assert(await run("[...document.querySelectorAll('button')].some(e=>e.textContent==='下载产地证 Excel 模板'&&!e.disabled)"));
   const sourceLayout = await run(`(()=>{const form=document.querySelector('.single-window-source-form');const tops=[...form.querySelectorAll('.single-window-source-import input,.single-window-source-import select,.single-window-source-import [data-ui="file-input"]')].filter(e=>e.type!=='file').map(e=>e.getBoundingClientRect().top);const actions=[...form.querySelectorAll('.form-actions button')].map(e=>e.getBoundingClientRect());return {width:innerWidth,tops,actions:actions.map(r=>({top:r.top,right:r.right})),overflow:document.documentElement.scrollWidth>innerWidth};})()`);
   if (sourceLayout.width > 680) {
     assert(Math.max(...sourceLayout.tops)-Math.min(...sourceLayout.tops)<4, 'Source inputs must align on one row');
@@ -177,7 +182,7 @@ export async function verifyDesktopSingleWindow({ run, cdp, output, token, invoi
   await wait("!document.body.textContent.includes('已识别 ')");
   await run(`${sourceField}.focus(); true`);
   await cdp.send('Input.insertText', { text: 'DESKTOP-MANUAL-DECLARATION' });
-  await run("[...document.querySelectorAll('button')].find(e=>e.textContent.trim()==='创建申报资料').click(); true");
+  await clickAction('创建申报资料');
   await wait("document.body.textContent.includes('申报资料已创建')");
   const independent = await client.listSingleWindowSources({ keyword: 'DESKTOP-MANUAL-DECLARATION' });
   assert.equal(independent.items.length, 1);
@@ -190,8 +195,7 @@ export async function verifyDesktopSingleWindow({ run, cdp, output, token, invoi
   await run(`${consignee}.focus(); ${consignee}.select(); true`);
   await cdp.send('Input.insertText', { text: '目的地收货人 / DESTINATION CUSTOMER' });
   await wait(`${consignee}.value===${JSON.stringify('目的地收货人 / DESTINATION CUSTOMER')}`);
-  await wait("[...document.querySelectorAll('button')].some(e=>e.textContent.trim()==='保存草稿'&&!e.disabled)");
-  await run("[...document.querySelectorAll('button')].find(e=>e.textContent.trim()==='保存草稿').click(); true");
+  await clickAction('保存草稿');
   await waitFor(async () => (await client.getCustomsCooDocument({ sourceId })).consignee.includes('DESTINATION CUSTOMER'), 30000, 'Independent consignee was not saved');
   await captureScreenshot(cdp, path.join(output, 'Full-single-window-independent.png'), { captureBeyondViewport: false });
   const before = await client.listSingleWindowSources({});
@@ -211,7 +215,7 @@ export async function verifyDesktopSingleWindow({ run, cdp, output, token, invoi
   await run(`${sourceField}.focus(); ${sourceField}.select(); true`);
   await cdp.send('Input.insertText', { text: 'DESKTOP-COO-TEMPLATE' });
   await captureScreenshot(cdp, path.join(output, 'Full-single-window-coo-import.png'), { captureBeyondViewport: false });
-  await run("[...document.querySelectorAll('button')].find(e=>e.textContent.trim()==='创建申报资料').click(); true");
+  await clickAction('创建申报资料');
   await wait("document.body.textContent.includes('申报资料已创建')");
   const cooSources = await client.listSingleWindowSources({ keyword: 'DESKTOP-COO-TEMPLATE' });
   assert.equal(cooSources.items.length, 1);

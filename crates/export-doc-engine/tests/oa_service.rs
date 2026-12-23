@@ -12,6 +12,9 @@ mod native_fixture;
 mod oa_archive_contract;
 #[path = "support/oa_contract.rs"]
 mod oa_contract;
+use oa_contract::workflow;
+#[path = "support/fulfillment_candidates.rs"]
+mod fulfillment_candidates;
 #[path = "support/oa_integration_contract.rs"]
 mod oa_integration_contract;
 #[path = "support/oa_review_contract.rs"]
@@ -24,213 +27,79 @@ mod permission_identity_contract;
 mod personnel_scope_contract;
 #[path = "support/unit_contract.rs"]
 mod unit_contract;
+#[path = "support/workflow_commands.rs"]
+mod workflow_commands;
 #[path = "support/workflow_operations_contract.rs"]
 mod workflow_operations_contract;
 use export_doc_engine::{engine::NativeService, generated_api::*, paths::nonce};
+use native_fixture::Fixture;
 use serde_json::{Value, json};
 #[path = "support/advanced_workflow_contract.rs"]
 mod advanced_workflow_contract;
 #[path = "support/custom_oa_contract.rs"]
 mod custom_oa_contract;
+
 #[test]
 fn custom_applications_publish_submit_and_preserve_versions() {
-    let mut fixture = native_fixture::Fixture::new();
-    fixture.client.take();
-    let service = NativeService::open(fixture.paths.clone()).unwrap();
-    let login = oa_contract::call(
-        &service,
-        "",
-        LOGIN,
-        0,
-        Some(json!({"username":"admin","password":""})),
-    )
-    .unwrap();
-    custom_oa_contract::exercise(&service, login["accessToken"].as_str().unwrap());
-    service.close().unwrap();
+    Fixture::new().run_contract(custom_oa_contract::exercise);
 }
 #[test]
 fn advanced_duties_subflow_outputs_and_fulfillment_execute_on_sqlite() {
-    let mut fixture = native_fixture::Fixture::new();
-    fixture.client.take();
-    fixture.paths.font_path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../Resources/Fonts/OpenSource/NotoSansCJKsc-Regular.otf")
-        .canonicalize()
-        .unwrap();
-    let service = NativeService::open(fixture.paths.clone()).unwrap();
-    let login = oa_contract::call(
-        &service,
-        "",
-        LOGIN,
-        0,
-        Some(json!({"username":"admin","password":""})),
-    )
-    .unwrap();
-    advanced_workflow_contract::exercise(&service, login["accessToken"].as_str().unwrap());
-    service.close().unwrap();
+    Fixture::for_reports().run_contract(advanced_workflow_contract::exercise);
 }
 
 #[test]
 fn participation_limits_and_same_department_appointments_are_consistent() {
-    let mut fixture = native_fixture::Fixture::new();
-    fixture.client.take();
-    let service = NativeService::open(fixture.paths.clone()).unwrap();
-    let login = oa_contract::call(
-        &service,
-        "",
-        LOGIN,
-        0,
-        Some(json!({"username":"admin","password":""})),
-    )
-    .unwrap();
-    oa_review_contract::exercise(&service, login["accessToken"].as_str().unwrap());
-    service.close().unwrap();
+    Fixture::new().run_contract(oa_review_contract::exercise);
 }
 
 #[test]
 fn revisions_preserve_task_authority_signatures_and_command_receipts() {
-    let mut fixture = native_fixture::Fixture::new();
-    fixture.client.take();
-    let service = NativeService::open(fixture.paths.clone()).unwrap();
-    let login = oa_contract::call(
-        &service,
-        "",
-        LOGIN,
-        0,
-        Some(json!({"username":"admin","password":""})),
-    )
-    .unwrap();
-    workflow_operations_contract::exercise(&service, login["accessToken"].as_str().unwrap());
-    service.close().unwrap();
+    Fixture::new().run_contract(workflow_operations_contract::exercise);
 }
 
 #[test]
 fn add_signer_candidates_match_fulfillment_action_permissions() {
-    let mut fixture = native_fixture::Fixture::new();
-    fixture.client.take();
-    let service = NativeService::open(fixture.paths.clone()).unwrap();
-    let login = oa_contract::call(
-        &service,
-        "",
-        LOGIN,
-        0,
-        Some(json!({"username":"admin","password":""})),
-    )
-    .unwrap();
-    workflow_operations_contract::fulfillment_candidates(
-        &service,
-        login["accessToken"].as_str().unwrap(),
-    );
-    service.close().unwrap();
+    Fixture::new().run_contract(fulfillment_candidates::exercise);
 }
 
 #[test]
 fn material_projection_protects_details_inboxes_history_and_archives() {
-    let mut fixture = native_fixture::Fixture::new();
-    fixture.client.take();
-    let service = NativeService::open(fixture.paths.clone()).unwrap();
-    let login = oa_contract::call(
-        &service,
-        "",
-        LOGIN,
-        0,
-        Some(json!({"username":"admin","password":""})),
-    )
-    .unwrap();
-    material_contract::exercise(&service, login["accessToken"].as_str().unwrap());
-    service.close().unwrap();
+    Fixture::new().run_contract(material_contract::exercise);
 }
 
 #[test]
 fn employee_schemes_and_public_management_identity_keep_unit_boundaries() {
-    let mut fixture = native_fixture::Fixture::new();
-    fixture.client.take();
-    let service = NativeService::open(fixture.paths.clone()).unwrap();
-    let login = oa_contract::call(
-        &service,
-        "",
-        LOGIN,
-        0,
-        Some(json!({"username":"admin","password":""})),
-    )
-    .unwrap();
-    permission_identity_contract::exercise(&service, login["accessToken"].as_str().unwrap());
-    service.close().unwrap();
+    Fixture::new().run_contract(permission_identity_contract::exercise);
 }
 
 #[test]
 fn appointment_policy_resource_inbox_and_archived_documents_share_the_contract() {
-    let mut fixture = native_fixture::Fixture::new();
-    fixture.client.take();
-    fixture.paths.font_path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../Resources/Fonts/OpenSource/NotoSansCJKsc-Regular.otf")
-        .canonicalize()
-        .unwrap();
-    let service = NativeService::open(fixture.paths.clone()).unwrap();
-    let login = oa_contract::call(
-        &service,
-        "",
-        LOGIN,
-        0,
-        Some(json!({"username":"admin","password":""})),
-    )
-    .unwrap();
-    appointment_contract::exercise(&service, login["accessToken"].as_str().unwrap());
-    service.close().unwrap();
+    Fixture::for_reports().run_contract(appointment_contract::exercise);
 }
 
 #[test]
 fn unit_identity_scoped_administration_and_cross_company_approval() {
-    let mut fixture = native_fixture::Fixture::new();
-    fixture.client.take();
-    let service = NativeService::open(fixture.paths.clone()).unwrap();
-    let login = oa_contract::call(
-        &service,
-        "",
-        LOGIN,
-        0,
-        Some(json!({"username":"admin","password":""})),
-    )
-    .unwrap();
-    unit_contract::exercise(&service, login["accessToken"].as_str().unwrap());
-    service.close().unwrap();
+    Fixture::new().run_contract(unit_contract::exercise);
 }
 
 #[test]
 fn submitted_versions_originals_and_stored_pdf_survive_draft_changes() {
-    let mut fixture = native_fixture::Fixture::new();
+    let fixture = Fixture::for_reports();
     let employee = fixture.employee();
-    fixture.client.take();
-    fixture.paths.font_path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../Resources/Fonts/OpenSource/NotoSansCJKsc-Regular.otf")
-        .canonicalize()
-        .unwrap();
-    let service = NativeService::open(fixture.paths.clone()).unwrap();
-    let login = oa_contract::call(
-        &service,
-        "",
-        LOGIN,
-        0,
-        Some(json!({"username":"admin","password":""})),
-    )
-    .unwrap();
-    let token = login["accessToken"].as_str().unwrap();
-    let defaults = oa_contract::call(&service, token, GET_OA_APPROVAL_SETTINGS, 0, None).unwrap();
-    assert!(
-        defaults["rules"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .all(
-                |rule| rule["stages"][1]["source"] == "CompanyExecutive" && rule["key"].is_string()
-            )
-    );
-    oa_archive_contract::exercise(&service, token, token, employee["employee"]["id"].as_i64());
-    service.close().unwrap();
+    fixture.run_contract(|service, token| {
+        let defaults =
+            oa_contract::call(service, token, GET_OA_APPROVAL_SETTINGS, 0, None).unwrap();
+        assert!(defaults["rules"].as_array().unwrap().iter().all(|rule| {
+            rule["stages"][1]["source"] == "CompanyExecutive" && rule["key"].is_string()
+        }));
+        oa_archive_contract::exercise(service, token, token, employee["employee"]["id"].as_i64());
+    });
 }
 
 #[test]
 fn sqlite_office_approvals_attachments_and_concurrency() {
-    let mut fixture = native_fixture::Fixture::new();
+    let mut fixture = Fixture::new();
     let employee = fixture.employee();
     fixture.client.take();
     let service = NativeService::open(fixture.paths.clone()).unwrap();
@@ -287,64 +156,29 @@ fn sqlite_office_approvals_attachments_and_concurrency() {
 
 #[test]
 fn configured_approval_chain_delegation_reminders_and_finance() {
-    let mut fixture = native_fixture::Fixture::new();
-    fixture.client.take();
-    let service = NativeService::open(fixture.paths.clone()).unwrap();
-    let login = oa_contract::call(
-        &service,
-        "",
-        LOGIN,
-        0,
-        Some(json!({"username":"admin","password":""})),
-    )
-    .unwrap();
-    approval_contract::exercise(&service, login["accessToken"].as_str().unwrap());
-    handling_contract::exercise(&service, login["accessToken"].as_str().unwrap());
-    service.close().unwrap();
+    Fixture::new().run_contract(|service, token| {
+        approval_contract::exercise(service, token);
+        handling_contract::exercise(service, token);
+    });
 }
 
 #[test]
 fn appointments_countersign_conditions_and_visibility_form_a_closed_workflow() {
-    let mut fixture = native_fixture::Fixture::new();
-    fixture.client.take();
-    let service = NativeService::open(fixture.paths.clone()).unwrap();
-    let login = oa_contract::call(
-        &service,
-        "",
-        LOGIN,
-        0,
-        Some(json!({"username":"admin","password":""})),
-    )
-    .unwrap();
-    organization_workflow_contract::exercise(&service, login["accessToken"].as_str().unwrap());
-    organization_workflow_contract::exercise_nodes(
-        &service,
-        login["accessToken"].as_str().unwrap(),
-    );
-    personnel_scope_contract::exercise(&service, login["accessToken"].as_str().unwrap());
-    service.close().unwrap();
+    Fixture::new().run_contract(|service, token| {
+        organization_workflow_contract::exercise(service, token);
+        organization_workflow_contract::exercise_nodes(service, token);
+        personnel_scope_contract::exercise(service, token);
+    });
 }
 
 #[test]
 fn assignment_leadership_and_ownership_share_one_consistent_contract() {
-    let mut fixture = native_fixture::Fixture::new();
-    fixture.client.take();
-    let service = NativeService::open(fixture.paths.clone()).unwrap();
-    let login = oa_contract::call(
-        &service,
-        "",
-        LOGIN,
-        0,
-        Some(json!({"username":"admin","password":""})),
-    )
-    .unwrap();
-    oa_integration_contract::exercise(&service, login["accessToken"].as_str().unwrap());
-    service.close().unwrap();
+    Fixture::new().run_contract(oa_integration_contract::exercise);
 }
 
 #[test]
 fn request_scope_is_enforced_for_viewers_and_other_company_administrators() {
-    let fixture = native_fixture::Fixture::new();
+    let fixture = Fixture::new();
     let person = fixture.employee();
     let body = json!({"requestKey":nonce().unwrap(),"employeeId":person["employee"]["id"],"title":"部门内部申请","reason":"测试权限隔离","category":"Certificate"});
     let row = fixture.request(

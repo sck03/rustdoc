@@ -7,17 +7,18 @@ use export_doc_engine::paths::RuntimePaths;
 use serde_json::{Value, json};
 use tower::ServiceExt;
 
+#[path = "../../../../crates/export-doc-engine/tests/support/test_root.rs"]
+mod test_root;
+use test_root::TestRoot;
+
 struct Fixture {
-    root: std::path::PathBuf,
+    // Fields drop in declaration order: release the SQLite lock before deleting the root.
     service: Arc<NativeService>,
+    root: TestRoot,
 }
 impl Fixture {
     fn new() -> Self {
-        let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../.codex-runtime/desktop-http-tests")
-            .join(nonce().unwrap());
-        std::fs::create_dir_all(&root).unwrap();
-        let root = std::fs::canonicalize(root).unwrap();
+        let root = TestRoot::new();
         let service =
             NativeService::open(RuntimePaths::server(&root, &root.join("Data")).unwrap()).unwrap();
         Self { root, service }
@@ -26,16 +27,6 @@ impl Fixture {
 impl Drop for Fixture {
     fn drop(&mut self) {
         self.service.close().unwrap();
-        // The store lock is released with the final Arc; cleanup is intentionally
-        // left to the workspace cleanup script on Windows.
-        assert!(
-            self.root.starts_with(
-                std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-                    .join("../..")
-                    .canonicalize()
-                    .unwrap()
-            )
-        );
     }
 }
 

@@ -1,7 +1,6 @@
+use super::workflow;
 use export_doc_engine::{engine::NativeService, generated_api::*, paths::nonce};
 use serde_json::{Value, json};
-#[path = "approval_fixture.rs"]
-mod workflow;
 
 pub fn exercise(service: &NativeService, admin: &str) {
     for (label, resource, action) in [

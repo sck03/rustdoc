@@ -3,23 +3,13 @@ use jiff::{SignedDuration, Timestamp};
 mod file_download;
 use file_download::DownloadFile;
 
-use export_doc_engine::{
-    api::ApiError, contracts, engine::NativeService, generated_api::*, paths::nonce,
-};
+use export_doc_engine::{api::ApiError, engine::NativeService, generated_api::*, paths::nonce};
 use serde_json::{Value, json};
 use std::sync::{Arc, Barrier};
 #[path = "approval_fixture.rs"]
 pub mod workflow;
 
-pub fn operation(kind: &str, action: &str) -> Operation {
-    *ALL_OPERATIONS
-        .iter()
-        .find(|op| {
-            let metadata = &contracts::contract()["operations"][op.id]["office"];
-            metadata["kind"] == kind && metadata["action"] == action
-        })
-        .unwrap()
-}
+pub use super::workflow_commands::operation;
 pub fn call(
     service: &NativeService,
     token: &str,

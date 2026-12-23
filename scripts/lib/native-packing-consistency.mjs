@@ -4,8 +4,8 @@ import path from 'node:path';
 import { captureScreenshot } from './web-runtime-browser-session.mjs';
 import { waitFor } from './web-runtime-smoke-common.mjs';
 
-export async function verifyDesktopPacking({ run, request, token, cdp, output }) {
-  const wait = expression => waitFor(() => run(`Boolean(${expression})`), 20000, expression);
+export async function verifyDesktopPacking({ run, request, token, cdp, output, listTimeoutMs }) {
+  const wait = (expression, timeout = 20000) => waitFor(() => run(`Boolean(${expression})`), timeout, expression);
   const button = name => `[...document.querySelectorAll('button')].find(e=>e.textContent.trim()===${JSON.stringify(name)})`;
   const field = label => `[...document.querySelectorAll('label')].find(e=>e.querySelector('span')?.textContent===${JSON.stringify(label)})?.querySelector('input,select')`;
   async function edit(label, text) {
@@ -22,7 +22,7 @@ export async function verifyDesktopPacking({ run, request, token, cdp, output })
     assert.equal(saved.status, 200, JSON.stringify(saved.body));
   }
   await run("location.hash='#/tools/container-packing'; true");
-  await wait(`${button('末页')} && !${button('末页')}.disabled`);
+  await wait(`${button('末页')} && !${button('末页')}.disabled`, listTimeoutMs);
   for (const width of [1024,1366,1920]) {
     await cdp.send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:false});
     await run('new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))');
@@ -36,9 +36,9 @@ export async function verifyDesktopPacking({ run, request, token, cdp, output })
   }
   await cdp.send('Emulation.clearDeviceMetricsOverride');
   await run(`${button('末页')}.click(); true`);
-  await wait("[...document.querySelectorAll('option')].some(e=>e.textContent.includes('桌面装柜分页-000'))");
+  await wait(`[...${field('已存方案')}.options].some(e=>e.textContent.includes('桌面装柜分页-000'))`, listTimeoutMs);
   await edit('搜索方案', '桌面装柜分页-000');
-  await wait(`${field('已存方案')}?.options.length===2`);
+  await wait(`${field('已存方案')}?.options.length===2`, listTimeoutMs);
   await run(`(()=>{const select=${field('已存方案')};select.value=select.options[1].value;select.dispatchEvent(new Event('change',{bubbles:true}));return true;})()`);
   await run(`${button('加载方案')}.click(); true`);
   await wait("document.body.innerText.includes('装柜方案已加载。')");

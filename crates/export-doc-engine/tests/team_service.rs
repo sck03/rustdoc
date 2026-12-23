@@ -58,8 +58,9 @@ mod template_contract;
 mod tools_contract;
 #[path = "support/unit_contract.rs"]
 mod unit_contract;
-#[path = "support/approval_fixture.rs"]
-mod workflow;
+use oa_contract::workflow;
+#[path = "support/workflow_commands.rs"]
+mod workflow_commands;
 #[path = "support/workflow_operations_contract.rs"]
 mod workflow_operations_contract;
 use export_doc_engine::{

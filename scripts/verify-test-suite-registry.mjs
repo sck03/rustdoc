@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
+const checkModules = process.argv.includes("--check-modules");
 const root = path.resolve(import.meta.dirname, "..");
 const read = file => readFileSync(path.join(root, file), "utf8");
 const manual = JSON.parse(read("scripts/lib/manual-validation.json")).tests;
@@ -10,6 +12,11 @@ function collect(directory) {
   for (const entry of readdirSync(path.join(root, directory), { withFileTypes: true })) {
     const file = `${directory}/${entry.name}`;
     if (entry.isDirectory()) collect(file);
+    else if (checkModules && file.startsWith("scripts/") && file.endsWith(".mjs")) {
+      // Parse each ES module in V8 without linking, evaluating, or spawning a process per file.
+      try { new vm.SourceTextModule(read(file), { identifier: file }); }
+      catch (cause) { throw new Error(`${file}: ${cause.message}`, { cause }); }
+    }
     else if (/\.(?:ps1|cmd|ya?ml)$/u.test(entry.name)) sources.push(read(file));
   }
 }

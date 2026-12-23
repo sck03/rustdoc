@@ -132,6 +132,23 @@ async function testScriptSuiteExitStatus() {
   await write('script-suite-fixture/scripts/invalid.ps1', 'function Invalid {\n');
   await assert.rejects(run(fixture), error => error.code === 1 && /PowerShell syntax validation failed/u.test(error.stdout + error.stderr),
     'a real script failure still fails the Actions step');
+  await write('script-suite-fixture/scripts/invalid.ps1', 'function WrongHost { Node --version }\n');
+  await assert.rejects(run(fixture), error => error.code === 1 && /invalid\.ps1:1: Node/u.test(error.stdout + error.stderr),
+    'PowerShell validation checks direct native invocations in nested script blocks');
+
+  const registry = 'scripts/verify-test-suite-registry.mjs';
+  await write(`script-suite-fixture/${registry}`, await readFile(path.join(root, registry)));
+  await write('script-suite-fixture/scripts/lib/manual-validation.json', '{"tests":{}}');
+  await write('script-suite-fixture/apps/export-doc-web/package.json', '{}');
+  await write('script-suite-fixture/.github/workflows/sample.yml', '');
+  const check = () => execute(process.execPath, ['--experimental-vm-modules', registry, '--check-modules'],
+    { cwd: fixture, timeout: 15000, windowsHide: true });
+  const module = 'script-suite-fixture/scripts/lib/probe.mjs';
+  await write(module, 'import "./missing.mjs"; await 0; throw Error("must not execute");');
+  await check();
+  await write(module, 'export const broken = ;');
+  await assert.rejects(check(), error => error.code === 1 && error.stderr.includes('scripts/lib/probe.mjs'),
+    'a nested syntax error must fail with the module name');
 }
 
 async function testContainerRestartWorkflows() {
