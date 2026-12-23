@@ -14,6 +14,19 @@ export function isApprovedLicenseExpression(expression, approved) {
   } catch { return false; }
 }
 
+export function parseRustSecReport(text) {
+  if (!text.trim()) throw new Error("cargo-audit returned no report.");
+  const report = JSON.parse(text);
+  const { database, lockfile, vulnerabilities, warnings } = report ?? {};
+  const counts = [database?.["advisory-count"], lockfile?.["dependency-count"]];
+  if (!counts.every(n => Number.isSafeInteger(n) && n > 0) || !Array.isArray(vulnerabilities?.list)
+    || vulnerabilities.count !== vulnerabilities.list.length || vulnerabilities.found !== (vulnerabilities.count > 0)
+    || !warnings || typeof warnings !== "object" || Array.isArray(warnings) || !Object.values(warnings).every(Array.isArray)) {
+    throw new Error("Incomplete or inconsistent cargo-audit report.");
+  }
+  return report;
+}
+
 export function classifyNpmAudit({ stdout, status, error, signal }) {
   if (error || signal || status === null) throw new Error(`npm audit could not complete: ${error?.message || signal || "no exit status"}`);
   const text = String(stdout || "").trim();

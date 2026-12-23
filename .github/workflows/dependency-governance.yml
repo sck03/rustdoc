@@ -7,7 +7,7 @@ on:
     - cron: "23 2 * * 0,2-6"
   push:
     branches: [main]
-    paths:
+    paths: &dependency-paths
       - "**/package.json"
       - "**/package-lock.json"
       - "**/Cargo.toml"
@@ -35,33 +35,7 @@ on:
       - ".github/workflows/dependency-governance.yml"
       - "scripts/summarize-rustsec-reports.mjs"
   pull_request:
-    paths:
-      - "**/package.json"
-      - "**/package-lock.json"
-      - "**/Cargo.toml"
-      - "**/Cargo.lock"
-      - "rust-toolchain.toml"
-      - "eng/native-runtime-packages.json"
-      - "Resources/Fonts/OpenSource/**"
-      - "OcrModels/**"
-      - "VisualCppRuntime/**"
-      - "WebView2Runtime/**"
-      - "third_party/**"
-      - "THIRD_PARTY_*.md"
-      - "scripts/generate-dependency-governance.mjs"
-      - "scripts/verify-dependency-policy.mjs"
-      - "scripts/test_dependency_policy.mjs"
-      - "scripts/test_dependency_audit.mjs"
-      - "scripts/lib/dependency-audit.mjs"
-      - "scripts/lib/cargo-paths.mjs"
-      - "scripts/test_cargo_paths.mjs"
-      - "scripts/audit-npm-production.mjs"
-      - ".github/dependabot.yml"
-      - "scripts/verify-github-workflow-actions.mjs"
-      - ".github/actions/**"
-      - "scripts/verify-font-license-policy.mjs"
-      - ".github/workflows/dependency-governance.yml"
-      - "scripts/summarize-rustsec-reports.mjs"
+    paths: *dependency-paths
 
 concurrency:
   group: dependency-governance-${{ github.ref }}
@@ -76,6 +50,7 @@ jobs:
     timeout-minutes: 30
     env:
       CARGO_HOME: ${{ github.workspace }}/.codex-runtime/cargo-home
+      RUSTSEC_DB: .codex-runtime/rustsec-advisory-db
       npm_config_cache: ${{ github.workspace }}/.codex-runtime/npm-cache
       FULL_GOVERNANCE: ${{ github.event_name != 'schedule' || github.event.schedule == '23 2 * * 1' }}
 
@@ -99,22 +74,21 @@ jobs:
       - uses: ./.github/actions/prepare-web
         if: env.FULL_GOVERNANCE == 'true'
 
-      - name: Restore Cargo source cache
+      # --no-fetch also reads yanked versions from the local index. Never restore an old index.
+      - name: Restore Cargo archives only
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
         with:
-          path: |
-            ${{ env.CARGO_HOME }}/registry
-            ${{ env.CARGO_HOME }}/git
-          key: dependency-sources-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
+          path: ${{ env.CARGO_HOME }}/registry/cache
+          key: dependency-archives-${{ runner.os }}-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Restore locked dependency graphs
         id: restore
         run: |
           cargo fetch --locked
+          cargo fetch --locked --manifest-path apps/exportdoc-ocr-rs/Cargo.toml
+          cargo fetch --locked --manifest-path tools/excel-analyzer-rs/Cargo.toml
           if [ "$FULL_GOVERNANCE" = "true" ]; then
             npm ci --prefix apps/export-doc-tauri
-            cargo fetch --locked --manifest-path apps/exportdoc-ocr-rs/Cargo.toml
-            cargo fetch --locked --manifest-path tools/excel-analyzer-rs/Cargo.toml
           fi
 
       - name: Validate Node 26 and artifact Action policy
@@ -147,16 +121,46 @@ jobs:
           if [ ! -x "$tool/bin/cargo-audit" ] || [ "$("$tool/bin/cargo-audit" --version)" != "cargo-audit 0.23.0" ]; then
             cargo install cargo-audit --version 0.23.0 --locked --root "$tool" --force
           fi
-          echo "$tool/bin" >> "$GITHUB_PATH"
+
+      - name: Fetch the official RustSec advisory database once
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        timeout-minutes: 3
+        with:
+          repository: RustSec/advisory-db
+          ref: main
+          path: ${{ env.RUSTSEC_DB }}
+          persist-credentials: false
 
       - name: Audit Rust lock files
         run: |
-          mkdir -p artifacts/dependency-governance
+          reports=artifacts/dependency-governance
+          mkdir -p "$reports"
+          # --no-fetch skips RustSec's 90-day freshness check and omits the commit from JSON.
+          git --git-dir="$RUSTSEC_DB/.git" log -1 --since='90 days ago' --format='%H %cI' > "$reports/rustsec-db.txt"
+          if [[ ! -s "$reports/rustsec-db.txt" ]]; then
+            echo "::error::No RustSec commit in the last 90 days. Check RustSec/advisory-db before auditing."
+            exit 1
+          fi
+          cat "$reports/rustsec-db.txt"
           status=0
-          "$GITHUB_WORKSPACE/.codex-runtime/cargo-audit/bin/cargo-audit" audit --deny unsound --deny yanked --deny unmaintained --file Cargo.lock --json > artifacts/dependency-governance/rustsec-workspace.json || status=1
-          "$GITHUB_WORKSPACE/.codex-runtime/cargo-audit/bin/cargo-audit" audit --deny unsound --deny yanked --deny unmaintained --file apps/exportdoc-ocr-rs/Cargo.lock --json > artifacts/dependency-governance/rustsec-ocr.json || status=1
-          "$GITHUB_WORKSPACE/.codex-runtime/cargo-audit/bin/cargo-audit" audit --deny unsound --deny yanked --deny unmaintained --file tools/excel-analyzer-rs/Cargo.lock --json > artifacts/dependency-governance/rustsec-excel.json || status=1
-          node scripts/summarize-rustsec-reports.mjs artifacts/dependency-governance/rustsec-{workspace,ocr,excel}.json
+          audit_lock() {
+            local report="$reports/rustsec-$2.json" log="$RUNNER_TEMP/rustsec-$2.log" rc=0
+            timeout -k 10s 180s "$GITHUB_WORKSPACE/.codex-runtime/cargo-audit/bin/cargo-audit" audit --db "$RUSTSEC_DB" --no-fetch --deny unsound --deny yanked --deny unmaintained --file "$1" --json > "$report" 2> "$log" || rc=$?
+            # cargo-audit 0.23 can report missing index entries on stderr and still exit 0.
+            if [[ -s "$log" || ! -s "$report" ]]; then
+              head -n 20 "$log" >&2
+              echo "::error file=$1::Incomplete RustSec audit (exit $rc). Check cargo-audit output and the crates.io index."
+            elif node scripts/summarize-rustsec-reports.mjs "$report"; then
+              if (( rc == 0 )); then return; fi
+              echo "::error file=$1::RustSec audit failed (exit $rc). Review $report and the audit summary."
+            else
+              echo "::error file=$1::Invalid RustSec report: $report."
+            fi
+            status=$((rc ? rc : 1))
+          }
+          audit_lock Cargo.lock workspace
+          audit_lock apps/exportdoc-ocr-rs/Cargo.lock ocr
+          audit_lock tools/excel-analyzer-rs/Cargo.lock excel
           exit "$status"
 
       - name: Generate SPDX, CycloneDX and third-party inventory

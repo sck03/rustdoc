@@ -102,21 +102,12 @@ const dependencyPolicyChecks = dependencyWorkflow.match(/node scripts\/verify-de
 if (dependencyPolicyChecks.length < 2) {
   failures.push("dependency-governance.yml: exact dependency policy must run before and after generating dependency evidence.");
 }
-const cargoAuditInvocations = dependencyWorkflow
-  .split(/\r?\n/u)
-  .filter((line) => line.includes('cargo-audit"') && line.includes("--file"));
-if (cargoAuditInvocations.length === 0) {
-  failures.push(
-    "dependency-governance.yml: expected at least one workspace cargo-audit invocation.",
-  );
-}
-for (const invocation of cargoAuditInvocations) {
-  if (!/cargo-audit"\s+audit\b/u.test(invocation)) {
-    failures.push("dependency-governance.yml: direct cargo-audit execution must include the audit subcommand.");
-  }
-  for (const category of ["unsound", "yanked", "unmaintained"]) {
-    if (!invocation.includes(`--deny ${category}`)) failures.push(`dependency-governance.yml: missing --deny ${category}.`);
-  }
+const audits = dependencyWorkflow.split(/\r?\n/u).filter(line => line.includes('cargo-audit"') && line.includes("--file"));
+const auditArgs = ['cargo-audit" audit', '--db "$RUSTSEC_DB"', "--no-fetch", "--deny unsound", "--deny yanked", "--deny unmaintained"];
+if (audits.length !== 1 || !dependencyWorkflow.includes("repository: RustSec/advisory-db") || /--(?:no-yanked|ignore)\b/u.test(audits[0])) {
+  failures.push("dependency-governance.yml: use one shared cargo-audit command with the official RustSec checkout and no exceptions.");
+} else for (const arg of auditArgs) {
+  if (!audits[0].includes(arg)) failures.push(`dependency-governance.yml: missing ${arg}.`);
 }
 if (failures.length > 0) {
   process.stderr.write(`${failures.join("\n")}\n`);
