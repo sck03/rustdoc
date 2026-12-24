@@ -143,6 +143,7 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | fax | 0.2.7 | MIT | ocr |
 | cargo | fdeflate | 0.3.7 | MIT OR Apache-2.0 | ocr, rust-workspace |
 | cargo | fearless_simd | 1.3.0 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | feed-rs | 3.1.0 | MIT | rust-workspace |
 | cargo | field-offset | 0.3.6 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | filetime | 0.2.30 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | filtra | 0.1.1 | Apache-2.0 OR MIT | rust-workspace |
@@ -242,6 +243,7 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | jiff-core | 1.1.1 | Unlicense OR MIT | rust-workspace |
 | cargo | jiff-static | 1.1.1 | Unlicense OR MIT | rust-workspace |
 | cargo | jiff-tzdb | 1.0.0 | Unlicense OR MIT | rust-workspace |
+| cargo | jiff-tzdb-platform | 1.0.0 | Unlicense OR MIT | rust-workspace |
 | cargo | jni | 0.21.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | jni | 0.22.4 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | jni-macros | 0.22.4 | MIT OR Apache-2.0 | rust-workspace |
@@ -275,6 +277,7 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | matrixmultiply | 0.3.11 | MIT OR Apache-2.0 | ocr |
 | cargo | maybe-owned | 0.3.4 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | md-5 | 0.11.0 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | mediatype | 0.23.0 | MIT | rust-workspace |
 | cargo | memchr | 2.8.3 | Unlicense OR MIT | excel-analyzer, ocr, rust-workspace |
 | cargo | memoffset | 0.9.1 | MIT | rust-workspace |
 | cargo | mime | 0.3.18 | MIT OR Apache-2.0 | rust-workspace |

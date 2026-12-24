@@ -8,7 +8,8 @@ description = "Shared Rust HTTP adapter for Tauri, React and PostgreSQL editions
 
 [features]
 default = ["postgres", "business", "s3-backup"]
-business = ["excel", "invoice-transfer", "exchange-rates", "hs-remote", "mail", "ocr", "ai", "single-window"]
+business = ["excel", "invoice-transfer", "exchange-rates", "information", "hs-remote", "mail", "ocr", "ai", "single-window"]
+information = ["export-doc-engine/information"]
 excel = ["export-doc-engine/excel"]
 invoice-transfer = ["export-doc-engine/invoice-transfer"]
 exchange-rates = ["export-doc-engine/exchange-rates"]

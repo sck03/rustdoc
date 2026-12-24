@@ -148,7 +148,7 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | vite | 8.4.5 | MIT | web |
 | wawoff2 | 2.0.1 | MIT | web |
 
-## cargo (647)
+## cargo (650)
 
 | Package | Version | Declared license | Used by |
 |---|---:|---|---|
@@ -289,6 +289,7 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | fax | 0.2.7 | MIT | ocr |
 | fdeflate | 0.3.7 | MIT OR Apache-2.0 | ocr, rust-workspace |
 | fearless_simd | 1.3.0 | Apache-2.0 OR MIT | rust-workspace |
+| feed-rs | 3.1.0 | MIT | rust-workspace |
 | field-offset | 0.3.6 | MIT OR Apache-2.0 | rust-workspace |
 | filetime | 0.2.30 | MIT OR Apache-2.0 | rust-workspace |
 | filtra | 0.1.1 | Apache-2.0 OR MIT | rust-workspace |
@@ -388,6 +389,7 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | jiff-core | 1.1.1 | Unlicense OR MIT | rust-workspace |
 | jiff-static | 1.1.1 | Unlicense OR MIT | rust-workspace |
 | jiff-tzdb | 1.0.0 | Unlicense OR MIT | rust-workspace |
+| jiff-tzdb-platform | 1.0.0 | Unlicense OR MIT | rust-workspace |
 | jni | 0.21.1 | MIT OR Apache-2.0 | rust-workspace |
 | jni | 0.22.4 | MIT OR Apache-2.0 | rust-workspace |
 | jni-macros | 0.22.4 | MIT OR Apache-2.0 | rust-workspace |
@@ -421,6 +423,7 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | matrixmultiply | 0.3.11 | MIT OR Apache-2.0 | ocr |
 | maybe-owned | 0.3.4 | MIT OR Apache-2.0 | rust-workspace |
 | md-5 | 0.11.0 | MIT OR Apache-2.0 | rust-workspace |
+| mediatype | 0.23.0 | MIT | rust-workspace |
 | memchr | 2.8.3 | Unlicense OR MIT | excel-analyzer, ocr, rust-workspace |
 | memoffset | 0.9.1 | MIT | rust-workspace |
 | mime | 0.3.18 | MIT OR Apache-2.0 | rust-workspace |
