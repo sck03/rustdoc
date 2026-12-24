@@ -92,6 +92,16 @@ fn kind(meta: &Value) -> String {
 pub(super) const FINANCE_STATUSES: &[&str] = &["Approved", "HandedOff"];
 mod visibility;
 pub(super) use visibility::{Visibility, assigned_to, viewable};
+pub(super) fn authorize_personal_link(
+    tx: &Connection,
+    actor: &Actor,
+    op: Operation,
+    id: i64,
+) -> Result<()> {
+    let meta = metadata(op).ok_or_else(|| invalid("申请类型无效。"))?;
+    let row = super::store::get(tx, &kind(meta), id)?;
+    access(tx, actor, meta, &row)
+}
 fn access(tx: &Connection, actor: &Actor, meta: &Value, row: &Value) -> Result<()> {
     let resource = text(meta, "resource");
     let permission = text(meta, "permission");

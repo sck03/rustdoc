@@ -70,6 +70,7 @@ mod schemas_single_window_1;
 mod schemas_workflow_1;
 mod single_window_sources;
 mod storage_governance;
+pub(crate) mod workbench;
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -81,6 +82,7 @@ pub(super) fn document() -> Value {
     schemas.extend(file_storage::schemas());
     schemas.extend(storage_governance::schemas());
     schemas.extend(hs_import::schemas());
+    schemas.extend(workbench::schemas());
     schemas.extend(schemas_platform_1::entries());
     schemas.extend(schemas_platform_2::entries());
     schemas.extend(schemas_invoices_1::entries());
@@ -107,6 +109,7 @@ pub(super) fn document() -> Value {
     endpoints.extend(endpoints_invoices::entries());
     endpoints.extend(endpoints_business_attachment_categories::entries());
     endpoints.extend(endpoints_worklist::entries());
+    endpoints.extend(workbench::endpoints());
     endpoints.extend(endpoints_office::entries());
     endpoints.extend(endpoints_organization::entries());
     endpoints.extend(endpoints_auth::entries());

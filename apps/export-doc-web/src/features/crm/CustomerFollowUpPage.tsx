@@ -1,5 +1,6 @@
 import { ListWorkspace } from "../../ui/layout/Workspaces.tsx";
 import { PageHeader } from "../../ui/primitives/PageHeader.tsx";
+import { PersonalLinkButton } from "../personal/PersonalLinkButton.tsx";
 import { readApiError } from "../../ui/formUtils.ts";
 import { CrmPartyManagementPanel } from "./CrmPartyManagementPanel.tsx";
 import { CrmCustomerDirectoryPanel } from "./CrmCustomerDirectoryPanel.tsx";
@@ -57,7 +58,7 @@ export function CustomerFollowUpPage({ businessTimeZone, client }: CustomerFollo
       {view === "directory" || view === "followups" ? <TaskViewTabs idPrefix={crmTabsId} value={view} label="客户业务工作区" onChange={changeView} items={[
         ...(canViewCustomers ? [{ id: "directory" as const, label: "客户目录" }] : []), ...(canViewFollowUps ? [{ id: "followups" as const, label: "跟进记录" }] : []),
       ]} /> : <PageHeader title={view === "import" ? "导入客户" : selectedCustomer?.name ?? (view === "followup-editor" ? "客户跟进" : customerId ? "客户详情" : "新建销售客户")}
-        actions={<button type="button" className="secondary-button" onClick={() => void returnToList()}>{view === "followup-editor" ? "返回跟进记录" : "返回客户目录"}</button>} />}
+        actions={<><button type="button" className="secondary-button" onClick={() => void returnToList()}>{view === "followup-editor" ? "返回跟进记录" : "返回客户目录"}</button>{selectedCustomer&&<PersonalLinkButton client={client} origin={`customer:${selectedCustomer.id}`} title={`跟进 ${selectedCustomer.name}`}/>}</>} />}
       {customerId > 0 && ["profile", "contacts", "customer-followups"].includes(view) && <TaskViewTabs idPrefix={crmTabsId} value={view} label="客户详情" onChange={changeView} items={[
         { id: "profile", label: "客户资料" }, ...(canViewContacts ? [{ id: "contacts" as const, label: "联系人" }] : []), ...(canViewFollowUps ? [{ id: "customer-followups" as const, label: "该客户跟进" }] : []),
       ]} />}

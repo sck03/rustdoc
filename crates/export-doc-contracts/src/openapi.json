@@ -3141,6 +3141,9 @@
             "format": "int32",
             "pattern": "^-?(?:0|[1-9]\\d*)$"
           },
+          "dueTodayCount": {
+            "type": "integer"
+          },
           "opportunityCurrencies": {
             "type": "array",
             "items": {
@@ -3178,7 +3181,7 @@
           "upcomingOpportunityClosings": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/ApiSalesOpportunityDto"
+              "$ref": "#/components/schemas/OpportunityClosing"
             }
           }
         },
@@ -3188,6 +3191,7 @@
           "pendingFollowUpCount",
           "overdueFollowUpCount",
           "dueNextSevenDaysCount",
+          "dueTodayCount",
           "upcomingFollowUps",
           "opportunityStages",
           "opportunityCurrencies",
@@ -19453,6 +19457,30 @@
           "singleWindow"
         ]
       },
+      "ArticleState": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer"
+          },
+          "favorite": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "read": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "read",
+          "favorite",
+          "expectedVersion"
+        ],
+        "additionalProperties": false
+      },
       "BackgroundJobSnapshot": {
         "type": "object",
         "properties": {
@@ -22325,6 +22353,228 @@
         ],
         "additionalProperties": false
       },
+      "InformationArticle": {
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "category": {
+            "type": "string"
+          },
+          "corrected": {
+            "type": "boolean"
+          },
+          "favorite": {
+            "type": "boolean"
+          },
+          "fetchedAt": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "link": {
+            "type": "string"
+          },
+          "official": {
+            "type": "boolean"
+          },
+          "publishedAt": {
+            "type": "string"
+          },
+          "read": {
+            "type": "boolean"
+          },
+          "source": {
+            "type": "string"
+          },
+          "sourceKeys": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "summary": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "versionNumber": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "link",
+          "summary",
+          "source",
+          "category",
+          "sourceKeys",
+          "categories",
+          "publishedAt",
+          "fetchedAt",
+          "official",
+          "corrected",
+          "read",
+          "favorite",
+          "versionNumber"
+        ],
+        "additionalProperties": false
+      },
+      "InformationCatalog": {
+        "type": "object",
+        "properties": {
+          "preferences": {
+            "$ref": "#/components/schemas/InformationPreferences"
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InformationSource"
+            }
+          }
+        },
+        "required": [
+          "sources",
+          "preferences"
+        ],
+        "additionalProperties": false
+      },
+      "InformationPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InformationArticle"
+            }
+          },
+          "pageNumber": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "items",
+          "totalCount",
+          "pageNumber",
+          "pageSize"
+        ]
+      },
+      "InformationPreferences": {
+        "type": "object",
+        "properties": {
+          "digest": {
+            "type": "boolean"
+          },
+          "exclude": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "keywords": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "market": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "maxItems": 64
+          },
+          "versionNumber": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sources",
+          "keywords",
+          "exclude",
+          "market",
+          "digest",
+          "versionNumber"
+        ],
+        "additionalProperties": false
+      },
+      "InformationSource": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "checkedAt": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "error": {
+            "type": "string"
+          },
+          "expectedVersion": {
+            "type": "integer"
+          },
+          "format": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "nextCheck": {
+            "type": "string"
+          },
+          "successAt": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 1024
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "url",
+          "category",
+          "enabled",
+          "expectedVersion",
+          "format",
+          "checkedAt",
+          "successAt",
+          "error",
+          "nextCheck",
+          "count"
+        ],
+        "additionalProperties": false
+      },
       "InvoiceCloneOptions": {
         "type": "object",
         "properties": {
@@ -22671,6 +22921,39 @@
           "locationId",
           "password",
           "oldInstanceIsolated"
+        ],
+        "additionalProperties": false
+      },
+      "ManualInformation": {
+        "type": "object",
+        "properties": {
+          "link": {
+            "type": "string",
+            "maxLength": 1024
+          },
+          "publishedOn": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "sourceKey": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "summary": {
+            "type": "string",
+            "maxLength": 600
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 240
+          }
+        },
+        "required": [
+          "sourceKey",
+          "title",
+          "link",
+          "summary",
+          "publishedOn"
         ],
         "additionalProperties": false
       },
@@ -29701,6 +29984,47 @@
           "expectedVersion"
         ]
       },
+      "OpportunityClosing": {
+        "type": "object",
+        "properties": {
+          "currency": {
+            "type": "string"
+          },
+          "customerName": {
+            "type": "string"
+          },
+          "estimatedAmount": {
+            "type": "string"
+          },
+          "expectedCloseDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "probabilityPercent": {
+            "type": "integer"
+          },
+          "stage": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "customerName",
+          "title",
+          "currency",
+          "estimatedAmount",
+          "probabilityPercent",
+          "stage",
+          "expectedCloseDate"
+        ],
+        "additionalProperties": false
+      },
       "OrganizationChangeImpact": {
         "type": "object",
         "properties": {
@@ -31120,6 +31444,304 @@
           "oaAssignedOnly",
           "operations"
         ]
+      },
+      "PersonalItem": {
+        "type": "object",
+        "properties": {
+          "afterCompletion": {
+            "type": "boolean"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 12000
+          },
+          "completed": {
+            "type": "boolean"
+          },
+          "dueOn": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "endAt": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "id": {
+            "type": "integer"
+          },
+          "itemType": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "listName": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "origin": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "originContext": {
+            "type": "string",
+            "maxLength": 180
+          },
+          "pinned": {
+            "type": "boolean"
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "remindAt": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "repeat": {
+            "type": "string",
+            "maxLength": 12
+          },
+          "skipDates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "maxItems": 120
+          },
+          "startAt": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonalStep"
+            },
+            "maxItems": 60
+          },
+          "tags": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 180
+          },
+          "updatedAt": {
+            "type": "string"
+          },
+          "versionNumber": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "itemType",
+          "title",
+          "body",
+          "listName",
+          "tags",
+          "steps",
+          "priority",
+          "pinned",
+          "completed",
+          "dueOn",
+          "startAt",
+          "endAt",
+          "remindAt",
+          "repeat",
+          "afterCompletion",
+          "skipDates",
+          "origin",
+          "originContext",
+          "id",
+          "versionNumber",
+          "updatedAt"
+        ],
+        "additionalProperties": false
+      },
+      "PersonalPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonalItem"
+            }
+          },
+          "pageNumber": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "items",
+          "totalCount",
+          "pageNumber",
+          "pageSize"
+        ]
+      },
+      "PersonalRemoval": {
+        "type": "object",
+        "properties": {
+          "commandKey": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "expectedVersion": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "expectedVersion",
+          "commandKey"
+        ],
+        "additionalProperties": false
+      },
+      "PersonalSave": {
+        "type": "object",
+        "properties": {
+          "afterCompletion": {
+            "type": "boolean"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 12000
+          },
+          "commandKey": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "completed": {
+            "type": "boolean"
+          },
+          "dueOn": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "endAt": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "expectedVersion": {
+            "type": "integer"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "itemType": {
+            "type": "string",
+            "maxLength": 10
+          },
+          "listName": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "origin": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "originContext": {
+            "type": "string",
+            "maxLength": 180
+          },
+          "pinned": {
+            "type": "boolean"
+          },
+          "priority": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 3
+          },
+          "remindAt": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "repeat": {
+            "type": "string",
+            "maxLength": 12
+          },
+          "skipDates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 10
+            },
+            "maxItems": 120
+          },
+          "startAt": {
+            "type": "string",
+            "maxLength": 40
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonalStep"
+            },
+            "maxItems": 60
+          },
+          "tags": {
+            "type": "string",
+            "maxLength": 256
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 180
+          }
+        },
+        "required": [
+          "itemType",
+          "title",
+          "body",
+          "listName",
+          "tags",
+          "steps",
+          "priority",
+          "pinned",
+          "completed",
+          "dueOn",
+          "startAt",
+          "endAt",
+          "remindAt",
+          "repeat",
+          "afterCompletion",
+          "skipDates",
+          "origin",
+          "originContext",
+          "id",
+          "expectedVersion",
+          "commandKey"
+        ],
+        "additionalProperties": false
+      },
+      "PersonalStep": {
+        "type": "object",
+        "properties": {
+          "done": {
+            "type": "boolean"
+          },
+          "text": {
+            "type": "string",
+            "maxLength": 240
+          }
+        },
+        "required": [
+          "text",
+          "done"
+        ],
+        "additionalProperties": false
       },
       "PersonnelAccountRecord": {
         "type": [
@@ -32650,6 +33272,46 @@
           "versionNumber"
         ]
       },
+      "SaveInformationPreferences": {
+        "type": "object",
+        "properties": {
+          "digest": {
+            "type": "boolean"
+          },
+          "exclude": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "expectedVersion": {
+            "type": "integer"
+          },
+          "keywords": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "market": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "maxItems": 64
+          }
+        },
+        "required": [
+          "sources",
+          "keywords",
+          "exclude",
+          "market",
+          "digest",
+          "expectedVersion"
+        ],
+        "additionalProperties": false
+      },
       "SingleWindowBusinessType": {
         "enum": [
           "CustomsCoo",
@@ -33845,6 +34507,74 @@
           "readAt",
           "status"
         ]
+      },
+      "SourcePreview": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer"
+          },
+          "titles": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "titles",
+          "count"
+        ],
+        "additionalProperties": false
+      },
+      "SourceRefresh": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "additionalProperties": false
+      },
+      "SourceSettings": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "expectedVersion": {
+            "type": "integer"
+          },
+          "key": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 80
+          },
+          "url": {
+            "type": "string",
+            "maxLength": 1024
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "url",
+          "category",
+          "enabled",
+          "expectedVersion"
+        ],
+        "additionalProperties": false
       },
       "SupplyRequestCreateRequest": {
         "type": "object",
@@ -35299,6 +36029,22 @@
           "key",
           "name"
         ]
+      },
+      "WorkspaceResult": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "versionNumber": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "versionNumber"
+        ],
+        "additionalProperties": false
       }
     }
   },
@@ -37964,6 +38710,76 @@
         "unitAssignable": false,
         "scopeDescription": "功能授权，无记录数据范围",
         "workflowResource": false
+      },
+      {
+        "key": "common.personal",
+        "name": "我的工作台",
+        "group": "工作台",
+        "workspace": "common",
+        "sortOrder": 310,
+        "isTechnical": false,
+        "moduleKey": "common.personal",
+        "unitAssignable": true,
+        "workflowResource": false,
+        "supportsDataScope": false,
+        "scopeDescription": "仅限本人事项和提醒",
+        "actions": [
+          {
+            "key": "view",
+            "name": "查看",
+            "description": "浏览、搜索和查看详情",
+            "sortOrder": 10,
+            "navigationAccessLevel": "view",
+            "unitAssignable": true
+          },
+          {
+            "key": "operate",
+            "name": "操作",
+            "description": "编辑、完成和删除本人任务、日程与随手记",
+            "sortOrder": 20,
+            "navigationAccessLevel": "operate",
+            "unitAssignable": true
+          }
+        ]
+      },
+      {
+        "key": "common.information",
+        "name": "行业资讯",
+        "group": "工作台",
+        "workspace": "common",
+        "sortOrder": 320,
+        "isTechnical": false,
+        "moduleKey": "common.information",
+        "unitAssignable": true,
+        "workflowResource": false,
+        "supportsDataScope": false,
+        "scopeDescription": "公开资讯，阅读状态仅限本人",
+        "actions": [
+          {
+            "key": "view",
+            "name": "查看",
+            "description": "浏览、搜索和查看详情",
+            "sortOrder": 10,
+            "navigationAccessLevel": "view",
+            "unitAssignable": true
+          },
+          {
+            "key": "operate",
+            "name": "操作",
+            "description": "管理本人订阅、已读和收藏",
+            "sortOrder": 20,
+            "navigationAccessLevel": "operate",
+            "unitAssignable": true
+          },
+          {
+            "key": "manage",
+            "name": "来源管理",
+            "description": "维护公共来源、采集和登记原文",
+            "sortOrder": 30,
+            "navigationAccessLevel": "manage",
+            "unitAssignable": false
+          }
+        ]
       }
     ],
     "modules": [
@@ -38334,6 +39150,22 @@
         "workspace": "office",
         "sortOrder": 830,
         "isTechnical": true
+      },
+      {
+        "key": "common.personal",
+        "name": "我的工作台",
+        "group": "工作台",
+        "workspace": "common",
+        "sortOrder": 310,
+        "isTechnical": false
+      },
+      {
+        "key": "common.information",
+        "name": "行业资讯",
+        "group": "工作台",
+        "workspace": "common",
+        "sortOrder": 320,
+        "isTechnical": false
       }
     ],
     "roles": [
@@ -39411,6 +40243,31 @@
             "resourceKey": "office.notifications",
             "action": "view",
             "dataScope": "company"
+          },
+          {
+            "resourceKey": "common.personal",
+            "action": "view",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.personal",
+            "action": "operate",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.information",
+            "action": "view",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.information",
+            "action": "operate",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.information",
+            "action": "manage",
+            "dataScope": "all"
           }
         ]
       },
@@ -39788,6 +40645,26 @@
             "resourceKey": "office.notifications",
             "action": "view",
             "dataScope": "company"
+          },
+          {
+            "resourceKey": "common.personal",
+            "action": "view",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.personal",
+            "action": "operate",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.information",
+            "action": "view",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.information",
+            "action": "operate",
+            "dataScope": "all"
           }
         ]
       },
@@ -40165,6 +41042,26 @@
             "resourceKey": "document.report-resources",
             "action": "upload",
             "dataScope": "own"
+          },
+          {
+            "resourceKey": "common.personal",
+            "action": "view",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.personal",
+            "action": "operate",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.information",
+            "action": "view",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.information",
+            "action": "operate",
+            "dataScope": "all"
           }
         ]
       },
@@ -40657,6 +41554,26 @@
             "resourceKey": "document.report-resources",
             "action": "upload",
             "dataScope": "own"
+          },
+          {
+            "resourceKey": "common.personal",
+            "action": "view",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.personal",
+            "action": "operate",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.information",
+            "action": "view",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.information",
+            "action": "operate",
+            "dataScope": "all"
           }
         ]
       },
@@ -40929,6 +41846,26 @@
             "resourceKey": "office.notifications",
             "action": "view",
             "dataScope": "company"
+          },
+          {
+            "resourceKey": "common.personal",
+            "action": "view",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.personal",
+            "action": "operate",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.information",
+            "action": "view",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.information",
+            "action": "operate",
+            "dataScope": "all"
           }
         ]
       },
@@ -41116,6 +42053,26 @@
             "resourceKey": "office.notifications",
             "action": "view",
             "dataScope": "company"
+          },
+          {
+            "resourceKey": "common.personal",
+            "action": "view",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.personal",
+            "action": "operate",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.information",
+            "action": "view",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.information",
+            "action": "operate",
+            "dataScope": "all"
           }
         ]
       },
@@ -41458,6 +42415,26 @@
             "resourceKey": "document.report-resources",
             "action": "upload",
             "dataScope": "own"
+          },
+          {
+            "resourceKey": "common.personal",
+            "action": "view",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.personal",
+            "action": "operate",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.information",
+            "action": "view",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.information",
+            "action": "operate",
+            "dataScope": "all"
           }
         ]
       },
@@ -41770,6 +42747,26 @@
             "resourceKey": "document.report-resources",
             "action": "upload",
             "dataScope": "own"
+          },
+          {
+            "resourceKey": "common.personal",
+            "action": "view",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.personal",
+            "action": "operate",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.information",
+            "action": "view",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.information",
+            "action": "operate",
+            "dataScope": "all"
           }
         ]
       },
@@ -42007,6 +43004,26 @@
             "resourceKey": "office.supplies",
             "action": "cancel",
             "dataScope": "own"
+          },
+          {
+            "resourceKey": "common.personal",
+            "action": "view",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.personal",
+            "action": "operate",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.information",
+            "action": "view",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.information",
+            "action": "operate",
+            "dataScope": "all"
           }
         ]
       },
@@ -42244,6 +43261,26 @@
             "resourceKey": "office.supplies",
             "action": "cancel",
             "dataScope": "own"
+          },
+          {
+            "resourceKey": "common.personal",
+            "action": "view",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.personal",
+            "action": "operate",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.information",
+            "action": "view",
+            "dataScope": "all"
+          },
+          {
+            "resourceKey": "common.information",
+            "action": "operate",
+            "dataScope": "all"
           }
         ]
       }
@@ -43377,7 +44414,9 @@
         "document.payment-output",
         "system.settings",
         "system.backup",
-        "common.report-catalog"
+        "common.report-catalog",
+        "common.personal",
+        "common.information"
       ],
       "Sales": [
         "sales.dashboard",
@@ -43397,7 +44436,9 @@
         "system.about",
         "system.email-policy",
         "system.settings",
-        "system.backup"
+        "system.backup",
+        "common.personal",
+        "common.information"
       ],
       "Full": [
         "document.dashboard",
@@ -43458,7 +44499,9 @@
         "organization.analytics",
         "organization.appointments",
         "organization.roles",
-        "organization.workflows"
+        "organization.workflows",
+        "common.personal",
+        "common.information"
       ]
     }
   },
@@ -59418,6 +60461,1332 @@
             "DesktopAccess": []
           }
         ]
+      }
+    },
+    "/api/information": {
+      "get": {
+        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-timeout-seconds": 60,
+        "x-exportdoc-processing-slot": false,
+        "tags": [
+          "ExportDocManager.Api"
+        ],
+        "operationId": "ListInformation",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InformationPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-exportdoc-policy": {
+          "requiresAuthentication": true,
+          "requiresDesktopAccess": true,
+          "requiresLicense": true,
+          "access": {
+            "match": "All",
+            "resources": [
+              {
+                "resourceKey": "common.information",
+                "actions": [
+                  "view"
+                ],
+                "administratorOnly": false
+              }
+            ]
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": [],
+            "DesktopAccess": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "view",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 20
+            }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "pageNumber",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "source",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "category",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "market",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 80
+            }
+          },
+          {
+            "name": "unread",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ]
+      }
+    },
+    "/api/information/catalog": {
+      "get": {
+        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-timeout-seconds": 60,
+        "x-exportdoc-processing-slot": false,
+        "tags": [
+          "ExportDocManager.Api"
+        ],
+        "operationId": "GetInformationCatalog",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InformationCatalog"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-exportdoc-policy": {
+          "requiresAuthentication": true,
+          "requiresDesktopAccess": true,
+          "requiresLicense": true,
+          "access": {
+            "match": "All",
+            "resources": [
+              {
+                "resourceKey": "common.information",
+                "actions": [
+                  "view"
+                ],
+                "administratorOnly": false
+              }
+            ]
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": [],
+            "DesktopAccess": []
+          }
+        ]
+      }
+    },
+    "/api/information/manual": {
+      "post": {
+        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-timeout-seconds": 60,
+        "x-exportdoc-processing-slot": false,
+        "tags": [
+          "ExportDocManager.Api"
+        ],
+        "operationId": "SaveManualInformation",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-exportdoc-policy": {
+          "requiresAuthentication": true,
+          "requiresDesktopAccess": true,
+          "requiresLicense": true,
+          "access": {
+            "match": "All",
+            "resources": [
+              {
+                "resourceKey": "common.information",
+                "actions": [
+                  "view"
+                ],
+                "administratorOnly": false
+              },
+              {
+                "resourceKey": "common.information",
+                "actions": [
+                  "manage"
+                ],
+                "administratorOnly": false
+              }
+            ]
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": [],
+            "DesktopAccess": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ManualInformation"
+              }
+            }
+          },
+          "x-exportdoc-max-bytes": 131072
+        }
+      }
+    },
+    "/api/information/preferences": {
+      "post": {
+        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-timeout-seconds": 60,
+        "x-exportdoc-processing-slot": false,
+        "tags": [
+          "ExportDocManager.Api"
+        ],
+        "operationId": "SaveInformationPreferences",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-exportdoc-policy": {
+          "requiresAuthentication": true,
+          "requiresDesktopAccess": true,
+          "requiresLicense": true,
+          "access": {
+            "match": "All",
+            "resources": [
+              {
+                "resourceKey": "common.information",
+                "actions": [
+                  "view"
+                ],
+                "administratorOnly": false
+              },
+              {
+                "resourceKey": "common.information",
+                "actions": [
+                  "operate"
+                ],
+                "administratorOnly": false
+              }
+            ]
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": [],
+            "DesktopAccess": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveInformationPreferences"
+              }
+            }
+          },
+          "x-exportdoc-max-bytes": 131072
+        }
+      }
+    },
+    "/api/information/preview": {
+      "post": {
+        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-timeout-seconds": 60,
+        "x-exportdoc-processing-slot": false,
+        "tags": [
+          "ExportDocManager.Api"
+        ],
+        "operationId": "PreviewInformationSource",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcePreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-exportdoc-policy": {
+          "requiresAuthentication": true,
+          "requiresDesktopAccess": true,
+          "requiresLicense": true,
+          "access": {
+            "match": "All",
+            "resources": [
+              {
+                "resourceKey": "common.information",
+                "actions": [
+                  "view"
+                ],
+                "administratorOnly": false
+              },
+              {
+                "resourceKey": "common.information",
+                "actions": [
+                  "manage"
+                ],
+                "administratorOnly": false
+              }
+            ]
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": [],
+            "DesktopAccess": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceSettings"
+              }
+            }
+          },
+          "x-exportdoc-max-bytes": 131072
+        }
+      }
+    },
+    "/api/information/refresh": {
+      "post": {
+        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-timeout-seconds": 60,
+        "x-exportdoc-processing-slot": false,
+        "tags": [
+          "ExportDocManager.Api"
+        ],
+        "operationId": "RefreshInformationSource",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SourcePreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-exportdoc-policy": {
+          "requiresAuthentication": true,
+          "requiresDesktopAccess": true,
+          "requiresLicense": true,
+          "access": {
+            "match": "All",
+            "resources": [
+              {
+                "resourceKey": "common.information",
+                "actions": [
+                  "view"
+                ],
+                "administratorOnly": false
+              },
+              {
+                "resourceKey": "common.information",
+                "actions": [
+                  "manage"
+                ],
+                "administratorOnly": false
+              }
+            ]
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": [],
+            "DesktopAccess": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceRefresh"
+              }
+            }
+          },
+          "x-exportdoc-max-bytes": 131072
+        }
+      }
+    },
+    "/api/information/source": {
+      "post": {
+        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-timeout-seconds": 60,
+        "x-exportdoc-processing-slot": false,
+        "tags": [
+          "ExportDocManager.Api"
+        ],
+        "operationId": "SaveInformationSource",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-exportdoc-policy": {
+          "requiresAuthentication": true,
+          "requiresDesktopAccess": true,
+          "requiresLicense": true,
+          "access": {
+            "match": "All",
+            "resources": [
+              {
+                "resourceKey": "common.information",
+                "actions": [
+                  "view"
+                ],
+                "administratorOnly": false
+              },
+              {
+                "resourceKey": "common.information",
+                "actions": [
+                  "manage"
+                ],
+                "administratorOnly": false
+              }
+            ]
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": [],
+            "DesktopAccess": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SourceSettings"
+              }
+            }
+          },
+          "x-exportdoc-max-bytes": 131072
+        }
+      }
+    },
+    "/api/information/state": {
+      "post": {
+        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-timeout-seconds": 60,
+        "x-exportdoc-processing-slot": false,
+        "tags": [
+          "ExportDocManager.Api"
+        ],
+        "operationId": "SetArticleState",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-exportdoc-policy": {
+          "requiresAuthentication": true,
+          "requiresDesktopAccess": true,
+          "requiresLicense": true,
+          "access": {
+            "match": "All",
+            "resources": [
+              {
+                "resourceKey": "common.information",
+                "actions": [
+                  "view"
+                ],
+                "administratorOnly": false
+              },
+              {
+                "resourceKey": "common.information",
+                "actions": [
+                  "operate"
+                ],
+                "administratorOnly": false
+              }
+            ]
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": [],
+            "DesktopAccess": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArticleState"
+              }
+            }
+          },
+          "x-exportdoc-max-bytes": 131072
+        }
       }
     },
     "/api/invoices": {
@@ -138511,6 +140880,549 @@
               }
             }
           }
+        }
+      }
+    },
+    "/api/personal": {
+      "get": {
+        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-timeout-seconds": 60,
+        "x-exportdoc-processing-slot": false,
+        "tags": [
+          "ExportDocManager.Api"
+        ],
+        "operationId": "ListPersonalItems",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-exportdoc-policy": {
+          "requiresAuthentication": true,
+          "requiresDesktopAccess": true,
+          "requiresLicense": true,
+          "access": {
+            "match": "All",
+            "resources": [
+              {
+                "resourceKey": "common.personal",
+                "actions": [
+                  "view"
+                ],
+                "administratorOnly": false
+              }
+            ]
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": [],
+            "DesktopAccess": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "view",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 20
+            }
+          },
+          {
+            "name": "keyword",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "pageNumber",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "id",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "until",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "listName",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "origin",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "itemType",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          }
+        ]
+      }
+    },
+    "/api/personal/remove": {
+      "post": {
+        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-timeout-seconds": 60,
+        "x-exportdoc-processing-slot": false,
+        "tags": [
+          "ExportDocManager.Api"
+        ],
+        "operationId": "RemovePersonalItem",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-exportdoc-policy": {
+          "requiresAuthentication": true,
+          "requiresDesktopAccess": true,
+          "requiresLicense": true,
+          "access": {
+            "match": "All",
+            "resources": [
+              {
+                "resourceKey": "common.personal",
+                "actions": [
+                  "view"
+                ],
+                "administratorOnly": false
+              },
+              {
+                "resourceKey": "common.personal",
+                "actions": [
+                  "operate"
+                ],
+                "administratorOnly": false
+              }
+            ]
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": [],
+            "DesktopAccess": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonalRemoval"
+              }
+            }
+          },
+          "x-exportdoc-max-bytes": 131072
+        }
+      }
+    },
+    "/api/personal/save": {
+      "post": {
+        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-timeout-seconds": 60,
+        "x-exportdoc-processing-slot": false,
+        "tags": [
+          "ExportDocManager.Api"
+        ],
+        "operationId": "SavePersonalItem",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-exportdoc-policy": {
+          "requiresAuthentication": true,
+          "requiresDesktopAccess": true,
+          "requiresLicense": true,
+          "access": {
+            "match": "All",
+            "resources": [
+              {
+                "resourceKey": "common.personal",
+                "actions": [
+                  "view"
+                ],
+                "administratorOnly": false
+              },
+              {
+                "resourceKey": "common.personal",
+                "actions": [
+                  "operate"
+                ],
+                "administratorOnly": false
+              }
+            ]
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": [],
+            "DesktopAccess": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PersonalSave"
+              }
+            }
+          },
+          "x-exportdoc-max-bytes": 131072
         }
       }
     },

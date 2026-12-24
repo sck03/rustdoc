@@ -20,6 +20,12 @@ export function worklistTarget(item: WorklistItem) {
     default: return null;
   }
 }
+export function worklistOrigin(item:WorklistItem) {
+  if(item.source==="invoice-review")return `invoice:${item.recordId}`;
+  const kind=item.source.replace(/^oa-/,"");
+  if(item.source.startsWith("oa-")&&oaKinds.some(value=>value===kind))return `${kind==="personnel"?"personnel-change":kind}:${item.recordId}`;
+  return null;
+}
 
 export function worklistDueLabel(item: WorklistItem, timeZone: string) {
   if (item.dueDate) return item.dueDate;

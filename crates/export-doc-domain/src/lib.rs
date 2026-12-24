@@ -36,6 +36,7 @@ pub mod packing;
 pub mod party;
 pub mod payment;
 pub mod permissions;
+pub mod personal;
 pub mod personnel_organization;
 pub mod record_validation;
 pub mod report_template_format;

@@ -4,6 +4,18 @@ pub use addresses::public_address;
 use std::net::IpAddr;
 use std::time::Duration;
 pub use storage::{storage_agent, storage_pooled_agent};
+
+#[derive(Debug)]
+struct AddressRejected;
+impl std::fmt::Display for AddressRejected {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("拒绝连接未经允许的网络地址。")
+    }
+}
+impl std::error::Error for AddressRejected {}
+pub fn address_rejected(error: &ureq::Error) -> bool {
+    matches!(error,ureq::Error::Io(cause) if cause.get_ref().is_some_and(|value|value.is::<AddressRejected>()))
+}
 use ureq::unversioned::{
     resolver::{DefaultResolver, ResolvedSocketAddrs, Resolver},
     transport::NextTimeout,
@@ -46,14 +58,23 @@ impl Resolver for AllowedResolver {
                 }
             })
         {
-            return Err(std::io::Error::new(
-                std::io::ErrorKind::PermissionDenied,
-                "拒绝连接未经允许的网络地址。",
-            )
-            .into());
+            return Err(
+                std::io::Error::new(std::io::ErrorKind::PermissionDenied, AddressRejected).into(),
+            );
         }
         Ok(addresses)
     }
+}
+
+/// Public feeds and policy listings never need private or loopback access.
+pub fn public_agent(timeout: Duration) -> ureq::Agent {
+    ureq::Agent::with_parts(
+        client_config(timeout, false),
+        ureq::unversioned::transport::DefaultConnector::new(),
+        AllowedResolver {
+            allow_explicit_loopback: false,
+        },
+    )
 }
 
 fn client_config(timeout: Duration, storage_methods: bool) -> ureq::config::Config {

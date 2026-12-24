@@ -2,7 +2,7 @@
 param(
     [Parameter(Mandatory = $true)][string]$PostgresBin,
     [ValidateRange(60, 7200)][int]$TimeoutSeconds = 3600,
-    [ValidateSet('All', 'Storage', 'Engine', 'Workflows', 'Capacity', 'Maintenance', 'QueryPerformance', 'AuditStatistics', 'Organization', 'DeploymentRecovery', 'WorkflowDeployment', 'RecoveryUi', 'StorageRecovery', 'ExternalS3', 'PersonnelClearance', 'RefactorQueries', 'PermissionTargets', 'WorkflowVersions', 'ProjectRefinement')][string]$Scope = 'All',
+    [ValidateSet('All', 'Storage', 'Engine', 'Workflows', 'Capacity', 'Maintenance', 'QueryPerformance', 'AuditStatistics', 'Organization', 'DeploymentRecovery', 'WorkflowDeployment', 'RecoveryUi', 'StorageRecovery', 'ExternalS3', 'PersonnelClearance', 'RefactorQueries', 'PermissionTargets', 'WorkflowVersions', 'ProjectRefinement', 'Workbench')][string]$Scope = 'All',
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Debug',
     [ValidateRange(200, 100000)][int]$HistoryRows = 10000,
     [ValidateRange(50, 1000)][int]$Rounds = 200,
@@ -62,7 +62,8 @@ function Get-SuiteEnvironment([string]$Source, [string]$Target = 'POSTGRES') {
 }
 [string[]]$cargoProfile = @()
 if ($Configuration -eq 'Release') { $cargoProfile = @('--release') }
-if ($Scope -in @('All', 'Storage', 'Workflows', 'AuditStatistics', 'Organization', 'DeploymentRecovery', 'StorageRecovery', 'PersonnelClearance', 'RefactorQueries', 'PermissionTargets', 'WorkflowVersions')) { $databaseTargets += ,@('POSTGRES', 'native_storage') }
+if ($Scope -in @('All', 'Storage', 'Workflows', 'AuditStatistics', 'Organization', 'DeploymentRecovery', 'StorageRecovery', 'PersonnelClearance', 'RefactorQueries', 'PermissionTargets', 'WorkflowVersions', 'Workbench')) { $databaseTargets += ,@('POSTGRES', 'native_storage') }
+if ($Scope -in @('All','Workbench')) { $databaseTargets += ,@('WORKBENCH','native_workbench') }
 if ($Scope -in @('All', 'Engine', 'Workflows', 'QueryPerformance', 'DeploymentRecovery', 'WorkflowDeployment', 'ProjectRefinement')) {
     $databaseTargets += ,@('ENGINE', 'native_engine')
 }
@@ -164,9 +165,12 @@ ALTER DEFAULT PRIVILEGES FOR ROLE native_owner IN SCHEMA public GRANT USAGE, SEL
     if ($Scope -eq 'RefactorQueries') {
         Invoke-ExportDocExternal -FilePath 'cargo' -Arguments (@('test', '--locked', '-p', 'export-doc-storage', '--features', 'postgres', '--test', 'contract') + $cargoProfile + @('--', 'postgres_refactor_query_regressions', '--ignored', '--exact', '--test-threads=1')) -WorkingDirectory $repositoryRoot -Environment $environment -TimeoutSeconds $TimeoutSeconds -DisplayName 'Exact interval and paged account query regressions on PostgreSQL 18'
     }
-    if ($Scope -in @('All', 'Storage', 'Workflows')) {
+    if ($Scope -in @('All', 'Storage', 'Workflows', 'Workbench')) {
         Invoke-ExportDocExternal -FilePath 'cargo' -Arguments (@('test', '--locked', '-p', 'export-doc-storage', '--features', 'postgres', '--lib') + $cargoProfile + @('--', 'postgres', '--ignored', '--test-threads=1')) -WorkingDirectory $repositoryRoot -Environment $environment -TimeoutSeconds $TimeoutSeconds -DisplayName 'Native PostgreSQL constraints and network cancellation'
         Invoke-ExportDocExternal -FilePath 'cargo' -Arguments (@('test', '--locked', '-p', 'export-doc-storage', '--features', 'postgres', '--test', 'contract') + $cargoProfile + @('--', '--ignored', '--test-threads=1')) -WorkingDirectory $repositoryRoot -Environment $environment -TimeoutSeconds $TimeoutSeconds -DisplayName 'Native PostgreSQL storage contract'
+    }
+    if ($Scope -in @('All','Workbench')) {
+        Invoke-ExportDocExternal -FilePath 'cargo' -Arguments (@('test','--locked','-p','export-doc-engine','--features','postgres,information','--test','workbench') + $cargoProfile + @('--','postgres_account_private_workbench_contract','--ignored','--exact','--test-threads=1','--nocapture')) -WorkingDirectory $repositoryRoot -Environment $environment -TimeoutSeconds $TimeoutSeconds -DisplayName 'Account-private workbench contract on isolated PostgreSQL 18'
     }
     if ($Scope -in @('All', 'Engine')) {
         Invoke-ExportDocExternal -FilePath 'cargo' -Arguments (@('test', '--locked', '-p', 'export-doc-engine', '--features', 'postgres,excel', '--lib') + $cargoProfile + @('--', 'postgres', '--ignored', '--test-threads=1')) -WorkingDirectory $repositoryRoot -Environment $environment -TimeoutSeconds $TimeoutSeconds -DisplayName 'Native PostgreSQL recovery and output publication'

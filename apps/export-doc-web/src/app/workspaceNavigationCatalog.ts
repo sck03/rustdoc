@@ -58,7 +58,7 @@ export type WorkspaceContext = { section: string; title: string; description: st
 
 const applicationRoutes = oaKinds.map(oaNavigation);
 const navigationEntries = {
-  overview: { label: "工作概览", description: "按业务权限查看单证与销售概况", to: "/dashboard", icon: LayoutDashboard,
+  overview: { label: "业务概览", keywords: "工作概览 单证概览 销售概览", description: "按业务权限查看单证与销售概况", to: "/dashboard", icon: LayoutDashboard,
         isActive: (path) => isDashboardRoute(path) || path.startsWith("/crm/dashboard"), showSectionNav: true, children: [
       { label: "单证概览", description: "查看业务金额、近期单据与单证进度", keywords: "仪表盘", to: "/dashboard", icon: LayoutDashboard,
         isActive: isDashboardRoute, workspace: "document", moduleKey: "document.dashboard",
@@ -71,7 +71,19 @@ const navigationEntries = {
           { resourceKey: permissionResources.salesOpportunities, action: permissionActions.view },
         ] },
       ] },
-  worklist: { label: "我的待办", description: "查看需要办理的业务事项，进入对应业务继续处理", to: "/worklist", icon: ClipboardList,
+  personal: { label: "今天", description: "", keywords: "个人工作台 个人任务 日历 随手记 提醒", to: "/workbench", icon: CalendarDays,
+    isActive: path => path === "/workbench", moduleKey: "common.personal", requiredFeature: "personal",
+    requiredPermissions: [{resourceKey:"common.personal",action:"view"}],
+    searchItems: ["today", "tasks", "calendar", "notes"].map((view,index) => ({
+      label: ["今天", "个人任务", "日程", "随手记"][index], description: "", to: `/workbench?view=${view}`, search: `view=${view}`,
+      keywords: ["个人工作台 提醒", "任务 清单 子任务", "日历 日程 个人安排", "笔记 记录 标签"][index],
+      icon: CalendarDays, isActive: (path:string) => path === "/workbench", moduleKey: "common.personal",
+      requiredPermissions: [{resourceKey:"common.personal",action:"view"}],
+    })) },
+  information: { label: "行业资讯", description: "", keywords: "RSS 行业新闻 政策资讯 外贸资讯", to: "/information", icon: BookOpen,
+    isActive: path => path === "/information", moduleKey:"common.information", requiredFeature:"information",
+    requiredPermissions:[{resourceKey:"common.information",action:"view"}] },
+  worklist: { label: "业务待办", description: "查看需要办理的业务事项，进入对应业务继续处理", keywords:"我的待办", to: "/worklist", icon: ClipboardList,
         isActive: (path) => path === "/worklist", requiredFeature: "worklist" },
   messages: { label: "通知与公告", description: "阅读通知和公司公告，查看关联事项", to: "/office/notifications", icon: Mail, isActive: path => path.startsWith("/office/notifications") || path.startsWith("/office/announcements"), showSectionNav: true, children: [{ label: "站内通知", description: "查看申请与审批动态、未读通知及关联业务", to: "/office/notifications", icon: Mail,
         isActive: path => path === "/office/notifications", workspace: "office", moduleKey: "office.notifications", requiredPermissions: [{ resourceKey: "office.notifications", action: "view" }] },{ label: "公司公告", description: "阅读公司公告，确认制度与安排，发布和管理公告", to: "/office/announcements", icon: Info,
@@ -81,7 +93,7 @@ const navigationEntries = {
         requiredPermissions: [...oaKinds.map((kind) => oaModules[kind].resource), "office.rooms", "office.supplies"].map(resourceKey => ({ resourceKey, action: "view" })) },
   jobs: { label: "文件任务", description: "查看导入、导出和报表处理进度，下载结果或重试失败任务", keywords: "任务中心 后台任务 PDF 合并 批量报表 ZIP",
         to: "/jobs", icon: ClipboardList, isActive: (path) => path.startsWith("/jobs"), moduleKey: "document.jobs" },
-  customers: { label: "客户与跟进", description: "维护销售客户，记录沟通和下一步跟进", to: "/crm/follow-ups", icon: ContactRound,
+  customers: { label: "客户与跟进", keywords: "客户联系人 联系人目录", description: "维护销售客户，记录沟通和下一步跟进", to: "/crm/follow-ups", icon: ContactRound,
         isActive: (path) => path.startsWith("/crm/follow-ups"), workspace: "sales", moduleKey: "sales.crm", permissionMatch: "any",
         requiredPermissions: [
           { resourceKey: permissionResources.crmCustomers, action: permissionActions.view },
@@ -90,7 +102,7 @@ const navigationEntries = {
   opportunities: { label: "商机与报价", description: "跟踪销售阶段、报价金额和下一步动作", keywords: "商机跟踪", to: "/crm/opportunities", icon: CircleDollarSign,
         isActive: (path) => path.startsWith("/crm/opportunities"), workspace: "sales", moduleKey: "sales.opportunities",
         requiredPermissions: [permissionResources.salesOpportunities, permissionResources.productReference].map(resourceKey => ({ resourceKey, action: permissionActions.view })) },
-  suppliers: { label: "供应商管理", description: "维护供应商、联系人、产品和评价", to: "/suppliers", icon: Factory,
+  suppliers: { label: "供应商管理", keywords: "供货商", description: "维护供应商、联系人、产品和评价", to: "/suppliers", icon: Factory,
         isActive: (path) => path.startsWith("/suppliers"), workspace: "sales", moduleKey: "sales.suppliers",
         requiredPermissions: [{ resourceKey: permissionResources.suppliers, action: permissionActions.view }] },
   invoices: { label: "发票管理", description: "新建和维护出口发票，核对并输出单据", to: "/invoices", icon: FileText,
@@ -180,11 +192,15 @@ const navigationEntries = {
 } satisfies Record<string, WorkspaceNavItem>;
 
 export const workspaceNavGroups: WorkspaceNavGroupConfig[] = [
-  { key: "workspace", label: "工作台", shortLabel: "工作台", icon: LayoutDashboard, items: [navigationEntries.overview, navigationEntries.worklist, navigationEntries.messages, navigationEntries.approvals, navigationEntries.jobs] },
-  { key: "customers", label: "客户与供货商", shortLabel: "客户", icon: ContactRound, items: [navigationEntries.customers, navigationEntries.opportunities, navigationEntries.suppliers] },
+  { key: "workspace", label: "工作台", shortLabel: "工作台", icon: LayoutDashboard, items: [
+    {label:"我的工作台",description:"",to:"/workbench",icon:CalendarDays,isActive:path=>path==="/workbench"||path==="/worklist",showSectionNav:true,children:[navigationEntries.personal,navigationEntries.worklist]},
+    navigationEntries.information, navigationEntries.messages, navigationEntries.overview] },
   { key: "documents", label: "单证与申报", shortLabel: "单证", icon: FileText, items: [navigationEntries.invoices, navigationEntries.payments, navigationEntries.invoiceQuery, navigationEntries.attachments, navigationEntries.singleWindow, navigationEntries.hsKnowledge] },
-  { key: "personnel", label: "行政与人事", shortLabel: "人事", icon: UsersRound, items: [navigationEntries.directory, navigationEntries.people, navigationEntries.organization, navigationEntries.meetingRooms, navigationEntries.supplies] },
-  { key: "resources", label: "资料与工具", shortLabel: "工具", icon: Database, items: [navigationEntries.masterData, navigationEntries.reports, navigationEntries.excel, navigationEntries.ocr, navigationEntries.packing, navigationEntries.exchange, navigationEntries.mail] },
+  { key: "customers", label: "客户与供应商", shortLabel: "客户", icon: ContactRound, items: [navigationEntries.customers, navigationEntries.opportunities, navigationEntries.suppliers] },
+  { key: "personnel", label: "行政与人事", shortLabel: "人事", icon: UsersRound, items: [navigationEntries.approvals, navigationEntries.meetingRooms, navigationEntries.supplies, navigationEntries.directory, navigationEntries.people, navigationEntries.organization] },
+  { key: "resources", label: "资料与工具", shortLabel: "工具", icon: Database, items: [navigationEntries.masterData,
+    {label:"模板与输出",description:"",to:"/reports/templates/manage",icon:ScrollText,isActive:path=>path.startsWith("/reports")||path.startsWith("/tools/excel"),showSectionNav:true,children:[navigationEntries.reports,navigationEntries.excel]},
+    navigationEntries.jobs, navigationEntries.mail, navigationEntries.exchange, navigationEntries.ocr, navigationEntries.packing] },
   { key: "system", label: "系统管理", shortLabel: "设置", icon: Settings, items: [navigationEntries.settings, navigationEntries.backup, navigationEntries.maintenance, navigationEntries.accounts, navigationEntries.workflows, navigationEntries.audits, navigationEntries.about] },
 ];
 
@@ -196,7 +212,7 @@ function oaNavigation(kind: OaKind): WorkspaceNavItem {
     requiredPermissions: [{ resourceKey: module.resource, action: "view" }] };
 }
 
-export function isDashboardRoute(pathname: string) { return pathname === "/" || pathname.startsWith("/dashboard"); }
+export function isDashboardRoute(pathname: string) { return pathname.startsWith("/dashboard"); }
 export function isLicenseRoute(pathname: string) { return pathname.startsWith("/system/license"); }
 export function isAuditLogRoute(pathname: string) { return pathname.startsWith("/audit-logs"); }
 export function isAccessControlRoute(pathname: string) { return pathname.startsWith("/system/access-control"); }

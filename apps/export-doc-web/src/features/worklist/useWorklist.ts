@@ -1,15 +1,19 @@
 import { queryPollingInterval } from "../../api/queryPollingPolicy.ts";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ApiUserDto, ExportDocManagerApiClient, WorklistDueFilter } from "../../api/index.ts";
+import { useRouteQuery } from "../../ui/useRouteQuery.ts";
+import { worklistDueOptions } from "./worklistModel.ts";
 
 export function useWorklist(client: ExportDocManagerApiClient, user: ApiUserDto) {
   const queryClient = useQueryClient();
-  const [source, setSource] = useState("");
-  const [due, setDue] = useState<WorklistDueFilter>("All");
+  const {params,update}=useRouteQuery();
+  const source=params.get("source")??"";
+  const due=worklistDueOptions.find(option=>option.value===params.get("due"))?.value??"All";
   const [cursors, setCursors] = useState<(string | undefined)[]>([undefined]);
   const pageNumber = cursors.length;
   const [pageSize, setPageSize] = useState(20);
+  useEffect(()=>setCursors([undefined]),[source,due]);
   const firstPage = pageNumber === 1;
   const summary = useQuery({
     queryKey: ["worklist", user.id, user.contextId, user.permissionSchemeVersion, "summary", source, due, pageSize],
@@ -33,7 +37,7 @@ export function useWorklist(client: ExportDocManagerApiClient, user: ApiUserDto)
     previous: () => setCursors(current => current.length > 1 ? current.slice(0,-1) : current),
     next: () => { if (!query.isFetching && query.data?.nextCursor) setCursors(current => [...current, query.data!.nextCursor!]); },
     refresh: () => { void summary.refetch(); if (!firstPage) { void queryClient.invalidateQueries({ queryKey: ["worklist", user.id], refetchType: "none" }); first(); } },
-    changeSource: (value: string) => { setSource(value); first(); },
-    changeDue: (value: WorklistDueFilter) => { setDue(value); first(); },
+    changeSource: (value: string) => { update({source:value||null}); first(); },
+    changeDue: (value: WorklistDueFilter) => { update({due:value==="All"?null:value}); first(); },
     changePageSize: (value: number) => { setPageSize(value); first(); } };
 }

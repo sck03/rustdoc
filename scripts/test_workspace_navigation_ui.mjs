@@ -102,7 +102,7 @@ try {
   chrome = await startChrome({ browserExecutable: locateChromeForTesting(repo, "headless-shell"), userDataDir: path.join(repo, ".codex-runtime/workspace-navigation-ui-chrome"), timeoutMs: 30000 });
   cdp = await CdpClient.connect(chrome.browserWebSocketUrl); page = await createPageSession(cdp);
   await open(1366);
-  assert.equal(await read("document.querySelector('.workspace-header h1').textContent"), "工作概览");
+  assert.equal(await read("document.querySelector('.workspace-header h1').textContent"), "业务概览");
   assert.equal(await read("document.querySelectorAll('.nav-group-button[aria-expanded=true]').length"), 1);
   assert.equal(await read("document.querySelectorAll('.nav-group-button').length"), 6); await audit("full-team");
   await click('[data-nav-group="personnel"]'); await click('.nav-item[href="/office/people"]');

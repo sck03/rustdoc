@@ -27,7 +27,7 @@ try {
         Remove-Item -LiteralPath $child -Force
     }
     $target = Join-Path $fixture 'target'
-    $generated = Join-Path $target 'debug/build/example/out/permissions/resources'
+    $generated = Join-Path $target 'debug/build/example/0123456789abcdef/out/permissions/resources'
     New-Item -ItemType Directory -Path $generated -Force | Out-Null
     $tag = Join-Path $target 'CACHEDIR.TAG'
     [IO.File]::WriteAllText($tag, "Signature: 8a477f597d28d172789f06886806bc55`n# This file is a cache directory tag created by cargo.`n")
@@ -55,7 +55,7 @@ try {
     if (Test-ExportDocProtectedArtifact $archiveOnly -IncludeReleaseOutputs) { throw 'Explicit release cleanup should allow a data-free archive' }
     $planRoot = Join-Path $fixture 'workspace'
     $planScripts = Join-Path $planRoot 'scripts'
-    foreach ($directory in @('.git', 'scripts/lib', 'target/debug/build/example/out/permissions/resources', '.codex-runtime/native-runtime-packages', '.codex-runtime/pip-cache', 'artifacts/releases')) {
+    foreach ($directory in @('.git', 'scripts/lib', 'target/debug/build/example/0123456789abcdef/out/permissions/resources', '.codex-runtime/native-runtime-packages', '.codex-runtime/pip-cache', 'artifacts/releases')) {
         New-Item -ItemType Directory -Path (Join-Path $planRoot $directory) -Force | Out-Null
     }
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'clean-generated-artifacts.ps1') -Destination $planScripts

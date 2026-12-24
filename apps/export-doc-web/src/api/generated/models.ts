@@ -693,12 +693,13 @@ export interface ApiCrmDashboardDto {
   contactCount: number;
   customerCount: number;
   dueNextSevenDaysCount: number;
+  dueTodayCount: number;
   opportunityCurrencies: ApiSalesOpportunityCurrencySummaryDto[];
   opportunityStages: ApiSalesOpportunityStageSummaryDto[];
   overdueFollowUpCount: number;
   pendingFollowUpCount: number;
   upcomingFollowUps: ApiCrmFollowUpDto[];
-  upcomingOpportunityClosings: ApiSalesOpportunityDto[];
+  upcomingOpportunityClosings: OpportunityClosing[];
 }
 
 export interface ApiCrmEmailVariableDraftDto {
@@ -4252,6 +4253,13 @@ export interface AppSettings {
   webDav: WebDavSettings;
 }
 
+export interface ArticleState {
+  expectedVersion: number;
+  favorite: boolean;
+  id: number;
+  read: boolean;
+}
+
 export interface BackgroundJobSnapshot {
   canCancel: boolean;
   canRetry: boolean;
@@ -4806,6 +4814,60 @@ export interface IdentityResponsibilitySave {
   workflowKinds: ("leave" | "overtime" | "expense" | "travel" | "purchase" | "general" | "room" | "supply" | "personnel")[];
 }
 
+export interface InformationArticle {
+  categories: string[];
+  category: string;
+  corrected: boolean;
+  favorite: boolean;
+  fetchedAt: string;
+  id: number;
+  link: string;
+  official: boolean;
+  publishedAt: string;
+  read: boolean;
+  source: string;
+  sourceKeys: string[];
+  summary: string;
+  title: string;
+  versionNumber: number;
+}
+
+export interface InformationCatalog {
+  preferences: InformationPreferences;
+  sources: InformationSource[];
+}
+
+export interface InformationPage {
+  items: InformationArticle[];
+  pageNumber: number;
+  pageSize: number;
+  totalCount: number;
+}
+
+export interface InformationPreferences {
+  digest: boolean;
+  exclude: string;
+  keywords: string;
+  market: string;
+  sources: string[];
+  versionNumber: number;
+}
+
+export interface InformationSource {
+  category: string;
+  checkedAt: string;
+  count: number;
+  enabled: boolean;
+  error: string;
+  expectedVersion: number;
+  format: string;
+  key: string;
+  name: string;
+  nextCheck: string;
+  successAt: string;
+  url: string;
+}
+
 export interface InvoiceCloneOptions {
   clearAmounts?: boolean;
   copyHeader?: boolean;
@@ -4881,6 +4943,14 @@ export interface MaintenanceUnlock {
   sourceKind?: "Directory" | "S3" | "WebDav";
   webDav?: ApiBackupWebDavSettings;
   webDavPassword?: string;
+}
+
+export interface ManualInformation {
+  link: string;
+  publishedOn: string;
+  sourceKey: string;
+  summary: string;
+  title: string;
 }
 
 export interface MeetingBookingCreateRequest {
@@ -6395,6 +6465,17 @@ export interface OfficeSupplySaveRequest {
   unit: string;
 }
 
+export interface OpportunityClosing {
+  currency: string;
+  customerName: string;
+  estimatedAmount: string;
+  expectedCloseDate: string;
+  id: number;
+  probabilityPercent: number;
+  stage: string;
+  title: string;
+}
+
 export interface OrganizationChangeImpact {
   impacts: OrganizationGrantImpact[];
   requiresHandover: boolean;
@@ -6675,6 +6756,72 @@ export interface PermissionSource {
   startsAt: string;
   templateId: number | null;
   templateVersion: number | null;
+}
+
+export interface PersonalItem {
+  afterCompletion: boolean;
+  body: string;
+  completed: boolean;
+  dueOn: string;
+  endAt: string;
+  id: number;
+  itemType: string;
+  listName: string;
+  origin: string;
+  originContext: string;
+  pinned: boolean;
+  priority: number;
+  remindAt: string;
+  repeat: string;
+  skipDates: string[];
+  startAt: string;
+  steps: PersonalStep[];
+  tags: string;
+  title: string;
+  updatedAt: string;
+  versionNumber: number;
+}
+
+export interface PersonalPage {
+  items: PersonalItem[];
+  pageNumber: number;
+  pageSize: number;
+  totalCount: number;
+}
+
+export interface PersonalRemoval {
+  commandKey: string;
+  expectedVersion: number;
+  id: number;
+}
+
+export interface PersonalSave {
+  afterCompletion: boolean;
+  body: string;
+  commandKey: string;
+  completed: boolean;
+  dueOn: string;
+  endAt: string;
+  expectedVersion: number;
+  id: number;
+  itemType: string;
+  listName: string;
+  origin: string;
+  originContext: string;
+  pinned: boolean;
+  priority: number;
+  remindAt: string;
+  repeat: string;
+  skipDates: string[];
+  startAt: string;
+  steps: PersonalStep[];
+  tags: string;
+  title: string;
+}
+
+export interface PersonalStep {
+  done: boolean;
+  text: string;
 }
 
 export interface PersonnelAccountRecord {
@@ -7004,6 +7151,15 @@ export interface ResourceSubmittedRequest {
   versionNumber: number;
 }
 
+export interface SaveInformationPreferences {
+  digest: boolean;
+  exclude: string;
+  expectedVersion: number;
+  keywords: string;
+  market: string;
+  sources: string[];
+}
+
 export type SingleWindowBusinessType = "CustomsCoo" | "AgentConsignment";
 
 export interface SingleWindowClientDispatchResult {
@@ -7259,6 +7415,24 @@ export interface SiteNotification {
   requestStatus?: string;
   status: "Unread" | "Read";
   title: string;
+}
+
+export interface SourcePreview {
+  count: number;
+  titles: string[];
+}
+
+export interface SourceRefresh {
+  key: string;
+}
+
+export interface SourceSettings {
+  category: string;
+  enabled: boolean;
+  expectedVersion: number;
+  key: string;
+  name: string;
+  url: string;
 }
 
 export interface SupplyRequestCreateRequest {
@@ -7574,6 +7748,11 @@ export interface WorklistSourceCount {
   count?: number;
   key: string;
   name: string;
+}
+
+export interface WorkspaceResult {
+  id: number;
+  versionNumber: number;
 }
 
 export const ApiBackupPlanDefaults = {
@@ -10207,6 +10386,18 @@ export interface ListHsCodesRequest {
   keyword?: string;
 }
 
+export interface ListInformationRequest {
+  view?: string;
+  keyword?: string;
+  pageNumber?: number;
+  pageSize?: number;
+  id?: number;
+  source?: string;
+  category?: string;
+  market?: string;
+  unread?: boolean;
+}
+
 export interface ListInvoiceStatusHistoryRequest {
   id: number;
   beforeId?: number;
@@ -10374,6 +10565,19 @@ export interface ListPaymentsRequest {
   pageNumber?: number;
   pageSize?: number;
   keyword?: string;
+}
+
+export interface ListPersonalItemsRequest {
+  view?: string;
+  keyword?: string;
+  pageNumber?: number;
+  pageSize?: number;
+  id?: number;
+  from?: string;
+  until?: string;
+  listName?: string;
+  origin?: string;
+  itemType?: string;
 }
 
 export interface ListPersonnelRequest {
@@ -10705,6 +10909,10 @@ export interface PreviewHsCodesImportUploadRequest {
   body: Blob;
 }
 
+export interface PreviewInformationSourceRequest {
+  body: SourceSettings;
+}
+
 export interface PreviewInvoiceDocumentPackageHtmlRequest {
   invoiceId: number;
   body: ApiInvoiceDocumentPackagePreviewRequest;
@@ -10925,6 +11133,10 @@ export interface RecycleReportTemplateV3ImageResourceRequest {
   resourceId: string;
 }
 
+export interface RefreshInformationSourceRequest {
+  body: SourceRefresh;
+}
+
 export interface RegisterLicenseRequest {
   body: ApiLicenseRegisterRequest;
 }
@@ -11011,6 +11223,10 @@ export interface RemindTravelRequestRequest {
 
 export interface RemoveHandlingServiceRequest {
   body: OfficeHandlingCommand;
+}
+
+export interface RemovePersonalItemRequest {
+  body: PersonalRemoval;
 }
 
 export interface RenameReportTemplateRequest {
@@ -11232,6 +11448,14 @@ export interface SaveHsCodeKnowledgeExampleRequest {
   body: HsCodeExampleInput;
 }
 
+export interface SaveInformationPreferencesRequest {
+  body: SaveInformationPreferences;
+}
+
+export interface SaveInformationSourceRequest {
+  body: SourceSettings;
+}
+
 export interface SaveInvoiceSealImageRequest {
   body: ApiInvoiceSealImageSaveRequest;
 }
@@ -11241,12 +11465,20 @@ export interface SaveInvoiceTransferPackageToPathRequest {
   body: ApiInvoiceTransferPathRequest;
 }
 
+export interface SaveManualInformationRequest {
+  body: ManualInformation;
+}
+
 export interface SaveOaApprovalSettingsRequest {
   body: OaSettingsPatch;
 }
 
 export interface SaveOfficeFileToPathRequest {
   body: OfficeFileSaveRequest;
+}
+
+export interface SavePersonalItemRequest {
+  body: PersonalSave;
 }
 
 export interface SavePositionRequest {
@@ -11339,6 +11571,10 @@ export interface SearchSupplierProductOptionsRequest {
 export interface SendEmailRequest {
   "Idempotency-Key"?: string;
   body: ApiEmailSendRequest;
+}
+
+export interface SetArticleStateRequest {
+  body: ArticleState;
 }
 
 export interface SetDefaultReportTemplateRequest {

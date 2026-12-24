@@ -1,5 +1,7 @@
 # 脚本使用说明
 
+2026-12-24：`test:workbench-information-ui` 验证真实 React/HTTP 的个人事项、续编、日程、笔记与资讯转任务、只读拒绝及阅读状态隔离。先以仓库 `CARGO_HOME` 串行构建 `cargo build --locked -p export-doc-server --example office_review` 和 Web；与 Cargo 并行运行时通过 `EXPORTDOC_OFFICE_REVIEW_BINARY` 指定 `.codex-runtime` 内的独立程序副本。该专项已进入手动 native-full-validation，不扩大普通 Chromium 回归组。`test-native-postgres.ps1 -Scope Workbench -PostgresBin <PostgreSQL18/bin>` 在独立库验证同一私有工作台合同与 Storage 筛选/回收；`cargo test --locked -p export-doc-storage --test workbench_performance -- --ignored --nocapture` 单独测量 1,000/10,000/50,000 条个人事项，结果不代替功能门禁。
+
 2026-12-17：`npm --prefix apps/export-doc-web run test:invoice-editing` 增加同名档案复制、CRM 跨页版本、撤权与筛选取消、唛头迟到响应回归，已纳入四组 Chromium 门禁。`business_service` 和真实 PostgreSQL `team_service` 共用同名资料及批量回滚合同；同批 Cargo 操作统一使用 `.codex-runtime/cargo-home` 并串行执行。完整实现、门禁与清理见[本批记录](../docs/archive/2026-12/2026-12-17档案发票一致性与重构验收.md)。
 
 需要真实 HTTP 验收时，先以相同 CARGO_HOME 执行 `cargo build --locked -p export-doc-server --example office_review`，再设置 `EXPORTDOC_NATIVE_HTTP_TEST=1` 运行 `node scripts/test_party_invoice_consistency_ui.mjs`。该模式额外启动隔离的当前 Rust HTTP 服务，检查同名资料目录与 CRM 批量版本冲突／重新提交；默认前端回归仍使用独立 React 夹具。
@@ -473,7 +475,7 @@ pwsh -NoProfile -File scripts/clean-generated-artifacts.ps1 -IncludeCodexRuntime
 
 用户明确授权清理过期测试程序包及隔离测试数据时，可在确认来源、用途、无运行进程和无需保留后，按已盘点的绝对路径单独回收。此授权不扩大默认清理器的保护边界；正在使用的程序及业务库、用户备份/原件、私有补丁和可复用缓存继续保留。测试目录名或较早修改时间本身不能证明其中全部内容都已无用。
 
-带有效 `CACHEDIR.TAG` 的 Cargo 输出中，`debug/release/build/*/out` 下的生成资源可随构建目录清理；这不会放行业务数据库、备份、链接或其它位置的 `Resources/Templates`。PostgreSQL 的 `PG_VERSION`、SQLite 伴随文件同样受到保护。`-IncludeCodexRuntimeWorkspaces` 清理旧构建/一次性工作区时，仍保留原生归档、PostgreSQL 客户端、审计工具和包下载缓存；`artifacts/releases`、其它目录的 `exportdoc-desktop/web/container` 发布归档及 Cargo 安装器 `bundle` 默认按发布输出保护。清理后的下一次构建需要重新编译，但无需重复下载保留的依赖。
+带有效 `CACHEDIR.TAG` 的 Cargo 输出中，`debug/release/build/<package>/<hash>/out` 下的生成资源可随构建目录清理；这不会放行业务数据库、备份、链接或其它位置的 `Resources/Templates`。PostgreSQL 的 `PG_VERSION`、SQLite 伴随文件同样受到保护。`-IncludeCodexRuntimeWorkspaces` 清理旧构建/一次性工作区时，仍保留原生归档、PostgreSQL 客户端、审计工具和包下载缓存；`artifacts/releases`、其它目录的 `exportdoc-desktop/web/container` 发布归档及 Cargo 安装器 `bundle` 默认按发布输出保护。清理后的下一次构建需要重新编译，但无需重复下载保留的依赖。
 
 ## 2026-11-09 单一窗口验证补充
 

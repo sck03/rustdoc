@@ -17,6 +17,7 @@ import type { Api as DiagnosticsApi } from './domains/diagnostics.ts';
 import type { Api as DisasterRecoveryApi } from './domains/disasterRecovery.ts';
 import type { Api as EmailTemplatesApi } from './domains/emailTemplates.ts';
 import type { Api as FileStorageApi } from './domains/fileStorage.ts';
+import type { Api as InformationApi } from './domains/information.ts';
 import type { Api as InvoicesApi } from './domains/invoices.ts';
 import type { Api as JobsApi } from './domains/jobs.ts';
 import type { Api as MaintenanceApi } from './domains/maintenance.ts';
@@ -26,6 +27,7 @@ import type { Api as OrganizationApi } from './domains/organization.ts';
 import type { Api as OrganizationDirectoryApi } from './domains/organizationDirectory.ts';
 import type { Api as PaymentsApi } from './domains/payments.ts';
 import type { Api as PermissionTemplatesApi } from './domains/permissionTemplates.ts';
+import type { Api as PersonalApi } from './domains/personal.ts';
 import type { Api as PersonnelApi } from './domains/personnel.ts';
 import type { Api as PostgresqlMaintenanceApi } from './domains/postgresqlMaintenance.ts';
 import type { Api as QueryApi } from './domains/query.ts';
@@ -43,7 +45,7 @@ import type { Api as UsersApi } from './domains/users.ts';
 import type { Api as WorkflowApi } from './domains/workflow.ts';
 import type { Api as WorklistApi } from './domains/worklist.ts';
 
-export interface ExportDocManagerApiClient extends AuditLogsApi, BackupApi, BusinessAttachmentCategoriesApi, BusinessAttachmentsApi, CommunicationApi, CrmApi, CustomOptionsApi, DashboardApi, DiagnosticsApi, DisasterRecoveryApi, EmailTemplatesApi, FileStorageApi, InvoicesApi, JobsApi, MaintenanceApi, MasterDataApi, OfficeApi, OrganizationApi, OrganizationDirectoryApi, PaymentsApi, PermissionTemplatesApi, PersonnelApi, PostgresqlMaintenanceApi, QueryApi, ReportsApi, ServerMigrationApi, SessionApi, SettingsApi, SharedDatabaseApi, SingleWindowApi, SuppliersApi, SupportPackageApi, SystemApi, ToolsApi, UsersApi, WorkflowApi, WorklistApi {}
+export interface ExportDocManagerApiClient extends AuditLogsApi, BackupApi, BusinessAttachmentCategoriesApi, BusinessAttachmentsApi, CommunicationApi, CrmApi, CustomOptionsApi, DashboardApi, DiagnosticsApi, DisasterRecoveryApi, EmailTemplatesApi, FileStorageApi, InformationApi, InvoicesApi, JobsApi, MaintenanceApi, MasterDataApi, OfficeApi, OrganizationApi, OrganizationDirectoryApi, PaymentsApi, PermissionTemplatesApi, PersonalApi, PersonnelApi, PostgresqlMaintenanceApi, QueryApi, ReportsApi, ServerMigrationApi, SessionApi, SettingsApi, SharedDatabaseApi, SingleWindowApi, SuppliersApi, SupportPackageApi, SystemApi, ToolsApi, UsersApi, WorkflowApi, WorklistApi {}
 
 const loaders = {
   auditLogs: () => import('./domains/auditLogs.ts'),
@@ -58,6 +60,7 @@ const loaders = {
   disasterRecovery: () => import('./domains/disasterRecovery.ts'),
   emailTemplates: () => import('./domains/emailTemplates.ts'),
   fileStorage: () => import('./domains/fileStorage.ts'),
+  information: () => import('./domains/information.ts'),
   invoices: () => import('./domains/invoices.ts'),
   jobs: () => import('./domains/jobs.ts'),
   maintenance: () => import('./domains/maintenance.ts'),
@@ -67,6 +70,7 @@ const loaders = {
   organizationDirectory: () => import('./domains/organizationDirectory.ts'),
   payments: () => import('./domains/payments.ts'),
   permissionTemplates: () => import('./domains/permissionTemplates.ts'),
+  personal: () => import('./domains/personal.ts'),
   personnel: () => import('./domains/personnel.ts'),
   postgresqlMaintenance: () => import('./domains/postgresqlMaintenance.ts'),
   query: () => import('./domains/query.ts'),
@@ -360,6 +364,7 @@ const operationDomains: Record<string, Domain> = {
   getHsCodeRemoteHealth: "masterData",
   getIdentityAssignmentOptions: "organization",
   getIdentityCandidates: "organization",
+  getInformationCatalog: "information",
   getInvoice: "invoices",
   getInvoiceDataMaintenancePreview: "system",
   getInvoiceHsCode: "invoices",
@@ -499,6 +504,7 @@ const operationDomains: Record<string, Domain> = {
   listHsCodeKnowledgeExamples: "masterData",
   listHsCodeRemoteCandidates: "masterData",
   listHsCodes: "masterData",
+  listInformation: "information",
   listInvoiceStatusHistory: "invoices",
   listInvoices: "invoices",
   listJobs: "jobs",
@@ -523,6 +529,7 @@ const operationDomains: Record<string, Domain> = {
   listPayeesPage: "masterData",
   listPayments: "payments",
   listPermissionTemplates: "permissionTemplates",
+  listPersonalItems: "personal",
   listPersonnel: "personnel",
   listPersonnelAccountOptions: "personnel",
   listPersonnelAttachments: "personnel",
@@ -580,6 +587,7 @@ const operationDomains: Record<string, Domain> = {
   previewHsCodesImportFromPath: "masterData",
   previewHsCodesImportUpload: "masterData",
   previewHsCodesObsolete: "masterData",
+  previewInformationSource: "information",
   previewInvoiceDocumentPackageHtml: "reports",
   previewInvoiceReportDraftHtml: "reports",
   previewInvoiceReportHtml: "reports",
@@ -623,6 +631,7 @@ const operationDomains: Record<string, Domain> = {
   reconcileFileStorage: "fileStorage",
   recordHsCodeKnowledgeFeedback: "masterData",
   recycleReportTemplateV3ImageResource: "reports",
+  refreshInformationSource: "information",
   registerLicense: "system",
   rejectExpenseRequest: "office",
   rejectGeneralRequest: "office",
@@ -641,6 +650,7 @@ const operationDomains: Record<string, Domain> = {
   remindPurchaseRequest: "office",
   remindTravelRequest: "office",
   removeHandlingService: "workflow",
+  removePersonalItem: "personal",
   renameReportTemplate: "reports",
   reorderOrganizationDepartments: "organizationDirectory",
   repairSingleWindowExportReviewGroups: "singleWindow",
@@ -689,10 +699,14 @@ const operationDomains: Record<string, Domain> = {
   saveEmailTemplateDraft: "emailTemplates",
   saveHandlingService: "workflow",
   saveHsCodeKnowledgeExample: "masterData",
+  saveInformationPreferences: "information",
+  saveInformationSource: "information",
   saveInvoiceSealImage: "invoices",
   saveInvoiceTransferPackageToPath: "invoices",
+  saveManualInformation: "information",
   saveOaApprovalSettings: "workflow",
   saveOfficeFileToPath: "office",
+  savePersonalItem: "personal",
   savePosition: "organization",
   saveProject: "organization",
   saveQueriedInvoicesToPath: "query",
@@ -715,6 +729,7 @@ const operationDomains: Record<string, Domain> = {
   searchRemoteHsCodes: "masterData",
   searchSupplierProductOptions: "suppliers",
   sendEmail: "tools",
+  setArticleState: "information",
   setDefaultReportTemplate: "reports",
   setPrimaryCrmContact: "crm",
   setPrimarySupplierContact: "suppliers",

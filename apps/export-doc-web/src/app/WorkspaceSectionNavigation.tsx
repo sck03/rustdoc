@@ -17,7 +17,7 @@ export function WorkspaceSectionNavigation({ groups, pathname }: { groups: Works
       const content = <><Icon size={16} aria-hidden="true" /><span>{item.label}</span></>;
       return item.isActive(pathname)
         ? <button key={item.to} type="button" aria-current={active ? "page" : undefined}
-            onClick={() => { if (!active) update(Object.fromEntries(new URLSearchParams(item.search)), false); }}>{content}</button>
+            onClick={() => { if (!active) update({...(pathname === "/workbench" ? {id:null,filter:null,from:null,pageNumber:null} : {}), ...Object.fromEntries(new URLSearchParams(item.search))}, false); }}>{content}</button>
         : <Link key={item.to} to={item.to} aria-current={active ? "page" : undefined}>{content}</Link>;
     })}
   </nav>;

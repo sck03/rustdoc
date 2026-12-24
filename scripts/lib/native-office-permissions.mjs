@@ -28,7 +28,7 @@ export async function verifyDesktopOfficePermissions({ run, wait, signIn, reques
   const text = await run('document.body.innerText');
   assert(text.includes('行政与人事') && text.includes('申请与审批'));
   const navigation = await run("document.querySelector('#workspace-primary-navigation').textContent");
-  assert(navigation.includes('工作台') && !navigation.includes('付款报销打印') && !navigation.includes('报表模板管理'));
+  assert(navigation.includes('行政与人事') && !navigation.includes('付款报销打印') && !navigation.includes('报表模板管理'));
   assert(!text.includes('单证概览') && !text.includes('账号与权限') && !text.includes('人员档案'));
   await captureScreenshot(cdp, path.join(output, `${edition}-employee.png`));
   await run("location.hash='#/office/approvals?view=requests'; true");

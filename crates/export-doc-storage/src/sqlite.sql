@@ -25,6 +25,9 @@ CREATE TABLE records (
     CHECK(kind<>'attachments' OR COALESCE(json_type(body,'$.invoiceId')='integer' AND typeof(json_extract(body,'$.invoiceId'))='integer' AND json_extract(body,'$.invoiceId')>0,0)),
     CHECK(kind<>'people' OR json_remove(COALESCE(body->>'profile','{}'),'$.fullName','$.workEmail','$.workPhone','$.workLocation')='{}')
 );
+CREATE INDEX personal_due ON records(owner_id,(body->>'dueOn'),id) WHERE kind='personal';
+CREATE INDEX personal_alarm ON records((body->>'alarm'),owner_id,id) WHERE kind='personal' AND (body->>'alarm')<>'';
+CREATE INDEX information_date ON records((body->>'sortAt') DESC,id DESC) WHERE kind='article';
 CREATE TABLE import_preview_rows (
     preview_id INTEGER NOT NULL REFERENCES records(id) ON DELETE CASCADE,
     position INTEGER NOT NULL CHECK(position >= 0),

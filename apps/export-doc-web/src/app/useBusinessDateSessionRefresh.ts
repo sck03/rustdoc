@@ -1,4 +1,6 @@
 import { useEffect } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { queryKeys } from "../api/queryKeys.ts";
 import type { ExportDocManagerApiClient } from "../api/index.ts";
 import { notifyAuthenticationFailure } from "../api/authenticationFailureEvents.ts";
 import { calculateBusinessDateRefreshDelay } from "../api/businessDateRefreshModel.ts";
@@ -24,6 +26,7 @@ export function useBusinessDateSessionRefresh({
   validatedUserTokenRef,
   allowAuthenticationFailure,
 }: BusinessDateSessionRefreshOptions) {
+  const queryClient = useQueryClient();
   const accessToken = session?.accessToken;
   const validUntil = session?.user.businessDateValidUntilUtc;
   useEffect(() => {
@@ -49,6 +52,11 @@ export function useBusinessDateSessionRefresh({
         failures = 0;
         validatedUserTokenRef.current = accessToken;
         if (JSON.stringify(currentSession.user) !== JSON.stringify(user)) setSession({ ...currentSession, user });
+        if (currentSession.user.businessDate !== user.businessDate || currentSession.user.businessTimeZone !== user.businessTimeZone) {
+          for (const queryKey of [queryKeys.dashboard(), queryKeys.crmDashboard(), queryKeys.worklistRoot(), ["personal"], ["information"], ["office", "oa", "hub"], ["office", "availability"]]) {
+            void queryClient.invalidateQueries({ queryKey });
+          }
+        }
         const delay = calculateBusinessDateRefreshDelay(user.businessDateValidUntilUtc);
         // A skewed clock or stale server deadline must not create a zero-delay loop.
         schedule(delay === 0 ? queryPollingInterval({ state: { error: null, fetchFailureCount: 0 } }) : delay);
@@ -75,5 +83,5 @@ export function useBusinessDateSessionRefresh({
       document.removeEventListener("visibilitychange", refreshWhenVisible);
       window.removeEventListener("online", refreshWhenOnline);
     };
-  }, [accessToken, client, desktopContextLoading, validUntil, sessionRef, setSession, validatedUserTokenRef, allowAuthenticationFailure]);
+  }, [accessToken, client, desktopContextLoading, validUntil, sessionRef, setSession, validatedUserTokenRef, allowAuthenticationFailure, queryClient]);
 }

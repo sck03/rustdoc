@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "test:workbench-information-ui": "node ../../scripts/test_workbench_information_ui.mjs",
     "test:project-refinement-ui": "node ../../scripts/test_project_refinement_ui.mjs",
     "test:refactor-lifecycle-ui": "node ../../scripts/test_refactor_lifecycle_ui.mjs && node ../../scripts/test_approval_account_picker_ui.mjs",
     "test:review-consistency-ui": "node ../../scripts/test_review_consistency_ui.mjs",

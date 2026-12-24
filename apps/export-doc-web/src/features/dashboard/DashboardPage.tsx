@@ -6,6 +6,7 @@ import { useNavigate } from "react-router";
 import { ExportDocManagerApiClient } from "../../api/index.ts";
 import { formatDate as formatBusinessDate } from "../../ui/formUtils.ts";
 import { queryKeys } from "../../api/queryKeys.ts";
+import { queryPollingInterval } from "../../api/queryPollingPolicy.ts";
 import { useModulePermission } from "../../app/PermissionAccessContext.tsx";
 import { readApiError } from "../../ui/formUtils.ts";
 import { ResponsiveTableFrame } from "../../ui/ResponsiveTable.tsx";
@@ -24,6 +25,8 @@ export function DashboardPage({ client }: { client: ExportDocManagerApiClient })
   const dashboardQuery = useQuery({
     queryKey: queryKeys.dashboard(),
     queryFn: ({ signal }) => client.getDashboard({ signal }),
+    refetchInterval: query => queryPollingInterval(query, 60_000),
+    refetchIntervalInBackground: false,
   });
 
   const dashboard = dashboardQuery.data;

@@ -50,6 +50,9 @@ mod business_consistency;
 #[path = "contract_import_preview.rs"]
 mod contract_import_preview;
 #[cfg(test)]
+#[path = "contract_workbench.rs"]
+mod contract_workbench;
+#[cfg(test)]
 #[path = "contract_custom_oa.rs"]
 mod custom_oa;
 #[cfg(test)]
@@ -352,6 +355,7 @@ mod tests {
             }
         }
         assert_eq!(changed, 712);
+        contract_workbench::apply(&mut baseline, &document());
         if let Some(change) = difference("contract", &document(), &baseline) {
             panic!("undeclared contract change: {change}");
         }

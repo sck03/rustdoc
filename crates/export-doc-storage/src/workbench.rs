@@ -1,0 +1,201 @@
+//! Apply account ownership and reading preferences before count, sort and pagination.
+use crate::{QuerySql, Result, sql};
+pub struct DeskQuery<'a> {
+    pub owner: i64,
+    pub id: Option<i64>,
+    pub keyword: &'a str,
+    pub offset: i64,
+    pub limit: i64,
+    pub view: DeskView<'a>,
+}
+pub enum DeskView<'a> {
+    Personal {
+        kind: &'a str,
+        completed: Option<bool>,
+        from: &'a str,
+        until: &'a str,
+        list: &'a str,
+        origin: &'a str,
+        alarm: &'a str,
+        undated: bool,
+        overdue: Option<(&'a str, &'a str)>,
+    },
+    Articles {
+        sources: &'a [String],
+        category: &'a str,
+        official: bool,
+        unread: bool,
+        favorite: bool,
+        terms: &'a [String],
+        exclude: &'a [String],
+        market: &'a [String],
+        since: &'a str,
+    },
+    Sources,
+    Expired {
+        before: &'a str,
+    },
+}
+pub(crate) fn build(q: &DeskQuery<'_>, pg: bool) -> Result<(QuerySql, String)> {
+    let mut values = vec![];
+    let mut filters = vec![];
+    let mut bind = |v: &str| sql::bind(&mut values, v, pg);
+    if let Some(id) = q.id {
+        filters.push(format!("r.id=CAST({} AS BIGINT)", bind(&id.to_string())))
+    }
+    let search = |needle: &str| sql::contains("r.body->>'search'", needle, pg);
+    if !q.keyword.is_empty() {
+        filters.push(search(&bind(q.keyword)))
+    }
+    let mut projection = if pg { "r.body::text" } else { "r.body" }.to_owned();
+    let order = match &q.view {
+        DeskView::Personal {
+            kind,
+            completed,
+            from,
+            until,
+            list,
+            origin,
+            alarm,
+            undated,
+            overdue,
+        } => {
+            filters.push(format!(
+                "r.kind='personal' AND r.owner_id=CAST({} AS BIGINT)",
+                bind(&q.owner.to_string())
+            ));
+            for (key, val) in [
+                ("itemType", *kind),
+                ("listName", *list),
+                ("origin", *origin),
+            ] {
+                if !val.is_empty() {
+                    filters.push(format!("r.body->>'{key}'={}", bind(val)))
+                }
+            }
+            if let Some(done) = completed {
+                filters.push(format!(
+                    "r.body->>'state'='{}'",
+                    if *done { "closed" } else { "open" }
+                ))
+            }
+            if *undated {
+                filters.push("r.body->>'dueOn'=''".into())
+            }
+            if let Some((today, now)) = overdue {
+                filters.push(format!("((r.body->>'startAt'<>'' AND r.body->>'startAt'<{}) OR (r.body->>'startAt'='' AND r.body->>'dueOn'<>'' AND r.body->>'dueOn'<{}))",bind(now),bind(today)));
+            }
+            if !from.is_empty() {
+                filters.push(format!("r.body->>'lastDay'>={}", bind(from)))
+            }
+            if !until.is_empty() {
+                filters.push(format!(
+                    "r.body->>'dueOn'<>'' AND r.body->>'dueOn'<{}",
+                    bind(until)
+                ))
+            }
+            if !alarm.is_empty() {
+                filters.push(format!(
+                    "r.body->>'alarm'<>'' AND r.body->>'alarm'<={}",
+                    bind(alarm)
+                ));
+                "r.body->>'alarm',r.id"
+            } else if *kind == "note" || *completed == Some(true) {
+                "r.body->>'pinned' DESC,r.body->>'updatedAt' DESC,r.id DESC"
+            } else {
+                "r.body->>'pinned' DESC,NULLIF(r.body->>'dueOn','') NULLS LAST,r.body->>'startAt',CAST(r.body->>'priority' AS INTEGER) DESC,r.id DESC"
+            }
+        }
+        DeskView::Articles {
+            sources,
+            category,
+            official,
+            unread,
+            favorite,
+            terms,
+            exclude,
+            market,
+            since,
+        } => {
+            filters.push("r.kind='article'".into());
+            let owner = bind(&q.owner.to_string());
+            let state =
+                format!("s.kind='article-state' AND s.identity={owner}||':'||CAST(r.id AS TEXT)");
+            for (required, field, neg) in [(*unread, "read", "NOT "), (*favorite, "favorite", "")] {
+                if required {
+                    filters.push(format!("{neg}EXISTS (SELECT 1 FROM records s WHERE {state} AND CAST(s.body->>'{field}' AS TEXT) IN ('true','1'))"))
+                }
+            }
+            projection = if pg {
+                format!(
+                    "(r.body||COALESCE((SELECT s.body-'id' FROM records s WHERE {state}),'{{}}'::jsonb))::text"
+                )
+            } else {
+                format!(
+                    "json_patch(r.body,COALESCE((SELECT json_remove(s.body,'$.id') FROM records s WHERE {state}),'{{}}'))"
+                )
+            };
+            if *official {
+                filters.push("CAST(r.body->>'official' AS TEXT) IN ('true','1')".into())
+            }
+            if !since.is_empty() {
+                filters.push(format!("r.body->>'sortAt'>={}", bind(since)))
+            }
+            if !category.is_empty() {
+                let list = if pg {
+                    "jsonb_array_elements_text(r.body->'categories')"
+                } else {
+                    "json_each(r.body,'$.categories')"
+                };
+                filters.push(format!(
+                    "EXISTS (SELECT 1 FROM {list} cat WHERE cat.value={})",
+                    bind(category)
+                ));
+            }
+            if !sources.is_empty() {
+                let opts = sources
+                    .iter()
+                    .map(|s| bind(s))
+                    .collect::<Vec<_>>()
+                    .join(",");
+                let list = if pg {
+                    "jsonb_array_elements_text(r.body->'sourceKeys')"
+                } else {
+                    "json_each(r.body,'$.sourceKeys')"
+                };
+                filters.push(format!(
+                    "EXISTS (SELECT 1 FROM {list} src WHERE src.value IN ({opts}))"
+                ));
+            }
+            for (words, negative) in [(*terms, ""), (*market, ""), (*exclude, "NOT ")] {
+                if !words.is_empty() {
+                    let clause = words
+                        .iter()
+                        .map(|s| search(&bind(s)))
+                        .collect::<Vec<_>>()
+                        .join(" OR ");
+                    filters.push(format!("{negative}({clause})"));
+                }
+            }
+            "r.body->>'sortAt' DESC,r.id DESC"
+        }
+        DeskView::Sources => {
+            filters.push("r.kind='information-source'".into());
+            "r.id"
+        }
+        DeskView::Expired { before } => {
+            filters.push(format!("r.kind='article' AND r.body->>'fetchedAt'<{} AND NOT EXISTS (SELECT 1 FROM records s WHERE s.kind='article-state' AND s.body->>'article'=CAST(r.id AS TEXT) AND CAST(s.body->>'favorite' AS TEXT) IN ('true','1'))",bind(before)));
+            filters.push("NOT EXISTS (SELECT 1 FROM records p WHERE p.kind='personal' AND p.body->>'origin'='article:'||CAST(r.id AS TEXT))".into());
+            "r.id"
+        }
+    };
+    Ok((
+        QuerySql {
+            source: crate::query_source::Source::Records,
+            filter: filters.join(" AND "),
+            values,
+            order: order.into(),
+        },
+        projection,
+    ))
+}

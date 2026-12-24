@@ -142,11 +142,14 @@ for (const edition of selected) {
     assert.equal(login.body.user.capabilities.canManageUsers, edition === 'Full');
     assert(!Object.hasOwn(login.body.user.capabilities, "usesOfficeRegister"));
     await signIn('admin');
+    await wait("!!document.querySelector('.personal-home-grid')", 'personal workbench missing');
+    const expectedHome = '/workbench';
+    assert.equal(await run('location.hash'), `#${expectedHome}`, `${edition}: authorized personal home`);
+    await run(`location.hash=${JSON.stringify(edition==='Sales'?'#/crm/dashboard':'#/dashboard')};true`);
     await wait("!!document.querySelector('.dashboard-metric-grid > *')", 'dashboard metrics missing');
-    const text = await run('document.body.innerText');
-    const expectedHome = edition === 'Sales' ? '/crm/dashboard' : '/dashboard';
-    assert.equal(await run('location.hash'), `#${expectedHome}`, `${edition}: fixed edition home`);
     assert.equal(await run("getComputedStyle(document.querySelector('.dashboard-metric-grid')).display"), 'grid', `${edition}: initial dashboard loads its own metric layout`);
+    await run("location.hash='#/workbench';true");await wait("!!document.querySelector('.personal-home-grid')",'personal home did not reopen');
+    const text = await run('document.body.innerText');
     assert(!text.includes('当前页面不可用'), `${edition}: first login must not show a permission redirect warning`);
     assert(text.includes(catalog[edition].displayName), `${edition}: wrong product title`);
     await captureScreenshot(cdp, path.join(output, `${edition}.png`));
@@ -175,7 +178,7 @@ for (const edition of selected) {
       await verifyDesktopSupplierOverview({ run, request, token: login.body.accessToken, businessDate: login.body.user.businessDate, cdp, output });
       await verifyDesktopHsExamples({ run, request, token: login.body.accessToken, cdp, output });
       await verifyDesktopBackupSave({run,request,token:login.body.accessToken,cdp,output,dataRoot:path.join(output,edition)});
-      assert(text.includes('行政与人事') && text.includes('申请与审批') && text.includes('通知与公告'));
+      assert(text.includes('行政与人事') && text.includes('通知与公告'));
       await verifyDesktopMaintenance({run,request,token:login.body.accessToken,businessDate:login.body.user.businessDate,cdp,output});
       await verifyDesktopListPagination({ run, request, token: login.body.accessToken, cdp, output });
       await verifyDesktopDetailDesigner({ run, request, token: login.body.accessToken, cdp, output,

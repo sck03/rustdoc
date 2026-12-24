@@ -1,4 +1,4 @@
-//! One workflow schedule worker shares the existing task lifetime and cancellation.
+//! Independently cancellable workers share lifetime, health checks and shutdown.
 use super::super::{
     NativeService,
     error::{Result, unavailable},
@@ -30,11 +30,33 @@ impl Scheduler {
         if service.store.edition != export_doc_domain::permissions::ProductEdition::Full {
             return Ok(());
         }
+        Self::start(
+            service,
+            "exportdoc-workflow-schedule",
+            |s| &s.workflow_scheduler,
+            |s| oa::runtime::tick(s, jiff::Timestamp::now()),
+        )
+    }
+    #[cfg(feature = "information")]
+    pub(crate) fn bind_information(service: &Arc<NativeService>) -> Result<()> {
+        Self::start(
+            service,
+            "exportdoc-information",
+            |s| &s.information_scheduler,
+            crate::engine::information::tick,
+        )
+    }
+    fn start(
+        service: &Arc<NativeService>,
+        name: &'static str,
+        scheduler: fn(&NativeService) -> &Self,
+        tick: fn(&NativeService) -> Result<()>,
+    ) -> Result<()> {
         let weak: Weak<NativeService> = Arc::downgrade(service);
         let signal = Arc::new((Mutex::new(Control::default()), Condvar::new()));
         let stop = signal.clone();
         let handle = std::thread::Builder::new()
-            .name("exportdoc-workflow-schedule".into())
+            .name(name.into())
             .spawn(move || {
                 loop {
                     if stop.0.lock().unwrap_or_else(|p| p.into_inner()).stopping {
@@ -52,16 +74,12 @@ impl Scheduler {
                             }
                             control.active = Some(scope.clone());
                         }
-                        let _result = service.workflow_scheduler.state.run(
-                            || {
-                                scope.run_result(|| {
-                                    oa::runtime::tick(&service, jiff::Timestamp::now())
-                                })
-                            },
+                        let _result = scheduler(&service).state.run(
+                            || scope.run_result(|| tick(&service)),
                             || service.store.health().is_ok(),
                         );
                         stop.0.lock().unwrap_or_else(|p| p.into_inner()).active = None;
-                        if service.workflow_scheduler.state.check().is_err() {
+                        if scheduler(&service).state.check().is_err() {
                             break;
                         }
                     }
@@ -71,8 +89,7 @@ impl Scheduler {
                     }
                 }
             })?;
-        *service
-            .workflow_scheduler
+        *scheduler(service)
             .worker
             .lock()
             .map_err(|_| unavailable("流程调度器状态异常。"))? = Some(Worker { signal, handle });

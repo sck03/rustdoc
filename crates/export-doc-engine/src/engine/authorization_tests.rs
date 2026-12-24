@@ -336,7 +336,7 @@ fn queued_writes_refresh_permissions_before_the_transaction() {
 }
 
 #[test]
-fn existing_dangling_opportunity_product_links_fail_instead_of_returning_empty_product_data() {
+fn opportunity_details_reject_dangling_products_while_dashboard_uses_only_summary_fields() {
     let (_root, service, admin) = fixture();
     service
         .store
@@ -373,10 +373,22 @@ fn existing_dangling_opportunity_product_links_fail_instead_of_returning_empty_p
         .status,
         Some(404)
     );
+    let summary = crm_dashboard::query(&service.store, &admin, &service.clock).unwrap();
     assert_eq!(
-        crm_dashboard::query(&service.store, &admin, &service.clock)
-            .unwrap_err()
-            .status,
-        Some(404)
+        summary["upcomingOpportunityClosings"]
+            .as_array()
+            .unwrap()
+            .len(),
+        1
+    );
+    assert!(
+        summary["upcomingOpportunityClosings"][0]
+            .get("productId")
+            .is_none()
+    );
+    assert!(
+        summary["upcomingOpportunityClosings"][0]
+            .get("productName")
+            .is_none()
     );
 }

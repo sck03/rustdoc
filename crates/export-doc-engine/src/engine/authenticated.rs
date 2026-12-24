@@ -21,6 +21,20 @@ impl NativeService {
             return result;
         }
         match operation {
+            LIST_PERSONAL_ITEMS => personal::list(&self.store, actor, query),
+            SAVE_PERSONAL_ITEM | REMOVE_PERSONAL_ITEM => {
+                personal::write(&self.store, actor, operation, &body_value)
+            }
+            LIST_INFORMATION
+            | GET_INFORMATION_CATALOG
+            | SAVE_INFORMATION_PREFERENCES
+            | SET_ARTICLE_STATE
+            | SAVE_INFORMATION_SOURCE
+            | SAVE_MANUAL_INFORMATION
+            | PREVIEW_INFORMATION_SOURCE
+            | REFRESH_INFORMATION_SOURCE => {
+                information::dispatch(self, actor, operation, query, &body_value)
+            }
             operation if file_store::admin::OPERATIONS.contains(&operation) => {
                 file_store::admin::handle(self, actor, operation, &body_value)
             }

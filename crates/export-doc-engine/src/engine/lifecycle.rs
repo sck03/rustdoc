@@ -6,6 +6,8 @@ impl NativeService {
         let mut failure = None;
         remember(&mut failure, self.report_previews.stop());
         remember(&mut failure, self.workflow_scheduler.request_stop());
+        #[cfg(feature = "information")]
+        remember(&mut failure, self.information_scheduler.request_stop());
         #[cfg(feature = "exchange-rates")]
         remember(&mut failure, self.exchange_scheduler.request_stop());
         remember(&mut failure, self.backup_scheduler.request_stop());
@@ -15,6 +17,8 @@ impl NativeService {
     pub fn close(&self) -> Result<()> {
         let mut failure = self.request_shutdown().err();
         remember(&mut failure, self.workflow_scheduler.stop());
+        #[cfg(feature = "information")]
+        remember(&mut failure, self.information_scheduler.stop());
         #[cfg(feature = "exchange-rates")]
         remember(&mut failure, self.exchange_scheduler.stop());
         remember(&mut failure, self.backup_scheduler.stop());
@@ -25,6 +29,8 @@ impl NativeService {
     fn activate(service: Self) -> Result<Arc<Self>> {
         let service = Arc::new(service);
         tasks::scheduled::Scheduler::bind(&service)?;
+        #[cfg(feature = "information")]
+        tasks::scheduled::Scheduler::bind_information(&service)?;
         team_backup::scheduled::Scheduler::bind(&service)?;
         #[cfg(feature = "exchange-rates")]
         exchange::Scheduler::bind(&service)?;
@@ -133,6 +139,10 @@ impl NativeService {
             sessions: auth::Sessions::default(),
             jobs,
             workflow_scheduler: Default::default(),
+            #[cfg(feature = "information")]
+            information_scheduler: Default::default(),
+            #[cfg(feature = "information")]
+            information_gate: Default::default(),
             backup_scheduler: Default::default(),
             capacity_sampling: Default::default(),
             recovery_catalog: Default::default(),
@@ -156,6 +166,8 @@ impl NativeService {
     pub fn health(&self) -> Result<()> {
         self.backup_scheduler.health()?;
         self.workflow_scheduler.health()?;
+        #[cfg(feature = "information")]
+        self.information_scheduler.health()?;
         #[cfg(feature = "exchange-rates")]
         self.exchange_scheduler.health()?;
         self.jobs.health()?;

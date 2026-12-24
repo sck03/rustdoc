@@ -58,6 +58,8 @@ mod template_contract;
 mod tools_contract;
 #[path = "support/unit_contract.rs"]
 mod unit_contract;
+#[path = "support/workbench_contract.rs"]
+mod workbench_contract;
 use oa_contract::workflow;
 #[path = "support/workflow_commands.rs"]
 mod workflow_commands;
@@ -131,6 +133,9 @@ fn team_bootstrap_permissions_personnel_and_approval_share_the_rust_services() {
             .is_none()
     );
     let token = admin["accessToken"].as_str().unwrap();
+    phase("workbench_contract::exercise", || {
+        workbench_contract::exercise(&service, token)
+    });
     phase("account_lifecycle_contract::exercise", || {
         account_lifecycle_contract::exercise(&service, token)
     });

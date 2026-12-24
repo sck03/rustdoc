@@ -34,6 +34,9 @@ CREATE TABLE records (
     CHECK(kind<>'people' OR (COALESCE(NULLIF(body->'profile','null'::jsonb),'{}'::jsonb)-ARRAY['fullName','workEmail','workPhone','workLocation'])='{}'::jsonb)
 );
 ALTER TABLE handling_service_assignees ADD CONSTRAINT handling_service_user FOREIGN KEY(user_id) REFERENCES records(id);
+CREATE INDEX personal_due ON records(owner_id,(body->>'dueOn'),id) WHERE kind='personal';
+CREATE INDEX personal_alarm ON records((body->>'alarm'),owner_id,id) WHERE kind='personal' AND (body->>'alarm')<>'';
+CREATE INDEX information_date ON records((body->>'sortAt') DESC,id DESC) WHERE kind='article';
 CREATE TABLE import_preview_rows (
     preview_id BIGINT NOT NULL REFERENCES records(id) ON DELETE CASCADE,
     position BIGINT NOT NULL CHECK(position >= 0),

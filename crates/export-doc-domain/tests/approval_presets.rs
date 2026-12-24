@@ -18,6 +18,12 @@ fn approval_presets_have_bounded_review_rights_without_management() {
             preset.code
         );
         assert!(!grants.iter().any(|g| {
+            if matches!(
+                g.resource_key.as_str(),
+                "common.personal" | "common.information"
+            ) {
+                return !["view", "operate"].contains(&g.action.as_str()) || g.data_scope != "all";
+            }
             !["view", "approve", "create", "edit", "cancel"].contains(&g.action.as_str())
         }));
         assert!(!grants.iter().any(|g| g.data_scope == "all"

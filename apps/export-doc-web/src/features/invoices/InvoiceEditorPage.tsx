@@ -1,4 +1,5 @@
 import { EditorWorkspace } from "../../ui/layout/Workspaces.tsx";
+import { PersonalLinkButton } from "../personal/PersonalLinkButton.tsx";
 import { DocumentFieldLabelsProvider } from "../../ui/DocumentFieldLabelsContext.tsx";
 import { ArrowLeft, Edit3, Trash2 } from "lucide-react";
 import { useParams } from "react-router";
@@ -102,6 +103,7 @@ function InvoiceEditor({
     <DocumentFieldLabelsProvider value={settingsQuery.data?.settings.system.documentFieldLabels}>
     <EditorWorkspace className="editor-surface" aria-label={isNew ? "新建发票" : "编辑发票"}>
       <div className="editor-toolbar">
+        {!isNew&&invoice&&<PersonalLinkButton client={client} origin={`invoice:${parsedInvoiceId}`} title={`核对发票 ${invoice.invoiceNo}`}/>}
         <button className="command-button secondary" type="button" onClick={handleBackToInvoiceList}>
           <ArrowLeft size={17} aria-hidden="true" />
           <span>返回列表</span>

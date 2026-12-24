@@ -14,6 +14,9 @@ type NamedComponent<TModule, TExport extends keyof TModule> =
   TModule[TExport] extends ComponentType<infer TProps> ? ComponentType<TProps> : never;
 
 const DashboardPage = lazyNamed(() => import("../features/dashboard/DashboardPage.tsx"), "DashboardPage");
+const PersonalPage = lazyNamed(() => import("../features/personal/PersonalPage.tsx"), "PersonalPage");
+const PersonalReminder = lazyNamed(() => import("../features/personal/PersonalReminder.tsx"), "PersonalReminder");
+const InformationPage = lazyNamed(() => import("../features/information/InformationPage.tsx"), "InformationPage");
 const OrganizationDirectoryPage = lazyNamed(() => import("../features/organization/OrganizationDirectoryPage.tsx"), "OrganizationDirectoryPage");
 const CustomerFollowUpPage = lazyNamed(() => import("../features/crm/CustomerFollowUpPage.tsx"), "CustomerFollowUpPage");
 const SalesDashboardPage = lazyNamed(() => import("../features/crm/SalesDashboardPage.tsx"), "SalesDashboardPage");
@@ -110,8 +113,11 @@ export function AppWorkspaceRoutes({
     hasPermission(permissions, permissionResources.reportTemplates, action));
   return (
     <FileUploadPolicyProvider client={client}><Suspense fallback={<RouteLoadingPanel />}>
+      {features.includes("personal") && hasPermission(permissions,"common.personal","view") && <PersonalReminder client={client} user={user}/>}
       <Routes>
         <Route path="/" element={<Navigate to={defaultRoute} replace />} />
+        <Route path="/workbench" element={<PersonalPage client={client} user={user}/>}/>
+        <Route path="/information" element={<InformationPage client={client} user={user}/>}/>
         <Route path="/dashboard" element={user.capabilities.canUseDocumentWorkspace
           ? <DashboardPage client={client} />
           : <Navigate to={defaultRoute} replace />} />

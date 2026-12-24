@@ -105,12 +105,18 @@ pub fn exercise(c: &Connection) {
         1
     );
     assert_eq!(
-        c.crm_follow_up_counts(&q, "2026-10-25T00:00:00Z", "2026-11-01T00:00:00Z")
-            .unwrap(),
+        c.crm_follow_up_counts(
+            &q,
+            "2026-10-25T00:00:00Z",
+            "2026-10-26T00:00:00Z",
+            "2026-11-01T00:00:00Z"
+        )
+        .unwrap(),
         CrmFollowUpCounts {
             pending: 3,
             overdue: 1,
-            due_soon: 1
+            today: 1,
+            due_soon: 0
         }
     );
     assert_eq!(count, 3);
@@ -157,15 +163,25 @@ pub fn exercise(c: &Connection) {
         c.crm_follow_up_counts(
             &q,
             "2026-10-25T00:30:00.000000100Z",
-            "2026-10-25T00:30:00.000000200Z"
+            "2026-10-25T00:30:00.000000200Z",
+            "2026-10-25T00:30:00.000000201Z"
         )
         .unwrap(),
         CrmFollowUpCounts {
             pending: 5,
             overdue: 2,
-            due_soon: 2
+            today: 1,
+            due_soon: 1
         }
     );
+    q.limit = 8;
+    assert_eq!(
+        c.crm_reminders(&q, "2026-10-25T00:30:00.000000200Z")
+            .unwrap()
+            .len(),
+        3
+    );
+    q.limit = 2;
     let scan = c.scan_crm(&q, 0).unwrap();
     assert_eq!(scan.len(), 2);
     let cursor = scan.last().unwrap()["id"].as_i64().unwrap();

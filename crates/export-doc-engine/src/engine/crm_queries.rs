@@ -81,10 +81,26 @@ pub(super) fn count(tx: &Connection, actor: &Actor, list: CrmList<'_>) -> Result
     Ok(tx.count_crm(&request(actor, list, &[("id", "id")], 0, 1))?)
 }
 
+pub(super) fn closings(
+    tx: &Connection,
+    actor: &Actor,
+    start: &str,
+    end: &str,
+) -> Result<Vec<Value>> {
+    let list = CrmList::Opportunities {
+        customer_id: None,
+        stage: "",
+        keyword: "",
+        include_archived: false,
+        closing_window: Some((start, end)),
+    };
+    Ok(tx.list_crm(&request(actor, list, &fields("OpportunityClosing"), 0, 8))?)
+}
 pub(super) fn reminders(
     tx: &Connection,
     actor: &Actor,
     now: &str,
+    tomorrow: &str,
     until: &str,
 ) -> Result<(CrmFollowUpCounts, Vec<Value>)> {
     let fields = fields("ApiCrmFollowUpDto");
@@ -100,8 +116,8 @@ pub(super) fn reminders(
         8,
     );
     Ok((
-        tx.crm_follow_up_counts(&query, now, until)?,
-        tx.list_crm(&query)?,
+        tx.crm_follow_up_counts(&query, now, tomorrow, until)?,
+        tx.crm_reminders(&query, until)?,
     ))
 }
 pub(super) fn scan(

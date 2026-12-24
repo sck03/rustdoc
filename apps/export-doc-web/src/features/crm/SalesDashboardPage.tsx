@@ -7,6 +7,8 @@ import { useNavigate } from "react-router";
 import { BusinessStatusBadge } from "../../ui/BusinessStatusBadge.tsx";
 import type { ExportDocManagerApiClient } from "../../api/index.ts";
 import { queryKeys } from "../../api/queryKeys.ts";
+import { queryPollingInterval } from "../../api/queryPollingPolicy.ts";
+import { usePermission } from "../../app/PermissionAccessContext.tsx";
 import { readApiError } from "../../ui/formUtils.ts";
 import { TablePrimaryText } from "../../ui/TablePrimaryText.tsx";
 import { ResponsiveTableFrame } from "../../ui/ResponsiveTable.tsx";
@@ -21,7 +23,8 @@ export function SalesDashboardPage({ businessTimeZone, client }: { businessTimeZ
   const navigate = useNavigate();
   const tabsId = useId();
   const [view, setView] = useState("work");
-  const query = useQuery({ queryKey: queryKeys.crmDashboard(), queryFn: ({ signal }) => client.getCrmDashboard({ signal }) });
+  const canViewProducts = usePermission("common.product-reference", "view").allowed;
+  const query = useQuery({ queryKey: queryKeys.crmDashboard(), queryFn: ({ signal }) => client.getCrmDashboard({ signal }), refetchInterval: query => queryPollingInterval(query, 60_000), refetchIntervalInBackground: false });
   const dashboard = query.data;
   const openOpportunityCount = (dashboard?.opportunityStages ?? [])
     .filter((item) => item.stage !== "已成交" && item.stage !== "已失单")
@@ -31,7 +34,7 @@ export function SalesDashboardPage({ businessTimeZone, client }: { businessTimeZ
     .reduce((total, item) => total + item.count, 0);
   const metrics = [
     { label: "销售客户", value: dashboard ? dashboard.customerCount : "—", to: "/crm/follow-ups?view=directory" },
-    { label: "联系人", value: dashboard ? dashboard.contactCount : "—", to: "/crm/follow-ups?view=profile" },
+    { label: "联系人", value: dashboard ? dashboard.contactCount : "—", to: "" },
     { label: "待跟进", value: dashboard ? dashboard.pendingFollowUpCount : "—", to: "/crm/follow-ups?view=followups" },
     { label: "已逾期", value: dashboard ? dashboard.overdueFollowUpCount : "—", to: "/crm/follow-ups?view=followups" },
     { label: "进行中商机", value: dashboard ? openOpportunityCount : "—", to: "/crm/opportunities?view=directory" },
@@ -46,7 +49,7 @@ export function SalesDashboardPage({ businessTimeZone, client }: { businessTimeZ
   return (
     <DashboardWorkspace className="dashboard-page" aria-label="销售概览">
       <div className="toolbar">
-        <div className="toolbar-summary"><strong>未来七天待跟进：{dashboard?.dueNextSevenDaysCount ?? 0} 项</strong></div>
+        <div className="toolbar-summary"><strong>今天待跟进：{dashboard?.dueTodayCount ?? 0} · 未来七天：{dashboard?.dueNextSevenDaysCount ?? 0}</strong></div>
         <div className="toolbar-actions">
           <button className="command-button primary" type="button" onClick={() => navigate("/crm/follow-ups")}>进入客户跟进</button>
           <button className="command-button secondary" type="button" onClick={() => navigate("/crm/opportunities")}>查看商机</button>
@@ -75,14 +78,14 @@ export function SalesDashboardPage({ businessTimeZone, client }: { businessTimeZ
         </div>
       </section></WorkspaceGuide> : null}
       <div className="dashboard-metric-grid">
-        {metrics.map(metric => <KpiTile key={metric.label} label={metric.label} value={metric.value} onActivate={() => navigate(metric.to)} />)}
+        {metrics.map(metric => <KpiTile key={metric.label} label={metric.label} value={metric.value} onActivate={metric.to ? () => navigate(metric.to) : undefined} />)}
       </div>
 
       <TaskViewTabs idPrefix={tabsId} label="销售概览视图" value={view} onChange={setView} items={[{ id: "work", label: "跟进与成交" }, { id: "analysis", label: "经营分析" }]} />
       <TaskViewPanel idPrefix={tabsId} id="work" active={view === "work"}>
       <div className="dashboard-section-stack">
       <Card className="form-section" aria-label="近期跟进待办">
-        <div className="section-header"><h2>近期跟进待办</h2></div>
+        <div className="section-header"><h2>逾期与近期跟进</h2></div>
         <ResponsiveTableFrame className="summary-table-frame" label="近期跟进待办" mobileLayout="scroll" busy={query.isFetching}>
           <table className="dashboard-recent-table responsive-data-table">
             <thead><tr><th>客户</th><th data-table-priority="secondary">联系人</th><th>下次动作</th><th>提醒时间</th></tr></thead>
@@ -102,7 +105,7 @@ export function SalesDashboardPage({ businessTimeZone, client }: { businessTimeZ
       <Card className="form-section" aria-label="近期预计成交">
         <div className="section-header"><h2>未来 30 天预计成交</h2></div>
         <ResponsiveTableFrame className="summary-table-frame" label="未来 30 天预计成交" mobileLayout="scroll"><table className="data-table responsive-data-table"><thead><tr><th>商机</th><th>客户</th><th data-table-priority="secondary">阶段</th><th>预计金额</th><th data-table-priority="secondary">概率</th><th>预计日期</th></tr></thead><tbody>
-          {(dashboard?.upcomingOpportunityClosings ?? []).map((item) => <tr className="clickable-row" key={item.id} tabIndex={0} onClick={() => navigate(`/crm/opportunities?view=editor&opportunityId=${item.id}`)} onKeyDown={(event) => handleRowKeyDown(event, () => navigate(`/crm/opportunities?view=editor&opportunityId=${item.id}`))}><td><TablePrimaryText value={item.title} /></td><td><TablePrimaryText value={item.customerName} /></td><td data-table-priority="secondary"><BusinessStatusBadge value={item.stage} /></td><td>{item.currency} {formatAmount(item.estimatedAmount)}</td><td data-table-priority="secondary">{item.probabilityPercent}%</td><td>{formatDate(item.expectedCloseDate)}</td></tr>)}
+          {(dashboard?.upcomingOpportunityClosings ?? []).map((item) => <tr className={canViewProducts ? "clickable-row" : undefined} key={item.id} tabIndex={canViewProducts ? 0 : undefined} onClick={canViewProducts ? () => navigate(`/crm/opportunities?view=editor&opportunityId=${item.id}`) : undefined} onKeyDown={canViewProducts ? (event) => handleRowKeyDown(event, () => navigate(`/crm/opportunities?view=editor&opportunityId=${item.id}`)) : undefined}><td><TablePrimaryText value={item.title} /></td><td><TablePrimaryText value={item.customerName} /></td><td data-table-priority="secondary"><BusinessStatusBadge value={item.stage} /></td><td>{item.currency} {formatAmount(item.estimatedAmount)}</td><td data-table-priority="secondary">{item.probabilityPercent}%</td><td>{formatDate(item.expectedCloseDate)}</td></tr>)}
           {!query.isFetching && !query.isError && !dashboard?.upcomingOpportunityClosings.length ? <tr><td className="empty-cell" colSpan={6}>未来 30 天暂无预计成交商机。</td></tr> : null}
         </tbody></table></ResponsiveTableFrame>
       </Card>

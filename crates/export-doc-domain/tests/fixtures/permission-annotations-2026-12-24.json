@@ -1,0 +1,13 @@
+{
+  "ListPersonalItems": {"requirements":[{"resourceKey":"common.personal","action":"view"}]},
+  "SavePersonalItem": {"requirements":[{"resourceKey":"common.personal","action":"view"},{"resourceKey":"common.personal","action":"operate"}]},
+  "RemovePersonalItem": {"requirements":[{"resourceKey":"common.personal","action":"view"},{"resourceKey":"common.personal","action":"operate"}]},
+  "ListInformation": {"requirements":[{"resourceKey":"common.information","action":"view"}]},
+  "GetInformationCatalog": {"requirements":[{"resourceKey":"common.information","action":"view"}]},
+  "SaveInformationPreferences": {"requirements":[{"resourceKey":"common.information","action":"view"},{"resourceKey":"common.information","action":"operate"}]},
+  "SetArticleState": {"requirements":[{"resourceKey":"common.information","action":"view"},{"resourceKey":"common.information","action":"operate"}]},
+  "SaveInformationSource": {"requirements":[{"resourceKey":"common.information","action":"view"},{"resourceKey":"common.information","action":"manage"}]},
+  "PreviewInformationSource": {"requirements":[{"resourceKey":"common.information","action":"view"},{"resourceKey":"common.information","action":"manage"}]},
+  "RefreshInformationSource": {"requirements":[{"resourceKey":"common.information","action":"view"},{"resourceKey":"common.information","action":"manage"}]},
+  "SaveManualInformation": {"requirements":[{"resourceKey":"common.information","action":"view"},{"resourceKey":"common.information","action":"manage"}]}
+}

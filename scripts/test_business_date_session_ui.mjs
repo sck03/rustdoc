@@ -6,6 +6,7 @@ const { web, output, require, source, launch } = createReactUiFixture('business-
 const build = await require('esbuild').build({ write:false, bundle:true, format:'iife', platform:'browser', jsx:'automatic', logLevel:'silent', stdin:{loader:'tsx', resolveDir:web, contents:`
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {createRoot} from 'react-dom/client';
+import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {useBusinessDateSessionRefresh} from ${source('app/useBusinessDateSessionRefresh.ts')};
 import {subscribeToAuthenticationFailure} from ${source('api/authenticationFailureEvents.ts')};
 import {ApiError} from ${source('api/index.ts')};
@@ -23,7 +24,8 @@ function Probe({owner}) {
   return <output id='date'>{session.user.businessDate}</output>;
 }
 const root=createRoot(document.getElementById('root'));
-window.render=(owner=0)=>root.render(<React.StrictMode><Probe owner={owner}/></React.StrictMode>);
+const queries=new QueryClient();window.invalidations=[];queries.invalidateQueries=async args=>{window.invalidations.push(args.queryKey);};
+window.render=(owner=0)=>root.render(<React.StrictMode><QueryClientProvider client={queries}><Probe owner={owner}/></QueryClientProvider></React.StrictMode>);
 window.hide=()=>root.unmount();window.render();
 window.succeed=(index=0,stale=false)=>window.calls[index].resolve(stale?user:{...user,businessDate:'2026-11-23',businessDateValidUntilUtc:'2026-11-23T16:00:00Z'});
 ` }});

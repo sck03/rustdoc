@@ -19,7 +19,8 @@ export function filterWorkspaceNavGroups(capabilities: WorkspaceCapabilities) {
       if (children && !children.length) return [];
       const searchItems = item.searchItems ? filter(item.searchItems) : undefined;
       const hiddenRoutes = item.hiddenRoutes ? filter(item.hiddenRoutes) : undefined;
-      return [{ ...item, children, searchItems, hiddenRoutes, to: children?.[0]?.to ?? item.to }];
+      const label = item.to === "/workbench" && children?.length === 1 && children[0].to === "/worklist" ? "业务待办" : item.label;
+      return [{ ...item, label, children, searchItems, hiddenRoutes, to: children?.[0]?.to ?? item.to }];
     });
   }
   return workspaceNavGroups.map((group) => ({ ...group, items: filter(group.items) }))

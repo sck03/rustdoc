@@ -31,6 +31,7 @@ pub struct CrmQuery<'a> {
 pub struct CrmFollowUpCounts {
     pub pending: i64,
     pub overdue: i64,
+    pub today: i64,
     pub due_soon: i64,
 }
 
@@ -39,6 +40,7 @@ pub(crate) fn follow_up_counts(
     db: &(impl crate::adapter::Adapter + ?Sized),
     query: &CrmQuery<'_>,
     now: &str,
+    tomorrow: &str,
     until: &str,
 ) -> Result<CrmFollowUpCounts> {
     if !matches!(
@@ -55,6 +57,8 @@ pub(crate) fn follow_up_counts(
     let next = format!("NULLIF({},'')", sql::field("nextFollowUpAt", pg));
     let (seconds, nanos) = sql::instant_order(&next, pg);
     let now = sql::bind(&mut selection.values, now, pg);
+    let tomorrow = sql::bind(&mut selection.values, tomorrow, pg);
+    let (day_s, day_n) = sql::instant_order(&tomorrow, pg);
     let until = sql::bind(&mut selection.values, until, pg);
     let (start_seconds, start_nanos) = sql::instant_order(&now, pg);
     let (end_seconds, end_nanos) = sql::instant_order(&until, pg);
@@ -67,9 +71,12 @@ pub(crate) fn follow_up_counts(
         )
     };
     let overdue = sum(format!("{instant}<{start}"));
-    let due = sum(format!("{instant}>={start} AND {instant}<={end}"));
+    let today = sum(format!(
+        "{instant}>={start} AND {instant}<({day_s},{day_n})"
+    ));
+    let due = sum(format!("{instant}>=({day_s},{day_n}) AND {instant}<{end}"));
     let projection = format!(
-        "{}('pending',COUNT(*),'overdue',{overdue},'due_soon',{due}){}",
+        "{}('pending',COUNT(*),'overdue',{overdue},'today',{today},'due_soon',{due}){}",
         sql::object(pg),
         if pg { "::text" } else { "" }
     );
@@ -79,6 +86,20 @@ pub(crate) fn follow_up_counts(
     )?)?)
 }
 
+pub(crate) fn reminders(
+    db: &(impl crate::adapter::Adapter + ?Sized),
+    q: &CrmQuery<'_>,
+    until: &str,
+) -> Result<Vec<serde_json::Value>> {
+    let pg = db.provider() == "PostgreSQL";
+    let (mut sql, projection) = build(q, pg)?;
+    let next = format!("NULLIF({},'')", sql::field("nextFollowUpAt", pg));
+    let (s, n) = sql::instant_order(&next, pg);
+    let bound = sql::bind(&mut sql.values, until, pg);
+    let (end_s, end_n) = sql::instant_order(&bound, pg);
+    sql.filter += &format!(" AND {next} IS NOT NULL AND ({s},{n})<({end_s},{end_n})");
+    db.query_slice(&sql, &projection, q.offset, q.limit)
+}
 fn related(kind: &str, relation: &str, path: &str, json: bool, pg: bool) -> String {
     let value = if json {
         sql::json_field_from("related.body", path, pg)

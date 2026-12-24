@@ -60,6 +60,24 @@ mod workflow_versions;
 mod worklist_query;
 use serde_json::json;
 use std::fs;
+#[path = "support/workbench.rs"]
+mod workbench;
+#[test]
+fn sqlite_workbench_queries() {
+    let root = test_workspace::create("workbench");
+    let c = Connection::sqlite(&root.join("store.db")).unwrap();
+    workbench::exercise(&c);
+    drop(c);
+    test_workspace::remove(&root).unwrap();
+}
+#[cfg(feature = "postgres")]
+#[test]
+#[ignore = "requires an isolated PostgreSQL 18 database"]
+fn postgres_workbench_queries() {
+    let url = std::env::var("EXPORTDOC_TEST_POSTGRES_APP").unwrap();
+    let c = Connection::postgres(&url).unwrap();
+    workbench::exercise(&c);
+}
 
 #[test]
 fn sqlite_communication_permissions() {

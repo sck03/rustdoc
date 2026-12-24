@@ -35,7 +35,7 @@ function Test-ExportDocProtectedArtifact {
             # Cargo build scripts emit disposable resources under profile/build/*/out.
             # The cache tag and this structural boundary distinguish those files
             # from application resources; data files and links remain protected.
-            if (-not $cargoOutput -or $relative -cnotmatch '^(?:[^/]+/)?(?:debug|release)/build/[^/]+/out(?:/|$)') { return $true }
+            if (-not $cargoOutput -or $relative -cnotmatch '^(?:[^/]+/)?(?:debug|release)/build/[^/]+/[a-f0-9]{16}/out(?:/|$)') { return $true }
         }
         foreach ($entry in Get-ChildItem -LiteralPath $directory.FullName -Force -ErrorAction Stop) {
             # Linked worktrees and submodules use a .git file instead of a directory.

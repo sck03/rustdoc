@@ -3,6 +3,7 @@ import { ListWorkspace } from "../../ui/layout/Workspaces.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { PageState, PermissionNotice } from "../../ui/PageState.tsx";
 import { PageHeader } from "../../ui/primitives/PageHeader.tsx";
+import { PersonalLinkButton } from "../personal/PersonalLinkButton.tsx";
 import { FilterBar } from "../../ui/primitives/Field.tsx";
 import { Pagination } from "../../ui/primitives/Pagination.tsx";
 import { ResponsiveTableFrame } from "../../ui/ResponsiveTable.tsx";
@@ -46,7 +47,7 @@ export function SalesOpportunityPage({ businessTimeZone, client }: { businessTim
         onPageChange={directory.setPageNumber} onPageSizeChange={value => { directory.setPageSize(value); directory.setPageNumber(1); }} />
     </section> : <>
       <PageHeader title={record?.title || (model.id ? "商机详情" : "新建商机")} description={record?.customerName}
-        actions={<Button disabled={model.busy} onClick={() => model.navigate(model.id, "directory")}>返回商机目录</Button>} />
+        actions={<><Button disabled={model.busy} onClick={() => model.navigate(model.id, "directory")}>返回商机目录</Button>{record&&<PersonalLinkButton client={client} origin={`opportunity:${record.id}`} title={record.title}/>}</>} />
       {record && <TaskViewTabs idPrefix="sales-opportunity-workspace" value={model.view} label="商机详情" onChange={view => { if (!model.busy) model.navigate(model.id, view); }}
         items={[{ id: "editor", label: "商机资料" }, { id: "history", label: "报价与阶段历史" }]} />}
       <div {...(record ? getTaskViewPanelProps("sales-opportunity-workspace", model.view) : {})}>

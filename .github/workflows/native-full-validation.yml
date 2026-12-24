@@ -103,6 +103,8 @@ jobs:
         run: |
           cargo build --locked -p export-doc-server --example office_review
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          npm --prefix apps/export-doc-web run test:workbench-information-ui
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm --prefix apps/export-doc-web run test:oa-ui
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           npm --prefix apps/export-doc-web run test:file-storage-ui

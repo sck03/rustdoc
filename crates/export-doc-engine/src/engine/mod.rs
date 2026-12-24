@@ -119,6 +119,9 @@ pub use team_backup::maintenance::RecoveryMaintenance;
 #[cfg(feature = "postgres")]
 pub use team_backup::migration::stage_file as stage_postgres_migration_file;
 pub use team_backup::postgres::apply_pending as apply_pending_postgres_restore;
+mod desk;
+mod information;
+mod personal;
 mod workflows;
 mod worklist;
 
@@ -140,6 +143,10 @@ pub struct NativeService {
     sessions: auth::Sessions,
     jobs: tasks::Jobs,
     workflow_scheduler: tasks::scheduled::Scheduler,
+    #[cfg(feature = "information")]
+    information_scheduler: tasks::scheduled::Scheduler,
+    #[cfg(feature = "information")]
+    information_gate: std::sync::Mutex<()>,
     backup_scheduler: team_backup::scheduled::Scheduler,
     capacity_sampling: operation_lock::OperationLock<()>,
     recovery_catalog: team_backup::repository::Catalog,

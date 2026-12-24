@@ -8,7 +8,8 @@ import { PageHeader } from "../../ui/primitives/PageHeader.tsx";
 import { PageState } from "../../ui/PageState.tsx";
 import { readApiError } from "../../ui/formUtils.ts";
 import { useWorklist } from "./useWorklist.ts";
-import { worklistDueLabel, worklistDueOptions, worklistTarget } from "./worklistModel.ts";
+import { worklistDueLabel, worklistDueOptions, worklistTarget, worklistOrigin } from "./worklistModel.ts";
+import { PersonalLinkButton } from "../personal/PersonalLinkButton.tsx";
 import "../../styles/routes/business-records.css";
 
 export function WorklistPage({ client, user }: { client: ExportDocManagerApiClient; user: ApiUserDto }) {
@@ -36,12 +37,14 @@ export function WorklistPage({ client, user }: { client: ExportDocManagerApiClie
         {!data?.page.items.length && <PageState title="当前没有符合条件的待办" description="仅汇总当前账号有权查看和处理的业务事项。" />}
         <ul className="business-records-list" aria-busy={query.isFetching}>{data?.page.items.map((item) => {
           const target = worklistTarget(item);
+          const origin=worklistOrigin(item);
           return <li key={`${item.source}:${item.recordId}`} className="business-records-card">
             <div><span className="business-records-muted">{data.sources.find((source) => source.key === item.source)?.name}</span>
               <h3>{item.title}</h3><p>{item.description}</p></div>
             <div className="business-records-actions"><span className="business-records-due" data-overdue={item.isOverdue}>
               {item.isOverdue ? "已到期 · " : ""}{worklistDueLabel(item, user.businessTimeZone)}</span>
-              {target && <Link className="command-button secondary" to={target}>查看并处理</Link>}</div>
+              {target && <Link className="command-button secondary" to={target}>查看并处理</Link>}
+              {origin&&<PersonalLinkButton client={client} user={user} origin={origin} title={item.title} body={item.description}/>}</div>
           </li>;
         })}</ul>
         {model.summary.isError && <PageState tone="error" title="待办数量刷新失败" description={readApiError(model.summary.error)} />}

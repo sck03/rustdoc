@@ -30,7 +30,8 @@ pub(crate) trait Adapter: Send {
         import_preview_row_count(preview: i64, change: &str) -> i64 => import_preview_rows::count;
         import_preview_rows(preview: i64, change: &str, offset: i64, limit: i64) -> Vec<Value> => import_preview_rows::page;
         delete_import_preview_rows(preview: i64) -> () => import_preview_rows::remove;
-        crm_follow_up_counts(query: &CrmQuery<'_>, now: &str, until: &str) -> CrmFollowUpCounts => crm_query::follow_up_counts;
+        crm_follow_up_counts(query: &CrmQuery<'_>, now: &str, tomorrow:&str, until: &str) -> CrmFollowUpCounts => crm_query::follow_up_counts;
+        crm_reminders(query:&CrmQuery<'_>,until:&str)->Vec<Value> => crm_query::reminders;
         booking_overlaps(company: &str, room: i64, from: &str, to: &str, states: &[&str]) -> bool => office_query::booking_overlaps;
         scan_dashboard(scope: &DataScope<'_>, fields: &[(&str, &str)], before: Option<i64>, window: Option<(&str, &str)>, status: &str, limit: i64) -> Vec<Value> => dashboard_query::scan;
         dashboard_counts(scope: &DataScope<'_>) -> DashboardCounts => dashboard_query::counts;
@@ -127,6 +128,7 @@ pub(crate) trait Adapter: Send {
         page_hs(&HsQuery<'_>) -> (i64,Vec<Value>) => hs_query::build, query_page;
         query_generic(&GenericQuery<'_>) -> (i64, Vec<Value>) => generic_query::build, query_page;
         query_business(&BusinessQuery<'_>) -> (i64, Vec<Value>) => business_query::build, query_page;
+        desk_page(&DeskQuery<'_>) -> (i64, Vec<Value>) => workbench::build, query_page;
         query_crm(&CrmQuery<'_>) -> (i64, Vec<Value>) => crm_query::build, query_page;
         list_crm(&CrmQuery<'_>) -> Vec<Value> => crm_query::build, query_slice;
         query_related(&RelatedQuery<'_>) -> (i64, Vec<Value>) => related_query::build, query_page;
@@ -551,6 +553,55 @@ pub(crate) trait Adapter: Send {
             .push_str(&format!(" AND r.id>CAST({cursor} AS BIGINT)"));
         sql.order = "r.id".into();
         self.query_slice(&sql, &projection, 0, query.limit)
+    }
+
+    fn recycle_articles(&self, before: &str, limit: i64) -> Result<usize> {
+        let q = DeskQuery {
+            owner: 0,
+            id: None,
+            keyword: "",
+            offset: 0,
+            limit: limit.clamp(1, 200),
+            view: crate::DeskView::Expired { before },
+        };
+        let (statement, projection) = crate::workbench::build(&q, self.provider() == "PostgreSQL")?;
+        let rows = self.query_slice(&statement, &projection, 0, q.limit)?;
+        let mut values = vec![];
+        let pg = self.provider() == "PostgreSQL";
+        for row in &rows {
+            values.push(
+                row["id"]
+                    .as_i64()
+                    .ok_or_else(|| crate::Error::unavailable("待清理资讯编号无效。"))?
+                    .to_string(),
+            );
+        }
+        if values.is_empty() {
+            return Ok(0);
+        }
+        let params = (0..values.len())
+            .map(|n| {
+                if pg {
+                    format!("${}", n + 1)
+                } else {
+                    format!("?{}", n + 1)
+                }
+            })
+            .collect::<Vec<_>>()
+            .join(",");
+        self.execute_statement(
+            &format!(
+                "DELETE FROM records WHERE kind='article-state' AND body->>'article' IN ({params})"
+            ),
+            &values,
+        )?;
+        self.execute_statement(
+            &format!("DELETE FROM records WHERE kind='article' AND CAST(id AS TEXT) IN ({params})"),
+            &values,
+        )
+        .and_then(|n| {
+            usize::try_from(n).map_err(|_| crate::Error::unavailable("资讯清理数量超出范围。"))
+        })
     }
 
     fn query_office(&self, query: &OfficeQuery<'_>) -> Result<(i64, Vec<Value>)> {

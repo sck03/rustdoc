@@ -65,7 +65,7 @@ assert(model.getWorkspaceContext("/invoices/12").title === "发票编辑", "invo
 assert(model.getWorkspaceContext("/payments/new").title === "新建付款报销", "payment create context");
 assert(model.getWorkspaceContext("/single-window/coo/8").section === "单证与申报", "single-window context");
 assert(model.getWorkspaceContext("/crm/follow-ups").title === "客户与跟进", "sales workspace context");
-assert(model.getWorkspaceContext("/crm/dashboard").title === "工作概览", "sales dashboard context");
+assert(model.getWorkspaceContext("/crm/dashboard").title === "业务概览", "sales dashboard context");
 assert(model.getWorkspaceContext("/crm/email-templates").title === "邮件中心", "email template context");
 assert(model.getWorkspaceContext("/crm/opportunities").title === "商机与报价", "sales opportunity context");
 assert(model.getWorkspaceContext("/suppliers").title === "供应商管理", "supplier workspace context");
@@ -78,7 +78,7 @@ assert(model.findWorkspaceNavItem("/invoices/12")?.workspace === "document", "do
 assert(model.findActiveWorkspaceNavGroupKey("/tools/ocr") === "resources", "tools navigation group");
 assert(model.findActiveWorkspaceNavGroupKey("/master-data/hs-knowledge/search") === "documents", "classification belongs to document work");
 assert(model.findActiveWorkspaceNavGroupKey("/business-attachments") === "documents", "business files belong to document work");
-assert(model.findActiveWorkspaceNavGroupKey("/jobs") === "workspace", "file progress is distinct from business entry");
+assert(model.findActiveWorkspaceNavGroupKey("/jobs") === "resources", "file progress belongs to tools");
 for (const route of ["/tools/email", "/crm/email-templates"]) {
   assert(model.findActiveWorkspaceNavGroupKey(route) === "resources", "mail shares the tools navigation group");
   assert(model.getWorkspaceContext(route).section === "资料与工具", "mail title follows its navigation group");
@@ -89,7 +89,7 @@ assert(model.createInitialWorkspaceNavGroupState("/settings").has("system"), "ac
 const navigationItems = model.workspaceNavGroups.flatMap((group) => group.items);
 const routeItems = model.getWorkspaceRouteItems();
 assert(new Set(navigationItems.map(item => item.to)).size === navigationItems.length, "primary entries have one authoritative navigation location");
-assert(model.findActiveWorkspaceNavGroupKey("/office/requests/personnel") === "workspace", "applications belong to the approval workspace");
+assert(model.findActiveWorkspaceNavGroupKey("/office/requests/personnel") === "personnel", "applications belong to administration");
 assert(model.findActiveWorkspaceNavGroupKey("/system/organization") === "personnel", "organization and appointments share the people workspace");
 assert(model.findWorkspaceNavItem("/office/approval-settings").unitManagement.includes("workflows"), "flow management retains its own management authorization");
 const allModules = [...new Set(routeItems.flatMap((item) => item.moduleKey ? [item.moduleKey] : []))];
@@ -106,11 +106,17 @@ const salesGroups = model.filterWorkspaceNavGroups({
 const salesEditionAdminGroups = model.filterWorkspaceNavGroups({ productEdition: "Sales", canManageSettings: true, canUseSalesWorkspace: true, isDesktopRuntime: true, ...fullNavigationGrants });
 const browserAdminGroups = model.filterWorkspaceNavGroups({ productEdition: "Full", canManageSettings: true, canManageUsers: true, canUseDocumentWorkspace: true, canUseSalesWorkspace: true, isDesktopRuntime: false, ...fullNavigationGrants });
 const fullTeamCapabilities = { productEdition: "Full", canManageSettings: true, canManageUsers: true, canUseDocumentWorkspace: true, canUseSalesWorkspace: true, isDesktopRuntime: false, ...fullNavigationGrants };
+const newFeatures = {...fullTeamCapabilities,availableFeatures:["personal","information","worklist","business-attachments"]};
+assert(product.getDefaultWorkspaceRoute(newFeatures)==="/workbench","authorized personal planning is the new home");
+assert(model.workspaceNavGroups.map(group=>group.items.length).join("/")==="4/6/3/6/7/7","six agreed menu groups");
+for(const route of ["/workbench","/information"])assert(navigationItems.filter(item=>item.isActive(route)).length===1,"new routes have one owner");
+assert(model.searchWorkspaceNavGroups("随手记",model.filterWorkspaceNavGroups(newFeatures)).some(group=>group.items.some(item=>item.to==="/workbench?view=notes")),"search locates the authorized notes view");
+assert(!model.filterWorkspaceNavGroups({...newFeatures,permissions:newFeatures.permissions.filter(p=>p.resourceKey!=="common.personal")}).flatMap(group=>group.items).some(item=>item.to==="/workbench"),"business-only access never exposes personal views");
 const adminGroups = model.filterWorkspaceNavGroups(fullTeamCapabilities);
 assert(!adminGroups.some(group => group.key === "office"), "application categories no longer duplicate the approval centre");
-assert(adminGroups.find((group) => group.key === "personnel")?.items.length === 5, "administration combines people, organization and resources");
+assert(adminGroups.find((group) => group.key === "personnel")?.items.length === 6, "administration combines applications, people and resources");
 assert(navigationItems.length === 33 && model.workspaceNavGroups.every(group => group.items.length <= 7), "navigation stays within the agreed entry budget");
-assert(navigationItems.flatMap(item => item.children ?? [item]).length === 39, "regular leaves retain the agreed page budget");
+assert(navigationItems.flatMap(item => item.children ?? [item]).length === 41, "regular leaves retain the agreed page budget");
 assert(product.getDefaultWorkspaceRoute(fullTeamCapabilities) === "/dashboard", "Full team edition retains its business home");
 for (const item of navigationItems) {
   assert(navigationItems.filter((candidate) => candidate.isActive(item.to)).length === 1, `each route has one navigation owner: ${item.to}`);
