@@ -106,12 +106,16 @@
     "typecheck:api": "tsc -p tsconfig.generated.json --noEmit"
   },
   "dependencies": {
+    "@fullcalendar/react": "7.2.0",
     "@tanstack/react-query": "5.108.9",
     "@tauri-apps/api": "2.13.0",
     "lucide-react": "1.83.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "react-markdown": "10.1.0",
     "react-router": "7.18.8",
+    "remark-gfm": "4.0.1",
+    "temporal-polyfill": "1.0.9",
     "three": "0.187.0"
   },
   "devDependencies": {

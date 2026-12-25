@@ -5,7 +5,7 @@ Generated from committed npm/Cargo lock files, Cargo metadata and signed native-
 Runtime image boundary: PostgreSQL client tools and their native library closure ship in web/server packages under Tools/PostgreSQL with license texts. The database server remains a separate OS/container input. Rust containers do not include .NET or a browser rendering service.
 The rust-workspace scope covers the complete locked desktop/server/build/test graph across supported platforms. It is not a desktop runtime inventory; the desktop feature closure is checked separately by verify-native-desktop.mjs.
 
-## npm (138)
+## npm (244)
 
 | Package | Version | Declared license | Used by |
 |---|---:|---|---|
@@ -36,6 +36,9 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | @esbuild/win32-arm64 | 0.28.2 | MIT | web |
 | @esbuild/win32-ia32 | 0.28.2 | MIT | web |
 | @esbuild/win32-x64 | 0.28.2 | MIT | web |
+| @full-ui/headless-calendar | 7.2.0 | MIT | web |
+| @fullcalendar/core | 7.2.0 | MIT | web |
+| @fullcalendar/react | 7.2.0 | MIT | web |
 | @oxc-project/types | 0.163.0 | MIT | web |
 | @rolldown/binding-android-arm-eabi | 1.5.1 | MIT | web |
 | @rolldown/binding-android-arm64 | 1.5.1 | MIT | web |
@@ -70,12 +73,20 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | @tauri-apps/cli-win32-ia32-msvc | 2.13.1 | Apache-2.0 OR MIT | tauri-build |
 | @tauri-apps/cli-win32-x64-msvc | 2.13.1 | Apache-2.0 OR MIT | tauri-build |
 | @tweenjs/tween.js | 23.1.3 | MIT | web |
+| @types/debug | 4.1.13 | MIT | web |
+| @types/estree | 1.0.11 | MIT | web |
+| @types/estree-jsx | 1.0.5 | MIT | web |
+| @types/hast | 3.0.5 | MIT | web |
+| @types/mdast | 4.0.4 | MIT | web |
+| @types/ms | 2.1.0 | MIT | web |
 | @types/node | 26.6.12 | MIT | web |
 | @types/pngjs | 6.0.5 | MIT | web |
 | @types/react | 19.3.4 | MIT | web |
 | @types/react-dom | 19.3.0 | MIT | web |
 | @types/stats.js | 0.17.4 | MIT | web |
 | @types/three | 0.187.0 | MIT | web |
+| @types/unist | 2.0.11 | MIT | web |
+| @types/unist | 3.0.3 | MIT | web |
 | @types/webxr | 0.5.24 | MIT | web |
 | @typescript/typescript-aix-ppc64 | 7.1.2 | Apache-2.0 | web |
 | @typescript/typescript-android-arm64 | 7.1.2 | Apache-2.0 | web |
@@ -98,16 +109,40 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | @typescript/typescript-sunos-x64 | 7.1.2 | Apache-2.0 | web |
 | @typescript/typescript-win32-arm64 | 7.1.2 | Apache-2.0 | web |
 | @typescript/typescript-win32-x64 | 7.1.2 | Apache-2.0 | web |
+| @ungap/structured-clone | 1.4.1 | ISC | web |
 | @vitejs/plugin-react | 6.4.0 | MIT | web |
 | argparse | 2.0.1 | Python-2.0 | web |
 | axe-core | 4.14.1 | MPL-2.0 | web |
+| bail | 2.0.2 | MIT | web |
+| ccount | 2.0.1 | MIT | web |
+| character-entities | 2.0.2 | MIT | web |
+| character-entities-html4 | 2.1.0 | MIT | web |
+| character-entities-legacy | 3.0.0 | MIT | web |
+| character-reference-invalid | 2.0.1 | MIT | web |
+| comma-separated-tokens | 2.0.3 | MIT | web |
 | cookie | 1.1.1 | MIT | web |
 | csstype | 3.2.3 | MIT | web |
+| debug | 4.4.3 | MIT | web |
+| decode-named-character-reference | 1.3.0 | MIT | web |
+| dequal | 2.0.3 | MIT | web |
 | detect-libc | 2.1.2 | Apache-2.0 | web |
+| devlop | 1.1.0 | MIT | web |
 | esbuild | 0.28.2 | MIT | web |
+| escape-string-regexp | 5.0.0 | MIT | web |
+| estree-util-is-identifier-name | 3.0.0 | MIT | web |
+| extend | 3.0.2 | MIT | web |
 | fdir | 6.5.0 | MIT | web |
 | fflate | 0.8.3 | MIT | web |
 | fsevents | 2.3.3 | MIT | web |
+| hast-util-to-jsx-runtime | 2.3.7 | MIT | web |
+| hast-util-whitespace | 3.0.0 | MIT | web |
+| html-url-attributes | 3.0.1 | MIT | web |
+| inline-style-parser | 0.2.10 | MIT | web |
+| is-alphabetical | 2.0.1 | MIT | web |
+| is-alphanumerical | 2.0.1 | MIT | web |
+| is-decimal | 2.0.1 | MIT | web |
+| is-hexadecimal | 2.0.1 | MIT | web |
+| is-plain-obj | 4.1.0 | MIT | web |
 | lightningcss | 1.33.0 | MPL-2.0 | web |
 | lightningcss-android-arm64 | 1.33.0 | MPL-2.0 | web |
 | lightningcss-darwin-arm64 | 1.33.0 | MPL-2.0 | web |
@@ -120,10 +155,58 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | lightningcss-linux-x64-musl | 1.33.0 | MPL-2.0 | web |
 | lightningcss-win32-arm64-msvc | 1.33.0 | MPL-2.0 | web |
 | lightningcss-win32-x64-msvc | 1.33.0 | MPL-2.0 | web |
+| longest-streak | 3.1.0 | MIT | web |
 | lucide-react | 1.83.0 | ISC | web |
+| markdown-table | 3.1.0 | MIT | web |
+| mdast-util-find-and-replace | 3.0.5 | MIT | web |
+| mdast-util-from-markdown | 2.1.0 | MIT | web |
+| mdast-util-gfm | 3.1.0 | MIT | web |
+| mdast-util-gfm-autolink-literal | 2.1.2 | MIT | web |
+| mdast-util-gfm-footnote | 2.1.0 | MIT | web |
+| mdast-util-gfm-strikethrough | 2.0.1 | MIT | web |
+| mdast-util-gfm-table | 2.0.1 | MIT | web |
+| mdast-util-gfm-task-list-item | 2.0.1 | MIT | web |
+| mdast-util-mdx-expression | 2.0.1 | MIT | web |
+| mdast-util-mdx-jsx | 3.2.2 | MIT | web |
+| mdast-util-mdxjs-esm | 2.0.1 | MIT | web |
+| mdast-util-phrasing | 4.1.0 | MIT | web |
+| mdast-util-to-hast | 13.2.2 | MIT | web |
+| mdast-util-to-markdown | 2.2.6 | MIT | web |
+| mdast-util-to-string | 4.0.0 | MIT | web |
 | meshoptimizer | 1.1.1 | MIT | web |
+| micromark | 4.0.3 | MIT | web |
+| micromark-core-commonmark | 2.0.4 | MIT | web |
+| micromark-extension-gfm | 3.0.0 | MIT | web |
+| micromark-extension-gfm-autolink-literal | 2.1.0 | MIT | web |
+| micromark-extension-gfm-footnote | 2.1.0 | MIT | web |
+| micromark-extension-gfm-strikethrough | 2.1.0 | MIT | web |
+| micromark-extension-gfm-table | 2.1.2 | MIT | web |
+| micromark-extension-gfm-tagfilter | 2.0.0 | MIT | web |
+| micromark-extension-gfm-task-list-item | 2.1.0 | MIT | web |
+| micromark-factory-destination | 2.0.1 | MIT | web |
+| micromark-factory-label | 2.0.1 | MIT | web |
+| micromark-factory-space | 2.1.0 | MIT | web |
+| micromark-factory-title | 2.0.1 | MIT | web |
+| micromark-factory-whitespace | 2.0.1 | MIT | web |
+| micromark-util-character | 2.1.1 | MIT | web |
+| micromark-util-chunked | 2.0.1 | MIT | web |
+| micromark-util-classify-character | 2.0.1 | MIT | web |
+| micromark-util-combine-extensions | 2.0.1 | MIT | web |
+| micromark-util-decode-numeric-character-reference | 2.0.2 | MIT | web |
+| micromark-util-decode-string | 2.0.1 | MIT | web |
+| micromark-util-edit-map | 1.0.0 | MIT | web |
+| micromark-util-encode | 2.0.1 | MIT | web |
+| micromark-util-html-tag-name | 2.0.1 | MIT | web |
+| micromark-util-normalize-identifier | 2.0.1 | MIT | web |
+| micromark-util-resolve-all | 2.0.1 | MIT | web |
+| micromark-util-sanitize-uri | 2.0.1 | MIT | web |
+| micromark-util-subtokenize | 2.1.0 | MIT | web |
+| micromark-util-symbol | 2.0.1 | MIT | web |
+| micromark-util-types | 2.0.3 | MIT | web |
+| ms | 2.1.3 | MIT | web |
 | nanoid | 3.3.20 | MIT | web |
 | napi-windows-process-start-time | 0.1.0 | MIT | web |
+| parse-entities | 4.0.2 | MIT | web |
 | picocolors | 1.1.1 | ISC | web |
 | picomatch | 4.0.7 | MIT | web |
 | pixelmatch | 8.0.0 | ISC | web |
@@ -131,22 +214,45 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | playwright-core | 1.65.1 | Apache-2.0 | web |
 | pngjs | 7.0.0 | MIT | web |
 | postcss | 8.5.35 | MIT | web |
+| property-information | 7.2.0 | MIT | web |
 | react | 19.3.1 | MIT | web |
 | react-dom | 19.3.1 | MIT | web |
+| react-markdown | 10.1.0 | MIT | web |
 | react-router | 7.18.8 | MIT | web |
+| remark-gfm | 4.0.1 | MIT | web |
+| remark-parse | 11.0.0 | MIT | web |
+| remark-rehype | 11.1.2 | MIT | web |
+| remark-stringify | 11.0.0 | MIT | web |
 | rolldown | 1.5.1 | MIT | web |
 | scheduler | 0.28.0 | MIT | web |
 | set-cookie-parser | 2.7.3 | MIT | web |
 | source-map-js | 1.3.0 | BSD-3-Clause | web |
+| space-separated-tokens | 2.0.2 | MIT | web |
 | spdx-exceptions | 2.5.0 | CC-BY-3.0 | web |
 | spdx-expression-parse | 5.0.0 | MIT | web |
 | spdx-license-ids | 3.0.24 | CC0-1.0 | web |
+| stringify-entities | 4.0.5 | MIT | web |
+| style-to-object | 2.0.3 | MIT | web |
+| temporal-polyfill | 1.0.9 | MIT | web |
+| temporal-spec | 1.0.1 | Apache-2.0 | web |
+| temporal-utils | 1.0.5 | MIT | web |
 | three | 0.187.0 | MIT | web |
 | tinyglobby | 0.2.17 | MIT | web |
+| trim-lines | 3.0.1 | MIT | web |
+| trough | 2.2.0 | MIT | web |
 | typescript | 7.1.2 | Apache-2.0 | web |
 | undici-types | 8.9.0 | MIT | web |
+| unified | 11.0.5 | MIT | web |
+| unist-util-is | 6.0.1 | MIT | web |
+| unist-util-position | 5.0.0 | MIT | web |
+| unist-util-stringify-position | 4.0.0 | MIT | web |
+| unist-util-visit | 5.2.0 | MIT | web |
+| unist-util-visit-parents | 6.1.0 | MIT | web |
+| vfile | 6.0.3 | MIT | web |
+| vfile-message | 4.0.4 | MIT | web |
 | vite | 8.4.5 | MIT | web |
 | wawoff2 | 2.0.1 | MIT | web |
+| zwitch | 2.0.4 | MIT | web |
 
 ## cargo (650)
 
