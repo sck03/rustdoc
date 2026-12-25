@@ -1,6 +1,6 @@
 //! Bounded HTTPS adapter. No source code, scripts or HTML are rendered by the client.
 use super::*;
-use scraper::{Html, Selector};
+use scraper::{ElementRef, Html, Selector};
 use std::time::{Duration, Instant};
 use url::Url;
 pub(super) struct Batch {
@@ -10,6 +10,11 @@ pub(super) struct Batch {
     pub unchanged: bool,
 }
 fn network_error(cause: ureq::Error) -> crate::api::ApiError {
+    if export_doc_network::fake_ip_rejected(&cause) {
+        return invalid(
+            "来源 DNS 返回 198.18.0.0/15 测试地址，可能使用了 OpenClash/Clash Fake-IP。请将此来源域名加入代理 DNS 的 Fake-IP 排除列表（fake-ip-filter），重载配置并清理本机 DNS 缓存，再验证样本；网站流量仍可按代理规则转发。",
+        );
+    }
     if export_doc_network::address_rejected(&cause) {
         return invalid(
             "来源没有可用的公网解析地址，连接已拒绝。请核对域名与 DNS，或改用公开来源。",
@@ -51,17 +56,26 @@ pub(super) fn article_address(raw: &str) -> Result<Url> {
     }
     Ok(url)
 }
-fn clean(html: &str, n: usize) -> String {
-    let document = Html::parse_fragment(html);
-    document
-        .root_element()
-        .text()
+pub(super) fn plain_text(element: ElementRef<'_>, n: usize) -> String {
+    let mut value = element
+        .descendants()
+        .filter_map(|node| {
+            let content = node.value().as_text()?;
+            let parent = node.parent().and_then(ElementRef::wrap)?;
+            (!matches!(parent.value().name(), "script" | "style" | "noscript"))
+                .then_some(&**content)
+        })
         .flat_map(str::split_whitespace)
-        .collect::<Vec<_>>()
-        .join(" ")
-        .chars()
+        .flat_map(|word| word.chars().chain(std::iter::once(' ')))
         .take(n)
-        .collect()
+        .collect::<String>();
+    if value.ends_with(' ') {
+        value.pop();
+    }
+    value
+}
+fn clean(html: &str, n: usize) -> String {
+    plain_text(Html::parse_fragment(html).root_element(), n)
 }
 fn feed(data: &[u8]) -> Result<Vec<Value>> {
     let channel = feed_rs::parser::Builder::new()
@@ -94,6 +108,7 @@ fn feed(data: &[u8]) -> Result<Vec<Value>> {
         );
         let published = item
             .published
+            .or(item.updated)
             .map(|t| format!("{:.9}", t.timestamp()))
             .unwrap_or_default();
         out.push(json!({"guid":item.id,"title":title,"summary":summary,"link":link.as_str(),"publishedAt":published}));
@@ -266,6 +281,7 @@ pub(super) fn load(src: &Value, retry: &mut u64) -> Result<Batch> {
             continue;
         }
         if !official
+            && src["format"] != "HTML"
             && bytes
                 .iter()
                 .skip_while(|b| b.is_ascii_whitespace())
@@ -276,10 +292,14 @@ pub(super) fn load(src: &Value, retry: &mut u64) -> Result<Batch> {
                 .windows(5)
                 .any(|s| s == b"<html")
         {
-            return Err(unavailable("订阅地址返回网页，请核对公开订阅地址。"));
+            return Err(unavailable(
+                "订阅地址返回网页，请核对 RSS/Atom 地址，或选择静态网页并配置 CSS 选择器。",
+            ));
         }
         let entries = if official {
             policies(&bytes, &base)?
+        } else if src["format"] == "HTML" {
+            html::Selectors::parse(src)?.entries(&bytes, &url)?
         } else {
             feed(&bytes)?
         };
@@ -394,5 +414,17 @@ mod tests {
         let entries=feed(br#"<rss version="2.0"><channel><title>Test</title><link>https://example.com/</link><item><title>Trade</title><guid>abc</guid><link>https://example.com/a</link><description>&lt;b&gt;Rules&lt;/b&gt;</description></item></channel></rss>"#).unwrap();
         assert_eq!(entries[0]["summary"], "Rules");
         assert_eq!(entries[0]["publishedAt"], "");
+    }
+
+    #[test]
+    fn atom_updates_sort_by_source_time_when_published_is_absent() {
+        let entries = feed(
+            br#"<feed xmlns="http://www.w3.org/2005/Atom">
+            <title>Trade</title><entry><title>News</title>
+            <link href="https://example.com/news" rel="alternate"/>
+            <updated>2026-12-25T03:00:00+08:00</updated></entry></feed>"#,
+        )
+        .unwrap();
+        assert_eq!(entries[0]["publishedAt"], "2026-12-24T19:00:00.000000000Z");
     }
 }

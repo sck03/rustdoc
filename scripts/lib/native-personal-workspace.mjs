@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { newPersonal } from '../../apps/export-doc-web/src/features/personal/personalModel.ts';
+import { waitFor } from './web-runtime-smoke-common.mjs';
+import { captureScreenshot } from './web-runtime-browser-session.mjs';
+
+export async function verifyDesktopPersonalWorkspace({run,request,token,cdp,output,businessDate}) {
+  const wait = (expression,message) => waitFor(()=>run(expression),30000,message);
+  await run("location.hash='#/workbench?view=notes&new=true';true");
+  await wait("!!document.querySelector('.markdown-input')",'Native Markdown editor missing');
+  await run("document.querySelector('.markdown-input').focus();true");
+  await cdp.send('Input.imeSetComposition',{text:'中文组合输入',selectionStart:6,selectionEnd:6});
+  assert.equal(await run("document.querySelector('.markdown-input').value"),'中文组合输入');
+  await cdp.send('Input.imeSetComposition',{text:'',selectionStart:0,selectionEnd:0});
+  assert.equal(await run("document.querySelector('.markdown-input').value"),'');
+  await cdp.send('Input.insertText',{text:'# 中文桌面记录\n\n- [x] 保存与预览\n\n**工作心得**'});
+  assert((await run("document.querySelector('.markdown-input').value")).includes('中文桌面记录'));
+  for(const type of ['keyDown','keyUp'])await cdp.send('Input.dispatchKeyEvent',{type,key:'s',code:'KeyS',modifiers:2,windowsVirtualKeyCode:83});
+  await wait("location.hash.includes('id=')&&!location.hash.includes('new=true')",'Native Ctrl+S did not save the note');
+  await wait("!!document.querySelector('.markdown-note')",'Saved native note missing');
+  await run("[...document.querySelectorAll('.markdown-note button')].find(button=>button.textContent.trim()==='预览').click();true");
+  await wait("document.querySelector('.markdown-preview')?.textContent.includes('工作心得')",'Native Markdown preview missing');
+  const checks=await run("[...document.querySelectorAll('.markdown-note input[type=checkbox]')].map(input=>({width:input.getBoundingClientRect().width,height:input.getBoundingClientRect().height}))");
+  assert(checks.length>0);assert(checks.every(check=>check.width<=18&&check.height<=18),JSON.stringify(checks));
+  await captureScreenshot(cdp,path.join(output,'personal-notes.png'));
+  await run("document.querySelector('.note-properties input[list]').focus();true");
+  await cdp.send('Input.insertText',{text:'桌面工作记录'});
+  await run("[...document.querySelectorAll('.markdown-note button')].find(button=>button.textContent.trim()==='保存笔记').click();true");
+  await wait("!![...document.querySelectorAll('.notebook-entry')].find(button=>button.getAttribute('aria-label')==='桌面工作记录')",'Native notebook category did not refresh');
+  await run("[...document.querySelectorAll('.notebook-entry')].find(button=>button.getAttribute('aria-label')==='桌面工作记录').click();true");
+  await wait("document.querySelector('.notes-item')?.textContent.includes('中文桌面记录')",'Native notebook category did not filter notes');
+  await run("document.querySelector('.notes-item').click();true");
+  await wait("!!document.querySelector('.markdown-note')",'Native categorized note did not reopen');
+  await captureScreenshot(cdp,path.join(output,'personal-notebooks.png'));
+  const calendar=await request('SavePersonalItem',token,{...newPersonal('event'),title:'桌面日历安排',dueOn:businessDate});
+  assert.equal(calendar.status,200);
+  await run("location.hash='#/workbench?view=calendar';true");
+  await wait("document.querySelector('.calendar-event-title')?.textContent.includes('桌面日历安排')",'Native calendar did not show the event');
+  await captureScreenshot(cdp,path.join(output,'personal-calendar.png'));
+  const article=await request('SaveManualInformation',token,{sourceKey:'tax-policies',title:'桌面资讯阅读',link:'https://fgk.chinatax.gov.cn/native-review-only.html',summary:'公开摘要的桌面阅读验证',publishedOn:businessDate});
+  assert.equal(article.status,200);
+  await run(`location.hash=${JSON.stringify(`#/information?view=all&articleId=${article.body.id}`)};true`);
+  await wait("document.querySelector('.information-reader')?.textContent.includes('公开摘要的桌面阅读验证')",'Native information reader missing');
+  assert.equal(await run("document.querySelectorAll('.information-reader textarea').length"),0);
+  await captureScreenshot(cdp,path.join(output,'information-reader.png'));
+  await run("location.hash='#/workbench';true");
+  await wait("!!document.querySelector('.personal-planner')",'Native personal workspace did not reopen');
+}

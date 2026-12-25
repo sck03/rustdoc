@@ -23,6 +23,7 @@ pub fn exercise(c: &Connection) {
         from: "",
         until: "",
         list: "",
+        unfiled: false,
         origin: "",
         alarm: "",
         undated: false,

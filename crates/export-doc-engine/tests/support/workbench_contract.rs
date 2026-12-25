@@ -16,6 +16,86 @@ fn save(service: &NativeService, token: &str, changes: Value) -> Value {
     let body = contracts::overlay(contracts::object(SAVE_PERSONAL_ITEM.id, true), &changes);
     call(service, token, SAVE_PERSONAL_ITEM, &[], Some(body)).unwrap()
 }
+
+fn source_rules(service: &NativeService, admin: &str, reader: &str) {
+    let source = json!({
+        "key":"public-list","name":"行业动态","url":"https://example.com/news/",
+        "category":"制造","enabled":false,"expectedVersion":0
+    });
+    let read = |token: &str| {
+        let catalog = call(service, token, GET_INFORMATION_CATALOG, &[], None).unwrap();
+        catalog["sources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|s| s["key"] == source["key"])
+            .unwrap()
+            .clone()
+    };
+    call(
+        service,
+        admin,
+        SAVE_INFORMATION_SOURCE,
+        &[],
+        Some(source.clone()),
+    )
+    .unwrap();
+    let automatic = read(admin);
+    assert_eq!(automatic["parser"], "auto");
+    assert_eq!(automatic["entrySelector"], "");
+    let html = contracts::overlay(
+        source.clone(),
+        &json!({
+            "expectedVersion":1,"parser":"html","entrySelector":"article",
+            "titleSelector":"h2","linkSelector":"a","summarySelector":"p","dateSelector":"time"
+        }),
+    );
+    for (key, value) in [
+        ("entrySelector", ""),
+        ("titleSelector", "["),
+        ("linkSelector", ""),
+    ] {
+        let mut invalid = html.clone();
+        invalid[key] = json!(value);
+        assert_eq!(
+            call(service, admin, SAVE_INFORMATION_SOURCE, &[], Some(invalid))
+                .unwrap_err()
+                .status,
+            Some(400)
+        );
+    }
+    call(
+        service,
+        admin,
+        SAVE_INFORMATION_SOURCE,
+        &[],
+        Some(html.clone()),
+    )
+    .unwrap();
+    let saved = read(admin);
+    let public = read(reader);
+    assert_eq!(saved["expectedVersion"], 2);
+    assert_eq!(saved["format"], "HTML");
+    assert_eq!(saved["parser"], "html");
+    for key in [
+        "url",
+        "entrySelector",
+        "titleSelector",
+        "linkSelector",
+        "summarySelector",
+        "dateSelector",
+    ] {
+        assert_eq!(saved[key], html[key]);
+        assert_eq!(public[key], "");
+    }
+    assert_eq!(
+        call(service, admin, SAVE_INFORMATION_SOURCE, &[], Some(html))
+            .unwrap_err()
+            .status,
+        Some(409)
+    );
+}
+
 pub fn exercise(service: &NativeService, token: &str) {
     let note = save(
         service,
@@ -36,6 +116,16 @@ pub fn exercise(service: &NativeService, token: &str) {
     let task = json!({"commandKey":"task-once","itemType":"task","title":"每月核对","dueOn":"2026-01-31","repeat":"monthly","remindAt":"2020-01-01T00:00:00Z","origin":format!("note:{note_id}")});
     let first = save(service, token, task.clone());
     assert_eq!(save(service, token, task.clone()), first);
+    let plans = call(
+        service,
+        token,
+        LIST_PERSONAL_ITEMS,
+        &[("view", "plans".into())],
+        None,
+    )
+    .unwrap();
+    assert_eq!(plans["totalCount"], 1);
+    assert_eq!(plans["items"][0]["itemType"], "task");
     let id = first["id"].as_i64().unwrap();
     assert_eq!(
         call(
@@ -234,6 +324,7 @@ pub fn exercise(service: &NativeService, token: &str) {
     );
     assert_eq!(call(service,other,SAVE_INFORMATION_SOURCE,&[],Some(json!({"key":"unauthorized","name":"test","url":"https://example.com/feed","category":"","enabled":false,"expectedVersion":0}))).unwrap_err().status,Some(403));
     assert_eq!(call(service,token,SAVE_INFORMATION_SOURCE,&[],Some(json!({"key":"private","name":"test","url":"https://127.0.0.1/feed","category":"","enabled":false,"expectedVersion":0}))).unwrap_err().status,Some(400));
+    source_rules(service, token, other);
     let prefs = json!({"sources":["mofcom-trade"],"keywords":"出口，配额","exclude":"广告","market":"","digest":true,"expectedVersion":0});
     call(
         service,
@@ -271,5 +362,77 @@ pub fn exercise(service: &NativeService, token: &str) {
     assert_eq!(
         call(service, token, REMOVE_PERSONAL_ITEM, &[], Some(removal)).unwrap(),
         removed
+    );
+    notebook_groups(service, token, other, readonly);
+}
+
+fn notebook_groups(service: &NativeService, owner: &str, other: &str, readonly: &str) {
+    for (key, name, completed) in [
+        ("notebook-one", "工作记录", false),
+        ("notebook-two", "工作记录", true),
+        ("notebook-three", "生活随记", false),
+        ("unfiled-note", "", false),
+    ] {
+        save(
+            service,
+            owner,
+            json!({"commandKey":key,"itemType":"note","title":key,"listName":name,"completed":completed}),
+        );
+    }
+    save(
+        service,
+        other,
+        json!({"commandKey":"other-notebook","itemType":"note","title":"私人笔记","listName":"他人私人分类"}),
+    );
+    save(
+        service,
+        owner,
+        json!({"commandKey":"task-category","itemType":"task","title":"分类任务","listName":"任务专用分类"}),
+    );
+    let list = |token: &str, query: &[(&str, String)]| {
+        call(service, token, LIST_PERSONAL_NOTEBOOKS, query, None).unwrap()
+    };
+    let first = list(owner, &[("pageSize", "1".into())]);
+    let next = list(
+        owner,
+        &[("pageSize", "1".into()), ("pageNumber", "2".into())],
+    );
+    assert_eq!(first["totalCount"], 2);
+    assert_eq!(first["unfiledCount"], 1);
+    assert_eq!(first["items"].as_array().unwrap().len(), 1);
+    assert_ne!(first["items"][0]["name"], next["items"][0]["name"]);
+    let filtered = list(owner, &[("keyword", "工作".into())]);
+    assert_eq!(filtered["items"], json!([{"name":"工作记录","count":2}]));
+    assert_eq!(filtered["unfiledCount"], 1);
+    assert_eq!(
+        list(other, &[])["items"],
+        json!([{"name":"他人私人分类","count":1}])
+    );
+    assert_eq!(list(readonly, &[])["totalCount"], 0);
+    let unfiled = call(
+        service,
+        owner,
+        LIST_PERSONAL_ITEMS,
+        &[
+            ("itemType", "note".into()),
+            ("view", "all".into()),
+            ("unfiled", "true".into()),
+        ],
+        None,
+    )
+    .unwrap();
+    assert_eq!(unfiled["totalCount"], 1);
+    assert_eq!(unfiled["items"][0]["title"], "unfiled-note");
+    assert_eq!(
+        call(
+            service,
+            owner,
+            LIST_PERSONAL_ITEMS,
+            &[("unfiled", "true".into()), ("listName", "工作记录".into())],
+            None
+        )
+        .unwrap_err()
+        .status,
+        Some(400)
     );
 }

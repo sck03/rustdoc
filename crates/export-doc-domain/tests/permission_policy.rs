@@ -42,6 +42,11 @@ fn prior_policy(id: &str) -> &'static Value {
         policies.extend(additions.as_object().unwrap().clone());
         // Reviewed storage/OA additions and the separate maintenance authentication context.
         let additions: Value = serde_json::from_str(include_str!(
+            "fixtures/permission-annotations-2026-12-25.json"
+        ))
+        .unwrap();
+        policies.extend(additions.as_object().unwrap().clone());
+        let additions: Value = serde_json::from_str(include_str!(
             "fixtures/permission-annotations-2026-11-28.json"
         ))
         .unwrap();

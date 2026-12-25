@@ -4857,14 +4857,20 @@ export interface InformationSource {
   category: string;
   checkedAt: string;
   count: number;
+  dateSelector: string;
   enabled: boolean;
+  entrySelector: string;
   error: string;
   expectedVersion: number;
   format: string;
   key: string;
+  linkSelector: string;
   name: string;
   nextCheck: string;
+  parser: "auto" | "html";
   successAt: string;
+  summarySelector: string;
+  titleSelector: string;
   url: string;
 }
 
@@ -6782,6 +6788,19 @@ export interface PersonalItem {
   versionNumber: number;
 }
 
+export interface PersonalNotebook {
+  count: number;
+  name: string;
+}
+
+export interface PersonalNotebookPage {
+  items: PersonalNotebook[];
+  pageNumber: number;
+  pageSize: number;
+  totalCount: number;
+  unfiledCount: number;
+}
+
 export interface PersonalPage {
   items: PersonalItem[];
   pageNumber: number;
@@ -7428,10 +7447,16 @@ export interface SourceRefresh {
 
 export interface SourceSettings {
   category: string;
+  dateSelector?: string;
   enabled: boolean;
+  entrySelector?: string;
   expectedVersion: number;
   key: string;
+  linkSelector?: string;
   name: string;
+  parser?: "auto" | "html";
+  summarySelector?: string;
+  titleSelector?: string;
   url: string;
 }
 
@@ -8183,6 +8208,15 @@ export const IdentityResponsibilitySaveDefaults = {
   id: null,
 } as const satisfies Partial<IdentityResponsibilitySave>;
 
+export const InformationSourceDefaults = {
+  dateSelector: "",
+  entrySelector: "",
+  linkSelector: "",
+  parser: "auto",
+  summarySelector: "",
+  titleSelector: "",
+} as const satisfies Partial<InformationSource>;
+
 export const MaintenanceUnlockDefaults = {
   sourceKind: "Directory",
 } as const satisfies Partial<MaintenanceUnlock>;
@@ -8374,6 +8408,15 @@ export const PersonnelRecordDefaults = {
   canDelete: false,
   deleteRestriction: "",
 } as const satisfies Partial<PersonnelRecord>;
+
+export const SourceSettingsDefaults = {
+  dateSelector: "",
+  entrySelector: "",
+  linkSelector: "",
+  parser: "auto",
+  summarySelector: "",
+  titleSelector: "",
+} as const satisfies Partial<SourceSettings>;
 
 export const SupplyRequestCreateRequestDefaults = {
   submitImmediately: true,
@@ -10578,6 +10621,13 @@ export interface ListPersonalItemsRequest {
   listName?: string;
   origin?: string;
   itemType?: string;
+  unfiled?: boolean;
+}
+
+export interface ListPersonalNotebooksRequest {
+  keyword?: string;
+  pageNumber?: number;
+  pageSize?: number;
 }
 
 export interface ListPersonnelRequest {

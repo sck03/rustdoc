@@ -16,6 +16,8 @@ pub(super) fn apply(old: &mut Value, current: &Value) {
         "PersonalSave",
         "PersonalRemoval",
         "PersonalPage",
+        "PersonalNotebook",
+        "PersonalNotebookPage",
         "InformationSource",
         "SourceSettings",
         "InformationArticle",
@@ -46,6 +48,7 @@ pub(super) fn apply(old: &mut Value, current: &Value) {
     for (path, id, action) in [
         ("information/manual", "SaveManualInformation", "manage"),
         ("personal", "ListPersonalItems", "view"),
+        ("personal/notebooks", "ListPersonalNotebooks", "view"),
         ("personal/save", "SavePersonalItem", "operate"),
         ("personal/remove", "RemovePersonalItem", "operate"),
         ("information", "ListInformation", "view"),
@@ -71,6 +74,18 @@ pub(super) fn apply(old: &mut Value, current: &Value) {
         assert_eq!(new.as_object().unwrap().len(), 1);
         let op = &new[if action == "view" { "get" } else { "post" }];
         assert_eq!(op["operationId"], id);
+        if id == "ListPersonalNotebooks" {
+            let parameters = op["parameters"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|parameter| parameter["name"].clone())
+                .collect::<Vec<_>>();
+            assert_eq!(
+                parameters,
+                vec![json!("keyword"), json!("pageNumber"), json!("pageSize")]
+            );
+        }
         let resources = if action == "view" {
             json!([{"resourceKey":key,"actions":["view"],"administratorOnly":false}])
         } else {

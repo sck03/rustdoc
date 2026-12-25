@@ -74,9 +74,9 @@ const navigationEntries = {
   personal: { label: "今天", description: "", keywords: "个人工作台 个人任务 日历 随手记 提醒", to: "/workbench", icon: CalendarDays,
     isActive: path => path === "/workbench", moduleKey: "common.personal", requiredFeature: "personal",
     requiredPermissions: [{resourceKey:"common.personal",action:"view"}],
-    searchItems: ["today", "tasks", "calendar", "notes"].map((view,index) => ({
-      label: ["今天", "个人任务", "日程", "随手记"][index], description: "", to: `/workbench?view=${view}`, search: `view=${view}`,
-      keywords: ["个人工作台 提醒", "任务 清单 子任务", "日历 日程 个人安排", "笔记 记录 标签"][index],
+    searchItems: ["today", "calendar", "notes"].map((view,index) => ({
+      label: ["今天", "日历", "笔记"][index], description: "", to: `/workbench?view=${view}`, search: `view=${view}`,
+      keywords: ["个人工作台 提醒 日常安排", "日历 日程 个人安排", "笔记 Markdown 记录 标签"][index],
       icon: CalendarDays, isActive: (path:string) => path === "/workbench", moduleKey: "common.personal",
       requiredPermissions: [{resourceKey:"common.personal",action:"view"}],
     })) },

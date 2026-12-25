@@ -21,6 +21,7 @@ impl NativeService {
             return result;
         }
         match operation {
+            LIST_PERSONAL_NOTEBOOKS => personal::notebooks(&self.store, actor, query),
             LIST_PERSONAL_ITEMS => personal::list(&self.store, actor, query),
             SAVE_PERSONAL_ITEM | REMOVE_PERSONAL_ITEM => {
                 personal::write(&self.store, actor, operation, &body_value)

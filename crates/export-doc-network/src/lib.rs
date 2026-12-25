@@ -6,7 +6,9 @@ use std::time::Duration;
 pub use storage::{storage_agent, storage_pooled_agent};
 
 #[derive(Debug)]
-struct AddressRejected;
+struct AddressRejected {
+    fake_ip: bool,
+}
 impl std::fmt::Display for AddressRejected {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.write_str("拒绝连接未经允许的网络地址。")
@@ -14,7 +16,16 @@ impl std::fmt::Display for AddressRejected {
 }
 impl std::error::Error for AddressRejected {}
 pub fn address_rejected(error: &ureq::Error) -> bool {
-    matches!(error,ureq::Error::Io(cause) if cause.get_ref().is_some_and(|value|value.is::<AddressRejected>()))
+    rejected_address(error).is_some()
+}
+pub fn fake_ip_rejected(error: &ureq::Error) -> bool {
+    rejected_address(error).is_some_and(|cause| cause.fake_ip)
+}
+fn rejected_address(error: &ureq::Error) -> Option<&AddressRejected> {
+    match error {
+        ureq::Error::Io(cause) => cause.get_ref()?.downcast_ref(),
+        _ => None,
+    }
 }
 use ureq::unversioned::{
     resolver::{DefaultResolver, ResolvedSocketAddrs, Resolver},
@@ -58,9 +69,15 @@ impl Resolver for AllowedResolver {
                 }
             })
         {
-            return Err(
-                std::io::Error::new(std::io::ErrorKind::PermissionDenied, AddressRejected).into(),
-            );
+            return Err(std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                AddressRejected {
+                    fake_ip: addresses
+                        .iter()
+                        .any(|address| addresses::fake_ip_address(address.ip())),
+                },
+            )
+            .into());
         }
         Ok(addresses)
     }
@@ -95,4 +112,36 @@ fn client_config(timeout: Duration, storage_methods: bool) -> ureq::config::Conf
                 .build(),
         )
         .build()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn fake_ip_diagnostics_keep_the_entire_benchmark_range_rejected() {
+        for address in ["198.18.0.0", "198.19.255.255", "::ffff:198.18.4.225"] {
+            let ip = address.parse().unwrap();
+            assert!(addresses::fake_ip_address(ip));
+            assert!(!public_address(ip));
+        }
+        for address in ["198.17.255.255", "198.20.0.0", "8.8.8.8"] {
+            let ip = address.parse().unwrap();
+            assert!(!addresses::fake_ip_address(ip));
+            assert!(public_address(ip));
+        }
+        assert!(!public_address("10.0.0.1".parse().unwrap()));
+        for fake_ip in [true, false] {
+            let cause = std::io::Error::new(
+                std::io::ErrorKind::PermissionDenied,
+                AddressRejected { fake_ip },
+            )
+            .into();
+            assert!(address_rejected(&cause));
+            assert_eq!(fake_ip_rejected(&cause), fake_ip);
+        }
+        let other = std::io::Error::other("different network failure").into();
+        assert!(!fake_ip_rejected(&other));
+        assert!(!address_rejected(&other));
+    }
 }

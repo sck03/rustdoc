@@ -33,7 +33,7 @@ pub(crate) fn permissions(result: &mut Value) {
             manage["description"] = json!("维护公共来源、采集和登记原文");
             actions.push(manage);
         } else {
-            actions[1]["description"] = json!("编辑、完成和删除本人任务、日程与随手记");
+            actions[1]["description"] = json!("编辑和删除本人安排、日程与笔记，完成提醒事项");
         }
         res["actions"] = Value::Array(actions);
         result["resources"].as_array_mut().unwrap().push(res);
@@ -90,15 +90,51 @@ fn revision() -> Vec<(&'static str, Schema)> {
         ("commandKey", len(128)),
     ]
 }
-fn source() -> Vec<(&'static str, Schema)> {
-    vec![
+fn source(response: bool) -> Schema {
+    let mut fields = vec![
         ("key", len(64)),
         ("name", len(80)),
         ("url", len(1024)),
         ("category", len(60)),
         ("enabled", b()),
         ("expectedVersion", i()),
-    ]
+    ];
+    let required = fields.iter().map(|(key, _)| *key).collect();
+    fields.push((
+        "parser",
+        s().default_value(json!("auto"))
+            .enumeration(Enumeration::Values(vec![json!("auto"), json!("html")]))
+            .description("auto 读取订阅或内置栏目，html 使用静态网页选择器"),
+    ));
+    for (key, description) in [
+        ("entrySelector", "网页模式必填，匹配每条资讯的容器"),
+        ("titleSelector", "网页模式必填，匹配容器内标题"),
+        ("linkSelector", "网页模式必填，匹配容器内带 href 的原文链接"),
+        ("summarySelector", "可选，匹配容器内摘要"),
+        (
+            "dateSelector",
+            "可选，匹配容器内的 YYYY-MM-DD 或带时区的 RFC 3339 时间",
+        ),
+    ] {
+        fields.push((
+            key,
+            len(256).default_value(json!("")).description(description),
+        ));
+    }
+    if !response {
+        return o(fields)
+            .required(required)
+            .additional(Additional::Allowed(false));
+    }
+    fields.extend([
+        ("format", s()),
+        ("checkedAt", s()),
+        ("successAt", s()),
+        ("error", s()),
+        ("nextCheck", s()),
+        ("count", i()),
+    ]);
+    sealed(fields)
 }
 fn preferences() -> Vec<(&'static str, Schema)> {
     vec![
@@ -114,15 +150,6 @@ pub(super) fn schemas() -> Vec<(&'static str, Schema)> {
     item.extend([("id", i()), ("versionNumber", i()), ("updatedAt", s())]);
     let mut edit = personal();
     edit.extend(revision());
-    let mut settings = source();
-    settings.extend([
-        ("format", s()),
-        ("checkedAt", s()),
-        ("successAt", s()),
-        ("error", s()),
-        ("nextCheck", s()),
-        ("count", i()),
-    ]);
     let mut prefs = preferences();
     prefs.push(("versionNumber", i()));
     let mut save = preferences();
@@ -136,8 +163,29 @@ pub(super) fn schemas() -> Vec<(&'static str, Schema)> {
         ("PersonalSave", sealed(edit)),
         ("PersonalRemoval", sealed(revision())),
         ("PersonalPage", schema_shapes::office_page("PersonalItem")),
-        ("InformationSource", sealed(settings)),
-        ("SourceSettings", sealed(source())),
+        (
+            "PersonalNotebook",
+            sealed(vec![("name", len(60)), ("count", i().format("int64"))]),
+        ),
+        (
+            "PersonalNotebookPage",
+            o(vec![
+                ("items", a(r("PersonalNotebook"))),
+                ("totalCount", i().format("int64")),
+                ("pageNumber", i().format("int64")),
+                ("pageSize", i().format("int64")),
+                ("unfiledCount", i().format("int64")),
+            ])
+            .required(vec![
+                "items",
+                "totalCount",
+                "pageNumber",
+                "pageSize",
+                "unfiledCount",
+            ]),
+        ),
+        ("InformationSource", source(true)),
+        ("SourceSettings", source(false)),
         (
             "InformationArticle",
             sealed(vec![
@@ -228,12 +276,31 @@ pub(super) fn endpoints() -> Vec<Endpoint> {
     for key in ["from", "until", "listName", "origin", "itemType"] {
         items.push(p(key, "query", None, len(200)));
     }
+    items.push(p(
+        "unfiled",
+        "query",
+        None,
+        b().description("仅查询没有分类的个人记录，不能同时指定 listName"),
+    ));
     let mut articles = page();
     for key in ["source", "category", "market"] {
         articles.push(p(key, "query", None, len(80)));
     }
     articles.push(p("unread", "query", None, b()));
     let mut endpoints = vec![
+        route(
+            "get",
+            "/api/personal/notebooks",
+            "ListPersonalNotebooks",
+            responses::secured_json(r("PersonalNotebookPage")),
+            policies::action(PERSONAL, "view"),
+            Some(vec![
+                p("keyword", "query", None, len(120)),
+                p("pageNumber", "query", None, i()),
+                p("pageSize", "query", None, i()),
+            ]),
+            None,
+        ),
         route(
             "get",
             "/api/personal",

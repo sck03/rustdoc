@@ -26,6 +26,7 @@ import { verifySharedControlLayout } from './lib/shared-control-layout.mjs';
 import { verifyDesktopPacking } from './lib/native-packing-consistency.mjs';
 import { verifyDesktopSupplierOverview } from './lib/native-supplier-overview.mjs';
 import { verifyDesktopSalesConsistency } from './lib/native-sales-consistency.mjs';
+import { verifyDesktopPersonalWorkspace } from './lib/native-personal-workspace.mjs';
 
 assert.equal(process.platform, 'win32', 'This gate exercises Windows WebView2 packages.');
 const repo = path.resolve(import.meta.dirname, '..');
@@ -142,13 +143,14 @@ for (const edition of selected) {
     assert.equal(login.body.user.capabilities.canManageUsers, edition === 'Full');
     assert(!Object.hasOwn(login.body.user.capabilities, "usesOfficeRegister"));
     await signIn('admin');
-    await wait("!!document.querySelector('.personal-home-grid')", 'personal workbench missing');
+    await wait("!!document.querySelector('.personal-planner')", 'personal workbench missing');
+    await verifyDesktopPersonalWorkspace({run,request,token:login.body.accessToken,cdp,output,businessDate:login.body.user.businessDate});
     const expectedHome = '/workbench';
     assert.equal(await run('location.hash'), `#${expectedHome}`, `${edition}: authorized personal home`);
     await run(`location.hash=${JSON.stringify(edition==='Sales'?'#/crm/dashboard':'#/dashboard')};true`);
     await wait("!!document.querySelector('.dashboard-metric-grid > *')", 'dashboard metrics missing');
     assert.equal(await run("getComputedStyle(document.querySelector('.dashboard-metric-grid')).display"), 'grid', `${edition}: initial dashboard loads its own metric layout`);
-    await run("location.hash='#/workbench';true");await wait("!!document.querySelector('.personal-home-grid')",'personal home did not reopen');
+    await run("location.hash='#/workbench';true");await wait("!!document.querySelector('.personal-planner')",'personal home did not reopen');
     const text = await run('document.body.innerText');
     assert(!text.includes('当前页面不可用'), `${edition}: first login must not show a permission redirect warning`);
     assert(text.includes(catalog[edition].displayName), `${edition}: wrong product title`);

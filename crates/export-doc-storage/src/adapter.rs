@@ -115,6 +115,7 @@ pub(crate) trait Adapter: Send {
         personnel_order_state(id: i64, state: &str, error: &str) -> () => workflow_schedule::state;
         personnel_order(id: i64) -> Option<Value> => workflow_schedule::order;
         command_receipt(actor: i64, context: &str, key: &str) -> Option<Value> => command_receipts::get;
+        personal_notebooks(owner: i64, keyword: &str, offset: i64, limit: i64) -> Value => workbench::notebooks;
         put_command_receipt(receipt: &Value, result: &Value) -> () => command_receipts::put;
         append_workflow_operation(entry: &Value) -> () => command_receipts::operation;
         freeze_request_revision(id: i64, snapshot: &Value) -> () => workflow_runtime::freeze;

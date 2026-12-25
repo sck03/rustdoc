@@ -32,7 +32,7 @@ function usePersonalLink(client:ExportDocManagerApiClient,origin:string,title:st
 export function PersonalLinkButton({client,origin,title,body="",user}:{client:ExportDocManagerApiClient;origin:string;title:string;body?:string;user?:ApiUserDto}) {
   const model=usePersonalLink(client,origin,title,body,user);
   if(!model.allowed)return null;
-  return <><button type="button" className="command-button secondary" disabled={model.busy} onClick={()=>void model.open()}>加入个人任务</button>
+  return <><button type="button" className="command-button secondary" disabled={model.busy} onClick={()=>void model.open()}>加入安排</button>
     {model.error&&<span role="alert">{model.error}</span>}
     {model.editor&&<PersonalEditor client={client} user={model.editor.user} initial={model.editor.initial} onClose={model.close} onSaved={model.close}/>}</>;
 }

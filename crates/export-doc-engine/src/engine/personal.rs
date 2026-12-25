@@ -28,10 +28,11 @@ pub(super) fn list(store: &Store, actor: &Actor, q: &[(&str, String)]) -> Result
     let view = get("view");
     let (kind, from, until) = match view {
         "task" | "event" | "note" => (view, get("from"), get("until")),
-        "" | "all" | "history" | "reminders" => ("", get("from"), get("until")),
-        "today" => ("", today.as_str(), next.as_str()),
+        "" | "all" => ("", get("from"), get("until")),
+        "plans" | "history" | "reminders" => ("plans", get("from"), get("until")),
+        "today" => ("plans", today.as_str(), next.as_str()),
         "overdue" => ("task", "", ""),
-        "week" => ("", next.as_str(), end.as_str()),
+        "week" => ("plans", next.as_str(), end.as_str()),
         "inbox" => ("task", "", ""),
         _ => return Err(invalid("请选择有效的个人事项视图。")),
     };
@@ -61,6 +62,7 @@ pub(super) fn list(store: &Store, actor: &Actor, q: &[(&str, String)]) -> Result
         from,
         until,
         list: get("listName"),
+        unfiled: get("unfiled") == "true",
         origin: get("origin"),
         alarm: if view == "reminders" { &alarm } else { "" },
         undated: view == "inbox",
@@ -70,8 +72,27 @@ pub(super) fn list(store: &Store, actor: &Actor, q: &[(&str, String)]) -> Result
             None
         },
     };
+    if get("unfiled") == "true" && !get("listName").is_empty() {
+        return Err(invalid(
+            "未分类与指定分类不能同时筛选，请选择一个笔记本或未分类。",
+        ));
+    }
     store.read_for(actor, LIST_PERSONAL_ITEMS, q, |tx, actor| {
         page(tx, actor, q, select, "PersonalItem")
+    })
+}
+pub(super) fn notebooks(store: &Store, actor: &Actor, q: &[(&str, String)]) -> Result<Value> {
+    let (number, size) = request_values::paging(q)?;
+    store.read_for(actor, LIST_PERSONAL_NOTEBOOKS, q, |tx, actor| {
+        let mut page = tx.personal_notebooks(
+            actor.id,
+            request_values::find(q, "keyword").unwrap_or("").trim(),
+            (number - 1) * size,
+            size,
+        )?;
+        page["pageNumber"] = json!(number);
+        page["pageSize"] = json!(size);
+        Ok(project("PersonalNotebookPage", page))
     })
 }
 pub(super) fn write(store: &Store, actor: &Actor, op: Operation, body: &Value) -> Result<Value> {

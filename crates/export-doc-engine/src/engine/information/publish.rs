@@ -5,11 +5,14 @@ use sha2::{Digest, Sha256};
 fn identity(source: &Value, entry: &Value) -> String {
     let url = url::Url::parse(&text(source, "url")).expect("validated source");
     let guid = text(entry, "guid");
-    let namespace = if url.host_str() == Some("www.mofcom.gov.cn") {
+    let namespace = if source["format"] == "MOFCOM" {
         "mofcom".to_owned()
-    } else if url.host_str() == Some("www.singlewindow.cn") && !guid.is_empty() {
+    } else if source["format"] == "SINGLEWINDOW" && !guid.is_empty() {
         "singlewindow".to_owned()
-    } else if url.host_str() == Some("open.chwang.com") && !guid.is_empty() {
+    } else if source["format"] == "RSS"
+        && url.host_str() == Some("open.chwang.com")
+        && !guid.is_empty()
+    {
         "chwang".to_owned()
     } else {
         url.to_string()
@@ -38,13 +41,15 @@ fn validate(body: &Value) -> Result<Value> {
         return Err(invalid("请填写来源名称。"));
     }
     let url = fetch::address(&text(body, "url"))?;
-    let mut row = project("InformationSource", body.clone());
+    let mut row = source_settings(body.clone(), true);
     row["url"] = json!(url.as_str());
-    let format = match url.host_str() {
-        Some("www.mofcom.gov.cn") => "MOFCOM",
-        Some("www.singlewindow.cn") => "SINGLEWINDOW",
-        Some("fgk.chinatax.gov.cn") => "MANUAL",
-        _ => "RSS",
+    let format = match row["parser"].as_str() {
+        Some("html") => {
+            html::Selectors::parse(&row)?;
+            "HTML"
+        }
+        Some("auto") => automatic_format(&url),
+        _ => return Err(invalid("请选择自动识别或静态网页解析方式。")),
     };
     if format == "MANUAL" && row["enabled"] == true {
         return Err(invalid(
@@ -69,8 +74,11 @@ pub(super) fn manage(
         return svc.store.transaction_for(actor, op, &[], |tx, _| {
             let key = text(&row, "key");
             let previous = tx.find_identity(SOURCE, &key)?;
-            if previous.is_none() && sources(tx)?.len() >= 64 && preset(&key).is_none() {
-                return Err(invalid("最多登记 64 个公共来源，请复用已有来源。"));
+            if previous.is_none() {
+                let catalog = sources(tx)?;
+                if catalog.len() >= MAX_SOURCES && !catalog.iter().any(|s| s["key"] == key) {
+                    return Err(invalid("最多登记 64 个公共来源，请复用已有来源。"));
+                }
             }
             for field in [
                 "checkedAt",
@@ -96,7 +104,12 @@ pub(super) fn manage(
                         }
                     });
             }
-            if previous.as_ref().is_none_or(|p| p["url"] != row["url"]) {
+            if previous.as_ref().is_none_or(|p| {
+                ["url", "format"]
+                    .into_iter()
+                    .chain(SELECTORS)
+                    .any(|key| text(p, key) != text(&row, key))
+            }) {
                 for field in [
                     "etag",
                     "modified",

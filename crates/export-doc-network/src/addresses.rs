@@ -1,5 +1,18 @@
 use std::net::IpAddr;
+pub(crate) fn fake_ip_address(address: IpAddr) -> bool {
+    let ip = match address {
+        IpAddr::V4(ip) => Some(ip),
+        IpAddr::V6(ip) => ip.to_ipv4_mapped(),
+    };
+    ip.is_some_and(|ip| {
+        let [a, b, ..] = ip.octets();
+        a == 198 && matches!(b, 18 | 19)
+    })
+}
 pub fn public_address(address: IpAddr) -> bool {
+    if fake_ip_address(address) {
+        return false;
+    }
     match address {
         IpAddr::V4(ip) => {
             let [a, b, c, _] = ip.octets();
@@ -12,7 +25,7 @@ pub fn public_address(address: IpAddr) -> bool {
                 || (a == 172 && (16..=31).contains(&b))
                 || (a == 192
                     && ((b == 0 && (c == 0 || c == 2)) || (b == 88 && c == 99) || b == 168))
-                || (a == 198 && ((18..=19).contains(&b) || (b == 51 && c == 100)))
+                || (a == 198 && b == 51 && c == 100)
                 || (a == 203 && b == 0 && c == 113))
         }
         IpAddr::V6(ip) => {

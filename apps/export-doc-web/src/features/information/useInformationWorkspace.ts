@@ -44,7 +44,7 @@ export function useInformationWorkspace(client:ExportDocManagerApiClient,user:Ap
     if(!canTask)return;
     void run(async(signal,check)=>{
       const existing=await client.listPersonalItems({view:"all",origin:`article:${article.id}`,pageSize:1},{signal});check();
-      if(existing.totalCount){const accepted=await requestConfirmation({title:"已有个人事项",description:`此资讯已有 ${existing.totalCount} 条关联事项，仍要新建任务吗？`,confirmLabel:"新建另一项"});check();if(!accepted)return;}
+      if(existing.totalCount){const accepted=await requestConfirmation({title:"已有个人事项",description:`此资讯已有 ${existing.totalCount} 条关联事项，仍要新建安排吗？`,confirmLabel:"新建安排"});check();if(!accepted)return;}
       setTask({...newPersonal(),title:article.title,origin:`article:${article.id}`});
     });
   }

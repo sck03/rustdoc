@@ -26,6 +26,7 @@ fn personal_page_measurement() {
                 from: "",
                 until: "",
                 list: "",
+                unfiled: false,
                 origin: "",
                 alarm: "",
                 undated: false,

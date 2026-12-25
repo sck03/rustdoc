@@ -5,11 +5,21 @@ use export_doc_storage::{DeskQuery, DeskView};
 #[cfg(feature = "information")]
 mod fetch;
 #[cfg(feature = "information")]
+mod html;
+#[cfg(feature = "information")]
 mod publish;
 
 const SOURCE: &str = "information-source";
 const PREFS: &str = "information-preferences";
-const DEFAULTS: [(&str, &str, &str, &str); 7] = [
+const MAX_SOURCES: usize = 64;
+const SELECTORS: [&str; 5] = [
+    "entrySelector",
+    "titleSelector",
+    "linkSelector",
+    "summarySelector",
+    "dateSelector",
+];
+const DEFAULTS: &[(&str, &str, &str, &str)] = &[
     (
         "mofcom-announcements",
         "商务部 · 部令公告",
@@ -52,12 +62,76 @@ const DEFAULTS: [(&str, &str, &str, &str); 7] = [
         "https://fgk.chinatax.gov.cn/",
         "出口退税",
     ),
+    (
+        "wto-news",
+        "WTO · 国际贸易动态",
+        "https://www.wto.org/library/rss/latest_news_e.xml",
+        "国际贸易",
+    ),
+    (
+        "eu-commission",
+        "欧盟委员会 · 政策发布",
+        "https://ec.europa.eu/commission/presscorner/api/rss?language=en",
+        "欧盟政策",
+    ),
+    (
+        "uk-dbt",
+        "英国商业贸易部 · 公告",
+        "https://www.gov.uk/government/organisations/department-for-business-and-trade.atom",
+        "英国贸易",
+    ),
+    (
+        "uk-tra",
+        "英国贸易救济署 · 公告",
+        "https://www.gov.uk/government/organisations/trade-remedies-authority.atom",
+        "贸易救济",
+    ),
+    (
+        "fed-monetary",
+        "美联储 · 货币政策",
+        "https://www.federalreserve.gov/feeds/press_monetary.xml",
+        "国际金融",
+    ),
+    (
+        "ecb-press",
+        "欧洲央行 · 政策发布",
+        "https://www.ecb.europa.eu/rss/press.html",
+        "国际金融",
+    ),
 ];
+fn automatic_format(url: &url::Url) -> &'static str {
+    match url.host_str() {
+        Some("www.mofcom.gov.cn") => "MOFCOM",
+        Some("www.singlewindow.cn") => "SINGLEWINDOW",
+        Some("fgk.chinatax.gov.cn") => "MANUAL",
+        _ => "RSS",
+    }
+}
 fn preset(key: &str) -> Option<Value> {
-    DEFAULTS.into_iter().find(|v|v.0==key).map(|(key,name,url,category)|json!({
+    let &(_, name, url, category) = DEFAULTS.iter().find(|v| v.0 == key)?;
+    let format = automatic_format(&url::Url::parse(url).expect("built-in source URL"));
+    Some(json!({
         "key":key,"name":name,"url":url,"category":category,"enabled":false,"expectedVersion":0,
-        "format":if key.starts_with("mofcom-"){"MOFCOM"}else if key.starts_with("singlewindow-"){"SINGLEWINDOW"}else if key=="tax-policies"{"MANUAL"}else{"RSS"},"checkedAt":"","successAt":"","error":"","nextCheck":"","count":0
+        "format":format,"checkedAt":"","successAt":"","error":"","nextCheck":"","count":0
     }))
+}
+
+fn source_settings(mut source: Value, manage: bool) -> Value {
+    if !manage {
+        source["url"] = json!("");
+    }
+    if source["parser"].is_null() {
+        source["parser"] = json!("auto");
+    }
+    let show = manage && source["parser"] == "html";
+    for key in SELECTORS {
+        source[key] = if show {
+            json!(text(&source, key))
+        } else {
+            json!("")
+        };
+    }
+    project("InformationSource", source)
 }
 fn sources(tx: &Connection) -> Result<Vec<Value>> {
     let mut rows = tx
@@ -67,13 +141,16 @@ fn sources(tx: &Connection) -> Result<Vec<Value>> {
             owner: 0,
             keyword: "",
             offset: 0,
-            limit: 64,
+            limit: MAX_SOURCES as i64,
         })?
         .1;
     for row in &mut rows {
         row["expectedVersion"] = row["versionNumber"].clone();
     }
     for (i, (key, ..)) in DEFAULTS.iter().enumerate() {
+        if rows.len() >= MAX_SOURCES {
+            break;
+        }
         if !rows.iter().any(|s| s["key"] == *key) {
             rows.insert(i, preset(key).unwrap())
         }
@@ -160,12 +237,15 @@ pub(super) fn dispatch(
 ) -> Result<Value> {
     let store = &svc.store;
     if matches!(op, LIST_INFORMATION | GET_INFORMATION_CATALOG) {
-        return store.read_for(actor,op,q,|tx,actor|{
-            if op==LIST_INFORMATION{return articles(tx,actor,q)}
-            let sources=sources(tx)?.into_iter().map(|mut s|{
-                if auth::authorize(actor,"common.information","manage").is_err(){s["url"]=json!("")}
-                project("InformationSource",s)
-            }).collect::<Vec<_>>();
+        return store.read_for(actor, op, q, |tx, actor| {
+            if op == LIST_INFORMATION {
+                return articles(tx, actor, q);
+            }
+            let manage = auth::authorize(actor, "common.information", "manage").is_ok();
+            let sources = sources(tx)?
+                .into_iter()
+                .map(|s| source_settings(s, manage))
+                .collect::<Vec<_>>();
             Ok(json!({"sources":sources,"preferences":project("InformationPreferences",prefs(tx,actor.id)?)}))
         });
     }

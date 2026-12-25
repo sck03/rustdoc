@@ -16,6 +16,7 @@ pub const OFFICE_ACTIONS: &[Operation] = &[
 ];
 
 pub const SPECIAL_OPERATIONS: &[Operation] = &[
+    LIST_PERSONAL_NOTEBOOKS,
     LIST_PERSONAL_ITEMS,
     SAVE_PERSONAL_ITEM,
     REMOVE_PERSONAL_ITEM,

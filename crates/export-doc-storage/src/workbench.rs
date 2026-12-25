@@ -15,6 +15,7 @@ pub enum DeskView<'a> {
         from: &'a str,
         until: &'a str,
         list: &'a str,
+        unfiled: bool,
         origin: &'a str,
         alarm: &'a str,
         undated: bool,
@@ -55,6 +56,7 @@ pub(crate) fn build(q: &DeskQuery<'_>, pg: bool) -> Result<(QuerySql, String)> {
             from,
             until,
             list,
+            unfiled,
             origin,
             alarm,
             undated,
@@ -64,8 +66,14 @@ pub(crate) fn build(q: &DeskQuery<'_>, pg: bool) -> Result<(QuerySql, String)> {
                 "r.kind='personal' AND r.owner_id=CAST({} AS BIGINT)",
                 bind(&q.owner.to_string())
             ));
+            if *kind == "plans" {
+                filters.push("r.body->>'itemType' IN ('task','event')".into());
+            }
+            if *unfiled {
+                filters.push("COALESCE(r.body->>'listName','')=''".into());
+            }
             for (key, val) in [
-                ("itemType", *kind),
+                ("itemType", if *kind == "plans" { "" } else { *kind }),
                 ("listName", *list),
                 ("origin", *origin),
             ] {
@@ -198,4 +206,49 @@ pub(crate) fn build(q: &DeskQuery<'_>, pg: bool) -> Result<(QuerySql, String)> {
         },
         projection,
     ))
+}
+
+/// Counts and names are independent of the note list's search, archive and pagination.
+pub(crate) fn notebooks(
+    db: &(impl crate::Adapter + ?Sized),
+    owner: i64,
+    keyword: &str,
+    offset: i64,
+    limit: i64,
+) -> Result<serde_json::Value> {
+    let mut statement = sql::Statement::new(db);
+    let owner = statement.number(owner);
+    let filter = if keyword.is_empty() {
+        "name<>''".to_owned()
+    } else {
+        let word = statement.text(keyword);
+        format!(
+            "name<>'' AND {}",
+            sql::contains("name", &word, statement.pg)
+        )
+    };
+    let object = sql::object(statement.pg);
+    let body = format!("{object}('name',name,'count',count)");
+    let items = if statement.pg {
+        format!("(SELECT COALESCE(jsonb_agg({body}),'[]'::jsonb) FROM page)")
+    } else {
+        format!("json((SELECT json_group_array({body}) FROM page))")
+    };
+    let cast = if statement.pg { "::text" } else { "" };
+    let collation = if statement.pg { "\"C\"" } else { "BINARY" };
+    statement.query(
+        db,
+        format!(
+            "WITH groups AS (
+            SELECT COALESCE(r.body->>'listName','') AS name,COUNT(*) AS count FROM records r
+            WHERE r.kind='personal' AND r.owner_id={owner} AND r.body->>'itemType'='note'
+            GROUP BY COALESCE(r.body->>'listName','')
+        ), matches AS (SELECT * FROM groups WHERE {filter}),
+        page AS (SELECT * FROM matches ORDER BY name COLLATE {collation} LIMIT {} OFFSET {})
+        SELECT {object}('items',{items},'totalCount',(SELECT COUNT(*) FROM matches),
+        'unfiledCount',COALESCE((SELECT count FROM groups WHERE name=''),0)){cast}",
+            limit.clamp(1, 100),
+            offset.max(0)
+        ),
+    )
 }

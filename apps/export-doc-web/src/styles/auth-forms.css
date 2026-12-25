@@ -38,7 +38,7 @@ label {
   font-weight: var(--edm-font-weight-medium);
 }
 
-label input,
+label input:not([type="checkbox"]):not([type="radio"]),
 label select,
 .remote-select-field input,
 .remote-select-field select {
@@ -52,7 +52,7 @@ label select,
   outline: 0;
 }
 
-label input:disabled,
+label input:not([type="checkbox"]):not([type="radio"]):disabled,
 label select:disabled,
 label textarea:disabled,
 .remote-select-field input:disabled,
@@ -62,7 +62,7 @@ label textarea:disabled,
   border-color: var(--edm-neutral-350);
 }
 
-label input:focus,
+label input:not([type="checkbox"]):not([type="radio"]):focus,
 label select:focus,
 label textarea:focus,
 .remote-select-field input:focus,

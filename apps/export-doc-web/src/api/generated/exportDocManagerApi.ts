@@ -530,6 +530,7 @@ const operationDomains: Record<string, Domain> = {
   listPayments: "payments",
   listPermissionTemplates: "permissionTemplates",
   listPersonalItems: "personal",
+  listPersonalNotebooks: "personal",
   listPersonnel: "personnel",
   listPersonnelAccountOptions: "personnel",
   listPersonnelAttachments: "personnel",

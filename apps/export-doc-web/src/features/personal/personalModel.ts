@@ -1,6 +1,6 @@
 import type { PersonalItem, PersonalSave } from "../../api/index.ts";
 
-export const personalViews = ["today", "tasks", "calendar", "notes"] as const;
+export const personalViews = ["today", "calendar", "notes"] as const;
 export type PersonalView = typeof personalViews[number];
 export function positiveId(value:string|null) {
   if(!value || !/^[1-9]\d*$/.test(value))return null;
@@ -21,14 +21,6 @@ export function shiftDay(day: string, amount: number) {
   const [year,month,date]=day.split("-").map(Number);
   const value=new Date(Date.UTC(year,month-1,date+amount));
   return `${value.getUTCFullYear().toString().padStart(4,"0")}-${(value.getUTCMonth()+1).toString().padStart(2,"0")}-${value.getUTCDate().toString().padStart(2,"0")}`;
-}
-export function calendarRange(day: string, period: string) {
-  if(period==="month") {
-    const from=`${day.slice(0,7)}-01`;
-    let until=shiftDay(from,32); until=`${until.slice(0,7)}-01`;
-    return {from,until};
-  }
-  return {from:day,until:shiftDay(day,period==="day"?1:7)};
 }
 export function personalOrigin(item: Pick<PersonalItem,"origin"|"originContext">, context: string | undefined) {
   const [kind,id]=item.origin.split(":");

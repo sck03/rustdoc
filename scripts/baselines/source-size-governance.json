@@ -10,9 +10,10 @@
       "filePattern": "^.+\\.(?:ts|tsx|css)$",
       "excludePattern": "^apps/export-doc-web/src/api/generated/",
       "maximumLines": 900,
-      "baselineAggregateLines": 91642,
+      "reviewNotes": "2026-12-25: reviewed personal planner/calendar/Markdown components, notebook navigation and independent paged catalog hook, shared checkbox repair, article reader and static HTML source editor. Web aggregate 92258 (+616); retirement of WorkbenchToday and separate lazy route styles are included. Preserve the 900-line ceiling and 200-line future-growth allowance. Evidence: docs/archive/2026-12/2026-12-25个人规划笔记与资讯阅读重构.md.",
+      "baselineAggregateLines": 92258,
       "maximumAggregateGrowthLines": 200,
-      "maximumAggregateLines": 91842,
+      "maximumAggregateLines": 92458,
       "reportFiles": false
     },
     {
@@ -38,10 +39,10 @@
       "filePattern": "^.+\\.rs$",
       "excludePattern": "/(?:tests|examples)/|/generated_api\\.rs$",
       "maximumLines": 900,
-      "reviewNotes": "2026-12-23: reviewed +176 lines: timeout contract and tests (+65), HS batch reconciliation and preview (+79), cancellation and PDF assertions (+17), cached SQLite statements (+15). This includes expanding the previous single-line import loop. No extra file or growth allowance. See docs/archive/2026-12/2026-12-23请求时限与依赖治理.md.",
-      "baselineAggregateLines": 133152,
+      "reviewNotes": "2026-12-25: reviewed +515 lines for bounded HTML selectors, source rules, overseas presets, Atom source-time fallback, plan filtering and account-private paged notebook aggregation. Catalog SQL remains in Storage, authorization/dispatch in Engine, endpoint/schema metadata in the native contract. Preserve the 900-line ceiling and 75-line future-growth allowance. Evidence: docs/archive/2026-12/2026-12-25个人规划笔记与资讯阅读重构.md.",
+      "baselineAggregateLines": 133667,
       "maximumAggregateGrowthLines": 75,
-      "maximumAggregateLines": 133227,
+      "maximumAggregateLines": 133742,
       "reportFiles": false
     },
     {
@@ -53,9 +54,10 @@
       "filePattern": "^.+\\.rs$",
       "relativePathPattern": "/(?:tests|examples)/",
       "maximumLines": 1200,
-      "baselineAggregateLines": 44002,
+      "baselineAggregateLines": 44172,
+      "reviewNotes": "2026-12-25: reviewed +170 lines for HTML source rule contracts and the shared SQLite/PostgreSQL notebook pagination, archive counts, unfiled filtering and private-account boundary assertions. Preserve existing file ceilings and the 120-line future-growth allowance.",
       "maximumAggregateGrowthLines": 120,
-      "maximumAggregateLines": 44122,
+      "maximumAggregateLines": 44292,
       "reportFiles": false
     },
     {
@@ -68,9 +70,10 @@
       "filePattern": "^.+\\.(?:mjs|ps1|cmd|yml|yaml)$",
       "excludePattern": "^(?:scripts/[^/]*native[^/]*\\.(?:mjs|ps1|cmd)$|deploy/rust-native/|\\.github/workflows/rust-native-validation\\.yml$)",
       "maximumLines": 2300,
-      "baselineAggregateLines": 35683,
+      "baselineAggregateLines": 35797,
+      "reviewNotes": "2026-12-25: reviewed +114 lines for real React notebook/source interactions and the shared native notebook verification helper. Preserve file ceilings and the 150-line future-growth allowance.",
       "maximumAggregateGrowthLines": 150,
-      "maximumAggregateLines": 35833,
+      "maximumAggregateLines": 35947,
       "reportFiles": false
     },
     {

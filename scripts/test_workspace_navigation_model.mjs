@@ -110,7 +110,7 @@ const newFeatures = {...fullTeamCapabilities,availableFeatures:["personal","info
 assert(product.getDefaultWorkspaceRoute(newFeatures)==="/workbench","authorized personal planning is the new home");
 assert(model.workspaceNavGroups.map(group=>group.items.length).join("/")==="4/6/3/6/7/7","six agreed menu groups");
 for(const route of ["/workbench","/information"])assert(navigationItems.filter(item=>item.isActive(route)).length===1,"new routes have one owner");
-assert(model.searchWorkspaceNavGroups("随手记",model.filterWorkspaceNavGroups(newFeatures)).some(group=>group.items.some(item=>item.to==="/workbench?view=notes")),"search locates the authorized notes view");
+assert(model.searchWorkspaceNavGroups("笔记",model.filterWorkspaceNavGroups(newFeatures)).some(group=>group.items.some(item=>item.to==="/workbench?view=notes")),"search locates the authorized notes view");
 assert(!model.filterWorkspaceNavGroups({...newFeatures,permissions:newFeatures.permissions.filter(p=>p.resourceKey!=="common.personal")}).flatMap(group=>group.items).some(item=>item.to==="/workbench"),"business-only access never exposes personal views");
 const adminGroups = model.filterWorkspaceNavGroups(fullTeamCapabilities);
 assert(!adminGroups.some(group => group.key === "office"), "application categories no longer duplicate the approval centre");

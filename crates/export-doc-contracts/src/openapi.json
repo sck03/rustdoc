@@ -22528,8 +22528,20 @@
           "count": {
             "type": "integer"
           },
+          "dateSelector": {
+            "type": "string",
+            "description": "可选，匹配容器内的 YYYY-MM-DD 或带时区的 RFC 3339 时间",
+            "default": "",
+            "maxLength": 256
+          },
           "enabled": {
             "type": "boolean"
+          },
+          "entrySelector": {
+            "type": "string",
+            "description": "网页模式必填，匹配每条资讯的容器",
+            "default": "",
+            "maxLength": 256
           },
           "error": {
             "type": "string"
@@ -22544,6 +22556,12 @@
             "type": "string",
             "maxLength": 64
           },
+          "linkSelector": {
+            "type": "string",
+            "description": "网页模式必填，匹配容器内带 href 的原文链接",
+            "default": "",
+            "maxLength": 256
+          },
           "name": {
             "type": "string",
             "maxLength": 80
@@ -22551,8 +22569,29 @@
           "nextCheck": {
             "type": "string"
           },
+          "parser": {
+            "type": "string",
+            "description": "auto 读取订阅或内置栏目，html 使用静态网页选择器",
+            "default": "auto",
+            "enum": [
+              "auto",
+              "html"
+            ]
+          },
           "successAt": {
             "type": "string"
+          },
+          "summarySelector": {
+            "type": "string",
+            "description": "可选，匹配容器内摘要",
+            "default": "",
+            "maxLength": 256
+          },
+          "titleSelector": {
+            "type": "string",
+            "description": "网页模式必填，匹配容器内标题",
+            "default": "",
+            "maxLength": 256
           },
           "url": {
             "type": "string",
@@ -22566,6 +22605,12 @@
           "category",
           "enabled",
           "expectedVersion",
+          "parser",
+          "entrySelector",
+          "titleSelector",
+          "linkSelector",
+          "summarySelector",
+          "dateSelector",
           "format",
           "checkedAt",
           "successAt",
@@ -31560,6 +31605,58 @@
         ],
         "additionalProperties": false
       },
+      "PersonalNotebook": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 60
+          }
+        },
+        "required": [
+          "name",
+          "count"
+        ],
+        "additionalProperties": false
+      },
+      "PersonalNotebookPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonalNotebook"
+            }
+          },
+          "pageNumber": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "totalCount": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "unfiledCount": {
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "items",
+          "totalCount",
+          "pageNumber",
+          "pageSize",
+          "unfiledCount"
+        ]
+      },
       "PersonalPage": {
         "type": "object",
         "properties": {
@@ -34547,8 +34644,20 @@
             "type": "string",
             "maxLength": 60
           },
+          "dateSelector": {
+            "type": "string",
+            "description": "可选，匹配容器内的 YYYY-MM-DD 或带时区的 RFC 3339 时间",
+            "default": "",
+            "maxLength": 256
+          },
           "enabled": {
             "type": "boolean"
+          },
+          "entrySelector": {
+            "type": "string",
+            "description": "网页模式必填，匹配每条资讯的容器",
+            "default": "",
+            "maxLength": 256
           },
           "expectedVersion": {
             "type": "integer"
@@ -34557,9 +34666,36 @@
             "type": "string",
             "maxLength": 64
           },
+          "linkSelector": {
+            "type": "string",
+            "description": "网页模式必填，匹配容器内带 href 的原文链接",
+            "default": "",
+            "maxLength": 256
+          },
           "name": {
             "type": "string",
             "maxLength": 80
+          },
+          "parser": {
+            "type": "string",
+            "description": "auto 读取订阅或内置栏目，html 使用静态网页选择器",
+            "default": "auto",
+            "enum": [
+              "auto",
+              "html"
+            ]
+          },
+          "summarySelector": {
+            "type": "string",
+            "description": "可选，匹配容器内摘要",
+            "default": "",
+            "maxLength": 256
+          },
+          "titleSelector": {
+            "type": "string",
+            "description": "网页模式必填，匹配容器内标题",
+            "default": "",
+            "maxLength": 256
           },
           "url": {
             "type": "string",
@@ -38735,7 +38871,7 @@
           {
             "key": "operate",
             "name": "操作",
-            "description": "编辑、完成和删除本人任务、日程与随手记",
+            "description": "编辑和删除本人安排、日程与笔记，完成提醒事项",
             "sortOrder": 20,
             "navigationAccessLevel": "operate",
             "unitAssignable": true
@@ -141093,6 +141229,174 @@
             "schema": {
               "type": "string",
               "maxLength": 200
+            }
+          },
+          {
+            "name": "unfiled",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "description": "仅查询没有分类的个人记录，不能同时指定 listName"
+            }
+          }
+        ]
+      }
+    },
+    "/api/personal/notebooks": {
+      "get": {
+        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-timeout-seconds": 60,
+        "x-exportdoc-processing-slot": false,
+        "tags": [
+          "ExportDocManager.Api"
+        ],
+        "operationId": "ListPersonalNotebooks",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalNotebookPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-exportdoc-policy": {
+          "requiresAuthentication": true,
+          "requiresDesktopAccess": true,
+          "requiresLicense": true,
+          "access": {
+            "match": "All",
+            "resources": [
+              {
+                "resourceKey": "common.personal",
+                "actions": [
+                  "view"
+                ],
+                "administratorOnly": false
+              }
+            ]
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": [],
+            "DesktopAccess": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "keyword",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "maxLength": 120
+            }
+          },
+          {
+            "name": "pageNumber",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer"
             }
           }
         ]

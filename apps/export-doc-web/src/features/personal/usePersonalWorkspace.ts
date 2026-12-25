@@ -8,7 +8,7 @@ import { useScopedSave } from "../../ui/useScopedSave.ts";
 import { useConfirmation } from "../../ui/confirmationContext.ts";
 import { isAbortError } from "../../ui/useAbortableOperation.ts";
 import { readApiError } from "../../ui/formUtils.ts";
-import { calendarRange, personalDraft, positiveId, readPersonalView } from "./personalModel.ts";
+import { personalDraft, positiveId, readPersonalView } from "./personalModel.ts";
 import { usePersonalItems } from "./usePersonalItems.ts";
 
 export function usePersonalWorkspace(client:ExportDocManagerApiClient,user:ApiUserDto) {
@@ -24,13 +24,11 @@ export function usePersonalWorkspace(client:ExportDocManagerApiClient,user:ApiUs
   const owner=useMemo(()=>({client,canEdit,id:user.id,context:user.contextId,version:user.permissionSchemeVersion}),[client,canEdit,user.id,user.contextId,user.permissionSchemeVersion]);
   const command=useScopedSave(`personal:${view}`,owner);
   const pageNumber=positiveId(params.get("pageNumber"))??1;
-  const filter=params.get("filter")??"";
-  const range=calendarRange(params.get("from")??user.businessDate,params.get("period")??"week");
-  const query=usePersonalItems(client,user,{view:filter||(view==="notes"?"note":view==="calendar"?"":"task"),keyword:debouncedKeyword,listName:debouncedList,pageNumber,pageSize:20,
-    ...(view!=="calendar"?{itemType:view==="notes"?"note":"task"}:{from:range.from,until:range.until})},view!=="today");
+  const filter=params.get("filter")??"today";
+  const query=usePersonalItems(client,user,{view:filter,keyword:debouncedKeyword,listName:debouncedList,pageNumber,pageSize:20},view==="today");
   const selectedId=positiveId(params.get("id"));
   const invalidId=params.has("id")&&!selectedId;
-  const selected=usePersonalItems(client,user,{view:"all",id:selectedId??undefined,pageSize:1},Boolean(selectedId));
+  const selected=usePersonalItems(client,user,{view:"all",id:selectedId??undefined,pageSize:1},Boolean(selectedId)&&view!=="notes");
 
   async function act(item:PersonalItem,action:"complete"|"delete"|"snooze"|"acknowledge") {
     if(!canEdit)return;
@@ -47,5 +45,5 @@ export function usePersonalWorkspace(client:ExportDocManagerApiClient,user:ApiUs
       checkCurrent();void queryClient.invalidateQueries({queryKey:["personal"]});
     });}catch(e){if(!isAbortError(e))setError(readApiError(e));}
   }
-  return {params,update,view,keyword,setKeyword,listName,setListName,editor,setEditor,error,canEdit,command,pageNumber,filter,range,query,selected,invalidId,act};
+  return {params,update,view,keyword,setKeyword,listName,setListName,editor,setEditor,error,canEdit,command,pageNumber,filter,query,selected,invalidId,act};
 }
