@@ -530,7 +530,9 @@ delegate! {
     count_crm(query:&CrmQuery<'_>)->i64;
     list_crm(query:&CrmQuery<'_>)->Vec<Value>;
     desk_page(query:&DeskQuery<'_>)->(i64,Vec<Value>);
+    desk_summary_page(query:&DeskQuery<'_>)->(i64,Vec<Value>);
     personal_notebooks(owner:i64,keyword:&str,offset:i64,limit:i64)->Value;
+    personal_overview(owner:i64,today:&str,until:&str,now:&str)->Value;
     recycle_articles(before:&str,limit:i64)->usize;
     crm_reminders(query:&CrmQuery<'_>,until:&str)->Vec<Value>;
     crm_follow_up_counts(query:&CrmQuery<'_>,now:&str,tomorrow:&str,until:&str)->CrmFollowUpCounts;

@@ -30,6 +30,7 @@ rust-version = "1.100.1"
 publish = false
 
 [workspace.dependencies]
+encoding_rs = "=0.8.44"
 feed-rs = "=3.1.0"
 scraper = { version = "=0.29.0", default-features = false }
 serde = { version = "=1.0.230", features = ["derive"] }

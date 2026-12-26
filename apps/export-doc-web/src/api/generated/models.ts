@@ -4845,7 +4845,6 @@ export interface InformationPage {
 }
 
 export interface InformationPreferences {
-  digest: boolean;
   exclude: string;
   keywords: string;
   market: string;
@@ -4853,23 +4852,39 @@ export interface InformationPreferences {
   versionNumber: number;
 }
 
+export interface InformationSample {
+  link: string;
+  publishedAt: string;
+  summary: string;
+  title: string;
+}
+
 export interface InformationSource {
   category: string;
   checkedAt: string;
   count: number;
+  datePointer: string;
   dateSelector: string;
   enabled: boolean;
+  encoding: string;
+  entryPointer: string;
   entrySelector: string;
   error: string;
   expectedVersion: number;
   format: string;
   key: string;
+  linkPointer: string;
   linkSelector: string;
+  maxPages: number;
   name: string;
   nextCheck: string;
-  parser: "auto" | "html";
+  nextSelector: string;
+  parser: "auto" | "html" | "json";
   successAt: string;
+  summaryPointer: string;
   summarySelector: string;
+  timeZone: string;
+  titlePointer: string;
   titleSelector: string;
   url: string;
 }
@@ -6764,6 +6779,20 @@ export interface PermissionSource {
   templateVersion: number | null;
 }
 
+export interface PersonalCommandReceipt {
+  digest: string;
+  found: boolean;
+  id: number;
+  operation: string;
+  versionNumber: number;
+}
+
+export interface PersonalImageResult {
+  digest: string;
+  id: number;
+  versionNumber: number;
+}
+
 export interface PersonalItem {
   afterCompletion: boolean;
   body: string;
@@ -6799,6 +6828,15 @@ export interface PersonalNotebookPage {
   pageSize: number;
   totalCount: number;
   unfiledCount: number;
+}
+
+export interface PersonalOverview {
+  businessDate: string;
+  completedCount: number;
+  overdueCount: number;
+  plannedCount: number;
+  recentNotes: PersonalSummary[];
+  reminderCount: number;
 }
 
 export interface PersonalPage {
@@ -6841,6 +6879,12 @@ export interface PersonalSave {
 export interface PersonalStep {
   done: boolean;
   text: string;
+}
+
+export interface PersonalSummary {
+  id: number;
+  title: string;
+  updatedAt: string;
 }
 
 export interface PersonnelAccountRecord {
@@ -7171,7 +7215,6 @@ export interface ResourceSubmittedRequest {
 }
 
 export interface SaveInformationPreferences {
-  digest: boolean;
   exclude: string;
   expectedVersion: number;
   keywords: string;
@@ -7438,7 +7481,9 @@ export interface SiteNotification {
 
 export interface SourcePreview {
   count: number;
-  titles: string[];
+  items: InformationSample[];
+  rejectedCount: number;
+  warnings: string[];
 }
 
 export interface SourceRefresh {
@@ -7447,15 +7492,24 @@ export interface SourceRefresh {
 
 export interface SourceSettings {
   category: string;
+  datePointer?: string;
   dateSelector?: string;
   enabled: boolean;
+  encoding?: string;
+  entryPointer?: string;
   entrySelector?: string;
   expectedVersion: number;
   key: string;
+  linkPointer?: string;
   linkSelector?: string;
+  maxPages?: number;
   name: string;
-  parser?: "auto" | "html";
+  nextSelector?: string;
+  parser?: "auto" | "html" | "json";
+  summaryPointer?: string;
   summarySelector?: string;
+  timeZone?: string;
+  titlePointer?: string;
   titleSelector?: string;
   url: string;
 }
@@ -8209,11 +8263,20 @@ export const IdentityResponsibilitySaveDefaults = {
 } as const satisfies Partial<IdentityResponsibilitySave>;
 
 export const InformationSourceDefaults = {
+  datePointer: "/date",
   dateSelector: "",
+  encoding: "auto",
+  entryPointer: "",
   entrySelector: "",
+  linkPointer: "/url",
   linkSelector: "",
+  maxPages: 1,
+  nextSelector: "",
   parser: "auto",
+  summaryPointer: "/summary",
   summarySelector: "",
+  timeZone: "",
+  titlePointer: "/title",
   titleSelector: "",
 } as const satisfies Partial<InformationSource>;
 
@@ -8410,11 +8473,20 @@ export const PersonnelRecordDefaults = {
 } as const satisfies Partial<PersonnelRecord>;
 
 export const SourceSettingsDefaults = {
+  datePointer: "/date",
   dateSelector: "",
+  encoding: "auto",
+  entryPointer: "",
   entrySelector: "",
+  linkPointer: "/url",
   linkSelector: "",
+  maxPages: 1,
+  nextSelector: "",
   parser: "auto",
+  summaryPointer: "/summary",
   summarySelector: "",
+  timeZone: "",
+  titlePointer: "/title",
   titleSelector: "",
 } as const satisfies Partial<SourceSettings>;
 
@@ -9357,6 +9429,10 @@ export interface DownloadCustomsCooSubmitPackageRequest {
   body: ApiSingleWindowSubmitPackageRequest;
 }
 
+export interface DownloadInformationFeedRequest {
+  Range?: string;
+}
+
 export interface DownloadInvoiceTransferPackageRequest {
   id: number;
 }
@@ -9427,6 +9503,12 @@ export interface DownloadMaterialsOfTravelRequestRequest {
 
 export interface DownloadOfficeFileWithTicketRequest {
   token: string;
+  Range?: string;
+}
+
+export interface DownloadPersonalImageRequest {
+  id: number;
+  digest: string;
   Range?: string;
 }
 
@@ -9860,6 +9942,10 @@ export interface GetPermissionSchemeVersionsRequest {
   schemeId: string;
   pageNumber?: number;
   pageSize?: number;
+}
+
+export interface GetPersonalCommandReceiptRequest {
+  commandKey: string;
 }
 
 export interface GetPersonnelRequest {
@@ -10622,6 +10708,7 @@ export interface ListPersonalItemsRequest {
   origin?: string;
   itemType?: string;
   unfiled?: boolean;
+  summary?: boolean;
 }
 
 export interface ListPersonalNotebooksRequest {
@@ -12151,6 +12238,10 @@ export interface UploadOcrImageRequest {
   sourceName?: string;
   sourceMimeType?: string;
   body: Blob;
+}
+
+export interface UploadPersonalImageRequest {
+  body: FormData;
 }
 
 export interface UploadPersonnelAttachmentRequest {

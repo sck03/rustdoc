@@ -12,9 +12,15 @@ export default defineConfig({
   build: {
     chunkSizeWarningLimit: 600,
     rolldownOptions: {
+      preserveEntrySignatures: "allow-extension",
       output: {
+        strictExecutionOrder: true,
         codeSplitting: {
+          includeDependenciesRecursively: false,
           groups: [
+            { name: "vendor-initial", test: /node_modules[\\/]/, tags: ["$initial"], priority: 100 },
+            { name: "vendor-calendar", test: /node_modules[\\/]@fullcalendar[\\/]/, priority: 40, includeDependenciesRecursively: false },
+            { name: "vendor-markdown", test: /node_modules[\\/](?:react-markdown|remark[^\\/]*|rehype[^\\/]*|unified|micromark[^\\/]*|mdast[^\\/]*|hast[^\\/]*|unist[^\\/]*|vfile[^\\/]*|decode-named-character-reference|character-entities[^\\/]*|property-information|space-separated-tokens|comma-separated-tokens|html-url-attributes|bail|trough|is-plain-obj|devlop|ccount|zwitch|trim-lines|longest-streak)[\\/]/, priority: 40, includeDependenciesRecursively: false },
             { name: "vendor-three", test: /node_modules[\\/]three[\\/]/, priority: 30 },
             { name: "vendor-react", test: /node_modules[\\/](?:react|react-dom|react-router|scheduler|@tanstack)[\\/]/, priority: 20 },
             { name: "vendor-icons", test: /node_modules[\\/]lucide-react[\\/]dist[\\/]esm[\\/](?!icons[\\/])/, priority: 10 },

@@ -8,6 +8,9 @@ pub(super) struct Batch {
     pub etag: String,
     pub modified: String,
     pub unchanged: bool,
+    pub warnings: Vec<String>,
+    pub rejected: usize,
+    pub resolved_url: String,
 }
 fn network_error(cause: ureq::Error) -> crate::api::ApiError {
     if export_doc_network::fake_ip_rejected(&cause) {
@@ -40,7 +43,12 @@ pub(super) fn address(raw: &str) -> Result<Url> {
     Ok(url)
 }
 pub(super) fn article_address(raw: &str) -> Result<Url> {
-    let url = Url::parse(raw).map_err(|_| invalid("请填写完整的 HTTPS 来源地址。"))?;
+    if raw.len() > 1024 {
+        return Err(invalid(
+            "来源或原文链接超过 1024 字符，请使用简洁的正式地址。",
+        ));
+    }
+    let mut url = Url::parse(raw).map_err(|_| invalid("请填写完整的 HTTPS 来源地址。"))?;
     if url.scheme() != "https"
         || !url.username().is_empty()
         || url.password().is_some()
@@ -53,6 +61,21 @@ pub(super) fn article_address(raw: &str) -> Result<Url> {
         return Err(invalid(
             "来源须使用公开 HTTPS 域名和默认端口，不支持账号、密码、IP 或片段。",
         ));
+    }
+    let original_count = url.query_pairs().count();
+    let pairs = url
+        .query_pairs()
+        .filter(|(key, _)| {
+            !key.to_ascii_lowercase().starts_with("utm_")
+                && !matches!(key.as_ref(), "gclid" | "fbclid")
+        })
+        .map(|(k, v)| (k.into_owned(), v.into_owned()))
+        .collect::<Vec<_>>();
+    if pairs.len() != original_count {
+        url.set_query(None);
+        if !pairs.is_empty() {
+            url.query_pairs_mut().extend_pairs(pairs);
+        }
     }
     Ok(url)
 }
@@ -77,7 +100,7 @@ pub(super) fn plain_text(element: ElementRef<'_>, n: usize) -> String {
 fn clean(html: &str, n: usize) -> String {
     plain_text(Html::parse_fragment(html).root_element(), n)
 }
-fn feed(data: &[u8]) -> Result<Vec<Value>> {
+fn feed_at(data: &[u8], base: &Url) -> Result<Vec<Value>> {
     let channel = feed_rs::parser::Builder::new()
         .id_generator(|_, _, _| String::new())
         .build()
@@ -90,7 +113,11 @@ fn feed(data: &[u8]) -> Result<Vec<Value>> {
             .links
             .iter()
             .filter(|l| l.rel.as_deref().is_none_or(|v| v == "alternate"))
-            .find_map(|l| article_address(&l.href).ok())
+            .find_map(|l| {
+                base.join(&l.href)
+                    .ok()
+                    .and_then(|url| article_address(url.as_str()).ok())
+            })
         else {
             continue;
         };
@@ -111,7 +138,9 @@ fn feed(data: &[u8]) -> Result<Vec<Value>> {
             .or(item.updated)
             .map(|t| format!("{:.9}", t.timestamp()))
             .unwrap_or_default();
-        out.push(json!({"guid":item.id,"title":title,"summary":summary,"link":link.as_str(),"publishedAt":published}));
+        out.push(
+            json!({"title":title,"summary":summary,"link":link.as_str(),"publishedAt":published}),
+        );
     }
     Ok(out)
 }
@@ -185,13 +214,15 @@ fn policies(data: &[u8], base: &Url) -> Result<Vec<Value>> {
             })
             .map(|d| d.to_string())
             .unwrap_or_default();
-        entries.push(
-            json!({"guid":"","title":title,"summary":"","link":link.as_str(),"publishedAt":date}),
-        );
+        entries.push(json!({"title":title,"summary":"","link":link.as_str(),"publishedAt":date}));
     }
     Ok(entries)
 }
-pub(super) fn load(src: &Value, retry: &mut u64) -> Result<Batch> {
+pub(super) fn load(
+    src: &Value,
+    retry: &mut u64,
+    default_zone: &jiff::tz::TimeZone,
+) -> Result<Batch> {
     let base = address(&text(src, "url"))?;
     if src["format"] == "MANUAL" {
         return Err(unsupported("此栏目使用手工登记原文，不支持自动读取。"));
@@ -200,18 +231,45 @@ pub(super) fn load(src: &Value, retry: &mut u64) -> Result<Batch> {
         return single_window(&base);
     }
     let official = src["format"] == "MOFCOM";
-    let mut url = base.clone();
+    let mut url = if !official
+        && src["format"] != "HTML"
+        && src["format"] != "JSON"
+        && !text(src, "fetchUrl").is_empty()
+    {
+        address(&text(src, "fetchUrl"))?
+    } else {
+        base.clone()
+    };
     let mut list = false;
     let start = Instant::now();
-    for _ in 0..4 {
+    let zone = if text(src, "timeZone").is_empty() {
+        default_zone.clone()
+    } else {
+        jiff::tz::TimeZone::get(&text(src, "timeZone"))
+            .map_err(|_| invalid("来源时区无效，请使用 IANA 时区名称。"))?
+    };
+    let mut out = vec![];
+    let mut warnings = vec![];
+    let mut rejected = 0;
+    let mut pages = 0;
+    let max_pages = src["maxPages"].as_u64().unwrap_or(1).clamp(1, 3);
+    let mut visited = std::collections::HashSet::new();
+    let agent = export_doc_network::public_agent(Duration::from_secs(20));
+    for _ in 0..8 {
         crate::operation::check()?;
         let timeout = Duration::from_secs(20)
             .checked_sub(start.elapsed())
             .ok_or_else(|| error(504, "来源请求超时，请稍后刷新。"))?;
-        let agent = export_doc_network::public_agent(timeout);
-        let mut request = agent.get(url.as_str());
-        let conditional =
-            !official && url == base && !src["successAt"].as_str().unwrap_or("").is_empty();
+        let mut request = agent
+            .get(url.as_str())
+            .config()
+            .timeout_global(Some(timeout))
+            .build();
+        let conditional = !official
+            && src["format"] != "HTML"
+            && src["format"] != "JSON"
+            && pages == 0
+            && !src["successAt"].as_str().unwrap_or("").is_empty();
         if conditional {
             for (key, header) in [("etag", "If-None-Match"), ("modified", "If-Modified-Since")] {
                 if let Some(value) = src[key].as_str().filter(|v| !v.is_empty()) {
@@ -238,6 +296,9 @@ pub(super) fn load(src: &Value, retry: &mut u64) -> Result<Batch> {
                     etag: text(src, "etag"),
                     modified: text(src, "modified"),
                     unchanged: true,
+                    warnings: vec![],
+                    rejected: 0,
+                    resolved_url: url.to_string(),
                 });
             }
             301 | 302 | 303 | 307 | 308 if !official => {
@@ -269,6 +330,7 @@ pub(super) fn load(src: &Value, retry: &mut u64) -> Result<Batch> {
         }
         let etag = header("etag");
         let modified = header("last-modified");
+        let content_type = header("content-type");
         let bytes = response
             .body_mut()
             .with_config()
@@ -280,39 +342,95 @@ pub(super) fn load(src: &Value, retry: &mut u64) -> Result<Batch> {
             list = true;
             continue;
         }
-        if !official
-            && src["format"] != "HTML"
-            && bytes
+        let is_html = content_type.to_ascii_lowercase().contains("text/html")
+            || bytes
                 .iter()
-                .skip_while(|b| b.is_ascii_whitespace())
-                .take(100)
+                .take(512)
                 .copied()
                 .collect::<Vec<_>>()
                 .to_ascii_lowercase()
                 .windows(5)
-                .any(|s| s == b"<html")
-        {
-            return Err(unavailable(
-                "订阅地址返回网页，请核对 RSS/Atom 地址，或选择静态网页并配置 CSS 选择器。",
-            ));
-        }
+                .any(|s| s == b"<html");
+        let mut next = None;
         let entries = if official {
             policies(&bytes, &base)?
-        } else if src["format"] == "HTML" {
-            html::Selectors::parse(src)?.entries(&bytes, &url)?
+        } else if src["format"] == "JSON" {
+            let (entries, issues, count) = super::json::entries(src, &bytes, &url, &zone)?;
+            warnings.extend(issues);
+            rejected += count;
+            entries
+        } else if src["format"] == "HTML" || is_html {
+            let content = content::decode(&bytes, &text(src, "encoding"), &content_type)?;
+            if src["format"] != "HTML" {
+                if let Some(feed) = html::discover_feed(&content, &url)? {
+                    if !visited.insert(url.to_string()) {
+                        return Err(unavailable("来源订阅发现形成循环，请填写最终订阅地址。"));
+                    }
+                    url = feed;
+                    continue;
+                }
+                if let Some(entries) = html::structured(&content, &url, &zone)? {
+                    out.extend(entries);
+                    return Ok(Batch {
+                        entries: out,
+                        etag: String::new(),
+                        modified: String::new(),
+                        unchanged: false,
+                        warnings,
+                        rejected,
+                        resolved_url: String::new(),
+                    });
+                }
+            }
+            let mut source = src.clone();
+            if src["format"] != "HTML" {
+                source["entrySelector"] =
+                    json!("article, main li, .news-list li, .article-list li");
+                source["titleSelector"] = json!("h1,h2,h3,a[href]");
+                source["linkSelector"] = json!("a[href]");
+                source["summarySelector"] = json!("p,.summary");
+                source["dateSelector"] = json!("time");
+                warnings
+                    .push("使用自动静态列表规则；如有遗漏，请切换静态网页并验证选择器。".into());
+            }
+            let result = html::Selectors::parse(&source)?.extract(&content, &url, &zone)?;
+            next = result.next;
+            warnings.extend(result.warnings);
+            rejected += result.rejected;
+            result.entries
         } else {
-            feed(&bytes)?
+            feed_at(&bytes, &url)?
         };
         if entries.is_empty() {
             return Err(unavailable(
                 "来源没有可用的标题和 HTTPS 原文链接，历史内容已保留。",
             ));
         }
+        out.extend(entries);
+        pages += 1;
+        if let Some(next) = next.filter(|_| pages < max_pages && out.len() < 200) {
+            if !visited.insert(url.to_string()) || visited.contains(next.as_str()) {
+                return Err(unavailable("网页分页形成循环，请核对下一页选择器。"));
+            }
+            url = next;
+            continue;
+        }
+        let mut links = std::collections::HashSet::new();
+        out.retain(|entry| links.insert(text(entry, "link")));
+        out.truncate(200);
+        warnings.truncate(10);
         return Ok(Batch {
-            entries,
-            etag,
-            modified,
+            entries: out,
+            etag: if is_html { String::new() } else { etag },
+            modified: if is_html { String::new() } else { modified },
             unchanged: false,
+            warnings,
+            rejected,
+            resolved_url: if is_html || src["format"] == "HTML" {
+                String::new()
+            } else {
+                url.to_string()
+            },
         });
     }
     Err(unavailable("来源跳转次数超限，请使用最终订阅地址。"))
@@ -382,7 +500,7 @@ fn single_window(base: &Url) -> Result<Batch> {
             .and_then(|n| jiff::Timestamp::from_millisecond(n).ok())
             .map(|t| format!("{t:.9}"))
             .unwrap_or_default();
-        entries.push(json!({"guid":id,"title":title,"summary":clean(&text(row,"summary"),600),"link":link.as_str(),"publishedAt":published}));
+        entries.push(json!({"title":title,"summary":clean(&text(row,"summary"),600),"link":link.as_str(),"publishedAt":published}));
     }
     if entries.is_empty() {
         return Err(unavailable(
@@ -394,14 +512,22 @@ fn single_window(base: &Url) -> Result<Batch> {
         etag: String::new(),
         modified: String::new(),
         unchanged: false,
+        warnings: vec![],
+        rejected: 0,
+        resolved_url: base.to_string(),
     })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn feed(data: &[u8]) -> Result<Vec<Value>> {
+        feed_at(data, &Url::parse("https://example.com/").unwrap())
+    }
     #[test]
     fn rejects_private_endpoints_and_renders_text() {
+        let signed = "https://example.com/a?q=a%20b&sig=abc%2Fdef";
+        assert_eq!(article_address(signed).unwrap().as_str(), signed);
         for bad in [
             "http://site.example/rss",
             "https://localhost/",

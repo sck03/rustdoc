@@ -12,6 +12,7 @@ import { PersonalEditor } from "../personal/PersonalEditor.tsx";
 import { SubscriptionEditor, ManualArticleEditor } from "./InformationSettings.tsx";
 import { SourceEditor, sourceDraft as sourceSettingsDraft } from "./InformationSourceEditor.tsx";
 import "../../styles/routes/information.css";
+import { downloadBlob } from "../../ui/downloadBlob.ts";
 
 const scopes=[["subscribed","关注"],["all","全部"],["official","官方文件"],["favorite","收藏"],["digest","今日摘要"]];
 export function InformationPage({client,user}:{client:ExportDocManagerApiClient;user:ApiUserDto}) {
@@ -19,6 +20,7 @@ export function InformationPage({client,user}:{client:ExportDocManagerApiClient;
   const timestamp=(value:string)=>/^\d{4}-\d{2}-\d{2}$/.test(value)?value:formatBusinessDateTime(value,user.businessTimeZone,"未提供日期");
   return <ListWorkspace className="information-page" aria-label="行业资讯">
     <div className="toolbar information-toolbar"><nav className="information-scopes" aria-label="阅读范围">{scopes.map(([key,label])=><button type="button" key={key} aria-current={view===key?"page":undefined} onClick={()=>update({view:key,pageNumber:null,articleId:null},false)}>{label}</button>)}</nav><div className="toolbar-actions">{canEdit&&<button type="button" className="command-button secondary" disabled={!catalog.data} onClick={()=>setSubscription(true)}>管理订阅</button>}{canManage&&<button type="button" className="command-button secondary" aria-pressed={view==="sources"} onClick={()=>update({view:"sources",articleId:null},false)}>来源管理</button>}</div></div>
+    {view!=="sources"&&<div className="toolbar-actions"><button type="button" className="text-button" disabled={command.isSaving} onClick={()=>void run(async(signal,check)=>{const feed=await client.downloadInformationFeed({},{signal,maxBlobBytes:2*1024*1024});check();downloadBlob(feed,"关注资讯.rss");})}>导出 RSS</button></div>}
     {error&&<InlineNotice tone="error" title="操作未完成">{error}</InlineNotice>}{invalidId&&<PageState tone="error" title="资讯编号无效"/>}
     {catalog.isError&&<PageState tone="error" title="来源状态读取失败" description={readApiError(catalog.error)}/>}
     {catalog.data?.sources.filter(s=>s.enabled&&s.error).map(source=><InlineNotice key={source.key} tone="warning" title={source.name}>{source.error} · 最近成功：{timestamp(source.successAt)}</InlineNotice>)}

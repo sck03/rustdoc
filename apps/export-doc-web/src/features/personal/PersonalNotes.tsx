@@ -48,7 +48,7 @@ export function PersonalNotes({ client, user }: { client: ExportDocManagerApiCli
   const scope = scopes.find(([key]) => key === params.get("filter"))?.[0] ?? "note";
   const query = usePersonalItems(client, user, {
     view: scope, itemType: "note", keyword: useDebouncedValue(keyword),
-    listName: notebook, unfiled, pageNumber, pageSize,
+    listName: notebook, unfiled, pageNumber, pageSize, summary: true,
   });
   const selected = usePersonalItems(client, user,
     { view: "all", itemType: "note", id: id ?? undefined, pageSize: 1 }, Boolean(id) && !dirty);

@@ -9,6 +9,7 @@ import { newPersonal, personalDraft } from "./personalModel.ts";
 import { PersonalEditor } from "./PersonalEditor.tsx";
 import { PersonalRecord } from "./PersonalRecord.tsx";
 import { usePersonalWorkspace } from "./usePersonalWorkspace.ts";
+import { PersonalToday } from "./PersonalToday.tsx";
 import "../../styles/routes/personal.css";
 
 const PersonalCalendar=lazy(()=>import("./PersonalCalendar.tsx").then(m=>({default:m.PersonalCalendar})));
@@ -20,7 +21,8 @@ export function PersonalPage({client,user}:{client:ExportDocManagerApiClient;use
     {error&&<InlineNotice tone="error" title="操作未完成">{error}</InlineNotice>}
     <Suspense fallback={<PageState tone="loading" title="正在打开工作台"/>}>
       {view==="notes"?<PersonalNotes client={client} user={user}/>:view==="calendar"?<PersonalCalendar client={client} user={user} onEdit={setEditor} onSelect={id=>update({id},false)}/>:<>
-        <div className="toolbar"><h2>{user.businessDate}</h2>{canEdit&&<button type="button" className="command-button" onClick={()=>setEditor({...newPersonal(),dueOn:user.businessDate})}>新建安排</button>}</div>
+        <div className="toolbar"><h2>我的一天 <time className="personal-meta" dateTime={user.businessDate}>{user.businessDate}</time></h2>{canEdit&&<button type="button" className="command-button" onClick={()=>setEditor({...newPersonal(),dueOn:user.businessDate})}>新建安排</button>}</div>
+        <PersonalToday client={client} user={user} select={filter=>update({filter,pageNumber:null,id:null},false)}/>
         <div className="personal-planner"><nav className="personal-filters" aria-label="安排范围">{filters.map(([key,label])=><button type="button" key={key} aria-current={filter===key?"page":undefined} onClick={()=>update({filter:key,pageNumber:null,id:null},false)}>{label}</button>)}</nav>
           <section className="personal-agenda" aria-label="日常安排">
             <FilterBar label="安排筛选"><Field label="搜索"><input value={keyword} maxLength={120} onChange={event=>{setKeyword(event.target.value);update({pageNumber:null});}}/></Field><Field label="分类"><input value={listName} maxLength={60} onChange={event=>{setListName(event.target.value);update({pageNumber:null});}}/></Field></FilterBar>

@@ -5,10 +5,10 @@ use super::{
     team_backup,
 };
 use crate::generated_api::{
-    DOWNLOAD_JOB_RESULT, DOWNLOAD_POSTGRE_SQL_PHYSICAL_BACKUP_WITH_TICKET,
-    DOWNLOAD_REPORT_TEMPLATE_FILE, DOWNLOAD_REPORT_TEMPLATE_PACKAGE,
-    DOWNLOAD_REPORT_TEMPLATE_V3_IMAGE_RESOURCE, DOWNLOAD_RETAINED_FILE, DOWNLOAD_SUPPORT_PACKAGE,
-    Operation,
+    DOWNLOAD_INFORMATION_FEED, DOWNLOAD_JOB_RESULT, DOWNLOAD_PERSONAL_IMAGE,
+    DOWNLOAD_POSTGRE_SQL_PHYSICAL_BACKUP_WITH_TICKET, DOWNLOAD_REPORT_TEMPLATE_FILE,
+    DOWNLOAD_REPORT_TEMPLATE_PACKAGE, DOWNLOAD_REPORT_TEMPLATE_V3_IMAGE_RESOURCE,
+    DOWNLOAD_RETAINED_FILE, DOWNLOAD_SUPPORT_PACKAGE, Operation,
 };
 mod generated;
 mod office_save;
@@ -20,6 +20,7 @@ fn is_stored_file(operation: Operation) -> bool {
         DOWNLOAD_BUSINESS_ATTACHMENT,
         DOWNLOAD_PERSONNEL_ATTACHMENT,
         DOWNLOAD_RETAINED_FILE,
+        DOWNLOAD_PERSONAL_IMAGE,
     ]
     .contains(&operation)
         || super::oa::metadata(operation).is_some_and(|m| m["action"] == "download")
@@ -65,6 +66,9 @@ impl NativeService {
     ) -> Result<export_doc_storage::FileInfo> {
         use crate::generated_api::{DOWNLOAD_BUSINESS_ATTACHMENT, DOWNLOAD_PERSONNEL_ATTACHMENT};
         self.with_download_access(operation, token, |actor| match operation {
+            DOWNLOAD_PERSONAL_IMAGE => {
+                super::personal::images::download_info(&self.store, actor, parameters)
+            }
             DOWNLOAD_RETAINED_FILE => {
                 super::file_store::retention::download_info(&self.store, actor, parameters)
             }
@@ -126,6 +130,7 @@ impl NativeService {
             // Admit the peak working set before reading or compressing. Retain
             // the Vec's allocated capacity until the HTTP response is dropped.
             let working_mib = match operation {
+                DOWNLOAD_INFORMATION_FEED => 2,
                 #[cfg(feature = "excel")]
                 crate::generated_api::EXPORT_HS_CODE_KNOWLEDGE => 128,
                 DOWNLOAD_REPORT_TEMPLATE_PACKAGE => 128,
@@ -138,6 +143,7 @@ impl NativeService {
                 .jobs
                 .reserve_download(working_mib * 1024 * 1024, true)?;
             let output = match operation {
+                DOWNLOAD_INFORMATION_FEED => super::information::feed(self, actor)?,
                 #[cfg(feature = "excel")]
                 crate::generated_api::EXPORT_HS_CODE_KNOWLEDGE => super::tasks::FileOutput {
                     file_name: "HS知识库.zip".into(),

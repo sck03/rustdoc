@@ -103,7 +103,11 @@ fn source(response: bool) -> Schema {
     fields.push((
         "parser",
         s().default_value(json!("auto"))
-            .enumeration(Enumeration::Values(vec![json!("auto"), json!("html")]))
+            .enumeration(Enumeration::Values(vec![
+                json!("auto"),
+                json!("html"),
+                json!("json"),
+            ]))
             .description("auto 读取订阅或内置栏目，html 使用静态网页选择器"),
     ));
     for (key, description) in [
@@ -121,6 +125,24 @@ fn source(response: bool) -> Schema {
             len(256).default_value(json!("")).description(description),
         ));
     }
+    for (key, default, maximum) in [
+        ("encoding", "auto", 20),
+        ("timeZone", "", 100),
+        ("nextSelector", "", 256),
+        ("entryPointer", "", 256),
+        ("titlePointer", "/title", 256),
+        ("linkPointer", "/url", 256),
+        ("summaryPointer", "/summary", 256),
+        ("datePointer", "/date", 256),
+    ] {
+        fields.push((key, len(maximum).default_value(json!(default))));
+    }
+    fields.push((
+        "maxPages",
+        i().minimum(num("1"))
+            .maximum(num("3"))
+            .default_value(json!(1)),
+    ));
     if !response {
         return o(fields)
             .required(required)
@@ -142,7 +164,6 @@ fn preferences() -> Vec<(&'static str, Schema)> {
         ("keywords", len(300)),
         ("exclude", len(300)),
         ("market", len(100)),
-        ("digest", b()),
     ]
 }
 pub(super) fn schemas() -> Vec<(&'static str, Schema)> {
@@ -162,6 +183,35 @@ pub(super) fn schemas() -> Vec<(&'static str, Schema)> {
         ("PersonalItem", sealed(item)),
         ("PersonalSave", sealed(edit)),
         ("PersonalRemoval", sealed(revision())),
+        (
+            "PersonalCommandReceipt",
+            sealed(vec![
+                ("found", b()),
+                ("operation", s()),
+                ("id", i()),
+                ("versionNumber", i()),
+                ("digest", s()),
+            ]),
+        ),
+        (
+            "PersonalImageResult",
+            sealed(vec![("id", i()), ("versionNumber", i()), ("digest", s())]),
+        ),
+        (
+            "PersonalSummary",
+            sealed(vec![("id", i()), ("title", s()), ("updatedAt", s())]),
+        ),
+        (
+            "PersonalOverview",
+            sealed(vec![
+                ("businessDate", s()),
+                ("plannedCount", i()),
+                ("completedCount", i()),
+                ("overdueCount", i()),
+                ("reminderCount", i()),
+                ("recentNotes", a(r("PersonalSummary"))),
+            ]),
+        ),
         ("PersonalPage", schema_shapes::office_page("PersonalItem")),
         (
             "PersonalNotebook",
@@ -230,7 +280,21 @@ pub(super) fn schemas() -> Vec<(&'static str, Schema)> {
         ),
         (
             "SourcePreview",
-            sealed(vec![("titles", a(s())), ("count", i())]),
+            sealed(vec![
+                ("items", a(r("InformationSample"))),
+                ("count", i()),
+                ("rejectedCount", i()),
+                ("warnings", a(s())),
+            ]),
+        ),
+        (
+            "InformationSample",
+            sealed(vec![
+                ("title", s()),
+                ("link", s()),
+                ("summary", s()),
+                ("publishedAt", s()),
+            ]),
         ),
         ("SourceRefresh", sealed(vec![("key", len(64))])),
         (
@@ -282,12 +346,97 @@ pub(super) fn endpoints() -> Vec<Endpoint> {
         None,
         b().description("仅查询没有分类的个人记录，不能同时指定 listName"),
     ));
+    items.push(p(
+        "summary",
+        "query",
+        None,
+        b().description("列表正文仅返回前 120 字符；指定 id 的详情始终返回完整正文"),
+    ));
     let mut articles = page();
     for key in ["source", "category", "market"] {
         articles.push(p(key, "query", None, len(80)));
     }
     articles.push(p("unread", "query", None, b()));
     let mut endpoints = vec![
+        route(
+            "get",
+            "/api/information/feed",
+            "DownloadInformationFeed",
+            responses::reply(
+                "200",
+                "application/rss+xml",
+                Some(s().format("binary")),
+                &["400", "401", "403", "429", "503", "504"],
+                &[],
+            ),
+            policies::action(NEWS, "view"),
+            None,
+            None,
+        ),
+        route(
+            "get",
+            "/api/personal/overview",
+            "GetPersonalOverview",
+            responses::secured_json(r("PersonalOverview")),
+            policies::action(PERSONAL, "view"),
+            None,
+            None,
+        ),
+        route(
+            "get",
+            "/api/personal/commands/{commandKey}",
+            "GetPersonalCommandReceipt",
+            responses::secured_json(r("PersonalCommandReceipt")),
+            policies::action(PERSONAL, "view"),
+            Some(vec![p(
+                "commandKey",
+                "path",
+                Some(true),
+                len(128).min_length(8),
+            )]),
+            None,
+        ),
+        route(
+            "post",
+            "/api/personal/images",
+            "UploadPersonalImage",
+            responses::secured_json(r("PersonalImageResult")),
+            policies::rule(
+                (true, true, true),
+                policies::access("All", &[(PERSONAL, &["view", "operate"], false)]),
+            ),
+            None,
+            None,
+        )
+        .body(
+            true,
+            std::collections::BTreeMap::from([(
+                "multipart/form-data",
+                Media {
+                    schema: o(vec![("file", s().format("binary")), ("draft", len(131072))])
+                        .required(vec!["file", "draft"]),
+                },
+            )]),
+        )
+        .body_limit(6 * 1024 * 1024),
+        route(
+            "get",
+            "/api/personal/{id}/images/{digest}",
+            "DownloadPersonalImage",
+            responses::reply(
+                "200",
+                "application/octet-stream",
+                Some(s().format("binary")),
+                &["400", "401", "403", "404", "409", "429", "503", "504"],
+                &[],
+            ),
+            policies::action(PERSONAL, "view"),
+            Some(vec![
+                p("id", "path", Some(true), i().minimum(num("1"))),
+                p("digest", "path", Some(true), len(64).min_length(64)),
+            ]),
+            None,
+        ),
         route(
             "get",
             "/api/personal/notebooks",

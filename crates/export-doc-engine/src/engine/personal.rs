@@ -9,6 +9,26 @@ use export_doc_domain::business_date;
 use export_doc_storage::DeskView;
 use jiff::{Span, Timestamp, civil::Date};
 const KIND: &str = "personal";
+pub(super) mod images;
+mod overview;
+pub(super) use overview::overview;
+
+pub(super) fn receipt(
+    store: &Store,
+    actor: &Actor,
+    parameters: &[(&str, String)],
+) -> Result<Value> {
+    let key = request_values::find(parameters, "commandKey").unwrap_or("");
+    command_receipts::validate_key(key)?;
+    store.read_for(actor, GET_PERSONAL_COMMAND_RECEIPT, &[], |tx, actor| {
+        let saved = tx.command_receipt(actor.id, &actor.context, key)?
+            .filter(|r| matches!(r["command"].as_str(), Some("SavePersonalItem" | "RemovePersonalItem" | "UploadPersonalImage")));
+        Ok(json!({"found":saved.is_some(),"operation":saved.as_ref().map(|r|text(r,"command")).unwrap_or_default(),
+            "id":saved.as_ref().and_then(|r|r["result"]["id"].as_i64()).unwrap_or(0),
+            "versionNumber":saved.as_ref().and_then(|r|r["result"]["versionNumber"].as_i64()).unwrap_or(0),
+            "digest":saved.as_ref().map(|r|text(&r["result"],"digest")).unwrap_or_default()}))
+    })
+}
 
 pub(super) fn list(store: &Store, actor: &Actor, q: &[(&str, String)]) -> Result<Value> {
     let get = |k: &str| request_values::find(q, k).unwrap_or("");
@@ -96,17 +116,33 @@ pub(super) fn notebooks(store: &Store, actor: &Actor, q: &[(&str, String)]) -> R
     })
 }
 pub(super) fn write(store: &Store, actor: &Actor, op: Operation, body: &Value) -> Result<Value> {
-    validation::structure(contracts::request(op.id), body).map_err(invalid)?;
+    write_with_image(store, actor, op, body, None)
+}
+fn write_with_image(
+    store: &Store,
+    actor: &Actor,
+    op: Operation,
+    body: &Value,
+    image: Option<&images::PreparedImage>,
+) -> Result<Value> {
+    let schema = if op == UPLOAD_PERSONAL_IMAGE {
+        contracts::schema("PersonalSave")
+    } else {
+        contracts::request(op.id)
+    };
+    validation::structure(schema, body).map_err(invalid)?;
     let id = number(body, "id")?;
     let version = number(body, "expectedVersion")?;
     store.transaction_for(actor, op, &[], |tx, actor| {
         // Creation has no record ID yet; bind its request to the private account namespace.
         let mut receipt = json!({"id":if id==0{actor.id}else{id}});
-        if command_receipts::prepare(tx, actor, &mut receipt, op.id, body)? {
+        let mut receipt_body = body.clone();
+        if let Some(image) = image { receipt_body["imageDigest"] = json!(image.object.object.digest); }
+        if command_receipts::prepare(tx, actor, &mut receipt, op.id, &receipt_body)? {
             let saved = tx
                 .command_receipt(actor.id, &actor.context, &text(body, "commandKey"))?
                 .ok_or_else(|| unavailable("未能读取个人事项的操作回执。"))?;
-            return Ok(project("WorkspaceResult", saved["result"].clone()));
+            return Ok(project(if image.is_some(){"PersonalImageResult"}else{"WorkspaceResult"},saved["result"].clone()));
         }
         let previous = if id != 0 {
             let old = tx
@@ -119,12 +155,21 @@ pub(super) fn write(store: &Store, actor: &Actor, op: Operation, body: &Value) -
             Value::Null
         };
         let reply = if op == REMOVE_PERSONAL_ITEM {
+            tx.delete_blobs(id)?;
             if id == 0 || !tx.delete(KIND, id, version)? {
                 return Err(error::concurrency("事项已变更，请刷新后核对。"));
             }
             result(id, version)
         } else {
             let mut row = project("PersonalItem", body.clone());
+            if let Some(image) = image {
+                let marker = format!("personal-image:pending:{}", text(body, "commandKey"));
+                let content = text(&row, "body");
+                if row["itemType"] != "note" || !content.contains(&marker) {
+                    return Err(invalid("图片上传须包含笔记中的插入位置，请重新添加图片。"));
+                }
+                row["body"] = json!(content.replace(&marker, &format!("personal-image:{}", image.object.object.digest)));
+            }
             let origin = text(body, "origin");
             if !origin.is_empty() {
                 verify_origin(tx, actor, body, &previous)?;
@@ -132,6 +177,7 @@ pub(super) fn write(store: &Store, actor: &Actor, op: Operation, body: &Value) -
                 row["originContext"] = json!("");
             }
             let dates = normalize(&mut row, &previous, &store.clock)?;
+            images::validate_references(tx, id, &row, image)?;
             if row["completed"] == true
                 && previous["completed"] != true
                 && !text(&row, "repeat").is_empty()
@@ -143,7 +189,13 @@ pub(super) fn write(store: &Store, actor: &Actor, op: Operation, body: &Value) -
                 // Reopening history must not fork another recurrence chain.
                 row["repeat"] = json!("");
             }
-            save(tx, KIND, None, actor.id, id, version, row)?
+            let reply = save(tx, KIND, None, actor.id, id, version, row.clone())?;
+            let saved_id = number(&reply, "id")?;
+            if let Some(image) = image { image.publish(tx, saved_id)?; }
+            images::prune(tx, saved_id, &row)?;
+            if let Some(image) = image {
+                json!({"id":saved_id,"versionNumber":reply["versionNumber"],"digest":image.object.object.digest})
+            } else { reply }
         };
         tx.put_command_receipt(&receipt[command_receipts::FIELD], &reply)?;
         Ok(reply)
@@ -261,7 +313,13 @@ fn normalize(
     };
     let (start, end, alarm) = (instant("startAt")?, instant("endAt")?, instant("remindAt")?);
     if let Some(at) = start {
-        due = clock.at(at).map_err(invalid)?.today.to_string();
+        let actual = clock.at(at).map_err(invalid)?.today.to_string();
+        if !due.is_empty() && due != actual {
+            return Err(invalid(
+                "日期与开始时刻不一致，请调整日期对应的开始、结束时刻后保存。",
+            ));
+        }
+        due = actual;
         last = due.clone();
         row["startAt"] = json!(format!("{at:.9}"));
     }

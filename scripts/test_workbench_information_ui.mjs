@@ -4,6 +4,7 @@ import path from "node:path";
 import { randomUUID } from "node:crypto";
 import { newPersonal } from "../apps/export-doc-web/src/features/personal/personalModel.ts";
 import { withOfficeUi } from "./lib/native-office-ui.mjs";
+import { exerciseWorkbenchRefinement } from "./lib/workbench-refinement-ui.mjs";
 
 await withOfficeUi("workbench-information-ui", async ({url,invoke,openPage,output,require}) => {
   const login=await invoke("Login",{username:"oa-review",password:"Review-2026-Test"});
@@ -163,9 +164,12 @@ await withOfficeUi("workbench-information-ui", async ({url,invoke,openPage,outpu
   const readPage=await openPage("personal-readonly","Readonly-2026-Test");assert.equal(await readPage.getByRole("button",{name:"新建安排",exact:true}).count(),0);
   await readPage.goto(`${url}/#/information?view=sources`);await readPage.getByText("当前身份没有来源管理权限",{exact:true}).waitFor();
   await page.goto(`${url}/#/workbench?view=notes&id=${note.id}`);await page.getByRole("button",{name:"删除笔记",exact:true}).click();
+  const removed=page.waitForResponse(response=>new URL(response.url()).pathname==="/api/personal/remove");
   await page.getByRole("dialog",{name:"删除笔记",exact:true}).getByRole("button",{name:"删除",exact:true}).click();
+  const removal=await removed;assert(removal.ok(),await removal.text());
   await page.getByRole("dialog").waitFor({state:"hidden"});
   assert.equal((await invoke("ListPersonalItems",undefined,{view:"all",id:note.id},token)).totalCount,0);
   await page.goto(`${url}/#/workbench?view=today&id=invalid`);await page.getByText("事项编号无效",{exact:true}).waitFor();
+  await exerciseWorkbenchRefinement({url,invoke,openPage,output,require});
   console.log("Personal planner, month/week/day calendar, Markdown safety, checkbox geometry, private ownership, permissions, save continuation and responsive reader passed.");
 });

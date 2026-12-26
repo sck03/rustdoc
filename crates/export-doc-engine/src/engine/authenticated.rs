@@ -21,6 +21,8 @@ impl NativeService {
             return result;
         }
         match operation {
+            GET_PERSONAL_COMMAND_RECEIPT => personal::receipt(&self.store, actor, parameters),
+            GET_PERSONAL_OVERVIEW => personal::overview(&self.store, actor),
             LIST_PERSONAL_NOTEBOOKS => personal::notebooks(&self.store, actor, query),
             LIST_PERSONAL_ITEMS => personal::list(&self.store, actor, query),
             SAVE_PERSONAL_ITEM | REMOVE_PERSONAL_ITEM => {

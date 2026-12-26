@@ -12,7 +12,7 @@ postgres = ["export-doc-storage/postgres"]
 excel = ["dep:export-doc-excel"]
 invoice-transfer = []
 exchange-rates = ["dep:export-doc-exchange"]
-information = ["dep:feed-rs", "dep:scraper"]
+information = ["dep:feed-rs", "dep:scraper", "dep:encoding_rs"]
 hs-remote = ["dep:export-doc-hs"]
 mail = ["dep:export-doc-mail"]
 ocr = []
@@ -22,6 +22,7 @@ s3-storage = ["dep:aws-sigv4", "dep:aws-credential-types"]
 s3-backup = ["s3-storage"]
 
 [dependencies]
+encoding_rs = { workspace = true, optional = true }
 feed-rs = { workspace = true, optional = true }
 scraper = { workspace = true, optional = true }
 export-doc-single-window = { path = "../export-doc-single-window", optional = true }

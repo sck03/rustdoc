@@ -35,6 +35,7 @@ impl Scheduler {
             "exportdoc-workflow-schedule",
             |s| &s.workflow_scheduler,
             |s| oa::runtime::tick(s, jiff::Timestamp::now()),
+            Duration::from_secs(60),
         )
     }
     #[cfg(feature = "information")]
@@ -44,6 +45,7 @@ impl Scheduler {
             "exportdoc-information",
             |s| &s.information_scheduler,
             crate::engine::information::tick,
+            Duration::from_secs(15),
         )
     }
     fn start(
@@ -51,6 +53,7 @@ impl Scheduler {
         name: &'static str,
         scheduler: fn(&NativeService) -> &Self,
         tick: fn(&NativeService) -> Result<()>,
+        interval: Duration,
     ) -> Result<()> {
         let weak: Weak<NativeService> = Arc::downgrade(service);
         let signal = Arc::new((Mutex::new(Control::default()), Condvar::new()));
@@ -84,7 +87,7 @@ impl Scheduler {
                         }
                     }
                     drop(service);
-                    if wait_for_stop(&stop, Duration::from_secs(60)) {
+                    if wait_for_stop(&stop, interval) {
                         break;
                     }
                 }

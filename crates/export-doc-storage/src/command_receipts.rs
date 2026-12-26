@@ -58,7 +58,10 @@ pub(crate) fn put(db: &(impl Adapter + ?Sized), receipt: &Value, result: &Value)
         p("targetId", true)?,
         p("requestDigest", false)?,
     ];
-    let summary = serde_json::json!({"id":result["id"],"versionNumber":result["versionNumber"],"status":result["status"],"submissionNumber":result["submissionNumber"],"companyScope":result["companyScope"]});
+    let mut summary = serde_json::json!({"id":result["id"],"versionNumber":result["versionNumber"],"status":result["status"],"submissionNumber":result["submissionNumber"],"companyScope":result["companyScope"]});
+    if let Some(digest) = result.get("digest") {
+        summary["digest"] = digest.clone();
+    }
     let result = sql::bind(&mut values, serde_json::to_string(&summary)?, pg);
     let time = sql::bind(
         &mut values,

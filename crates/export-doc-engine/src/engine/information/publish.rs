@@ -2,30 +2,46 @@
 use super::*;
 use sha2::{Digest, Sha256};
 
-fn identity(source: &Value, entry: &Value) -> String {
-    let url = url::Url::parse(&text(source, "url")).expect("validated source");
-    let guid = text(entry, "guid");
-    let namespace = if source["format"] == "MOFCOM" {
-        "mofcom".to_owned()
-    } else if source["format"] == "SINGLEWINDOW" && !guid.is_empty() {
-        "singlewindow".to_owned()
-    } else if source["format"] == "RSS"
-        && url.host_str() == Some("open.chwang.com")
-        && !guid.is_empty()
-    {
-        "chwang".to_owned()
-    } else {
-        url.to_string()
-    };
-    let value = if guid.is_empty() {
-        text(entry, "link")
-    } else {
-        guid
-    };
-    Sha256::digest(format!("{namespace}\n{value}"))
+fn identity(entry: &Value) -> String {
+    Sha256::digest(text(entry, "link"))
         .iter()
         .map(|b| format!("{b:02x}"))
         .collect()
+}
+fn official(link: &str) -> bool {
+    url::Url::parse(link)
+        .ok()
+        .and_then(|url| url.host_str().map(str::to_owned))
+        .is_some_and(|host| {
+            host.ends_with(".gov.cn")
+                || host == "www.singlewindow.cn"
+                || host == "www.gov.uk"
+                || matches!(
+                    host.as_str(),
+                    "www.wto.org" | "ec.europa.eu" | "www.federalreserve.gov" | "www.ecb.europa.eu"
+                )
+        })
+}
+fn source_metadata(row: &mut Value, source: &Value, old: Option<&Value>) -> Result<()> {
+    for (field, key) in [("sourceKeys", "key"), ("categories", "category")] {
+        let mut values: Vec<String> = match old {
+            Some(previous) => serde_json::from_value(previous[field].clone())
+                .map_err(|_| unavailable(format!("资讯的 {field} 集合损坏，请核对存储完整性。")))?,
+            None => vec![],
+        };
+        let value = text(source, key);
+        if !values.contains(&value) {
+            values.push(value);
+        }
+        row[field] = json!(values);
+    }
+    row["source"] = old
+        .map(|value| value["source"].clone())
+        .unwrap_or_else(|| source["name"].clone());
+    row["category"] = old
+        .map(|value| value["category"].clone())
+        .unwrap_or_else(|| source["category"].clone());
+    Ok(())
 }
 
 fn validate(body: &Value) -> Result<Value> {
@@ -49,8 +65,32 @@ fn validate(body: &Value) -> Result<Value> {
             "HTML"
         }
         Some("auto") => automatic_format(&url),
-        _ => return Err(invalid("请选择自动识别或静态网页解析方式。")),
+        Some("json") => "JSON",
+        _ => return Err(invalid("请选择自动识别、静态网页或公开 JSON 解析方式。")),
     };
+    if !text(&row, "timeZone").is_empty() {
+        jiff::tz::TimeZone::get(&text(&row, "timeZone"))
+            .map_err(|_| invalid("来源时区无效，请使用 IANA 时区名称。"))?;
+    }
+    let encoding = text(&row, "encoding");
+    if !encoding.is_empty()
+        && encoding != "auto"
+        && encoding_rs::Encoding::for_label(encoding.as_bytes()).is_none()
+    {
+        return Err(invalid("来源编码无效，请选择实际网页编码。"));
+    }
+    for key in [
+        "entryPointer",
+        "titlePointer",
+        "linkPointer",
+        "summaryPointer",
+        "datePointer",
+    ] {
+        let value = text(&row, key);
+        if !value.is_empty() && !value.starts_with('/') {
+            return Err(invalid(format!("{key} 须为空或以 / 开头的 JSON Pointer。")));
+        }
+    }
     if format == "MANUAL" && row["enabled"] == true {
         return Err(invalid(
             "此官方栏目尚不支持自动采集，请关闭定时采集并手工登记原文。",
@@ -89,6 +129,7 @@ pub(super) fn manage(
                 "etag",
                 "modified",
                 "snapshot",
+                "fetchUrl",
             ] {
                 row[field] = previous
                     .as_ref()
@@ -108,6 +149,7 @@ pub(super) fn manage(
                 ["url", "format"]
                     .into_iter()
                     .chain(SELECTORS)
+                    .chain(RULE_FIELDS.iter().copied())
                     .any(|key| text(p, key) != text(&row, key))
             }) {
                 for field in [
@@ -117,6 +159,7 @@ pub(super) fn manage(
                     "successAt",
                     "checkedAt",
                     "error",
+                    "fetchUrl",
                 ] {
                     row[field] = json!("");
                 }
@@ -151,8 +194,8 @@ pub(super) fn manage(
         })?
     };
     if op == PREVIEW_INFORMATION_SOURCE {
-        let batch = fetch::load(&source, &mut 3600)?;
-        return Ok(preview(&batch.entries));
+        let batch = fetch::load(&source, &mut 3600, svc.clock.time_zone())?;
+        return Ok(preview(&batch.entries, &batch.warnings, batch.rejected));
     }
     if source["enabled"] != true {
         return Err(invalid("该来源已停用，请先启用后刷新。"));
@@ -189,19 +232,21 @@ fn manual(svc: &NativeService, actor: &Actor, body: &Value) -> Result<Value> {
     };
     svc.store.transaction_for(actor,SAVE_MANUAL_INFORMATION,&[],|tx,_|{
         let source=sources(tx)?.into_iter().find(|s|s["key"]==body["sourceKey"]).ok_or_else(||invalid("请选择已登记的资讯来源。"))?;
-        let key=format!("manual:{}",super::super::media::digest(link.as_str().as_bytes()));
+        let key=identity(&json!({"link":link.as_str()}));
         if let Some(existing)=tx.find_identity("article",&key)?{
             if existing["title"]!=title||existing["summary"]!=body["summary"]{return Err(error(409,"此原文已登记且内容不同，请先查阅现有资讯并核对原文。"))}
-            return Ok(result(number(&existing,"id")?,number(&existing,"versionNumber")?))
+            let mut row=existing.clone();source_metadata(&mut row,&source,Some(&existing))?;
+            if row==existing{return Ok(result(number(&existing,"id")?,number(&existing,"versionNumber")?))}
+            return save(tx,"article",Some(&key),0,number(&existing,"id")?,number(&existing,"versionNumber")?,row)
         }
-        let official=link.host_str().is_some_and(|host|host.ends_with(".gov.cn")||host=="www.singlewindow.cn");
+        let official=official(link.as_str());
         let row=json!({"title":title,"summary":body["summary"],"link":link.as_str(),"source":source["name"],"category":source["category"],"categories":[source["category"]],"sourceKeys":[source["key"]],"publishedAt":date,"fetchedAt":format!("{now:.9}"),"sortAt":sort_at,"official":official,"corrected":false,"read":false,"favorite":false,"search":format!("{} {} {}",title,text(body,"summary"),text(&source,"name"))});
         upsert(tx,"article",&key,0,0,row)
     })
 }
 
-fn preview(entries: &[Value]) -> Value {
-    json!({"titles":entries.iter().take(10).map(|v|text(v,"title")).collect::<Vec<_>>(),"count":entries.len()})
+fn preview(entries: &[Value], warnings: &[String], rejected: usize) -> Value {
+    json!({"items":entries.iter().take(10).map(|v|project("InformationSample",v.clone())).collect::<Vec<_>>(),"count":entries.len(),"warnings":warnings,"rejectedCount":rejected})
 }
 
 fn collect(
@@ -214,7 +259,7 @@ fn collect(
     } else {
         3600
     };
-    let fetched = fetch::load(source, &mut retry);
+    let fetched = fetch::load(source, &mut retry, svc.clock.time_zone());
     crate::operation::check()?;
     let now = svc.clock.now().map_err(unavailable)?.utc_now;
     let publish = |tx: &Connection| -> Result<Value> {
@@ -234,43 +279,20 @@ fn collect(
         match &fetched {
             Ok(batch) => {
                 let mut keys = vec![];
+                let ids = batch.entries.iter().map(identity).collect::<Vec<_>>();
+                let existing = tx
+                    .records_by_identities("article", &ids, &[])?
+                    .into_iter()
+                    .map(|row| (identity(&row), row))
+                    .collect::<std::collections::BTreeMap<_, _>>();
                 for entry in &batch.entries {
                     crate::operation::check()?;
-                    let id = identity(source, entry);
+                    let id = identity(entry);
                     keys.push(id.clone());
-                    let old = tx.find_identity("article", &id)?;
+                    let old = existing.get(&id);
                     let mut row = entry.clone();
-                    let mut source_keys: Vec<String> = old
-                        .as_ref()
-                        .and_then(|v| serde_json::from_value(v["sourceKeys"].clone()).ok())
-                        .unwrap_or_default();
-                    if !source_keys.contains(&key) {
-                        source_keys.push(key.clone());
-                    }
-                    row["sourceKeys"] = json!(source_keys);
-                    let mut categories: Vec<String> = old
-                        .as_ref()
-                        .and_then(|v| serde_json::from_value(v["categories"].clone()).ok())
-                        .unwrap_or_default();
-                    let category = text(source, "category");
-                    if !categories.contains(&category) {
-                        categories.push(category);
-                    }
-                    row["categories"] = json!(categories);
-                    row["source"] = old
-                        .as_ref()
-                        .map(|v| v["source"].clone())
-                        .unwrap_or(source["name"].clone());
-                    row["category"] = old
-                        .as_ref()
-                        .map(|v| v["category"].clone())
-                        .unwrap_or(source["category"].clone());
-                    row["official"] = json!(
-                        matches!(
-                            text(source, "format").as_str(),
-                            "MOFCOM" | "SINGLEWINDOW" | "MANUAL"
-                        ) || old.as_ref().is_some_and(|v| v["official"] == true)
-                    );
+                    source_metadata(&mut row, source, old)?;
+                    row["official"] = json!(official(&text(&row, "link")));
                     row["corrected"] = json!(old.as_ref().is_some_and(|v| v["corrected"] == true
                         || v["title"] != row["title"]
                         || v["summary"] != row["summary"]));
@@ -304,11 +326,31 @@ fn collect(
                         text(&row, "summary"),
                         text(&row, "source")
                     ));
-                    upsert(
+                    if old.as_ref().is_some_and(|old| {
+                        [
+                            "title",
+                            "summary",
+                            "link",
+                            "publishedAt",
+                            "sourceKeys",
+                            "categories",
+                            "official",
+                            "corrected",
+                            "sortAt",
+                            "source",
+                            "category",
+                        ]
+                        .iter()
+                        .all(|key| old[*key] == row[*key])
+                    }) {
+                        continue;
+                    }
+                    save(
                         tx,
                         "article",
-                        &id,
+                        Some(&id),
                         0,
+                        old.as_ref().and_then(|v| v["id"].as_i64()).unwrap_or(0),
                         old.as_ref()
                             .map(|v| number(v, "versionNumber"))
                             .transpose()?
@@ -318,14 +360,19 @@ fn collect(
                 }
                 let previous: Vec<String> =
                     serde_json::from_value(current["snapshot"].clone()).unwrap_or_default();
-                current["error"] = json!(if !batch.unchanged
+                let gap = if !batch.unchanged
                     && !previous.is_empty()
                     && !keys.iter().any(|k| previous.contains(k))
                 {
                     "本轮与上次条目没有重合，离线期间可能遗漏，请核对官方栏目。"
                 } else {
                     ""
-                });
+                };
+                let mut issues = batch.warnings.clone();
+                if !gap.is_empty() {
+                    issues.push(gap.into());
+                }
+                current["error"] = json!(issues.join("；"));
                 if !batch.unchanged {
                     current["snapshot"] = json!(keys);
                     current["count"] = json!(batch.entries.len());
@@ -333,6 +380,7 @@ fn collect(
                 current["successAt"] = json!(format!("{now:.9}"));
                 current["etag"] = json!(batch.etag);
                 current["modified"] = json!(batch.modified);
+                current["fetchUrl"] = json!(batch.resolved_url);
             }
             Err(cause) => {
                 current["error"] = json!(cause.message);
@@ -348,8 +396,8 @@ fn collect(
         )?;
         Ok(fetched
             .as_ref()
-            .map(|b| preview(&b.entries))
-            .unwrap_or_else(|_| preview(&[])))
+            .map(|b| preview(&b.entries, &b.warnings, b.rejected))
+            .unwrap_or_else(|_| preview(&[], &[], 0)))
     };
     let reply = if let Some((actor, op)) = caller {
         svc.store
@@ -378,9 +426,13 @@ pub(super) fn tick(svc: &NativeService) -> Result<()> {
     let mut rows = svc.store.read(sources)?;
     rows.retain(|v| v["enabled"] == true && text(v, "nextCheck") <= now);
     rows.sort_by_key(|v| (text(v, "nextCheck"), text(v, "key")));
-    if let Some(source) = rows.first() {
+    let started = std::time::Instant::now();
+    for source in rows.iter().take(4) {
         // Network failures are persisted on the source; publication/storage failures propagate.
         let _ = collect(svc, source, None)?;
+        if started.elapsed() >= std::time::Duration::from_secs(8) {
+            break;
+        }
     }
     Ok(())
 }

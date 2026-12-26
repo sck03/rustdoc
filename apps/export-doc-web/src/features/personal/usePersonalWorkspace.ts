@@ -10,6 +10,8 @@ import { isAbortError } from "../../ui/useAbortableOperation.ts";
 import { readApiError } from "../../ui/formUtils.ts";
 import { personalDraft, positiveId, readPersonalView } from "./personalModel.ts";
 import { usePersonalItems } from "./usePersonalItems.ts";
+import { requiresReceipt } from "../../api/errorRecovery.ts";
+import { readPersonalReceipt } from "./personalCommands.ts";
 
 export function usePersonalWorkspace(client:ExportDocManagerApiClient,user:ApiUserDto) {
   const {params,update}=useRouteQuery();
@@ -39,9 +41,11 @@ export function usePersonalWorkspace(client:ExportDocManagerApiClient,user:ApiUs
         checkCurrent();if(!accepted)return;
       }
       const commandKey=crypto.randomUUID();
+      try {
       if(action==="delete")await client.removePersonalItem({body:{id:item.id,expectedVersion:item.versionNumber,commandKey}},{signal});
       else await client.savePersonalItem({body:{...personalDraft(item),commandKey,
         ...(action==="complete"?{completed:!item.completed}:action==="acknowledge"?{remindAt:""}:{remindAt:new Date(Date.now()+3600_000).toISOString()})}},{signal});
+      } catch(cause) {if(!requiresReceipt(cause))throw cause;await readPersonalReceipt(client,action==="delete"?"RemovePersonalItem":"SavePersonalItem",commandKey,signal);}
       checkCurrent();void queryClient.invalidateQueries({queryKey:["personal"]});
     });}catch(e){if(!isAbortError(e))setError(readApiError(e));}
   }

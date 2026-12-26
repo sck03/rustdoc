@@ -109,3 +109,9 @@
   .notebook-entry { min-height: var(--edm-touch-target); }
   .note-switch [data-ui="button"] { min-height: var(--edm-touch-target); }
 }
+.note-image { display:block; min-height:var(--edm-control-height); margin-block:var(--edm-space-3); overflow-wrap:anywhere; color:var(--edm-text-secondary); }
+.note-image img { display:block; max-width:100%; max-height:70vh; width:auto; height:auto; object-fit:contain; border-radius:var(--edm-radius-md); }
+.note-outline { display:flex; flex-direction:column; align-items:flex-start; gap:var(--edm-space-1); }
+.note-outline button { text-align:left; overflow-wrap:anywhere; }
+.note-outline [data-level="2"] { margin-left:var(--edm-space-3); }
+.note-outline [data-level="3"],.note-outline [data-level="4"],.note-outline [data-level="5"],.note-outline [data-level="6"] { margin-left:var(--edm-space-5); }

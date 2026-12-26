@@ -50,6 +50,11 @@ pub(crate) fn response_schema_bytes(operation: &str, schema: &str) -> usize {
         | "ApiDownloadTicket"
         | "ApiLogoutResponse"
         | "ApiCrmCustomerBatchStatusResult" => 64 * 1024,
+        "PersonalCommandReceipt"
+        | "PersonalImageResult"
+        | "PersonalOverview"
+        | "WorkspaceResult"
+        | "SourcePreview" => 64 * 1024,
         "ApiSupplierAssessmentAnalyticsDto" => 1024 * 1024,
         // Text extraction is capped at 500k characters, including JSON escaping.
         "ApiLetterOfCreditImportResponse" => 4 * 1024 * 1024,

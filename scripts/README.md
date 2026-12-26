@@ -1,5 +1,7 @@
 # 脚本使用说明
 
+2026-12-26：`test:workbench-information-ui` 增加响应丢失后续编不重复、PNG 图片上传/预览/本人下载/移除、精确日期移动、日程类型切换、子任务、订阅提交锁及 RSS 输出。仍使用同一隔离 HTTP 夹具；先以统一仓库 `CARGO_HOME` 构建当前 Web 和 `cargo build --locked -p export-doc-server --example office_review --no-default-features --features information`。`test-native-postgres.ps1 -Scope Workbench` 与 SQLite 复用私人图片、摘要查询和回执合同，只复测受影响范围。日历/Markdown 分包须核对首屏静态依赖。清理前按精确计划检查进程、链接、Git 和保留摘要，不能直接执行默认全 target 清理。
+
 2026-12-24：`test:workbench-information-ui` 验证真实 React/HTTP 的个人事项、续编、日程、笔记与资讯转任务、只读拒绝及阅读状态隔离。先以仓库 `CARGO_HOME` 串行构建 `cargo build --locked -p export-doc-server --example office_review` 和 Web；与 Cargo 并行运行时通过 `EXPORTDOC_OFFICE_REVIEW_BINARY` 指定 `.codex-runtime` 内的独立程序副本。该专项已进入手动 native-full-validation，不扩大普通 Chromium 回归组。`test-native-postgres.ps1 -Scope Workbench -PostgresBin <PostgreSQL18/bin>` 在独立库验证同一私有工作台合同与 Storage 筛选/回收；`cargo test --locked -p export-doc-storage --test workbench_performance -- --ignored --nocapture` 单独测量 1,000/10,000/50,000 条个人事项，结果不代替功能门禁。
 
 2026-12-17：`npm --prefix apps/export-doc-web run test:invoice-editing` 增加同名档案复制、CRM 跨页版本、撤权与筛选取消、唛头迟到响应回归，已纳入四组 Chromium 门禁。`business_service` 和真实 PostgreSQL `team_service` 共用同名资料及批量回滚合同；同批 Cargo 操作统一使用 `.codex-runtime/cargo-home` 并串行执行。完整实现、门禁与清理见[本批记录](../docs/archive/2026-12/2026-12-17档案发票一致性与重构验收.md)。

@@ -1,4 +1,4 @@
-//! Public UTF-8 list pages use the same bounded publication pipeline as RSS/Atom.
+//! Scoped static lists share decoding, date normalization and bounded publication.
 use super::*;
 use scraper::{ElementRef, Html, Selector};
 use url::Url;
@@ -9,6 +9,115 @@ pub(super) struct Selectors {
     link: Selector,
     summary: Option<Selector>,
     date: Option<Selector>,
+    next: Option<Selector>,
+}
+pub(super) struct Extraction {
+    pub entries: Vec<Value>,
+    pub warnings: Vec<String>,
+    pub rejected: usize,
+    pub next: Option<Url>,
+}
+fn select<'a>(item: ElementRef<'a>, selector: &Selector) -> Option<ElementRef<'a>> {
+    if selector.matches(&item) {
+        Some(item)
+    } else {
+        item.select(selector).next()
+    }
+}
+pub(super) fn discover_feed(content: &str, base: &Url) -> Result<Option<Url>> {
+    let document = Html::parse_document(content);
+    let selector = Selector::parse("link[rel~='alternate'][href]").expect("fixed selector");
+    let href = document
+        .select(&selector)
+        .find(|el| {
+            matches!(
+                el.attr("type"),
+                Some("application/rss+xml" | "application/atom+xml" | "application/feed+json")
+            )
+        })
+        .and_then(|el| el.attr("href"));
+    href.map(|href| {
+        base.join(href)
+            .map_err(|_| unavailable("网页声明的订阅链接无效。"))
+    })
+    .transpose()?
+    .map(|url| fetch::address(url.as_str()))
+    .transpose()
+}
+pub(super) fn structured(
+    content: &str,
+    base: &Url,
+    zone: &jiff::tz::TimeZone,
+) -> Result<Option<Vec<Value>>> {
+    fn collect(
+        value: &Value,
+        base: &Url,
+        zone: &jiff::tz::TimeZone,
+        depth: usize,
+        out: &mut Vec<Value>,
+    ) {
+        if depth > 6 || out.len() >= 200 {
+            return;
+        }
+        if let Some(array) = value.as_array() {
+            for item in array {
+                collect(item, base, zone, depth + 1, out);
+            }
+            return;
+        }
+        let Some(object) = value.as_object() else {
+            return;
+        };
+        let types = &value["@type"];
+        let article = types
+            .as_str()
+            .is_some_and(|t| matches!(t, "Article" | "NewsArticle" | "BlogPosting" | "Report"))
+            || types.as_array().is_some_and(|a| {
+                a.iter().any(|t| {
+                    matches!(
+                        t.as_str(),
+                        Some("Article" | "NewsArticle" | "BlogPosting" | "Report")
+                    )
+                })
+            });
+        if article {
+            let title = value["headline"]
+                .as_str()
+                .or(value["name"].as_str())
+                .unwrap_or("")
+                .trim();
+            let link = value["url"]
+                .as_str()
+                .or(value["mainEntityOfPage"]["@id"].as_str())
+                .unwrap_or(base.as_str());
+            if !title.is_empty() {
+                if let Some(link) = base
+                    .join(link)
+                    .ok()
+                    .and_then(|u| fetch::article_address(u.as_str()).ok())
+                {
+                    out.push(json!({"title":title.chars().take(240).collect::<String>(),"link":link.as_str(),
+                    "summary":text(value,"description").chars().take(600).collect::<String>(),
+                    "publishedAt":content::publication(&text(value,"datePublished"),zone).unwrap_or_default()}));
+                }
+            }
+        }
+        for child in object.values().filter(|v| v.is_object() || v.is_array()) {
+            collect(child, base, zone, depth + 1, out);
+        }
+    }
+    let document = Html::parse_document(content);
+    let selector = Selector::parse("script[type='application/ld+json']").expect("fixed selector");
+    let mut entries = vec![];
+    for script in document.select(&selector).take(20) {
+        crate::operation::check()?;
+        if let Ok(value) = serde_json::from_str::<Value>(&script.text().collect::<String>()) {
+            collect(&value, base, zone, 0, &mut entries);
+        }
+    }
+    let mut links = std::collections::HashSet::new();
+    entries.retain(|v| links.insert(text(v, "link")));
+    Ok((!entries.is_empty()).then_some(entries))
 }
 
 impl Selectors {
@@ -32,58 +141,80 @@ impl Selectors {
             link: required("linkSelector", "原文链接")?,
             summary: optional("summarySelector", "摘要")?,
             date: optional("dateSelector", "日期")?,
+            next: optional("nextSelector", "下一页")?,
         })
     }
 
-    pub(super) fn entries(&self, bytes: &[u8], base: &Url) -> Result<Vec<Value>> {
-        let content = std::str::from_utf8(bytes)
-            .map_err(|_| unavailable("网页不是 UTF-8 内容，请选择 UTF-8 栏目或原生订阅。"))?;
+    pub(super) fn extract(
+        &self,
+        content: &str,
+        base: &Url,
+        zone: &jiff::tz::TimeZone,
+    ) -> Result<Extraction> {
         let document = Html::parse_document(content);
+        let base_selector = Selector::parse("base[href]").expect("fixed selector");
+        let resolved = document
+            .select(&base_selector)
+            .next()
+            .and_then(|el| el.attr("href"))
+            .and_then(|href| base.join(href).ok())
+            .and_then(|u| fetch::address(u.as_str()).ok())
+            .unwrap_or_else(|| base.clone());
+        let base = &resolved;
         let mut entries = vec![];
         let mut links = std::collections::HashSet::new();
+        let mut warnings = vec![];
+        let mut rejected = 0;
         for (index, item) in document.select(&self.entry).take(200).enumerate() {
             crate::operation::check()?;
             let position = index + 1;
-            let title = item
-                .select(&self.title)
-                .next()
+            let title = select(item, &self.title)
                 .map(|el| fetch::plain_text(el, 240))
-                .filter(|s| !s.is_empty())
-                .ok_or_else(|| {
-                    unavailable(format!("网页第 {position} 条缺少标题，请核对标题选择器。"))
-                })?;
-            let link = item
-                .select(&self.link)
-                .next()
+                .filter(|s| !s.is_empty());
+            let link = select(item, &self.link)
                 .and_then(|el| el.attr("href"))
                 .map(str::trim)
                 .filter(|href| !href.is_empty() && *href != "#")
                 .and_then(|href| base.join(href).ok())
                 .filter(|url| url != base)
-                .and_then(|url| fetch::article_address(url.as_str()).ok())
-                .ok_or_else(|| {
-                    unavailable(format!(
-                        "网页第 {position} 条未找到公开 HTTPS 原文，请检查链接选择器和 href。"
-                    ))
-                })?;
+                .and_then(|url| fetch::article_address(url.as_str()).ok());
+            let (Some(title), Some(link)) = (title, link) else {
+                rejected += 1;
+                if warnings.len() < 10 {
+                    warnings.push(format!(
+                        "第 {position} 条缺少标题或公开 HTTPS 链接，请核对选择器。"
+                    ));
+                }
+                continue;
+            };
             if !links.insert(link.clone()) {
                 continue;
             }
             let summary = self
                 .summary
                 .as_ref()
-                .and_then(|s| item.select(s).next())
+                .and_then(|s| select(item, s))
                 .map(|el| fetch::plain_text(el, 600))
                 .unwrap_or_default();
             let published = self
                 .date
                 .as_ref()
-                .and_then(|s| item.select(s).next())
-                .map(|el| publication_date(el, position))
-                .transpose()?
+                .and_then(|s| select(item, s))
+                .map(|el| {
+                    let value = el
+                        .attr("datetime")
+                        .map(str::to_owned)
+                        .unwrap_or_else(|| fetch::plain_text(el, 100));
+                    content::publication(&value, zone).unwrap_or_else(|error| {
+                        if warnings.len() < 10 {
+                            warnings.push(format!("第 {position} 条：{}", error.message));
+                        }
+                        String::new()
+                    })
+                })
                 .unwrap_or_default();
             entries.push(json!({
-                "guid":"","title":title,"link":link.as_str(),"summary":summary,"publishedAt":published
+                "title":title,"link":link.as_str(),"summary":summary,"publishedAt":published
             }));
         }
         if entries.is_empty() {
@@ -91,23 +222,22 @@ impl Selectors {
                 "网页没有匹配文章，请检查条目选择器；仅由 JavaScript 生成的内容需单独适配。",
             ));
         }
-        Ok(entries)
+        let next = self
+            .next
+            .as_ref()
+            .and_then(|s| document.select(s).next())
+            .and_then(|el| el.attr("href"))
+            .and_then(|href| base.join(href).ok())
+            .filter(|url| url != base)
+            .map(|url| fetch::address(url.as_str()))
+            .transpose()?;
+        Ok(Extraction {
+            entries,
+            warnings,
+            rejected,
+            next,
+        })
     }
-}
-
-fn publication_date(element: ElementRef<'_>, position: usize) -> Result<String> {
-    let value = element
-        .attr("datetime")
-        .map(|s| s.trim().to_owned())
-        .unwrap_or_else(|| fetch::plain_text(element, 41));
-    if export_doc_domain::business_date::parse(&value).is_ok() {
-        return Ok(value);
-    }
-    export_doc_contracts::timestamp::parse(&value)
-        .map(|timestamp| format!("{timestamp:.9}"))
-        .map_err(|_| unavailable(format!(
-            "网页第 {position} 条日期无效，请选取 YYYY-MM-DD 或带时区的 RFC 3339 时间，或清空日期选择器。"
-        )))
 }
 
 #[cfg(test)]
@@ -122,10 +252,13 @@ mod tests {
     }
 
     fn entries(page: &str) -> Result<Vec<Value>> {
-        Selectors::parse(&rules())?.entries(
-            page.as_bytes(),
-            &Url::parse("https://example.com/news/").unwrap(),
-        )
+        Selectors::parse(&rules())?
+            .extract(
+                page,
+                &Url::parse("https://example.com/news/").unwrap(),
+                &jiff::tz::TimeZone::UTC,
+            )
+            .map(|result| result.entries)
     }
 
     #[test]
@@ -176,9 +309,22 @@ mod tests {
                 .is_err()
             );
         }
-        assert!(
-            entries("<article><h2>X</h2><a href='/b'>X</a><time>2026-02-29</time></article>")
-                .is_err()
-        );
+        let partial=Selectors::parse(&rules()).unwrap().extract("<article><h2>X</h2><a href='/b'>X</a><time>2026-02-29</time></article><article><h2>Missing link</h2></article>",&Url::parse("https://example.com/news/").unwrap(),&jiff::tz::TimeZone::UTC).unwrap();
+        assert_eq!(partial.entries.len(), 1);
+        assert_eq!(partial.rejected, 1);
+        assert_eq!(partial.warnings.len(), 2);
+    }
+    #[test]
+    fn matches_link_containers_and_document_base() {
+        let source = json!({"entrySelector":"a.news","titleSelector":"a","linkSelector":"a"});
+        let result = Selectors::parse(&source)
+            .unwrap()
+            .extract(
+                "<base href='https://example.com/articles/'><a class='news' href='1'>Trade</a>",
+                &Url::parse("https://example.com/list").unwrap(),
+                &jiff::tz::TimeZone::UTC,
+            )
+            .unwrap();
+        assert_eq!(result.entries[0]["link"], "https://example.com/articles/1");
     }
 }

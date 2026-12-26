@@ -22478,9 +22478,6 @@
       "InformationPreferences": {
         "type": "object",
         "properties": {
-          "digest": {
-            "type": "boolean"
-          },
           "exclude": {
             "type": "string",
             "maxLength": 300
@@ -22510,8 +22507,31 @@
           "keywords",
           "exclude",
           "market",
-          "digest",
           "versionNumber"
+        ],
+        "additionalProperties": false
+      },
+      "InformationSample": {
+        "type": "object",
+        "properties": {
+          "link": {
+            "type": "string"
+          },
+          "publishedAt": {
+            "type": "string"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "link",
+          "summary",
+          "publishedAt"
         ],
         "additionalProperties": false
       },
@@ -22528,6 +22548,11 @@
           "count": {
             "type": "integer"
           },
+          "datePointer": {
+            "type": "string",
+            "default": "/date",
+            "maxLength": 256
+          },
           "dateSelector": {
             "type": "string",
             "description": "可选，匹配容器内的 YYYY-MM-DD 或带时区的 RFC 3339 时间",
@@ -22536,6 +22561,16 @@
           },
           "enabled": {
             "type": "boolean"
+          },
+          "encoding": {
+            "type": "string",
+            "default": "auto",
+            "maxLength": 20
+          },
+          "entryPointer": {
+            "type": "string",
+            "default": "",
+            "maxLength": 256
           },
           "entrySelector": {
             "type": "string",
@@ -22556,11 +22591,22 @@
             "type": "string",
             "maxLength": 64
           },
+          "linkPointer": {
+            "type": "string",
+            "default": "/url",
+            "maxLength": 256
+          },
           "linkSelector": {
             "type": "string",
             "description": "网页模式必填，匹配容器内带 href 的原文链接",
             "default": "",
             "maxLength": 256
+          },
+          "maxPages": {
+            "type": "integer",
+            "default": 1,
+            "minimum": 1,
+            "maximum": 3
           },
           "name": {
             "type": "string",
@@ -22569,22 +22615,43 @@
           "nextCheck": {
             "type": "string"
           },
+          "nextSelector": {
+            "type": "string",
+            "default": "",
+            "maxLength": 256
+          },
           "parser": {
             "type": "string",
             "description": "auto 读取订阅或内置栏目，html 使用静态网页选择器",
             "default": "auto",
             "enum": [
               "auto",
-              "html"
+              "html",
+              "json"
             ]
           },
           "successAt": {
             "type": "string"
           },
+          "summaryPointer": {
+            "type": "string",
+            "default": "/summary",
+            "maxLength": 256
+          },
           "summarySelector": {
             "type": "string",
             "description": "可选，匹配容器内摘要",
             "default": "",
+            "maxLength": 256
+          },
+          "timeZone": {
+            "type": "string",
+            "default": "",
+            "maxLength": 100
+          },
+          "titlePointer": {
+            "type": "string",
+            "default": "/title",
             "maxLength": 256
           },
           "titleSelector": {
@@ -22611,6 +22678,15 @@
           "linkSelector",
           "summarySelector",
           "dateSelector",
+          "encoding",
+          "timeZone",
+          "nextSelector",
+          "entryPointer",
+          "titlePointer",
+          "linkPointer",
+          "summaryPointer",
+          "datePointer",
+          "maxPages",
           "format",
           "checkedAt",
           "successAt",
@@ -31490,6 +31566,54 @@
           "operations"
         ]
       },
+      "PersonalCommandReceipt": {
+        "type": "object",
+        "properties": {
+          "digest": {
+            "type": "string"
+          },
+          "found": {
+            "type": "boolean"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "operation": {
+            "type": "string"
+          },
+          "versionNumber": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "found",
+          "operation",
+          "id",
+          "versionNumber",
+          "digest"
+        ],
+        "additionalProperties": false
+      },
+      "PersonalImageResult": {
+        "type": "object",
+        "properties": {
+          "digest": {
+            "type": "string"
+          },
+          "id": {
+            "type": "integer"
+          },
+          "versionNumber": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "versionNumber",
+          "digest"
+        ],
+        "additionalProperties": false
+      },
       "PersonalItem": {
         "type": "object",
         "properties": {
@@ -31656,6 +31780,41 @@
           "pageSize",
           "unfiledCount"
         ]
+      },
+      "PersonalOverview": {
+        "type": "object",
+        "properties": {
+          "businessDate": {
+            "type": "string"
+          },
+          "completedCount": {
+            "type": "integer"
+          },
+          "overdueCount": {
+            "type": "integer"
+          },
+          "plannedCount": {
+            "type": "integer"
+          },
+          "recentNotes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PersonalSummary"
+            }
+          },
+          "reminderCount": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "businessDate",
+          "plannedCount",
+          "completedCount",
+          "overdueCount",
+          "reminderCount",
+          "recentNotes"
+        ],
+        "additionalProperties": false
       },
       "PersonalPage": {
         "type": "object",
@@ -31837,6 +31996,26 @@
         "required": [
           "text",
           "done"
+        ],
+        "additionalProperties": false
+      },
+      "PersonalSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "updatedAt"
         ],
         "additionalProperties": false
       },
@@ -33372,9 +33551,6 @@
       "SaveInformationPreferences": {
         "type": "object",
         "properties": {
-          "digest": {
-            "type": "boolean"
-          },
           "exclude": {
             "type": "string",
             "maxLength": 300
@@ -33404,7 +33580,6 @@
           "keywords",
           "exclude",
           "market",
-          "digest",
           "expectedVersion"
         ],
         "additionalProperties": false
@@ -34611,7 +34786,16 @@
           "count": {
             "type": "integer"
           },
-          "titles": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InformationSample"
+            }
+          },
+          "rejectedCount": {
+            "type": "integer"
+          },
+          "warnings": {
             "type": "array",
             "items": {
               "type": "string"
@@ -34619,8 +34803,10 @@
           }
         },
         "required": [
-          "titles",
-          "count"
+          "items",
+          "count",
+          "rejectedCount",
+          "warnings"
         ],
         "additionalProperties": false
       },
@@ -34644,6 +34830,11 @@
             "type": "string",
             "maxLength": 60
           },
+          "datePointer": {
+            "type": "string",
+            "default": "/date",
+            "maxLength": 256
+          },
           "dateSelector": {
             "type": "string",
             "description": "可选，匹配容器内的 YYYY-MM-DD 或带时区的 RFC 3339 时间",
@@ -34652,6 +34843,16 @@
           },
           "enabled": {
             "type": "boolean"
+          },
+          "encoding": {
+            "type": "string",
+            "default": "auto",
+            "maxLength": 20
+          },
+          "entryPointer": {
+            "type": "string",
+            "default": "",
+            "maxLength": 256
           },
           "entrySelector": {
             "type": "string",
@@ -34666,15 +34867,31 @@
             "type": "string",
             "maxLength": 64
           },
+          "linkPointer": {
+            "type": "string",
+            "default": "/url",
+            "maxLength": 256
+          },
           "linkSelector": {
             "type": "string",
             "description": "网页模式必填，匹配容器内带 href 的原文链接",
             "default": "",
             "maxLength": 256
           },
+          "maxPages": {
+            "type": "integer",
+            "default": 1,
+            "minimum": 1,
+            "maximum": 3
+          },
           "name": {
             "type": "string",
             "maxLength": 80
+          },
+          "nextSelector": {
+            "type": "string",
+            "default": "",
+            "maxLength": 256
           },
           "parser": {
             "type": "string",
@@ -34682,13 +34899,29 @@
             "default": "auto",
             "enum": [
               "auto",
-              "html"
+              "html",
+              "json"
             ]
+          },
+          "summaryPointer": {
+            "type": "string",
+            "default": "/summary",
+            "maxLength": 256
           },
           "summarySelector": {
             "type": "string",
             "description": "可选，匹配容器内摘要",
             "default": "",
+            "maxLength": 256
+          },
+          "timeZone": {
+            "type": "string",
+            "default": "",
+            "maxLength": 100
+          },
+          "titlePointer": {
+            "type": "string",
+            "default": "/title",
             "maxLength": 256
           },
           "titleSelector": {
@@ -60941,9 +61174,156 @@
         ]
       }
     },
+    "/api/information/feed": {
+      "get": {
+        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-timeout-seconds": 86400,
+        "x-exportdoc-processing-slot": false,
+        "tags": [
+          "ExportDocManager.Api"
+        ],
+        "operationId": "DownloadInformationFeed",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/rss+xml": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "Partial Content",
+            "content": {
+              "application/rss+xml": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "416": {
+            "description": "Range Not Satisfiable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-exportdoc-policy": {
+          "requiresAuthentication": true,
+          "requiresDesktopAccess": true,
+          "requiresLicense": true,
+          "access": {
+            "match": "All",
+            "resources": [
+              {
+                "resourceKey": "common.information",
+                "actions": [
+                  "view"
+                ],
+                "administratorOnly": false
+              }
+            ]
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": [],
+            "DesktopAccess": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Range",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
     "/api/information/manual": {
       "post": {
-        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-json-response-limit-bytes": 65536,
         "x-exportdoc-timeout-seconds": 60,
         "x-exportdoc-processing-slot": false,
         "tags": [
@@ -61107,7 +61487,7 @@
     },
     "/api/information/preferences": {
       "post": {
-        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-json-response-limit-bytes": 65536,
         "x-exportdoc-timeout-seconds": 60,
         "x-exportdoc-processing-slot": false,
         "tags": [
@@ -61271,7 +61651,7 @@
     },
     "/api/information/preview": {
       "post": {
-        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-json-response-limit-bytes": 65536,
         "x-exportdoc-timeout-seconds": 60,
         "x-exportdoc-processing-slot": false,
         "tags": [
@@ -61435,7 +61815,7 @@
     },
     "/api/information/refresh": {
       "post": {
-        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-json-response-limit-bytes": 65536,
         "x-exportdoc-timeout-seconds": 60,
         "x-exportdoc-processing-slot": false,
         "tags": [
@@ -61599,7 +61979,7 @@
     },
     "/api/information/source": {
       "post": {
-        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-json-response-limit-bytes": 65536,
         "x-exportdoc-timeout-seconds": 60,
         "x-exportdoc-processing-slot": false,
         "tags": [
@@ -61763,7 +62143,7 @@
     },
     "/api/information/state": {
       "post": {
-        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-json-response-limit-bytes": 65536,
         "x-exportdoc-timeout-seconds": 60,
         "x-exportdoc-processing-slot": false,
         "tags": [
@@ -141238,8 +141618,336 @@
               "type": "boolean",
               "description": "仅查询没有分类的个人记录，不能同时指定 listName"
             }
+          },
+          {
+            "name": "summary",
+            "in": "query",
+            "schema": {
+              "type": "boolean",
+              "description": "列表正文仅返回前 120 字符；指定 id 的详情始终返回完整正文"
+            }
           }
         ]
+      }
+    },
+    "/api/personal/commands/{commandKey}": {
+      "get": {
+        "x-exportdoc-json-response-limit-bytes": 65536,
+        "x-exportdoc-timeout-seconds": 60,
+        "x-exportdoc-processing-slot": false,
+        "tags": [
+          "ExportDocManager.Api"
+        ],
+        "operationId": "GetPersonalCommandReceipt",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalCommandReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-exportdoc-policy": {
+          "requiresAuthentication": true,
+          "requiresDesktopAccess": true,
+          "requiresLicense": true,
+          "access": {
+            "match": "All",
+            "resources": [
+              {
+                "resourceKey": "common.personal",
+                "actions": [
+                  "view"
+                ],
+                "administratorOnly": false
+              }
+            ]
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": [],
+            "DesktopAccess": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "commandKey",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "minLength": 8,
+              "maxLength": 128
+            },
+            "required": true
+          }
+        ]
+      }
+    },
+    "/api/personal/images": {
+      "post": {
+        "x-exportdoc-json-response-limit-bytes": 65536,
+        "x-exportdoc-timeout-seconds": 60,
+        "x-exportdoc-processing-slot": true,
+        "tags": [
+          "ExportDocManager.Api"
+        ],
+        "operationId": "UploadPersonalImage",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalImageResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-exportdoc-policy": {
+          "requiresAuthentication": true,
+          "requiresDesktopAccess": true,
+          "requiresLicense": true,
+          "access": {
+            "match": "All",
+            "resources": [
+              {
+                "resourceKey": "common.personal",
+                "actions": [
+                  "view",
+                  "operate"
+                ],
+                "administratorOnly": false
+              }
+            ]
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": [],
+            "DesktopAccess": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "draft": {
+                    "type": "string",
+                    "maxLength": 131072
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "file",
+                  "draft"
+                ]
+              }
+            }
+          },
+          "x-exportdoc-max-bytes": 6291456
+        }
       }
     },
     "/api/personal/notebooks": {
@@ -141402,9 +142110,145 @@
         ]
       }
     },
+    "/api/personal/overview": {
+      "get": {
+        "x-exportdoc-json-response-limit-bytes": 65536,
+        "x-exportdoc-timeout-seconds": 60,
+        "x-exportdoc-processing-slot": false,
+        "tags": [
+          "ExportDocManager.Api"
+        ],
+        "operationId": "GetPersonalOverview",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PersonalOverview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-exportdoc-policy": {
+          "requiresAuthentication": true,
+          "requiresDesktopAccess": true,
+          "requiresLicense": true,
+          "access": {
+            "match": "All",
+            "resources": [
+              {
+                "resourceKey": "common.personal",
+                "actions": [
+                  "view"
+                ],
+                "administratorOnly": false
+              }
+            ]
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": [],
+            "DesktopAccess": []
+          }
+        ]
+      }
+    },
     "/api/personal/remove": {
       "post": {
-        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-json-response-limit-bytes": 65536,
         "x-exportdoc-timeout-seconds": 60,
         "x-exportdoc-processing-slot": false,
         "tags": [
@@ -141568,7 +142412,7 @@
     },
     "/api/personal/save": {
       "post": {
-        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-json-response-limit-bytes": 65536,
         "x-exportdoc-timeout-seconds": 60,
         "x-exportdoc-processing-slot": false,
         "tags": [
@@ -141728,6 +142572,192 @@
           },
           "x-exportdoc-max-bytes": 131072
         }
+      }
+    },
+    "/api/personal/{id}/images/{digest}": {
+      "get": {
+        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-timeout-seconds": 86400,
+        "x-exportdoc-processing-slot": false,
+        "tags": [
+          "ExportDocManager.Api"
+        ],
+        "operationId": "DownloadPersonalImage",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "206": {
+            "description": "Partial Content",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "416": {
+            "description": "Range Not Satisfiable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-exportdoc-policy": {
+          "requiresAuthentication": true,
+          "requiresDesktopAccess": true,
+          "requiresLicense": true,
+          "access": {
+            "match": "All",
+            "resources": [
+              {
+                "resourceKey": "common.personal",
+                "actions": [
+                  "view"
+                ],
+                "administratorOnly": false
+              }
+            ]
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": [],
+            "DesktopAccess": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "required": true
+          },
+          {
+            "name": "digest",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "minLength": 64,
+              "maxLength": 64
+            },
+            "required": true
+          },
+          {
+            "name": "Range",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
       }
     },
     "/api/postgresql-maintenance/backups": {

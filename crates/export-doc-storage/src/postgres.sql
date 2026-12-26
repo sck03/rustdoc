@@ -376,7 +376,7 @@ CREATE TRIGGER retained_file_account AFTER INSERT OR DELETE ON file_retention_re
 
 CREATE FUNCTION retain_removed_version() RETURNS trigger LANGUAGE plpgsql AS $$
 BEGIN
-    INSERT INTO file_retention_refs(id,record_id,file_kind,archive_class,file_name,company,digest,basis_date,revision) SELECT CAST(v.record_id AS TEXT)||':'||v.kind||':'||v.digest,v.record_id,v.kind,r.kind,v.file_name,COALESCE(r.body->>'companyScope',''),v.digest,NULL,1 FROM file_versions v JOIN records r ON r.id=v.record_id WHERE r.kind<>'report-images' AND v.record_id=OLD.record_id AND v.kind=OLD.kind ON CONFLICT(id) DO NOTHING;
+    INSERT INTO file_retention_refs(id,record_id,file_kind,archive_class,file_name,company,digest,basis_date,revision) SELECT CAST(v.record_id AS TEXT)||':'||v.kind||':'||v.digest,v.record_id,v.kind,r.kind,v.file_name,COALESCE(r.body->>'companyScope',''),v.digest,NULL,1 FROM file_versions v JOIN records r ON r.id=v.record_id WHERE r.kind NOT IN ('report-images','personal') AND v.record_id=OLD.record_id AND v.kind=OLD.kind ON CONFLICT(id) DO NOTHING;
     RETURN OLD;
 END $$;
 CREATE TRIGGER retain_removed_version BEFORE DELETE ON file_versions FOR EACH ROW EXECUTE FUNCTION retain_removed_version();

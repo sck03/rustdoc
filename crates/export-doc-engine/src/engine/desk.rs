@@ -77,14 +77,22 @@ pub(super) fn page(
                 .ok_or_else(|| invalid("查询编号须为正整数。"))
         })
         .transpose()?;
-    let (total, rows) = tx.desk_page(&DeskQuery {
+    let request = DeskQuery {
         owner: actor.id,
         id,
         keyword: request_values::find(q, "keyword").unwrap_or("").trim(),
         offset: (number - 1) * size,
         limit: size,
         view,
-    })?;
+    };
+    let (total, rows) = if schema == "PersonalItem"
+        && id.is_none()
+        && request_values::find(q, "summary") == Some("true")
+    {
+        tx.desk_summary_page(&request)?
+    } else {
+        tx.desk_page(&request)?
+    };
     let items = rows
         .into_iter()
         .map(|mut row| {

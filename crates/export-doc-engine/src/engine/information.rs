@@ -3,9 +3,15 @@ use super::{desk::*, records::text, store::Connection, *};
 use export_doc_contracts::validation;
 use export_doc_storage::{DeskQuery, DeskView};
 #[cfg(feature = "information")]
+mod content;
+#[cfg(feature = "information")]
 mod fetch;
 #[cfg(feature = "information")]
 mod html;
+#[cfg(feature = "information")]
+mod json;
+mod syndication;
+pub(super) use syndication::feed;
 #[cfg(feature = "information")]
 mod publish;
 
@@ -18,6 +24,17 @@ const SELECTORS: [&str; 5] = [
     "linkSelector",
     "summarySelector",
     "dateSelector",
+];
+const RULE_FIELDS: &[&str] = &[
+    "encoding",
+    "timeZone",
+    "nextSelector",
+    "entryPointer",
+    "titlePointer",
+    "linkPointer",
+    "summaryPointer",
+    "datePointer",
+    "maxPages",
 ];
 const DEFAULTS: &[(&str, &str, &str, &str)] = &[
     (
@@ -131,6 +148,15 @@ fn source_settings(mut source: Value, manage: bool) -> Value {
             json!("")
         };
     }
+    for key in RULE_FIELDS {
+        if !manage {
+            source[*key] = if *key == "maxPages" {
+                json!(1)
+            } else {
+                json!("")
+            };
+        }
+    }
     project("InformationSource", source)
 }
 fn sources(tx: &Connection) -> Result<Vec<Value>> {
@@ -158,7 +184,9 @@ fn sources(tx: &Connection) -> Result<Vec<Value>> {
     Ok(rows)
 }
 fn prefs(tx: &Connection, id: i64) -> Result<Value> {
-    Ok(tx.find_identity(PREFS,&id.to_string())?.unwrap_or_else(||json!({"sources":[],"keywords":"","exclude":"","market":"","digest":false,"versionNumber":0})))
+    Ok(tx.find_identity(PREFS, &id.to_string())?.unwrap_or_else(
+        || json!({"sources":[],"keywords":"","exclude":"","market":"","versionNumber":0}),
+    ))
 }
 fn split(s: &str) -> Vec<String> {
     s.split([',', '，', ';', '；', '\n'])

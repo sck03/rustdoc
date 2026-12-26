@@ -490,6 +490,7 @@ async fn execute(
                         DOWNLOAD_PERSONNEL_ATTACHMENT,
                         DOWNLOAD_BUSINESS_ATTACHMENT,
                         DOWNLOAD_RETAINED_FILE,
+                        DOWNLOAD_PERSONAL_IMAGE,
                     ]
                     .contains(&operation)
                         || export_doc_engine::engine::oa::is_download(operation)
@@ -504,6 +505,7 @@ async fn execute(
                     }
                     if operation == DOWNLOAD_REPORT_TEMPLATE_V3_IMAGE_RESOURCE
                         || operation == EXPORT_HS_CODE_KNOWLEDGE
+                        || operation == DOWNLOAD_INFORMATION_FEED
                     {
                         return state
                             .service

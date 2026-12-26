@@ -71,7 +71,7 @@ const navigationEntries = {
           { resourceKey: permissionResources.salesOpportunities, action: permissionActions.view },
         ] },
       ] },
-  personal: { label: "今天", description: "", keywords: "个人工作台 个人任务 日历 随手记 提醒", to: "/workbench", icon: CalendarDays,
+  personal: { label: "我的工作台", description: "", keywords: "个人工作台 个人任务 日历 随手记 提醒", to: "/workbench", icon: CalendarDays,
     isActive: path => path === "/workbench", moduleKey: "common.personal", requiredFeature: "personal",
     requiredPermissions: [{resourceKey:"common.personal",action:"view"}],
     searchItems: ["today", "calendar", "notes"].map((view,index) => ({

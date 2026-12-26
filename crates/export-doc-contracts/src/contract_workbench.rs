@@ -15,6 +15,10 @@ pub(super) fn apply(old: &mut Value, current: &Value) {
         "PersonalItem",
         "PersonalSave",
         "PersonalRemoval",
+        "PersonalCommandReceipt",
+        "PersonalImageResult",
+        "PersonalSummary",
+        "PersonalOverview",
         "PersonalPage",
         "PersonalNotebook",
         "PersonalNotebookPage",
@@ -27,6 +31,7 @@ pub(super) fn apply(old: &mut Value, current: &Value) {
         "InformationCatalog",
         "ArticleState",
         "SourcePreview",
+        "InformationSample",
         "SourceRefresh",
         "ManualInformation",
         "WorkspaceResult",
@@ -49,6 +54,12 @@ pub(super) fn apply(old: &mut Value, current: &Value) {
         ("information/manual", "SaveManualInformation", "manage"),
         ("personal", "ListPersonalItems", "view"),
         ("personal/notebooks", "ListPersonalNotebooks", "view"),
+        ("personal/overview", "GetPersonalOverview", "view"),
+        (
+            "personal/commands/{commandKey}",
+            "GetPersonalCommandReceipt",
+            "view",
+        ),
         ("personal/save", "SavePersonalItem", "operate"),
         ("personal/remove", "RemovePersonalItem", "operate"),
         ("information", "ListInformation", "view"),
@@ -107,5 +118,14 @@ pub(super) fn apply(old: &mut Value, current: &Value) {
             assert_eq!(op["requestBody"]["x-exportdoc-max-bytes"], 131072);
         }
         old["paths"][url] = new.clone();
+    }
+    for (path, method) in [
+        ("/api/personal/images", "post"),
+        ("/api/personal/{id}/images/{digest}", "get"),
+        ("/api/information/feed", "get"),
+    ] {
+        assert!(old["paths"].get(path).is_none());
+        assert!(current["paths"][path][method].is_object());
+        old["paths"][path] = current["paths"][path].clone();
     }
 }

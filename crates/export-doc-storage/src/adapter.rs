@@ -116,6 +116,7 @@ pub(crate) trait Adapter: Send {
         personnel_order(id: i64) -> Option<Value> => workflow_schedule::order;
         command_receipt(actor: i64, context: &str, key: &str) -> Option<Value> => command_receipts::get;
         personal_notebooks(owner: i64, keyword: &str, offset: i64, limit: i64) -> Value => workbench::notebooks;
+        personal_overview(owner:i64,today:&str,until:&str,now:&str)->Value => workbench::overview;
         put_command_receipt(receipt: &Value, result: &Value) -> () => command_receipts::put;
         append_workflow_operation(entry: &Value) -> () => command_receipts::operation;
         freeze_request_revision(id: i64, snapshot: &Value) -> () => workflow_runtime::freeze;
@@ -130,6 +131,7 @@ pub(crate) trait Adapter: Send {
         query_generic(&GenericQuery<'_>) -> (i64, Vec<Value>) => generic_query::build, query_page;
         query_business(&BusinessQuery<'_>) -> (i64, Vec<Value>) => business_query::build, query_page;
         desk_page(&DeskQuery<'_>) -> (i64, Vec<Value>) => workbench::build, query_page;
+        desk_summary_page(&DeskQuery<'_>) -> (i64, Vec<Value>) => workbench::build_summary, query_page;
         query_crm(&CrmQuery<'_>) -> (i64, Vec<Value>) => crm_query::build, query_page;
         list_crm(&CrmQuery<'_>) -> Vec<Value> => crm_query::build, query_slice;
         query_related(&RelatedQuery<'_>) -> (i64, Vec<Value>) => related_query::build, query_page;
@@ -565,7 +567,14 @@ pub(crate) trait Adapter: Send {
             limit: limit.clamp(1, 200),
             view: crate::DeskView::Expired { before },
         };
-        let (statement, projection) = crate::workbench::build(&q, self.provider() == "PostgreSQL")?;
+        let (statement, _) = crate::workbench::build(&q, self.provider() == "PostgreSQL")?;
+        let object = crate::sql::object(self.provider() == "PostgreSQL");
+        let cast = if self.provider() == "PostgreSQL" {
+            "::text"
+        } else {
+            ""
+        };
+        let projection = format!("{object}('id',r.id){cast}");
         let rows = self.query_slice(&statement, &projection, 0, q.limit)?;
         let mut values = vec![];
         let pg = self.provider() == "PostgreSQL";

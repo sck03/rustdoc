@@ -193,6 +193,9 @@ impl NativeService {
         let _access = crate::engine::maintenance::acquire_read(&self.maintenance)?;
         let actor = self.sessions.actor(&self.store, token)?;
         self.authorize_operation(&actor, operation, &[])?;
+        if operation == UPLOAD_PERSONAL_IMAGE {
+            return personal::images::upload(self, &actor, &metadata, file_name, content);
+        }
         #[cfg(feature = "invoice-transfer")]
         if invoice_transfer::UPLOADS.contains(&operation) {
             return invoice_transfer::upload(

@@ -207,6 +207,15 @@ pub(crate) fn build(q: &DeskQuery<'_>, pg: bool) -> Result<(QuerySql, String)> {
         projection,
     ))
 }
+pub(crate) fn build_summary(q: &DeskQuery<'_>, pg: bool) -> Result<(QuerySql, String)> {
+    let (query, _) = build(q, pg)?;
+    let projection = if pg {
+        "(jsonb_set(r.body-'search','{body}',to_jsonb(substring(r.body->>'body',1,120)),false))::text"
+    } else {
+        "json_remove(json_set(r.body,'$.body',substr(r.body->>'body',1,120)),'$.search')"
+    };
+    Ok((query, projection.into()))
+}
 
 /// Counts and names are independent of the note list's search, archive and pagination.
 pub(crate) fn notebooks(
@@ -251,4 +260,30 @@ pub(crate) fn notebooks(
             offset.max(0)
         ),
     )
+}
+
+pub(crate) fn overview(
+    db: &(impl crate::Adapter + ?Sized),
+    owner: i64,
+    today: &str,
+    until: &str,
+    now: &str,
+) -> Result<serde_json::Value> {
+    let mut statement = sql::Statement::new(db);
+    let owner = statement.number(owner);
+    let today = statement.text(today);
+    let until = statement.text(until);
+    let now = statement.text(now);
+    let object = sql::object(statement.pg);
+    let cast = if statement.pg { "::text" } else { "" };
+    let planned = format!(
+        "r.body->>'dueOn'<>'' AND r.body->>'dueOn'<{until} AND r.body->>'lastDay'>={today}"
+    );
+    statement.query(db,format!("SELECT {object}(
+        'plannedCount',COALESCE(SUM(CASE WHEN {planned} THEN 1 ELSE 0 END),0),
+        'completedCount',COALESCE(SUM(CASE WHEN {planned} AND r.body->>'state'='closed' THEN 1 ELSE 0 END),0),
+        'overdueCount',COALESCE(SUM(CASE WHEN r.body->>'itemType'='task' AND r.body->>'state'='open' AND
+            ((r.body->>'startAt'<>'' AND r.body->>'startAt'<{now}) OR (r.body->>'startAt'='' AND r.body->>'dueOn'<>'' AND r.body->>'dueOn'<{today})) THEN 1 ELSE 0 END),0),
+        'reminderCount',COALESCE(SUM(CASE WHEN r.body->>'state'='open' AND r.body->>'alarm'<>'' AND r.body->>'alarm'<={now} THEN 1 ELSE 0 END),0)
+        ){cast} FROM records r WHERE r.kind='personal' AND r.owner_id={owner} AND r.body->>'itemType' IN ('task','event')"))
 }

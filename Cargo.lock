@@ -1308,6 +1308,7 @@ dependencies = [
  "aws-sigv4",
  "base64 0.23.1",
  "cfb 0.16.0",
+ "encoding_rs",
  "export-doc-ai",
  "export-doc-contracts",
  "export-doc-domain",
