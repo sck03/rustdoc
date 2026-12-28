@@ -144,7 +144,7 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | fdeflate | 0.3.7 | MIT OR Apache-2.0 | ocr, rust-workspace |
 | cargo | fearless_simd | 1.3.0 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | feed-rs | 3.1.0 | MIT | rust-workspace |
-| cargo | field-offset | 0.3.6 | MIT OR Apache-2.0 | rust-workspace |
+| cargo | field-offset | 0.3.8 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | filetime | 0.2.30 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | filtra | 0.1.1 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | filtra_core | 0.1.1 | Apache-2.0 OR MIT | rust-workspace |
@@ -634,8 +634,8 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | xmp-writer | 0.3.3 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | yoke | 0.8.4 | Unicode-3.0 | rust-workspace |
 | cargo | yoke-derive | 0.8.4 | Unicode-3.0 | rust-workspace |
-| cargo | zbus | 6.8.0 | MIT | rust-workspace |
-| cargo | zbus_macros | 6.8.0 | MIT | rust-workspace |
+| cargo | zbus | 6.9.0 | MIT | rust-workspace |
+| cargo | zbus_macros | 6.9.0 | MIT | rust-workspace |
 | cargo | zbus_utils | 6.2.0 | MIT | rust-workspace |
 | cargo | zcheapstr | 1.4.0 | MIT | rust-workspace |
 | cargo | zerocopy | 0.8.66 | BSD-2-Clause OR Apache-2.0 OR MIT | ocr, rust-workspace |
