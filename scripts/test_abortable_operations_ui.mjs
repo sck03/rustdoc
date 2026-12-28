@@ -1,19 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
-import { createChromeProfile, locateChromeForTesting } from './lib/chromium-executable.mjs';
+import { createReactUiFixture } from './lib/react-ui-fixture.mjs';
 
-const repo = path.resolve(import.meta.dirname, '..');
-await using browserProfile = createChromeProfile(repo);
-const web = path.join(repo, 'apps/export-doc-web');
-const output = path.join(repo, 'artifacts/abortable-operations-ui');
-const require = createRequire(path.join(web, 'package.json'));
-const source = name => JSON.stringify(path.join(web, 'src', name).replaceAll('\\', '/'));
-const temporary = path.join(output, 'Temp');
-fs.mkdirSync(temporary, { recursive: true });
-Object.assign(process.env, { TEMP: temporary, TMP: temporary, TMPDIR: temporary });
-const bundle = path.join(output, 'app.js');
+const { web, output, require, bundle, source, launch } = createReactUiFixture('abortable-operations-ui', { fixedOutput: true });
 await require('esbuild').build({ stdin: { loader: 'tsx', resolveDir: web, contents: `
   import React, { useMemo, useState } from 'react';
   import { createRoot } from 'react-dom/client';
@@ -171,9 +161,7 @@ let context;
 const results = [];
 const failures = [];
 try {
-  context = await require('playwright').chromium.launchPersistentContext(browserProfile.path, {
-    executablePath: locateChromeForTesting(repo), headless: true,
-  });
+  context = await launch();
   async function scenario(name, mode, check) {
     const page = await context.newPage();
     page.setDefaultTimeout(5000);

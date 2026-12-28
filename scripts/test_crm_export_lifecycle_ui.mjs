@@ -1,17 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
-import { createChromeProfile, locateChromeForTesting } from './lib/chromium-executable.mjs';
+import { createReactUiFixture } from './lib/react-ui-fixture.mjs';
 
-const root = path.resolve(import.meta.dirname, '..'), web = path.join(root, 'apps/export-doc-web');
-await using browserProfile = createChromeProfile(root);
-const require = createRequire(path.join(web, 'package.json'));
-const output = path.join(root, 'artifacts/crm-export-lifecycle-ui', String(Date.now()));
-fs.mkdirSync(path.join(output, 'Temp'), { recursive: true });
-Object.assign(process.env, { TEMP: path.join(output, 'Temp'), TMP: path.join(output, 'Temp') });
-const source = name => JSON.stringify(path.join(web, 'src', name).replaceAll('\\', '/'));
-const bundle = path.join(output, 'app.js');
+const { web, output, require, bundle, source, launch } = createReactUiFixture('crm-export-lifecycle-ui');
 await require('esbuild').build({ stdin: { loader: 'tsx', resolveDir: web, contents: `
 import React,{useState} from 'react';import {createRoot} from 'react-dom/client';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
@@ -56,7 +48,7 @@ function Harness(){
 }
 createRoot(document.getElementById('root')).render(<MemoryRouter initialEntries={[window.entry]}><QueryClientProvider client={cache}><ConfirmationProvider><UnsavedChangesProvider><Harness/></UnsavedChangesProvider></ConfirmationProvider></QueryClientProvider></MemoryRouter>);
 ` }, outfile: bundle, bundle: true, platform: 'browser', format: 'iife', jsx: 'automatic', logLevel: 'silent' });
-const context = await require('playwright').chromium.launchPersistentContext(browserProfile.path, { executablePath: locateChromeForTesting(root), headless: true });
+const context = await launch();
 const results = [];
 const flush = p => p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 async function scenario(name, mode, entry, check) {

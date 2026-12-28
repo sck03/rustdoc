@@ -1,16 +1,7 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import { createRequire } from 'node:module';
-import { createChromeProfile, locateChromeForTesting } from './lib/chromium-executable.mjs';
+import { createReactUiFixture } from './lib/react-ui-fixture.mjs';
 
-const repo = path.resolve(import.meta.dirname, '..'), web = path.join(repo, 'apps/export-doc-web');
-await using browserProfile = createChromeProfile(repo);
-const output = path.join(repo, 'artifacts/storage-governance-lifecycle-ui', String(Date.now()));
-fs.mkdirSync(path.join(output, 'Temp'), { recursive: true });
-Object.assign(process.env, { TEMP: path.join(output, 'Temp'), TMP: path.join(output, 'Temp') });
-const require = createRequire(path.join(web, 'package.json'));
-const src = name => JSON.stringify(path.join(web, 'src', name).replaceAll('\\', '/'));
+const { web, require, bundle, source: src, launch } = createReactUiFixture('storage-governance-lifecycle-ui');
 await require('esbuild').build({ stdin: { resolveDir: web, loader: 'tsx', contents: `
 import React from 'react'; import {createRoot} from 'react-dom/client';
 import {MemoryRouter} from 'react-router';
@@ -51,13 +42,13 @@ function App({owner,token}){
 const root=createRoot(document.getElementById('root'));
 window.render=(owner=0,shown=true,token='one')=>root.render(<React.StrictMode><MemoryRouter><QueryClientProvider client={window.cache}>{shown&&<App owner={owner} token={token}/>}</QueryClientProvider></MemoryRouter></React.StrictMode>);
 window.render();
-` }, outfile: path.join(output, 'app.js'), bundle: true, platform: 'browser', format: 'iife', jsx: 'automatic', logLevel: 'silent' });
-const browser = await require('playwright').chromium.launchPersistentContext(browserProfile.path, { executablePath: locateChromeForTesting(repo), headless: true });
+` }, outfile: bundle, bundle: true, platform: 'browser', format: 'iife', jsx: 'automatic', logLevel: 'silent' });
+const browser = await launch();
 try {
   const page = await browser.newPage(); page.setDefaultTimeout(10000);
   const errors = []; page.on('pageerror', error => errors.push(error.message));
   await page.setContent('<!doctype html><html lang="zh-CN"><title>存储任务回归</title><div id="root"></div></html>');
-  await page.addScriptTag({ path: path.join(output, 'app.js') });
+  await page.addScriptTag({ path: bundle });
   await page.waitForFunction(() => window.c?.locations.data && window.planRevision === 1);
   await page.evaluate(() => window.c.run(signal => Promise.resolve({jobId:'archive'})));
   await page.getByRole('button', { name: '重试查询', exact: true }).waitFor();

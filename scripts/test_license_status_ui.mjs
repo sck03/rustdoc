@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createReactUiFixture } from "./lib/react-ui-fixture.mjs";
 
-const { web, output, require, bundle, source, launch } = createReactUiFixture("license-status-ui");
+const { web, output, require, bundle, stylesheet, source, launch } = createReactUiFixture("license-status-ui");
 await require("esbuild").build({ stdin: { loader: "tsx", resolveDir: web, contents: `
   import React from "react";
   import {createRoot} from "react-dom/client";
@@ -55,7 +55,7 @@ async function scenario(name, initial, check, width = 1280) {
       return route.fulfill({ contentType: "text/html", body: '<!doctype html><html lang="zh-CN"><title>授权状态验收</title><div id="root"></div></html>' });
     });
     await page.goto("http://license.test/");
-    await page.addStyleTag({ path: path.join(output, "app.css") });
+    await page.addStyleTag({ path: stylesheet });
     await page.addScriptTag({ path: bundle });
     await check(page);
     assert.deepEqual(errors, []);

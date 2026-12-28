@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import path from 'node:path';
-import http from 'node:http';
 import { createReactUiFixture } from "./lib/react-ui-fixture.mjs";
 import { navigationReorganizationUiFixture } from './lib/navigation-reorganization-ui-fixture.mjs';
 
-const { root: repo, web, output, require, bundle, source, launch } = createReactUiFixture("supplier-lifecycle-ui");
+const { web, output, require, bundle, source, launch, serve } = createReactUiFixture("supplier-lifecycle-ui");
 const setup = `
 window.cache=queries;window.pending=[];window.downloads=0;
 URL.createObjectURL=()=>{window.downloads++;return 'blob:fixture'};URL.revokeObjectURL=()=>{};
@@ -20,14 +18,8 @@ client.createSupplierProductLink=(input,options)=>pending('productLink',input,op
 client.querySupplierContacts=(input,options)=>window.pauseContacts?pending('contacts',input,options):call('supplierContacts',input,page([{...supplierContact,supplierCompanyId:input.supplierId}],input));
 `;
 await require('esbuild').build({ stdin: { loader: 'tsx', resolveDir: web, contents: navigationReorganizationUiFixture(source, setup) },
-  outfile: path.join(output, 'app.js'), bundle: true, format: 'esm', platform: 'browser', jsx: 'automatic', logLevel: 'silent' });
-const server = http.createServer((request, response) => {
-  const file = new URL(request.url, 'http://localhost').pathname.slice(1);
-  if (!file) { response.setHeader('Content-Type', 'text/html; charset=utf-8'); response.end('<html lang="zh-CN"><link rel="stylesheet" href="/app.css"><div id="root"></div><script type="module" src="/app.js"></script></html>'); }
-  else if (['app.js', 'app.css'].includes(file)) { response.setHeader('Content-Type', file.endsWith('.js') ? 'text/javascript' : 'text/css'); response.end(fs.readFileSync(path.join(output, file))); }
-  else response.writeHead(404).end();
-});
-await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  outfile: bundle, bundle: true, format: 'esm', platform: 'browser', jsx: 'automatic', logLevel: 'silent' });
+await using server = await serve('供应商回归');
 const browser = await launch({ viewport: { width: 1440, height: 1000 } });
 let passed = 0;
 async function scenario(check) {
@@ -104,4 +96,4 @@ try {
     assert.doesNotMatch(await page.locator('body').innerText(), /LATE REFRESH/);
   });
   console.log(`Supplier lifecycle UI: ${passed} passed; ${output}`);
-} finally { await browser.close(); await new Promise(resolve => server.close(resolve)); }
+} finally { await browser.close(); }

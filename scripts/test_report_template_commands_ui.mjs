@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { createReactUiFixture } from "./lib/react-ui-fixture.mjs";
 
-const { root: repo, web, output, require, bundle, source: src, launch } = createReactUiFixture("report-template-commands-ui");
+const { web, output, require, bundle, source: src, launch } = createReactUiFixture("report-template-commands-ui");
 await require('esbuild').build({stdin:{resolveDir:web,loader:'tsx',contents:`
 import React from 'react';import {createRoot} from 'react-dom/client';
 import {QueryClient,QueryClientProvider,useQuery} from '@tanstack/react-query';
@@ -43,13 +43,13 @@ function App({scope,owner}) {
 const root=createRoot(document.getElementById('root'));
 window.render=(scope='a.dtpl',owner=0)=>root.render(<React.StrictMode><QueryClientProvider client={window.cache}><ConfirmationProvider><App scope={scope} owner={owner}/></ConfirmationProvider></QueryClientProvider></React.StrictMode>);
 window.unmount=()=>root.unmount();window.render();
-`},outfile:path.join(output,'app.js'),bundle:true,platform:'browser',format:'iife',jsx:'automatic',logLevel:'silent'});
+`},outfile:bundle,bundle:true,platform:'browser',format:'iife',jsx:'automatic',logLevel:'silent'});
 const context=await launch();
 let passed=0;
 async function scenario(check){
  const page=await context.newPage();page.setDefaultTimeout(8000);const errors=[];
  page.on('pageerror',e=>errors.push(e.message));
- try{await page.setContent('<!doctype html><html lang="zh-CN"><title>模板操作回归</title><div id="root"></div></html>');await page.addScriptTag({path:path.join(output,'app.js')});await page.waitForFunction(()=>typeof window.save==='function');await check(page);assert.deepEqual(errors,[]);passed++;}
+ try{await page.setContent('<!doctype html><html lang="zh-CN"><title>模板操作回归</title><div id="root"></div></html>');await page.addScriptTag({path:bundle});await page.waitForFunction(()=>typeof window.save==='function');await check(page);assert.deepEqual(errors,[]);passed++;}
  catch(e){await page.screenshot({path:path.join(output,'failure-'+passed+'.png')});throw e;}
  finally{await page.close();}
 }

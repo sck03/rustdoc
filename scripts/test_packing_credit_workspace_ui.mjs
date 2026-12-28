@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import { createReactUiFixture } from "./lib/react-ui-fixture.mjs";
 
-const { root, web, output, require, bundle, source, launch } = createReactUiFixture("packing-credit-workspace-ui");
+const { web, output, require, bundle, stylesheet, source, launch } = createReactUiFixture("packing-credit-workspace-ui");
 await require("esbuild").build({ stdin: { loader: "tsx", resolveDir: web, contents: `
 import ${source("styles/index.css")}; import ${source("styles/routes/container-packing.css")}; import ${source("styles/workspaces.css")}; import ${source("styles/responsive.css")};
 import React,{useState} from "react";import {createRoot} from "react-dom/client";
@@ -42,7 +42,7 @@ async function scenario(mode, check, setup = {}) {
   const page = await context.newPage(), errors = []; page.setDefaultTimeout(8000); page.on("pageerror", error => errors.push(error.message));
   try {
     await page.setContent('<!doctype html><html lang="zh-CN"><title>Packing and credit regression</title><div id="root"></div></html>');
-    await page.evaluate(({mode,setup}) => {window.mode = mode;Object.assign(window,setup);}, {mode,setup}); await page.addScriptTag({ path: bundle }); await page.addStyleTag({path:path.join(output,"app.css")});
+    await page.evaluate(({mode,setup}) => {window.mode = mode;Object.assign(window,setup);}, {mode,setup}); await page.addScriptTag({ path: bundle }); await page.addStyleTag({path:stylesheet});
     await check(page); assert.deepEqual(errors, []); passed++;
   } catch (error) { await page.screenshot({ path: path.join(output, `failure-${passed}.png`), fullPage: true }); throw error; }
   finally { await page.close(); }

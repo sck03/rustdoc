@@ -1,16 +1,7 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
-import path from "node:path";
-import { createRequire } from "node:module";
-import { createChromeProfile, locateChromeForTesting } from "./lib/chromium-executable.mjs";
+import { createReactUiFixture } from "./lib/react-ui-fixture.mjs";
 
-const root = path.resolve(import.meta.dirname, ".."), web = path.join(root, "apps/export-doc-web");
-await using browserProfile = createChromeProfile(root);
-const require = createRequire(path.join(web, "package.json"));
-const output = path.join(root, "artifacts/editor-recovery-ui");
-fs.mkdirSync(path.join(output, "Temp"), { recursive: true });
-Object.assign(process.env, { TEMP: path.join(output, "Temp"), TMP: path.join(output, "Temp") });
-const source = name => JSON.stringify(path.join(web, "src", name).replaceAll("\\", "/"));
+const { web, require, source, launch } = createReactUiFixture("editor-recovery-ui", { fixedOutput: true });
 const bundle = await require("esbuild").build({ stdin: { resolveDir: web, loader: "tsx", contents: `
 import React from "react"; import {createRoot} from "react-dom/client";
 import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
@@ -45,7 +36,7 @@ createRoot(document.getElementById("root")).render(<React.StrictMode><MemoryRout
 {window.mode==="backup"?<Backup/>:<Routes><Route path="/invoices/:invoiceId" element={<Invoice/>}/></Routes>}
 </UnsavedChangesProvider></ConfirmationProvider></PermissionAccessProvider></QueryClientProvider></MemoryRouter></React.StrictMode>);
 ` }, write: false, bundle: true, platform: "browser", format: "iife", jsx: "automatic", logLevel: "silent" });
-const context = await require("playwright").chromium.launchPersistentContext(browserProfile.path, { executablePath: locateChromeForTesting(root), headless: true });
+const context = await launch();
 let passed = 0;
 async function scenario(mode, check, rows = 1) {
   const page = await context.newPage(), errors = [];

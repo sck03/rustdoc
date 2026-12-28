@@ -1,20 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import http from 'node:http';
 import path from 'node:path';
-import { createRequire } from 'node:module';
-import { createChromeProfile, locateChromeForTesting } from './lib/chromium-executable.mjs';
+import { createReactUiFixture } from './lib/react-ui-fixture.mjs';
 
-const repo = path.resolve(import.meta.dirname, '..');
-await using browserProfile = createChromeProfile(repo);
-const web = path.join(repo, 'apps/export-doc-web');
-const output = path.join(repo, 'artifacts/list-pagination-ui');
-const require = createRequire(path.join(web, 'package.json'));
-const source = name => JSON.stringify(path.join(web, 'src', name).replaceAll('\\', '/'));
-fs.mkdirSync(output, { recursive: true });
-const temporary = path.join(output, 'Temp');
-fs.mkdirSync(temporary, { recursive: true });
-Object.assign(process.env, { TEMP: temporary, TMP: temporary, TMPDIR: temporary });
+const { web, output, require, bundle, source, launch, serve } = createReactUiFixture('list-pagination-ui', { fixedOutput: true });
 await require('esbuild').build({ stdin: { loader: 'tsx', resolveDir: web, contents: `
   import React from 'react';
   import { createRoot } from 'react-dom/client';
@@ -128,24 +117,12 @@ await require('esbuild').build({ stdin: { loader: 'tsx', resolveDir: web, conten
         businessTimeZone="Asia/Shanghai" company="TEST" unitId="test-unit" accounts={[]}
         config={getMasterDataConfig('customers')} canOperate={false} canManage={false} canViewMasterData canViewHsCodes={false}/></main></UnsavedChangesProvider></ConfirmationProvider>
     </PermissionAccessProvider></QueryClientProvider></MemoryRouter>);
-` }, outfile: path.join(output, 'app.js'), bundle: true, platform: 'browser', format: 'esm', jsx: 'automatic', logLevel: 'silent' });
-const server = http.createServer((request, response) => {
-  const name = new URL(request.url, 'http://localhost').pathname.slice(1);
-  if (!name) {
-    response.setHeader('Content-Type', 'text/html; charset=utf-8');
-    response.end('<!doctype html><html lang="zh-CN"><meta name="viewport" content="width=device-width, initial-scale=1"><title>列表分页验收</title><link rel="stylesheet" href="/app.css"><div id="root"></div><script type="module" src="/app.js"></script></html>');
-  } else if (['app.js', 'app.css'].includes(name)) {
-    response.setHeader('Content-Type', name.endsWith('.js') ? 'text/javascript' : 'text/css');
-    response.end(fs.readFileSync(path.join(output, name)));
-  } else response.writeHead(404).end();
-});
-await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+` }, outfile: bundle, bundle: true, platform: 'browser', format: 'esm', jsx: 'automatic', logLevel: 'silent' });
+await using server = await serve('列表分页验收');
 let context;
 const results = [];
 try {
-  context = await require('playwright').chromium.launchPersistentContext(browserProfile.path, {
-    executablePath: locateChromeForTesting(repo), headless: true, viewport: { width: 1280, height: 900 },
-  });
+  context = await launch({ viewport: { width: 1280, height: 900 } });
   for (const mode of ['invoices', 'payments', 'jobs', 'query', 'audit', 'single-window', 'master', 'attachments', 'worklist', 'announcements', 'notifications', 'resources', 'templates',
     'hs-examples', 'hs-online', 'hs-history', 'mail', 'rooms', 'supplies', 'personnel', 'office-history', 'office-requests',
     'personnel-history', 'personnel-accounts', 'organization-managers', 'unit-members', 'unit-summary', 'unit-tasks', 'exceptions', 'foundation']) {
@@ -252,7 +229,4 @@ try {
   fs.writeFileSync(path.join(output, 'results.json'), JSON.stringify(results, null, 2));
   assert(results.every(result => result.passed), JSON.stringify(results, null, 2));
   console.log(`List pagination: ${results.length} React lists passed shared layout/density, delayed navigation, failed refresh/retry, server page correction, fresh-cache recovery and offline resume.`);
-} finally {
-  await context?.close();
-  await new Promise(resolve => server.close(resolve));
-}
+} finally { await context?.close(); }

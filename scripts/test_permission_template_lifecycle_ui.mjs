@@ -1,16 +1,8 @@
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import path from "node:path";
-import { createRequire } from "node:module";
-import { createChromeProfile, locateChromeForTesting } from "./lib/chromium-executable.mjs";
+import { createReactUiFixture } from "./lib/react-ui-fixture.mjs";
 
-const root = path.resolve(import.meta.dirname, ".."), web = path.join(root, "apps/export-doc-web");
-await using browserProfile = createChromeProfile(root);
-const require = createRequire(path.join(web, "package.json"));
-const output = path.join(root, "artifacts/permission-template-lifecycle-ui", String(Date.now()));
-fs.mkdirSync(path.join(output, "Temp"), { recursive: true });
-Object.assign(process.env, { TEMP: path.join(output, "Temp"), TMP: path.join(output, "Temp") });
-const source = name => JSON.stringify(path.join(web, "src", name).replaceAll("\\", "/"));
+const { web, output, require, bundle, source, launch } = createReactUiFixture("permission-template-lifecycle-ui");
 await require("esbuild").build({ stdin: { resolveDir: web, loader: "tsx", contents: `
 import React from "react"; import {createRoot} from "react-dom/client";
 import {MemoryRouter} from "react-router";
@@ -33,15 +25,15 @@ const app=createRoot(document.getElementById('root'));
 window.render=(owner=0,shown=true,allowed=true)=>app.render(<React.StrictMode><MemoryRouter><QueryClientProvider client={cache}><ConfirmationProvider><UnsavedChangesProvider>{shown&&<PermissionTemplateManagementPanel client={clients[owner]} canManageUsers={allowed}/>}</UnsavedChangesProvider></ConfirmationProvider></QueryClientProvider></MemoryRouter></React.StrictMode>);
 window.finish=()=>{const call=window.calls.at(-1);if(call.method==='deletePermissionTemplate'){window.templates=window.templates.filter(t=>t.id!==call.request.id);call.resolve({success:true});}else{const saved={...template(call.request.id??3),...call.request.body,id:call.request.id??3,versionNumber:2};window.templates=window.templates.map(t=>t.id===saved.id?saved:t);call.resolve(saved);}};
 window.render();
-` }, outfile: path.join(output, "app.js"), bundle: true, format: "iife", platform: "browser", jsx: "automatic", logLevel: "silent" });
-const context = await require("playwright").chromium.launchPersistentContext(browserProfile.path, { executablePath: locateChromeForTesting(root), headless: true });
+` }, outfile: bundle, bundle: true, format: "iife", platform: "browser", jsx: "automatic", logLevel: "silent" });
+const context = await launch();
 let passed = 0;
 async function scenario(check) {
   const page = await context.newPage(), errors = [];
   page.setDefaultTimeout(8000); page.on("pageerror", error => errors.push(error.message));
   try {
     await page.setContent('<html lang="zh-CN"><title>权限方案回归</title><div id="root"></div></html>');
-    await page.addScriptTag({ path: path.join(output, "app.js") });
+    await page.addScriptTag({ path: bundle });
     await page.waitForFunction(() => document.querySelector('.permission-template-meta-grid input')?.value === '方案1');
     await check(page); assert.deepEqual(errors, []); passed++;
   } catch (error) { await page.screenshot({ path: path.join(output, `failure-${passed}.png`), fullPage: true }); throw error; }

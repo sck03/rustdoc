@@ -1,17 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
-import { createChromeProfile, locateChromeForTesting } from './lib/chromium-executable.mjs';
+import { createReactUiFixture } from './lib/react-ui-fixture.mjs';
 
-const repo = path.resolve(import.meta.dirname, '..');
-await using browserProfile = createChromeProfile(repo);
-const web = path.join(repo, 'apps/export-doc-web');
-const require = createRequire(path.join(web, 'package.json'));
-const output = path.join(repo, 'artifacts/container-packing-scene-ui');
-fs.mkdirSync(path.join(output, 'Temp'), { recursive: true });
-Object.assign(process.env, { TEMP: path.join(output, 'Temp'), TMP: path.join(output, 'Temp') });
-const bundle = path.join(output, 'app.js');
+const { web, output, require, bundle, launch } = createReactUiFixture('container-packing-scene-ui', { fixedOutput: true });
 const three = require.resolve('three').replaceAll('\\', '/').replace('/build/three.cjs', '/build/three.module.js');
 await require('esbuild').build({
   stdin: { loader: 'tsx', resolveDir: web, contents: `
@@ -63,10 +55,7 @@ await require('esbuild').build({
 });
 let context;
 try {
-  context = await require('playwright').chromium.launchPersistentContext(browserProfile.path, {
-    executablePath: locateChromeForTesting(repo), headless: true,
-    args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
-  });
+  context = await launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));

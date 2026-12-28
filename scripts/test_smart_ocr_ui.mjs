@@ -1,19 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
-import { createChromeProfile, locateChromeForTesting } from './lib/chromium-executable.mjs';
+import { createReactUiFixture } from './lib/react-ui-fixture.mjs';
 
-const repo = path.resolve(import.meta.dirname, '..');
-await using browserProfile = createChromeProfile(repo);
-const web = path.join(repo, 'apps/export-doc-web');
-const require = createRequire(path.join(web, 'package.json'));
-const output = path.join(repo, 'artifacts/smart-ocr-ui');
-const temporary = path.join(output, 'Temp');
-fs.mkdirSync(temporary, { recursive: true });
-Object.assign(process.env, { TEMP: temporary, TMP: temporary, TMPDIR: temporary });
-const source = name => JSON.stringify(path.join(web, 'src', name).replaceAll('\\', '/'));
-const bundle = path.join(output, 'app.js');
+const { root: repo, web, output, require, bundle, stylesheet, source, launch } = createReactUiFixture('smart-ocr-ui', { fixedOutput: true });
 await require('esbuild').build({ stdin: { loader: 'tsx', resolveDir: web, contents: `
   import React, { useState } from 'react';
   import { createRoot } from 'react-dom/client';
@@ -48,7 +38,7 @@ await require('esbuild').build({ stdin: { loader: 'tsx', resolveDir: web, conten
   </QueryClientProvider></React.StrictMode>);
 ` }, outfile: bundle, bundle: true, platform: 'browser', format: 'iife', jsx: 'automatic', logLevel: 'silent' });
 
-const context = await require('playwright').chromium.launchPersistentContext(browserProfile.path, { executablePath: locateChromeForTesting(repo), headless: true });
+const context = await launch();
 const results=[];
 try {
   async function scenario(name, mode, test) {
@@ -63,7 +53,7 @@ try {
       } else await page.setContent(html);
       await page.evaluate(mode=>{window.mode=mode;if(mode==='desktop'){window.isTauri=true;window.__TAURI_INTERNALS__={invoke:async()=>null};}},mode);
       await page.addScriptTag({path:bundle});
-      await page.addStyleTag({path:path.join(output,'app.css')});
+      await page.addStyleTag({path:stylesheet});
       await test(page);assert.deepEqual(errors,[]);results.push(name);
     } finally {await page.close();}
   }

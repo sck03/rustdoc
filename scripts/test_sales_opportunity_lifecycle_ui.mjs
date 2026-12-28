@@ -4,7 +4,7 @@ import path from "node:path";
 import { createReactUiFixture } from "./lib/react-ui-fixture.mjs";
 import { runtimeDiagnosticsHealth } from "./lib/runtime-diagnostics-fixture.mjs";
 
-const { root, web, output, require, bundle, source, launch } = createReactUiFixture("sales-opportunity-lifecycle-ui");
+const { web, output, require, bundle, stylesheet, source, launch } = createReactUiFixture("sales-opportunity-lifecycle-ui");
 await require("esbuild").build({ stdin: { loader: "tsx", resolveDir: web, contents: `
 import React,{useState} from "react";import {createRoot} from "react-dom/client";
 import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
@@ -60,7 +60,7 @@ async function scenario(name, config, check) {
   try {
     await page.setContent('<!doctype html><html lang="zh-CN"><title>商机回归</title><main><h1>商机回归验收</h1><div id="root"></div></main></html>');
     await page.evaluate(config => { window.config = config; }, config);
-    await page.addStyleTag({ path: path.join(output, "app.css") }); await page.addScriptTag({ path: bundle });
+    await page.addStyleTag({ path: stylesheet }); await page.addScriptTag({ path: bundle });
     await check(page); assert.deepEqual(errors, []); results.push(name);
   } catch (error) {
     process.stderr.write(JSON.stringify({ errors, state:await page.evaluate(() => ({ route:window.route, dirty:window.dirty, text:document.body.innerText.slice(0,2500) })) })+"\n");

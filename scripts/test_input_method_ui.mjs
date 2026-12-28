@@ -1,17 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import http from 'node:http';
 import path from 'node:path';
-import { createRequire } from 'node:module';
-import { createChromeProfile, locateChromeForTesting } from './lib/chromium-executable.mjs';
+import { createReactUiFixture } from './lib/react-ui-fixture.mjs';
 
-const repo = path.resolve(import.meta.dirname, '..'), web = path.join(repo, 'apps/export-doc-web');
-await using browserProfile = createChromeProfile(repo);
-const output = path.join(repo, 'artifacts/input-method-ui');
-const require = createRequire(path.join(web, 'package.json'));
-const source = name => JSON.stringify(path.join(web, 'src', name).replaceAll('\\', '/'));
-fs.mkdirSync(path.join(output, 'Temp'), { recursive: true });
-Object.assign(process.env, { TEMP: path.join(output, 'Temp'), TMP: path.join(output, 'Temp'), TMPDIR: path.join(output, 'Temp') });
+const { web, output, require, bundle, source, launch, serve } = createReactUiFixture('input-method-ui', { fixedOutput: true });
 await require('esbuild').build({ stdin: { loader: 'tsx', resolveDir: web, contents: `
   import React, { useState } from 'react';
   import { createRoot } from 'react-dom/client';
@@ -49,18 +41,12 @@ await require('esbuild').build({ stdin: { loader: 'tsx', resolveDir: web, conten
       {mode === 'query' ? <QueryPage client={client} businessDate="2026-11-07" /> : mode === 'catalog' ? <SingleWindowReferenceCatalogPage client={client} /> :
         mode === 'navigation' ? <WorkspaceNavigation groups={[]} pathname="/" collapsed={false} activeGroupKey="" expandedGroups={new Set()} navigationRef={null} onToggleGroup={() => {}} onExpand={() => {}} /> : <Controls />}
     </UnsavedChangesProvider></ConfirmationProvider></PermissionAccessProvider></QueryClientProvider></MemoryRouter>);
-` }, outfile: path.join(output, 'app.js'), bundle: true, platform: 'browser', format: 'esm', jsx: 'automatic', logLevel: 'silent' });
-const server = http.createServer((request, response) => {
-  const name = new URL(request.url, 'http://localhost').pathname.slice(1);
-  if (!name) { response.setHeader('Content-Type', 'text/html; charset=utf-8'); response.end('<!doctype html><html lang="zh-CN"><title>输入法按键回归</title><link rel="stylesheet" href="/app.css"><div id="root"></div><script type="module" src="/app.js"></script></html>'); }
-  else if (['app.js', 'app.css'].includes(name)) { response.setHeader('Content-Type', name.endsWith('.js') ? 'text/javascript' : 'text/css'); response.end(fs.readFileSync(path.join(output, name))); }
-  else response.writeHead(404).end();
-});
-await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+` }, outfile: bundle, bundle: true, platform: 'browser', format: 'esm', jsx: 'automatic', logLevel: 'silent' });
+await using server = await serve('输入法按键回归');
 const results = [];
 let context;
 try {
-  context = await require('playwright').chromium.launchPersistentContext(browserProfile.path, { executablePath: locateChromeForTesting(repo), headless: true });
+  context = await launch();
   for (const composition of [{ isComposing: true }, { keyCode: 229 }]) {
     for (const mode of ['query', 'catalog', 'navigation', 'controls']) {
       const page = await context.newPage(), errors = [];
@@ -125,4 +111,4 @@ try {
   fs.writeFileSync(path.join(output, 'results.json'), JSON.stringify(results, null, 2));
   assert(results.every(result => result.passed), JSON.stringify(results, null, 2));
   console.log('Input methods: query, catalog, navigation, modal, pagination and color preserve composition and ordinary keyboard actions.');
-} finally { await context?.close(); await new Promise(resolve => server.close(resolve)); }
+} finally { await context?.close(); }

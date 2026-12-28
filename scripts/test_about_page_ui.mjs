@@ -1,19 +1,9 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import { createRequire } from 'node:module';
-import { createChromeProfile, locateChromeForTesting } from './lib/chromium-executable.mjs';
+import { createReactUiFixture } from './lib/react-ui-fixture.mjs';
 
-const repo = path.resolve(import.meta.dirname, '..');
-await using browserProfile = createChromeProfile(repo);
-const web = path.join(repo, 'apps/export-doc-web');
-const output = path.join(repo, 'artifacts/about-page-ui');
-const require = createRequire(path.join(web, 'package.json'));
-const source = name => JSON.stringify(path.join(web, 'src', name).replaceAll('\\', '/'));
-const temporary = path.join(output, 'Temp');
-fs.mkdirSync(temporary, { recursive: true });
-Object.assign(process.env, { TEMP: temporary, TMP: temporary, TMPDIR: temporary });
-const bundle = path.join(output, 'app.js');
+const { web, output, require, bundle, stylesheet, source, launch } = createReactUiFixture('about-page-ui', { fixedOutput: true });
 await require('esbuild').build({ stdin: { loader: 'tsx', resolveDir: web, contents: `
   import React, { Profiler, useState } from 'react';
   import { createRoot } from 'react-dom/client';
@@ -44,9 +34,7 @@ const health = { productVersion: '9.8.7', informationalVersion: '9.8.7+git.01234
 const results = [];
 let context;
 try {
-  context = await require('playwright').chromium.launchPersistentContext(browserProfile.path, {
-    executablePath: locateChromeForTesting(repo), headless: true,
-  });
+  context = await launch();
   const detail = (page, label) => page.getByText(label, { exact: true }).locator('..').locator('strong');
   const settle = page => page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
   async function scenario(name, check) {
@@ -57,7 +45,7 @@ try {
     try {
       await page.setViewportSize({ width: 1280, height: 900 });
       await page.setContent('<!doctype html><html lang="zh-CN"><title>产品版本验收</title><div id="root"></div></html>');
-      await page.addStyleTag({ path: path.join(output, 'app.css') });
+      await page.addStyleTag({ path: stylesheet });
       await page.addScriptTag({ path: bundle });
       await page.waitForFunction(() => window.requests.some(request => !request.signal.aborted));
       await check(page);
