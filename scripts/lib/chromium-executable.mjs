@@ -1,6 +1,18 @@
 import fs from "node:fs";
 import path from "node:path";
 
+// Each run owns a fresh profile. Chromium can briefly hold files open on Windows.
+export function createChromeProfile(repoRoot) {
+  const runtime = path.join(repoRoot, ".codex-runtime");
+  fs.mkdirSync(runtime, { recursive: true });
+  if (!fs.lstatSync(runtime).isDirectory()) throw new Error("Browser test root must be a local directory.");
+  const directory = fs.mkdtempSync(path.join(runtime, "test-chrome-"));
+  return {
+    path: directory,
+    [Symbol.asyncDispose]: () => fs.promises.rm(directory, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }),
+  };
+}
+
 export function locateChromeForTesting(repoRoot, preference = "headless-shell") {
   const playwrightCacheRoot = path.resolve(process.env.PLAYWRIGHT_BROWSERS_PATH || path.join(repoRoot, "artifacts", "playwright-browsers"));
   const playwrightChromiumRoots = fs.existsSync(playwrightCacheRoot)

@@ -1,6 +1,6 @@
 {
   "source": "official /openapi/v1.json",
-  "digest": "ece7d86f0321922b24fe12775f06b2a3136386197bb066f4ff967ec183889aa5",
+  "digest": "144452b2f9ab51bba3dd9042677dac9674314a8e1c28f6bd7d66ed8aa551366f",
   "configuration": {
     "defaults": {
       "revision": 0,
@@ -128810,7 +128810,13 @@
             {
               "resourceKey": "common.personal",
               "actions": [
-                "view",
+                "view"
+              ],
+              "administratorOnly": false
+            },
+            {
+              "resourceKey": "common.personal",
+              "actions": [
                 "operate"
               ],
               "administratorOnly": false

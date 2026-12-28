@@ -5,7 +5,7 @@ import http from "node:http";
 import { createRequire } from "node:module";
 import { createHash } from "node:crypto";
 import { CdpClient, closeChrome, delay } from "./lib/chromium-cdp.mjs";
-import { locateChromeForTesting } from "./lib/chromium-executable.mjs";
+import { createChromeProfile, locateChromeForTesting } from "./lib/chromium-executable.mjs";
 import { startChrome, createPageSession, evaluate, captureScreenshot } from "./lib/web-runtime-browser-session.mjs";
 import { verifyDesignerEditingUi, verifyCommercialTemplateUi } from "./lib/report-designer-editing-ui-scenarios.mjs";
 import { verifyProductFieldsUi } from "./lib/report-designer-product-fields-ui.mjs";
@@ -24,6 +24,7 @@ import { verifyGridTextUi } from "./lib/report-designer-grid-text-ui.mjs";
 import { verifyCanvasGeometry } from "./lib/report-designer-canvas-geometry-ui.mjs";
 
 const repo = path.resolve(import.meta.dirname, "..");
+await using browserProfile = createChromeProfile(repo);
 const web = path.join(repo, "apps/export-doc-web");
 const output = path.join(repo, "artifacts/report-designer-v3-ui");
 const require = createRequire(path.join(web, "package.json"));
@@ -171,7 +172,7 @@ async function drag(page, selector, dx, dy, beforeRelease) {
   await delay(150);
 }
 try {
-  chrome = await startChrome({browserExecutable:locateChromeForTesting(repo),userDataDir:path.join(output,`profile-${Date.now()}`),timeoutMs:30000});
+  chrome = await startChrome({browserExecutable:locateChromeForTesting(repo),userDataDir:browserProfile.path,timeoutMs:30000});
   cdp = await CdpClient.connect(chrome.browserWebSocketUrl);
   const page = await createPageSession(cdp);
   await verifyCanvasGeometry({page,url,read,waitFor,click,key,results,output});

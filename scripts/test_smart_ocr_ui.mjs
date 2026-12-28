@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { locateChromeForTesting } from './lib/chromium-executable.mjs';
+import { createChromeProfile, locateChromeForTesting } from './lib/chromium-executable.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..');
+await using browserProfile = createChromeProfile(repo);
 const web = path.join(repo, 'apps/export-doc-web');
 const require = createRequire(path.join(web, 'package.json'));
 const output = path.join(repo, 'artifacts/smart-ocr-ui');
@@ -47,7 +48,7 @@ await require('esbuild').build({ stdin: { loader: 'tsx', resolveDir: web, conten
   </QueryClientProvider></React.StrictMode>);
 ` }, outfile: bundle, bundle: true, platform: 'browser', format: 'iife', jsx: 'automatic', logLevel: 'silent' });
 
-const context = await require('playwright').chromium.launchPersistentContext(path.join(output, 'Chrome'), { executablePath: locateChromeForTesting(repo), headless: true });
+const context = await require('playwright').chromium.launchPersistentContext(browserProfile.path, { executablePath: locateChromeForTesting(repo), headless: true });
 const results=[];
 try {
   async function scenario(name, mode, test) {

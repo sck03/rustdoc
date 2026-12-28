@@ -43,11 +43,15 @@ fn source_rules(service: &NativeService, admin: &str, reader: &str) {
     let automatic = read(admin);
     assert_eq!(automatic["parser"], "auto");
     assert_eq!(automatic["entrySelector"], "");
+    assert_eq!(automatic["encoding"], "auto");
+    assert_eq!(automatic["titlePointer"], "/title");
+    assert_eq!(automatic["maxPages"], 1);
     let html = contracts::overlay(
         source.clone(),
         &json!({
             "expectedVersion":1,"parser":"html","entrySelector":"article",
-            "titleSelector":"h2","linkSelector":"a","summarySelector":"p","dateSelector":"time"
+            "titleSelector":"h2","linkSelector":"a","summarySelector":"p","dateSelector":"time",
+            "encoding":"gbk","maxPages":2
         }),
     );
     for (key, value) in [
@@ -77,6 +81,10 @@ fn source_rules(service: &NativeService, admin: &str, reader: &str) {
     assert_eq!(saved["expectedVersion"], 2);
     assert_eq!(saved["format"], "HTML");
     assert_eq!(saved["parser"], "html");
+    assert_eq!(saved["encoding"], "gbk");
+    assert_eq!(saved["maxPages"], 2);
+    assert_eq!(public["encoding"], "auto");
+    assert_eq!(public["maxPages"], 1);
     for key in [
         "url",
         "entrySelector",
@@ -386,7 +394,63 @@ pub fn exercise(service: &NativeService, token: &str) {
         Some(404)
     );
     let catalog = call(service, other, GET_INFORMATION_CATALOG, &[], None).unwrap();
+    information_publication(service, token, other);
+    assert!(
+        catalog["sources"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|s| s["url"] == "")
+    );
+    assert_eq!(call(service,other,SAVE_INFORMATION_SOURCE,&[],Some(json!({"key":"unauthorized","name":"test","url":"https://example.com/feed","category":"","enabled":false,"expectedVersion":0}))).unwrap_err().status,Some(403));
+    let prefs = json!({"sources":["mofcom-trade"],"keywords":"出口，配额","exclude":"广告","market":"","expectedVersion":0});
+    call(
+        service,
+        other,
+        SAVE_INFORMATION_PREFERENCES,
+        &[],
+        Some(prefs.clone()),
+    )
+    .unwrap();
+    assert_eq!(
+        call(service, token, GET_INFORMATION_CATALOG, &[], None).unwrap()["preferences"]["sources"],
+        json!([])
+    );
+    assert_eq!(
+        call(
+            service,
+            other,
+            SAVE_INFORMATION_PREFERENCES,
+            &[],
+            Some(prefs)
+        )
+        .unwrap_err()
+        .status,
+        Some(409)
+    );
+    let removal = json!({"id":note_id,"expectedVersion":1,"commandKey":"remove-once"});
+    let removed = call(
+        service,
+        token,
+        REMOVE_PERSONAL_ITEM,
+        &[],
+        Some(removal.clone()),
+    )
+    .unwrap();
+    assert_eq!(
+        call(service, token, REMOVE_PERSONAL_ITEM, &[], Some(removal)).unwrap(),
+        removed
+    );
+    notebook_groups(service, token, other, readonly);
+}
+
+fn information_publication(service: &NativeService, token: &str, other: &str) {
     let manual = json!({"sourceKey":"tax-policies","title":"人工核验的政策","link":"https://www.singlewindow.cn/#/detail?breadNum=bc14&articleId=test-only","summary":"隔离测试摘要","publishedOn":"2026-12-24"});
+    if !cfg!(feature = "information") {
+        let error = call(service, token, SAVE_MANUAL_INFORMATION, &[], Some(manual)).unwrap_err();
+        assert_eq!(error.status, Some(501));
+        return;
+    }
     let article = call(
         service,
         token,
@@ -453,55 +517,8 @@ pub fn exercise(service: &NativeService, token: &str) {
         .unwrap()["totalCount"],
         0
     );
-    assert!(
-        catalog["sources"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .all(|s| s["url"] == "")
-    );
-    assert_eq!(call(service,other,SAVE_INFORMATION_SOURCE,&[],Some(json!({"key":"unauthorized","name":"test","url":"https://example.com/feed","category":"","enabled":false,"expectedVersion":0}))).unwrap_err().status,Some(403));
     assert_eq!(call(service,token,SAVE_INFORMATION_SOURCE,&[],Some(json!({"key":"private","name":"test","url":"https://127.0.0.1/feed","category":"","enabled":false,"expectedVersion":0}))).unwrap_err().status,Some(400));
     source_rules(service, token, other);
-    let prefs = json!({"sources":["mofcom-trade"],"keywords":"出口，配额","exclude":"广告","market":"","expectedVersion":0});
-    call(
-        service,
-        other,
-        SAVE_INFORMATION_PREFERENCES,
-        &[],
-        Some(prefs.clone()),
-    )
-    .unwrap();
-    assert_eq!(
-        call(service, token, GET_INFORMATION_CATALOG, &[], None).unwrap()["preferences"]["sources"],
-        json!([])
-    );
-    assert_eq!(
-        call(
-            service,
-            other,
-            SAVE_INFORMATION_PREFERENCES,
-            &[],
-            Some(prefs)
-        )
-        .unwrap_err()
-        .status,
-        Some(409)
-    );
-    let removal = json!({"id":note_id,"expectedVersion":1,"commandKey":"remove-once"});
-    let removed = call(
-        service,
-        token,
-        REMOVE_PERSONAL_ITEM,
-        &[],
-        Some(removal.clone()),
-    )
-    .unwrap();
-    assert_eq!(
-        call(service, token, REMOVE_PERSONAL_ITEM, &[], Some(removal)).unwrap(),
-        removed
-    );
-    notebook_groups(service, token, other, readonly);
 }
 
 fn notebook_groups(service: &NativeService, owner: &str, other: &str, readonly: &str) {

@@ -9,10 +9,14 @@ import { verifyExternalS3 } from './native-s3-storage-checks.mjs';
 import { verifyRecoveredS3 } from './native-s3-recovery-checks.mjs';
 
 export async function verifyPostgresS3(repo, targets, index) {
-  const routes = await isolateOnlineS3Routes(targets); let host, ui;
+  await using resources = new AsyncDisposableStack();
+  const routes = await isolateOnlineS3Routes(targets);
+  resources.defer(() => routes.close());
+  let host, ui;
   try {
     const target = routes.targets[index];
     host = await postgresS3Host(repo, target.name, index);
+    resources.defer(() => host.close());
     const relativeTemplate = 'Templates/Export/s3-integrity.dtpl';
     const template = fs.readFileSync(path.join(repo, 'Templates/Export/invoice_template.dtpl'));
     fs.mkdirSync(path.dirname(path.join(host.source, relativeTemplate)), { recursive: true });
@@ -24,7 +28,7 @@ export async function verifyPostgresS3(repo, targets, index) {
     const reconnect = target.restoreMode === 'Reconnect';
     if (reconnect) expected.reconnectTarget = sourceStorage.backend.settings;
     else if (index > 0) expected.restoreTarget = { ...targets[0], prefix: 'exportdoc-isolated/restored-' + randomUUID(), addressing: 'path' };
-    ui = await openS3RecoveryUi(repo, host.output);
+    ui = await openS3RecoveryUi(repo, host.output, resources);
     await verifyBackupIdentityUi(ui.page, host, expected);
     await host.stop();
     if (!reconnect) {
@@ -61,5 +65,5 @@ export async function verifyPostgresS3(repo, targets, index) {
       fs.writeFileSync(path.join(host.output, 'failure-page.txt'), await ui.page.locator('body').ariaSnapshot().catch(() => 'Page unavailable'));
     }
     throw error;
-  } finally { await ui?.browser.close(); await host?.close(); await routes.close(); }
+  }
 }

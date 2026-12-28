@@ -1,11 +1,10 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
-import { rm } from "node:fs/promises";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import { CdpClient, closeChrome, delay } from "./lib/chromium-cdp.mjs";
 import { spawnProcessTree, stopProcessTree } from "./lib/child-process-tree.mjs";
-import { locateChromeForTesting } from "./lib/chromium-executable.mjs";
+import { createChromeProfile, locateChromeForTesting } from "./lib/chromium-executable.mjs";
 import { captureScreenshot, createPageSession, evaluate, getFreePort, startChrome } from "./lib/web-runtime-browser-session.mjs";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -13,7 +12,6 @@ const webRoot = path.join(repositoryRoot, "apps", "export-doc-web");
 const webRequire = createRequire(path.join(webRoot, "package.json"));
 const viteCli = path.join(path.dirname(webRequire.resolve("vite/package.json")), "bin", "vite.js");
 const outputRoot = path.join(repositoryRoot, "artifacts", "frontend-scale-contracts");
-const profileRoot = path.join(repositoryRoot, ".codex-runtime", "frontend-scale-contracts-chrome");
 const browserExecutable = locateChromeForTesting(repositoryRoot, "headless-shell");
 const pages = ["login", "dashboard", "query", "invoice", "invoiceParties", "hs", "report", "singleWindow", "globalStyles"];
 const densities = ["comfortable", "compact"];
@@ -44,9 +42,8 @@ if (profiles.length === 0) {
 }
 
 rmSync(outputRoot, { recursive: true, force: true });
-await rm(profileRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
 mkdirSync(outputRoot, { recursive: true });
-mkdirSync(profileRoot, { recursive: true });
+await using browserProfile = createChromeProfile(repositoryRoot);
 
 const port = await getFreePort();
 const vite = spawnProcessTree(process.execPath, [
@@ -64,7 +61,7 @@ let cdp;
 const results = [];
 try {
   await waitForHttp(`http://127.0.0.1:${port}/visual-baseline.html`);
-  chrome = await startChrome({ browserExecutable, userDataDir: profileRoot, timeoutMs: 60000 });
+  chrome = await startChrome({ browserExecutable, userDataDir: browserProfile.path, timeoutMs: 60000 });
   cdp = await CdpClient.connect(chrome.browserWebSocketUrl);
 
   for (const profile of profiles) {
@@ -136,9 +133,11 @@ try {
   process.stdout.write(`Frontend scale contracts passed (${results.length} scenes).\n`);
 } finally {
   cdp?.close();
-  if (chrome) await closeChrome(chrome.browserWebSocketUrl, chrome.process);
-  await stopProcessTree(vite);
-  await rm(profileRoot, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  try {
+    if (chrome) await closeChrome(chrome.browserWebSocketUrl, chrome.process);
+  } finally {
+    await stopProcessTree(vite);
+  }
 }
 
 function buildAuditExpression(isMobile) {

@@ -141882,7 +141882,13 @@
               {
                 "resourceKey": "common.personal",
                 "actions": [
-                  "view",
+                  "view"
+                ],
+                "administratorOnly": false
+              },
+              {
+                "resourceKey": "common.personal",
+                "actions": [
                   "operate"
                 ],
                 "administratorOnly": false

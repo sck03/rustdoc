@@ -41,11 +41,13 @@ await withOfficeUi('payment-printing-ui', async ({ repo, output, url, invoke, op
   const page = await openPage('pay-owner', password);
   await page.waitForURL('**/#/payments');
   await page.getByRole('link', { name: '付款报销打印', exact: true }).waitFor();
-  const navigation = await page.locator('#workspace-primary-navigation').textContent();
-  assert(navigation.includes('付款报销') && navigation.includes('报表模板管理'));
+  const navigation = page.locator('#workspace-primary-navigation');
+  const resources = navigation.getByRole('button', { name: '资料与工具', exact: true });
+  if (await resources.getAttribute('aria-expanded') === 'false') await resources.click();
   assert.equal(await page.locator('#workspace-primary-navigation a[href="#/invoices"]').count(), 0,
     'Payment users cannot navigate to the invoice directory');
-  await page.goto(`${url}/#/reports/templates/manage`);
+  await navigation.getByRole('link', { name: '模板与输出', exact: true }).click();
+  await page.waitForURL('**/#/reports/templates/manage');
   await page.locator('.template-select-field select').waitFor();
   assert.equal(await page.locator('option[value="ExportDocument"]').count(), 0);
   assert.equal(await page.getByLabel('新建模板', { exact: true }).count(), 0, 'Public files stay protected');

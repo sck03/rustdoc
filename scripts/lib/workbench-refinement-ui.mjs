@@ -56,7 +56,12 @@ export async function exerciseWorkbenchRefinement({url,invoke,openPage,output,re
   assert.deepEqual(Buffer.from(await (await getImage(token)).arrayBuffer()),bytes);
   const readonly=(await invoke('Login',{username:'refinement-readonly',password:'Readonly-2026-Test'})).accessToken;
   assert.equal((await getImage(readonly)).status,404);
-  assert.equal((await invoke('GetPersonalCommandReceipt',undefined,{commandKey:randomUUID()},readonly)).found,false);
+  const commandKey=randomUUID(),body=new FormData();
+  body.set('draft',JSON.stringify({...newPersonal('note'),title:'只读图片笔记',commandKey,body:`![图片](personal-image:pending:${commandKey})`}));
+  body.set('file',new Blob([bytes],{type:'image/png'}),'笔记图片.png');
+  const denied=await fetch(`${url}/api/personal/images`,{method:'POST',headers:{authorization:`Bearer ${readonly}`},body});
+  assert.equal(denied.status,403);
+  assert.equal((await invoke('GetPersonalCommandReceipt',undefined,{commandKey},readonly)).found,false);
   await page.getByRole('button',{name:'编辑',exact:true}).click();await editor.fill('移除图片后的正文');
   await page.getByRole('button',{name:'查找与替换',exact:true}).click();let search=page.getByRole('dialog',{name:'查找与替换',exact:true});
   await search.getByLabel('查找',{exact:true}).fill('正文');await search.getByLabel('替换为',{exact:true}).fill('内容');await search.getByRole('button',{name:'全部替换',exact:true}).click();await search.getByRole('button',{name:'关闭窗口',exact:true}).click();assert.equal(await editor.inputValue(),'移除图片后的内容');

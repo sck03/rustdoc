@@ -4,13 +4,14 @@ import path from "node:path";
 import http from "node:http";
 import { createRequire } from "node:module";
 import { CdpClient, closeChrome, delay } from "./lib/chromium-cdp.mjs";
-import { locateChromeForTesting } from "./lib/chromium-executable.mjs";
+import { createChromeProfile, locateChromeForTesting } from "./lib/chromium-executable.mjs";
 import { startChrome, createPageSession, evaluate, captureScreenshot } from "./lib/web-runtime-browser-session.mjs";
 import { attachPdfViewerSession } from "./lib/pdf-viewer-page-capture.mjs";
 import { verifyAttachmentManagementUi } from "./lib/business-attachment-management-ui-scenarios.mjs";
 import { verifyGlobalAttachmentUploadUi } from "./lib/business-attachment-upload-ui-scenarios.mjs";
 
 const repo = path.resolve(import.meta.dirname, "..");
+await using browserProfile = createChromeProfile(repo);
 const web = path.join(repo, "apps/export-doc-web");
 const output = path.join(repo, "artifacts/business-features-ui");
 const require = createRequire(path.join(web, "package.json"));
@@ -151,7 +152,7 @@ async function audit(page, name) {
   results.push(name);
 }
 try {
-  chrome = await startChrome({ browserExecutable: locateChromeForTesting(repo, verifyPdfViewer ? "full-chrome" : "headless-shell"), userDataDir: path.join(output, `profile-${Date.now()}`), timeoutMs: 30000 });
+  chrome = await startChrome({ browserExecutable: locateChromeForTesting(repo, verifyPdfViewer ? "full-chrome" : "headless-shell"), userDataDir: browserProfile.path, timeoutMs: 30000 });
   cdp = await CdpClient.connect(chrome.browserWebSocketUrl);
   const page = await createPageSession(cdp);
   async function open(mode, width = 1440, role = "editor") {

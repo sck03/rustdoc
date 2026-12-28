@@ -83,7 +83,7 @@ await withOfficeUi('batch-file-workflows-ui', async ({ repo, output, url, invoke
   assert(schemas.ApiReportTemplateV3PageContract.properties.presets.default.some(preset => preset.size === 'A5'));
   assert(contract['x-exportdoc-shared-schemas'].includes('ApiReportTemplateV3LimitsContract'));
   const page = await openPage('oa-review', 'Review-2026-Test');
-  await page.waitForURL('**/#/dashboard');
+  assert.equal(new URL(page.url()).hash, '#/workbench');
   await page.evaluate(() => { location.hash = '#/invoices'; });
   await page.getByLabel('选择发票 BATCH-001', { exact: true }).check();
   await page.getByRole('button', { name: '生成批量报表', exact: true }).click();

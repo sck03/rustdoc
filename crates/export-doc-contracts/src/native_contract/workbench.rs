@@ -335,6 +335,15 @@ fn page() -> Vec<Parameter> {
         p("id", "query", None, i()),
     ]
 }
+fn write_policy(resource: &'static str, action: &'static str) -> Policy {
+    policies::rule(
+        (true, true, true),
+        policies::access(
+            "All",
+            &[(resource, &["view"], false), (resource, &[action], false)],
+        ),
+    )
+}
 pub(super) fn endpoints() -> Vec<Endpoint> {
     let mut items = page();
     for key in ["from", "until", "listName", "origin", "itemType"] {
@@ -401,10 +410,7 @@ pub(super) fn endpoints() -> Vec<Endpoint> {
             "/api/personal/images",
             "UploadPersonalImage",
             responses::secured_json(r("PersonalImageResult")),
-            policies::rule(
-                (true, true, true),
-                policies::access("All", &[(PERSONAL, &["view", "operate"], false)]),
-            ),
+            write_policy(PERSONAL, "operate"),
             None,
             None,
         )
@@ -544,20 +550,13 @@ pub(super) fn endpoints() -> Vec<Endpoint> {
             "SourcePreview",
         ),
     ] {
-        let policy = policies::rule(
-            (true, true, true),
-            policies::access(
-                "All",
-                &[(resource, &["view"], false), (resource, &[action], false)],
-            ),
-        );
         endpoints.push(
             route(
                 "post",
                 path,
                 id,
                 responses::secured_json(r(reply)),
-                policy,
+                write_policy(resource, action),
                 None,
                 Some(r(body)),
             )

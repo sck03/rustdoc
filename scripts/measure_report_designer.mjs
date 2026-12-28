@@ -4,12 +4,13 @@ import path from 'node:path';
 import http from 'node:http';
 import { createRequire } from 'node:module';
 import { navigationReorganizationUiFixture } from './lib/navigation-reorganization-ui-fixture.mjs';
-import { locateChromeForTesting } from './lib/chromium-executable.mjs';
+import { createChromeProfile, locateChromeForTesting } from './lib/chromium-executable.mjs';
 import { CdpClient, closeChrome, delay } from './lib/chromium-cdp.mjs';
 import { startChrome, createPageSession, evaluate, captureScreenshot } from './lib/web-runtime-browser-session.mjs';
 import { measureProcessTree } from './lib/workload-memory.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..'), web = path.join(repo, 'apps/export-doc-web');
+await using browserProfile = createChromeProfile(repo);
 const require = createRequire(path.join(web, 'package.json'));
 const output = path.join(repo, 'artifacts/report-designer-measurement', String(Date.now()));
 fs.mkdirSync(output, { recursive: true });
@@ -45,7 +46,7 @@ async function wait(expression) {
   throw Error(`Timed out: ${expression}`);
 }
 try {
-  chrome = await startChrome({ browserExecutable: locateChromeForTesting(repo, 'headless-shell'), userDataDir: path.join(output, 'Chrome'), timeoutMs: 30000 });
+  chrome = await startChrome({ browserExecutable: locateChromeForTesting(repo, 'headless-shell'), userDataDir: browserProfile.path, timeoutMs: 30000 });
   cdp = await CdpClient.connect(chrome.browserWebSocketUrl); page = await createPageSession(cdp);
   await page.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 1000, deviceScaleFactor: 1, mobile: false });
   await page.send('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/#/suppliers` });

@@ -3,9 +3,10 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { locateChromeForTesting } from './lib/chromium-executable.mjs';
+import { createChromeProfile, locateChromeForTesting } from './lib/chromium-executable.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..');
+await using browserProfile = createChromeProfile(repo);
 const web = path.join(repo, 'apps/export-doc-web');
 const output = path.join(repo, 'artifacts/list-pagination-ui');
 const require = createRequire(path.join(web, 'package.json'));
@@ -142,7 +143,7 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 let context;
 const results = [];
 try {
-  context = await require('playwright').chromium.launchPersistentContext(path.join(output, 'Chrome'), {
+  context = await require('playwright').chromium.launchPersistentContext(browserProfile.path, {
     executablePath: locateChromeForTesting(repo), headless: true, viewport: { width: 1280, height: 900 },
   });
   for (const mode of ['invoices', 'payments', 'jobs', 'query', 'audit', 'single-window', 'master', 'attachments', 'worklist', 'announcements', 'notifications', 'resources', 'templates',

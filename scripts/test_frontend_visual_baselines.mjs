@@ -5,7 +5,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { CdpClient, closeChrome, delay } from "./lib/chromium-cdp.mjs";
 import { spawnProcessTree, stopProcessTree } from "./lib/child-process-tree.mjs";
 import { captureScreenshot, createPageSession, evaluate, getFreePort, startChrome } from "./lib/web-runtime-browser-session.mjs";
-import { locateChromeForTesting } from "./lib/chromium-executable.mjs";
+import { createChromeProfile, locateChromeForTesting } from "./lib/chromium-executable.mjs";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const webRoot = path.join(repositoryRoot, "apps", "export-doc-web");
@@ -16,7 +16,6 @@ const { PNG } = webRequire("pngjs");
 const outputRoot = path.join(repositoryRoot, "artifacts", "frontend-visual-baseline");
 const approvedRoot = path.join(webRoot, "visual-baselines", "approved");
 const diffRoot = path.join(outputRoot, "diffs");
-const profileRoot = path.join(repositoryRoot, ".codex-runtime", "visual-baseline-chrome");
 const browserExecutable = locateChromeForTesting(repositoryRoot, "headless-shell");
 const axeSource = readFileSync(path.join(webRoot, "node_modules", "axe-core", "axe.min.js"), "utf8");
 const updateApprovedBaselines = process.env.UPDATE_FRONTEND_VISUAL_BASELINES === "1";
@@ -40,8 +39,7 @@ mkdirSync(outputRoot, { recursive: true });
 mkdirSync(approvedRoot, { recursive: true });
 rmSync(diffRoot, { recursive: true, force: true });
 mkdirSync(diffRoot, { recursive: true });
-rmSync(profileRoot, { recursive: true, force: true });
-mkdirSync(profileRoot, { recursive: true });
+await using profile = createChromeProfile(repositoryRoot);
 
 const port = await getFreePort();
 // Launch Vite directly through the current Node runtime. On Windows, spawning
@@ -66,7 +64,7 @@ let cdp;
 const results = [];
 try {
   await waitForHttp(`http://127.0.0.1:${port}/visual-baseline.html`);
-  chrome = await startChrome({ browserExecutable, userDataDir: profileRoot, timeoutMs: 30000 });
+  chrome = await startChrome({ browserExecutable, userDataDir: profile.path, timeoutMs: 30000 });
   cdp = await CdpClient.connect(chrome.browserWebSocketUrl);
   for (const viewport of viewports) {
     for (const pageName of pages) {
@@ -482,10 +480,11 @@ try {
   console.log(`frontend visual baselines passed (${results.length} scenes)`);
 } finally {
   cdp?.close();
-  if (chrome) await closeChrome(chrome.browserWebSocketUrl, chrome.process);
-  await stopProcessTree(vite);
-  await delay(250);
-  rmSync(profileRoot, { recursive: true, force: true });
+  try {
+    if (chrome) await closeChrome(chrome.browserWebSocketUrl, chrome.process);
+  } finally {
+    await stopProcessTree(vite);
+  }
 }
 
 function compareScreenshot({ screenshotPath, approvedPath, diffRoot, maximumPixelDifferenceRatio }) {

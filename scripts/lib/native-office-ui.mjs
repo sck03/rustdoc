@@ -4,7 +4,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { cargoExampleExecutable } from './cargo-paths.mjs';
-import { locateChromeForTesting } from './chromium-executable.mjs';
+import { createChromeProfile, locateChromeForTesting } from './chromium-executable.mjs';
 import { spawnProcessTree, stopProcessTree } from './child-process-tree.mjs';
 
 export function officeReviewExecutable(repo) {
@@ -41,6 +41,7 @@ export async function withOfficeUi(name, run) {
   const spec = JSON.parse(fs.readFileSync(path.join(repo, 'crates/export-doc-contracts/src/openapi.json'), 'utf8'));
   const operations = officeReviewOperations(spec);
   const executable = officeReviewExecutable(repo);
+  await using profiles = createChromeProfile(repo);
   const server = spawnProcessTree(executable, [path.join(output, 'Data')], { cwd: repo, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] });
   const contexts = [];
   const errors = [];
@@ -55,8 +56,11 @@ export async function withOfficeUi(name, run) {
     });
     const invoke = officeReviewInvoke(url, spec, operations);
     assert.deepEqual(await fetch(`${url}/openapi/v1.json`).then(response => response.json()), spec, 'The running fixture must expose the current generated contract');
+    let executablePath;
+    let nextProfile = 0;
     const openPage = async (username, password) => {
-      const context = await chromium.launchPersistentContext(path.join(output, `Chrome-${contexts.length}`), { executablePath: locateChromeForTesting(repo), headless: true, viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
+      executablePath ??= locateChromeForTesting(repo);
+      const context = await chromium.launchPersistentContext(path.join(profiles.path, String(nextProfile++)), { executablePath, headless: true, viewport: { width: 1440, height: 1000 }, acceptDownloads: true });
       contexts.push(context);
       const page = await context.newPage(); page.setDefaultTimeout(30000);
       page.on('pageerror', error => errors.push(error.message));
@@ -80,7 +84,10 @@ export async function withOfficeUi(name, run) {
     }
     throw error;
   } finally {
-    await Promise.all(contexts.map(context => context.close()));
-    await stopProcessTree(server);
+    try {
+      await Promise.all(contexts.map(context => context.close()));
+    } finally {
+      await stopProcessTree(server);
+    }
   }
 }

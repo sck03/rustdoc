@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { locateChromeForTesting } from "./lib/chromium-executable.mjs";
+import { createChromeProfile, locateChromeForTesting } from "./lib/chromium-executable.mjs";
 
 const root = path.resolve(import.meta.dirname, ".."), web = path.join(root, "apps/export-doc-web");
+await using browserProfile = createChromeProfile(root);
 const require = createRequire(path.join(web, "package.json"));
 const output = path.join(root, "artifacts/permission-template-lifecycle-ui", String(Date.now()));
 fs.mkdirSync(path.join(output, "Temp"), { recursive: true });
@@ -33,7 +34,7 @@ window.render=(owner=0,shown=true,allowed=true)=>app.render(<React.StrictMode><M
 window.finish=()=>{const call=window.calls.at(-1);if(call.method==='deletePermissionTemplate'){window.templates=window.templates.filter(t=>t.id!==call.request.id);call.resolve({success:true});}else{const saved={...template(call.request.id??3),...call.request.body,id:call.request.id??3,versionNumber:2};window.templates=window.templates.map(t=>t.id===saved.id?saved:t);call.resolve(saved);}};
 window.render();
 ` }, outfile: path.join(output, "app.js"), bundle: true, format: "iife", platform: "browser", jsx: "automatic", logLevel: "silent" });
-const context = await require("playwright").chromium.launchPersistentContext(path.join(output, "Chrome"), { executablePath: locateChromeForTesting(root), headless: true });
+const context = await require("playwright").chromium.launchPersistentContext(browserProfile.path, { executablePath: locateChromeForTesting(root), headless: true });
 let passed = 0;
 async function scenario(check) {
   const page = await context.newPage(), errors = [];

@@ -6,12 +6,13 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { officeReviewExecutable, officeReviewInvoke, officeReviewOperations } from './lib/native-office-ui.mjs';
 import { CdpClient, closeChrome, delay } from "./lib/chromium-cdp.mjs";
-import { locateChromeForTesting } from "./lib/chromium-executable.mjs";
+import { createChromeProfile, locateChromeForTesting } from "./lib/chromium-executable.mjs";
 import { startChrome, createPageSession, evaluate, captureScreenshot } from "./lib/web-runtime-browser-session.mjs";
 import { spawnProcessTree, stopProcessTree } from "./lib/child-process-tree.mjs";
 import { exerciseOfficeResources } from "./lib/office-resource-ui-scenarios.mjs";
 
 const repo = path.resolve(import.meta.dirname, "..");
+await using browserProfile = createChromeProfile(repo);
 const output = path.join(repo, "artifacts/oa-native-ui", Date.now().toString());
 fs.mkdirSync(output, { recursive: true });
 const executable = officeReviewExecutable(repo);
@@ -77,7 +78,7 @@ try {
     assert.equal(response.status, 200, await response.text());
   };
   const browser = locateChromeForTesting(repo);
-  chrome = await startChrome({ browserExecutable: browser, userDataDir: path.join(output, "Chrome"), timeoutMs: 30000 });
+  chrome = await startChrome({ browserExecutable: browser, userDataDir: browserProfile.path, timeoutMs: 30000 });
   cdp = await CdpClient.connect(chrome.browserWebSocketUrl); page = await createPageSession(cdp);
   await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `window.__oaErrors=[];addEventListener('error',e=>window.__oaErrors.push(e.message));addEventListener('unhandledrejection',e=>window.__oaErrors.push(String(e.reason)));
     const originalFetch=window.fetch.bind(window);window.fetch=async(...args)=>{

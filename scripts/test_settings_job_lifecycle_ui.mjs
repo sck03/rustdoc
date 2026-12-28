@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { locateChromeForTesting } from './lib/chromium-executable.mjs';
+import { createChromeProfile, locateChromeForTesting } from './lib/chromium-executable.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..'), web = path.join(repo, 'apps/export-doc-web');
+await using browserProfile = createChromeProfile(repo);
 const output = path.join(repo, 'artifacts/settings-job-lifecycle-ui', String(Date.now()));
 fs.mkdirSync(path.join(output, 'Temp'), { recursive: true });
 Object.assign(process.env, { TEMP: path.join(output, 'Temp'), TMP: path.join(output, 'Temp') });
@@ -58,7 +59,7 @@ const root=createRoot(document.getElementById('root'));
 window.render=(owner=0,shown=true)=>root.render(<React.StrictMode><MemoryRouter><QueryClientProvider client={window.cache}><ConfirmationProvider><UnsavedChangesProvider>{shown&&(window.pgMode?<PgApp owner={owner}/>:<App owner={owner}/>)}</UnsavedChangesProvider></ConfirmationProvider></QueryClientProvider></MemoryRouter></React.StrictMode>);
 window.render();
 ` }, outfile: path.join(output, 'app.js'), bundle: true, platform: 'browser', format: 'iife', jsx: 'automatic', logLevel: 'silent' });
-const context = await require('playwright').chromium.launchPersistentContext(path.join(output, 'Chrome'), { executablePath: locateChromeForTesting(repo), headless: true });
+const context = await require('playwright').chromium.launchPersistentContext(browserProfile.path, { executablePath: locateChromeForTesting(repo), headless: true });
 let passed = 0;
 async function scenario(check, pgMode = false) {
   const page = await context.newPage(); page.setDefaultTimeout(8000);

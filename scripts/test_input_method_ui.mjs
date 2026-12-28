@@ -3,9 +3,10 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { locateChromeForTesting } from './lib/chromium-executable.mjs';
+import { createChromeProfile, locateChromeForTesting } from './lib/chromium-executable.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..'), web = path.join(repo, 'apps/export-doc-web');
+await using browserProfile = createChromeProfile(repo);
 const output = path.join(repo, 'artifacts/input-method-ui');
 const require = createRequire(path.join(web, 'package.json'));
 const source = name => JSON.stringify(path.join(web, 'src', name).replaceAll('\\', '/'));
@@ -59,7 +60,7 @@ await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
 const results = [];
 let context;
 try {
-  context = await require('playwright').chromium.launchPersistentContext(path.join(output, 'Chrome'), { executablePath: locateChromeForTesting(repo), headless: true });
+  context = await require('playwright').chromium.launchPersistentContext(browserProfile.path, { executablePath: locateChromeForTesting(repo), headless: true });
   for (const composition of [{ isComposing: true }, { keyCode: 229 }]) {
     for (const mode of ['query', 'catalog', 'navigation', 'controls']) {
       const page = await context.newPage(), errors = [];

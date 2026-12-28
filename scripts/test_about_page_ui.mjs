@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { locateChromeForTesting } from './lib/chromium-executable.mjs';
+import { createChromeProfile, locateChromeForTesting } from './lib/chromium-executable.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..');
+await using browserProfile = createChromeProfile(repo);
 const web = path.join(repo, 'apps/export-doc-web');
 const output = path.join(repo, 'artifacts/about-page-ui');
 const require = createRequire(path.join(web, 'package.json'));
@@ -43,7 +44,7 @@ const health = { productVersion: '9.8.7', informationalVersion: '9.8.7+git.01234
 const results = [];
 let context;
 try {
-  context = await require('playwright').chromium.launchPersistentContext(path.join(output, 'Chrome'), {
+  context = await require('playwright').chromium.launchPersistentContext(browserProfile.path, {
     executablePath: locateChromeForTesting(repo), headless: true,
   });
   const detail = (page, label) => page.getByText(label, { exact: true }).locator('..').locator('strong');

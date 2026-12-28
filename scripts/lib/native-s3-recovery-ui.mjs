@@ -2,16 +2,18 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { locateChromeForTesting } from './chromium-executable.mjs';
+import { createChromeProfile, locateChromeForTesting } from './chromium-executable.mjs';
 
-export async function openS3RecoveryUi(repo, output) {
+export async function openS3RecoveryUi(repo, output, resources) {
   const require = createRequire(path.join(repo, 'apps/export-doc-web/package.json'));
   const { chromium } = require('playwright');
-  const browser = await chromium.launchPersistentContext(path.join(output, 'Chrome'), { executablePath: locateChromeForTesting(repo), headless: true, viewport: { width: 1440, height: 1000 } });
+  const profile = resources.use(createChromeProfile(repo));
+  const browser = await chromium.launchPersistentContext(profile.path, { executablePath: locateChromeForTesting(repo), headless: true, viewport: { width: 1440, height: 1000 } });
+  resources.defer(() => browser.close());
   const page = await browser.newPage(); page.setDefaultTimeout(30000);
   const errors = []; page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => { if (request.method() === 'POST') fs.appendFileSync(path.join(output, 'maintenance-requests.log'), new Date().toISOString() + ' ' + new URL(request.url()).pathname + '\n'); });
-  return { browser, page, errors };
+  return { page, errors };
 }
 
 export async function verifyBackupIdentityUi(page, fixture, expected) {

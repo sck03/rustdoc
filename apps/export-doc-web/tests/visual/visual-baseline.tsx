@@ -1,4 +1,5 @@
 import { Card, KpiTile } from "../../src/ui/primitives/Card.tsx";
+import { EditableComboField } from "../../src/ui/FormFields.tsx";
 import { Field, FilterBar } from "../../src/ui/primitives/Field.tsx";
 import { RecordWorkspace } from "../../src/ui/layout/Workspaces.tsx";
 import "./visual-baseline.css";
@@ -127,14 +128,14 @@ function QueryBaseline() {
         <div className="query-filter-stack">
           <span className="query-filter-section-label">常用条件</span>
           <div className="query-filter-grid query-common-filter-grid">
-            <div className="query-date-range" role="group" aria-label="日期范围">
-              <Field label="开始日期" className="query-filter-field query-date-filter"><input type="date" defaultValue="2026-08-01" /></Field>
-              <Field label="结束日期" className="query-filter-field query-date-filter"><input type="date" defaultValue="2026-08-10" /></Field>
+            <div className="query-date-range" role="group" aria-label="船期范围">
+              <Field label="船期从" className="query-filter-field query-date-filter"><input type="date" defaultValue="2026-08-01" /></Field>
+              <Field label="船期至" className="query-filter-field query-date-filter"><input type="date" defaultValue="2026-08-10" /></Field>
             </div>
             <Field label="关键字" className="query-filter-field query-keyword-filter"><input placeholder="发票号、合同号、客户等" /></Field>
           </div>
           <details className="query-advanced-filters" open={isDesktop}>
-            <summary className="query-advanced-filter-summary"><span>高级筛选</span><small>客户、出口商、类型与运输方式</small></summary>
+            <summary className="query-advanced-filter-summary"><span>高级筛选</span><small>往来单位、单据及商品</small></summary>
             <div className="query-filter-grid query-advanced-filter-grid">
               <Field label="客户" className="remote-select-field query-filter-field query-party-filter query-customer-filter">
                 <div className="remote-select-controls"><input type="search" aria-label="客户检索" placeholder="搜索客户" /><select aria-label="客户"><option>全部</option></select></div>
@@ -143,7 +144,11 @@ function QueryBaseline() {
                 <div className="remote-select-controls"><input type="search" aria-label="出口商检索" placeholder="搜索出口商" /><select aria-label="出口商"><option>全部</option></select></div>
               </Field>
               <Field label="业务类型" className="query-filter-field query-type-filter"><select defaultValue=""><option value="">全部</option><option>实际数据</option></select></Field>
-              <Field label="运输方式" className="query-filter-field query-transport-filter"><select defaultValue=""><option value="">全部</option><option>BY SEA</option></select></Field>
+              <EditableComboField label="运输方式" className="query-filter-field query-transport-filter"
+                options={["BY SEA", "BY AIR"]} value="" placeholder="全部" onChange={() => {}} />
+              {["合同号", "款号", "英文品名"].map(label => (
+                <Field key={label} label={label} className="query-filter-field"><input maxLength={250} /></Field>
+              ))}
             </div>
           </details>
         </div>
@@ -163,7 +168,7 @@ function QueryBaseline() {
         </div>
       </details>
       <div className="table-frame query-table-frame" tabIndex={0} aria-label="查询结果表格">
-        <table className="query-table"><thead><tr>{["发票号","日期","合同号","客户","出口商","目的国","贸易条款","船期/航期","运输方式","箱数","数量","金额","类型"].map((column) => <th key={column}>{column}</th>)}</tr></thead><tbody><tr><td colSpan={13}><PageState tone="empty" title="暂无查询结果" description="调整筛选条件后执行查询。" /></td></tr></tbody></table>
+        <table className="query-table"><thead><tr>{["发票号","发票日期","合同号","客户","出口商","目的国","贸易条款","船期/航期","运输方式","箱数","数量","金额","类型"].map((column) => <th key={column}>{column}</th>)}</tr></thead><tbody><tr><td colSpan={13}><PageState tone="empty" title="暂无查询结果" description="调整筛选条件后执行查询。" /></td></tr></tbody></table>
       </div>
     </RecordWorkspace>
   );

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { withOfficeUi } from './lib/native-office-ui.mjs';
 
 async function verifyApprovalNavigation(page, labels) {
-  const group = page.locator('nav').getByRole('button', { name: '工作台', exact: true });
+  const group = page.locator('nav').getByRole('button', { name: '行政与人事', exact: true });
   if (await group.getAttribute('aria-expanded') === 'false') await group.click();
   await page.locator('nav').getByRole('link', { name: '申请与审批', exact: true }).click();
   const hub = page.getByRole('region', { name: '申请与审批中心', exact: true });
@@ -50,7 +50,7 @@ await withOfficeUi('approval-permissions-ui', async ({ output, url, invoke, open
   await newSchemeDialog.getByLabel('新建方案起点').selectOption('company');
   await newSchemeDialog.getByRole('button', { name: '建立方案草稿', exact: true }).click();
   assert.equal(await schemes.getByLabel('方案名称', { exact: true }).inputValue(), '公司审批人员');
-  await schemes.getByLabel('模块分类').selectOption({ label: '工作台' });
+  await schemes.getByLabel('模块分类').selectOption({ label: '行政与人事' });
   assert.equal(await schemes.getByLabel('员工请假查看数据范围', { exact: true }).inputValue(), 'company');
   assert.equal(await schemes.getByLabel('员工请假任务审批数据范围', { exact: true }).inputValue(), 'company');
   assert.equal(await schemes.getByLabel('人员变动审批快捷设置').inputValue(), 'approve');
@@ -111,7 +111,7 @@ await withOfficeUi('approval-permissions-ui', async ({ output, url, invoke, open
   assert.deepEqual((await gm.evaluate(async () => window.axe.run(document.querySelector('main'), { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } }))).violations, []);
   // Account restrictions survive changing the fallback role, and close both UI/API access.
   await accounts.locator('summary').filter({ hasText: '账号单独配置与模块权限' }).click();
-  await accounts.getByLabel('模块分类', { exact: true }).selectOption({ label: '工作台' });
+  await accounts.getByLabel('模块分类', { exact: true }).selectOption({ label: '行政与人事' });
   await accounts.getByLabel('员工请假模块开放', { exact: true }).uncheck();
   await accounts.getByRole('combobox', { name: /^角色/u }).selectOption('Sales');
   assert.equal(await accounts.getByLabel('员工请假模块开放', { exact: true }).isChecked(), false);
@@ -151,7 +151,6 @@ await withOfficeUi('approval-permissions-ui', async ({ output, url, invoke, open
   await assert.rejects(() => invoke('ListUsers', undefined, {}, combinedLogin.accessToken), /403/u);
   const worker = await openPage('combined-worker', 'Combined-Worker-2026');
   await verifyApprovalNavigation(worker, ['通用申请', '付款报销']);
-  await worker.locator('nav').getByRole('button', { name: '行政与人事', exact: true }).click();
   await worker.locator('nav').getByRole('link', { name: '人员档案', exact: true }).waitFor({ state: 'visible' });
   await worker.screenshot({ path: path.join(output, 'combined-duties-navigation.png'), fullPage: true });
 });

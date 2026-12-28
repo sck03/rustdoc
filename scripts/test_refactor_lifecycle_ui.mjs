@@ -8,6 +8,7 @@ import {QueryClient,QueryClientProvider} from "@tanstack/react-query";
 import {useInvoiceFileExportOperations} from ${src("features/invoices/useInvoiceFileExportOperations.ts")};
 import {usePaymentReportOutput} from ${src("features/payments/usePaymentReportOutput.ts")};
 import {useQueryExport} from ${src("features/query/useQueryExport.ts")};
+import {createDefaultQueryFilters} from ${src("features/query/queryModel.ts")};
 import {SupportPackagePanel} from ${src("features/settings/MaintenanceSupportPackagePanel.tsx")};
 import {UnitAccessUserPicker} from ${src("features/organization/UnitAccessUserPicker.tsx")};
 const cache=new QueryClient({defaultOptions:{queries:{retry:false}}});
@@ -23,7 +24,7 @@ const feedback={clear:()=>{},showError:message=>window.errors.push(message),show
 const templates=[{templatePath:'test.dtpl',displayName:'Test'}];
 function Invoice({allowed}) {const output=useInvoiceFileExportOperations({client,invoiceId:1,rowVersion:"v1",pdfAllowed:allowed,bookingAllowed:allowed,templates,selectedTemplatePath:'test.dtpl',withSeal:false,desktopAvailable:false,defaultExportDirectory:'',feedback});window.output=output;return null;}
 function Payment({allowed}) {window.output=usePaymentReportOutput(client,{paymentId:1,rowVersion:"v1",templatePath:'test.dtpl',canPrint:true,canExport:allowed,defaultFileName:'payment.pdf',defaultExportDirectory:''});return null;}
-const filters={startDate:'',endDate:'',customerId:'',exporterId:'',keyword:'',invoiceType:'',transportMode:''};
+const filters=createDefaultQueryFilters("2026-12-28");
 function Query({allowed}) {window.output=useQueryExport(client,filters,allowed,'');return null;}
 function Picker() {const [value,setValue]=React.useState(null);window.selected=value;return <UnitAccessUserPicker client={client} company="A" value={value} onChange={setValue}/>;}
 const root=createRoot(document.getElementById('root'));

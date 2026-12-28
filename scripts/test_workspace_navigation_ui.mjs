@@ -4,10 +4,11 @@ import path from "node:path";
 import http from "node:http";
 import { createRequire } from "node:module";
 import { CdpClient, closeChrome, delay } from "./lib/chromium-cdp.mjs";
-import { locateChromeForTesting } from "./lib/chromium-executable.mjs";
+import { createChromeProfile, locateChromeForTesting } from "./lib/chromium-executable.mjs";
 import { startChrome, createPageSession, evaluate, captureScreenshot } from "./lib/web-runtime-browser-session.mjs";
 
 const repo = path.resolve(import.meta.dirname, "..");
+await using browserProfile = createChromeProfile(repo);
 const web = path.join(repo, "apps/export-doc-web");
 const output = path.join(repo, "artifacts/workspace-navigation-ui");
 const require = createRequire(path.join(web, "package.json"));
@@ -99,7 +100,7 @@ async function audit(label) {
   results.push(label);
 }
 try {
-  chrome = await startChrome({ browserExecutable: locateChromeForTesting(repo, "headless-shell"), userDataDir: path.join(repo, ".codex-runtime/workspace-navigation-ui-chrome"), timeoutMs: 30000 });
+  chrome = await startChrome({ browserExecutable: locateChromeForTesting(repo, "headless-shell"), userDataDir: browserProfile.path, timeoutMs: 30000 });
   cdp = await CdpClient.connect(chrome.browserWebSocketUrl); page = await createPageSession(cdp);
   await open(1366);
   assert.equal(await read("document.querySelector('.workspace-header h1').textContent"), "业务概览");

@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { locateChromeForTesting } from './lib/chromium-executable.mjs';
+import { createChromeProfile, locateChromeForTesting } from './lib/chromium-executable.mjs';
 
 const root = path.resolve(import.meta.dirname, '..'), web = path.join(root, 'apps/export-doc-web');
+await using browserProfile = createChromeProfile(root);
 const require = createRequire(path.join(web, 'package.json'));
 const output = path.join(root, 'artifacts/crm-export-lifecycle-ui', String(Date.now()));
 fs.mkdirSync(path.join(output, 'Temp'), { recursive: true });
@@ -55,7 +56,7 @@ function Harness(){
 }
 createRoot(document.getElementById('root')).render(<MemoryRouter initialEntries={[window.entry]}><QueryClientProvider client={cache}><ConfirmationProvider><UnsavedChangesProvider><Harness/></UnsavedChangesProvider></ConfirmationProvider></QueryClientProvider></MemoryRouter>);
 ` }, outfile: bundle, bundle: true, platform: 'browser', format: 'iife', jsx: 'automatic', logLevel: 'silent' });
-const context = await require('playwright').chromium.launchPersistentContext(path.join(output, 'Chrome'), { executablePath: locateChromeForTesting(root), headless: true });
+const context = await require('playwright').chromium.launchPersistentContext(browserProfile.path, { executablePath: locateChromeForTesting(root), headless: true });
 const results = [];
 const flush = p => p.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
 async function scenario(name, mode, entry, check) {

@@ -19,7 +19,7 @@ await withOfficeUi('account-permissions-ui', async ({ output, url, invoke, openP
   await form.getByRole('button', { name: '保存', exact: true }).click();
   await form.getByRole('status').filter({ hasText: '账号已保存' }).waitFor();
   const employee = await openPage('employee-ui', 'Employee-UI-2026');
-  await employee.waitForURL('**/#/office/approvals');
+  assert.equal(new URL(employee.url()).hash, '#/workbench');
   assert(!(await employee.locator('body').innerText()).includes('单证人员'), 'Employee badge uses the correct role');
   assert.equal(await employee.getByRole('link', { name: '单证概览', exact: true }).count(), 0);
   assert.equal(await employee.getByRole('link', { name: '账号与权限', exact: true }).count(), 0);

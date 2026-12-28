@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { locateChromeForTesting } from './lib/chromium-executable.mjs';
+import { createChromeProfile, locateChromeForTesting } from './lib/chromium-executable.mjs';
 
 const root = path.resolve(import.meta.dirname, '..'), web = path.join(root, 'apps/export-doc-web');
+await using browserProfile = createChromeProfile(root);
 const require = createRequire(path.join(web, 'package.json'));
 const output = path.join(root, 'artifacts/audit-producer-lifecycle-ui', String(Date.now()));
 fs.mkdirSync(path.join(output, 'Temp'), { recursive: true });
@@ -40,7 +41,7 @@ mode==='producer'?<CustomsCooProducerProfileDialog client={client} currentProfil
 const app=createRoot(document.getElementById('root'));
 window.render=(mode,changed=false)=>app.render(<MemoryRouter><QueryClientProvider client={window.cache}><ConfirmationProvider><UnsavedChangesProvider><Harness mode={mode} changed={changed}/></UnsavedChangesProvider></ConfirmationProvider></QueryClientProvider></MemoryRouter>);
 ` }, outfile: bundle, bundle: true, platform: 'browser', format: 'iife', jsx: 'automatic', logLevel: 'silent' });
-const context = await require('playwright').chromium.launchPersistentContext(path.join(output, 'Chrome'), { executablePath: locateChromeForTesting(root), headless: true });
+const context = await require('playwright').chromium.launchPersistentContext(browserProfile.path, { executablePath: locateChromeForTesting(root), headless: true });
 let passed = 0;
 async function scenario(mode, check) {
   const page = await context.newPage(), errors = [];

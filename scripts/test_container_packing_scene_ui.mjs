@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
-import { locateChromeForTesting } from './lib/chromium-executable.mjs';
+import { createChromeProfile, locateChromeForTesting } from './lib/chromium-executable.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..');
+await using browserProfile = createChromeProfile(repo);
 const web = path.join(repo, 'apps/export-doc-web');
 const require = createRequire(path.join(web, 'package.json'));
 const output = path.join(repo, 'artifacts/container-packing-scene-ui');
@@ -62,7 +63,7 @@ await require('esbuild').build({
 });
 let context;
 try {
-  context = await require('playwright').chromium.launchPersistentContext(path.join(output, 'Chrome'), {
+  context = await require('playwright').chromium.launchPersistentContext(browserProfile.path, {
     executablePath: locateChromeForTesting(repo), headless: true,
     args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
   });

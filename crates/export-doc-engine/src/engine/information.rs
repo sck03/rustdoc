@@ -149,13 +149,10 @@ fn source_settings(mut source: Value, manage: bool) -> Value {
             json!("")
         };
     }
-    for key in RULE_FIELDS {
-        if !manage {
-            source[*key] = if *key == "maxPages" {
-                json!(1)
-            } else {
-                json!("")
-            };
+    let properties = &contracts::schema("InformationSource")["properties"];
+    for &key in RULE_FIELDS {
+        if !manage || source[key].is_null() {
+            source[key] = properties[key]["default"].clone();
         }
     }
     project("InformationSource", source)

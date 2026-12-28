@@ -4,12 +4,13 @@ import path from "node:path";
 import http from "node:http";
 import { createRequire } from "node:module";
 import { CdpClient, closeChrome, delay } from "./lib/chromium-cdp.mjs";
-import { locateChromeForTesting } from "./lib/chromium-executable.mjs";
+import { createChromeProfile, locateChromeForTesting } from "./lib/chromium-executable.mjs";
 import { startChrome, createPageSession, evaluate, captureScreenshot } from "./lib/web-runtime-browser-session.mjs";
 import { runPersonnelOrganizationUi } from "./lib/personnel-organization-ui-scenarios.mjs";
 import { runAdministrationMaintenanceUi } from "./lib/administration-maintenance-ui-scenarios.mjs";
 
 const repo = path.resolve(import.meta.dirname, "..");
+await using browserProfile = createChromeProfile(repo);
 const web = path.join(repo, "apps/export-doc-web");
 const output = path.join(repo, "artifacts/office-workspace-ui");
 const require = createRequire(path.join(web, "package.json"));
@@ -193,7 +194,7 @@ async function audit(page,label){
   results.push(label);
 }
 try {
-  chrome=await startChrome({browserExecutable:locateChromeForTesting(repo),userDataDir:path.join(output,`profile-${Date.now()}`),timeoutMs:30000});
+  chrome=await startChrome({browserExecutable:locateChromeForTesting(repo),userDataDir:browserProfile.path,timeoutMs:30000});
   cdp=await CdpClient.connect(chrome.browserWebSocketUrl);
   const page=await createPageSession(cdp);
   const open=async(mode,width,role="admin")=>{

@@ -8,11 +8,23 @@ use std::sync::OnceLock;
 
 // Frozen pre-refactor annotations are independent of the live access rules.
 fn prior_policy(id: &str) -> &'static Value {
-    // Aggregate reads retain the independently frozen assessment-list permissions.
+    // New operations inherit the independently frozen permissions of their equivalents.
     let id = if id == GET_SUPPLIER_ASSESSMENT_ANALYTICS.id {
         LIST_SUPPLIER_ASSESSMENTS.id
     } else if id == GET_IDENTITY_ASSIGNMENT_OPTIONS.id {
         GET_IDENTITY_CANDIDATES.id
+    } else if id == DOWNLOAD_INFORMATION_FEED.id {
+        LIST_INFORMATION.id
+    } else if [
+        DOWNLOAD_PERSONAL_IMAGE.id,
+        GET_PERSONAL_OVERVIEW.id,
+        GET_PERSONAL_COMMAND_RECEIPT.id,
+    ]
+    .contains(&id)
+    {
+        LIST_PERSONAL_ITEMS.id
+    } else if id == UPLOAD_PERSONAL_IMAGE.id {
+        SAVE_PERSONAL_ITEM.id
     } else {
         id
     };

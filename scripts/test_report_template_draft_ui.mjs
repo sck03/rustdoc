@@ -4,11 +4,12 @@ import path from "node:path";
 import http from "node:http";
 import { createRequire } from "node:module";
 import { CdpClient, closeChrome, delay } from "./lib/chromium-cdp.mjs";
-import { locateChromeForTesting } from "./lib/chromium-executable.mjs";
+import { createChromeProfile, locateChromeForTesting } from "./lib/chromium-executable.mjs";
 import { startChrome, createPageSession, evaluate, captureScreenshot } from "./lib/web-runtime-browser-session.mjs";
 import { navigationReorganizationUiFixture } from "./lib/navigation-reorganization-ui-fixture.mjs";
 
 const repo = path.resolve(import.meta.dirname, ".."), web = path.join(repo, "apps/export-doc-web");
+await using browserProfile = createChromeProfile(repo);
 const output = path.join(repo, "artifacts/report-template-draft-ui", String(Date.now()));
 const require = createRequire(path.join(web, "package.json"));
 fs.mkdirSync(output, { recursive: true });
@@ -103,7 +104,7 @@ async function open(scenario, file = false) {
 }
 async function record(name) { assert.deepEqual(await read("window.__errors"), [], name); results.push(name); }
 try {
-  chrome = await startChrome({ browserExecutable: locateChromeForTesting(repo, "headless-shell"), userDataDir: path.join(output, "browser-profile"), timeoutMs: 30000 });
+  chrome = await startChrome({ browserExecutable: locateChromeForTesting(repo, "headless-shell"), userDataDir: browserProfile.path, timeoutMs: 30000 });
   cdp = await CdpClient.connect(chrome.browserWebSocketUrl);
   await open("classic"); await waitFor(`document.querySelector(${JSON.stringify(editor)})?.textContent.includes('Shared template')`);
   assert.equal(await read(saveEnabled), false); await record("database-template-first-load");

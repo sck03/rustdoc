@@ -119,13 +119,17 @@ pub(super) fn apply(old: &mut Value, current: &Value) {
         }
         old["paths"][url] = new.clone();
     }
-    for (path, method) in [
-        ("/api/personal/images", "post"),
-        ("/api/personal/{id}/images/{digest}", "get"),
-        ("/api/information/feed", "get"),
+    for (path, method, related) in [
+        ("/api/personal/images", "post", "/api/personal/save"),
+        ("/api/personal/{id}/images/{digest}", "get", "/api/personal"),
+        ("/api/information/feed", "get", "/api/information"),
     ] {
         assert!(old["paths"].get(path).is_none());
-        assert!(current["paths"][path][method].is_object());
+        assert_eq!(
+            current["paths"][path][method]["x-exportdoc-policy"],
+            current["paths"][related][method]["x-exportdoc-policy"],
+            "{path}"
+        );
         old["paths"][path] = current["paths"][path].clone();
     }
 }

@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { locateChromeForTesting } from "./lib/chromium-executable.mjs";
+import { createChromeProfile, locateChromeForTesting } from "./lib/chromium-executable.mjs";
 
 const root = path.resolve(import.meta.dirname, ".."), web = path.join(root, "apps/export-doc-web");
+await using browserProfile = createChromeProfile(root);
 const require = createRequire(path.join(web, "package.json"));
 const output = path.join(root, "artifacts/editor-recovery-ui");
 fs.mkdirSync(path.join(output, "Temp"), { recursive: true });
@@ -44,7 +45,7 @@ createRoot(document.getElementById("root")).render(<React.StrictMode><MemoryRout
 {window.mode==="backup"?<Backup/>:<Routes><Route path="/invoices/:invoiceId" element={<Invoice/>}/></Routes>}
 </UnsavedChangesProvider></ConfirmationProvider></PermissionAccessProvider></QueryClientProvider></MemoryRouter></React.StrictMode>);
 ` }, write: false, bundle: true, platform: "browser", format: "iife", jsx: "automatic", logLevel: "silent" });
-const context = await require("playwright").chromium.launchPersistentContext(path.join(output, "Chrome"), { executablePath: locateChromeForTesting(root), headless: true });
+const context = await require("playwright").chromium.launchPersistentContext(browserProfile.path, { executablePath: locateChromeForTesting(root), headless: true });
 let passed = 0;
 async function scenario(mode, check, rows = 1) {
   const page = await context.newPage(), errors = [];

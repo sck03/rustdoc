@@ -5,7 +5,7 @@ import { officeReviewExecutable } from './lib/native-office-ui.mjs';
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { CdpClient, closeChrome, delay } from "./lib/chromium-cdp.mjs";
-import { locateChromeForTesting } from "./lib/chromium-executable.mjs";
+import { createChromeProfile, locateChromeForTesting } from "./lib/chromium-executable.mjs";
 import { startChrome, createPageSession, evaluate, captureScreenshot } from "./lib/web-runtime-browser-session.mjs";
 import { spawnProcessTree, stopProcessTree } from "./lib/child-process-tree.mjs";
 import { verifyReportConditionsHttp } from "./lib/report-conditions-http.mjs";
@@ -15,6 +15,7 @@ import { normalizeReportScope } from "./lib/report-html-comparison.mjs";
 
 // Real React + Rust HTTP regression. Uses the existing isolated review host.
 const repo = path.resolve(import.meta.dirname, "..");
+await using browserProfile = createChromeProfile(repo);
 const appRoot = process.env.EXPORTDOCMANAGER_REVIEW_APP_ROOT ? path.resolve(process.env.EXPORTDOCMANAGER_REVIEW_APP_ROOT) : repo;
 const withNativePdf = process.argv.includes('--with-native-pdf');
 if (withNativePdf) {
@@ -61,7 +62,7 @@ try {
   draft.items=[1,2,3].map(n=>({...createEmptyInvoiceItem(),styleNo:`STYLE-${n}`,styleName:`Sample product ${n}`,quantity:String(1000+n),cartons:String(100+n),unitEN:"PCS",ctnUnitEN:"CTNS",unitPrice:String(10+n),totalPrice:String((1000+n)*(10+n)),gwTotal:String(200+n),nwTotal:String(190+n),volume:String(1+n/100)}));
   const saved=await api("/api/invoices",draft);
   const invoiceId=saved.id;
-  chrome=await startChrome({browserExecutable:locateChromeForTesting(repo),userDataDir:path.join(output,"Chrome"),timeoutMs:30000});
+  chrome=await startChrome({browserExecutable:locateChromeForTesting(repo),userDataDir:browserProfile.path,timeoutMs:30000});
   cdp=await CdpClient.connect(chrome.browserWebSocketUrl);page=await createPageSession(cdp);
   await navigate(url);
   await wait("document.querySelector('input[autocomplete=username]')","Login missing");

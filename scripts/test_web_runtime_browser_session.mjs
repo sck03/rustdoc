@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { spawnProcessTree, stopProcessTree } from "./lib/child-process-tree.mjs";
 import { CdpClient } from "./lib/chromium-cdp.mjs";
+import { createChromeProfile } from "./lib/chromium-executable.mjs";
 import { buildChromeLaunchArguments } from "./lib/web-runtime-browser-session.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -17,6 +18,21 @@ assert.equal(
 );
 
 const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+let completedProfile, failedProfile;
+{
+  await using active = createChromeProfile(repoRoot);
+  completedProfile = active.path;
+  await assert.rejects(async () => {
+    await using other = createChromeProfile(repoRoot);
+    failedProfile = other.path;
+    fs.writeFileSync(path.join(other.path, "Preferences"), "{}");
+    throw new Error("simulated browser failure");
+  }, /simulated browser failure/);
+  assert(!fs.existsSync(failedProfile));
+  assert(fs.existsSync(completedProfile));
+}
+assert(!fs.existsSync(completedProfile));
+
 const browserSessionSource = fs.readFileSync(path.join(repoRoot, "scripts", "lib", "web-runtime-browser-session.mjs"), "utf8");
 const chromiumCdpSource = fs.readFileSync(path.join(repoRoot, "scripts", "lib", "chromium-cdp.mjs"), "utf8");
 assert.match(browserSessionSource, /spawnProcessTree\(options\.browserExecutable/);

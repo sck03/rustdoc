@@ -7,7 +7,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { spawnProcessTree, stopProcessTree } from './lib/child-process-tree.mjs';
 import { cargoArtifactDirectory } from './lib/cargo-paths.mjs';
-import { locateChromeForTesting } from './lib/chromium-executable.mjs';
+import { createChromeProfile, locateChromeForTesting } from './lib/chromium-executable.mjs';
 import { startChrome } from './lib/web-runtime-browser-session.mjs';
 import { waitForJob } from './lib/native-docker-validation.mjs';
 
@@ -20,6 +20,7 @@ for (const value of [connection, maintenance]) {
     && /(?:^|\s)dbname=native_maintenance_ui(?:\s|$)/u.test(value), 'Expected a runner-owned maintenance database');
 }
 const repo = path.resolve(import.meta.dirname, '..');
+await using browserProfile = createChromeProfile(repo);
 const root = path.join(repo, '.codex-runtime/native-maintenance-ui', randomUUID());
 const app = path.join(root, 'App');
 let data = path.join(root, 'Data');
@@ -154,7 +155,7 @@ async function downloadPackage(job, destination) {
 try {
   await cli([...common(), '--initialize-only']);
   await startApi();
-  chrome = await startChrome({ browserExecutable: locateChromeForTesting(repo), userDataDir: path.join(root, 'Chrome'), timeoutMs: 30000 });
+  chrome = await startChrome({ browserExecutable: locateChromeForTesting(repo), userDataDir: browserProfile.path, timeoutMs: 30000 });
   browser = await chromium.connectOverCDP(chrome.browserWebSocketUrl);
   page = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   page.setDefaultTimeout(30000);
