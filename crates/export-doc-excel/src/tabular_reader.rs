@@ -1,4 +1,4 @@
-//! Bounded CSV/OOXML reading for business directories. No paths or database writes.
+//! Bounded CSV, binary Excel and OOXML reading for business directories. No paths or database writes.
 use crate::{Check, MAX_INPUT, Result};
 use calamine::{Data, Reader};
 use std::path::Path;
@@ -22,27 +22,22 @@ pub fn read_table_data(
     maximum_rows: usize,
     check: Check<'_>,
 ) -> Result<TableData> {
-    check()?;
-    if bytes.is_empty() || bytes.len() > MAX_INPUT {
-        return Err("导入文件为空或超过 25 MiB。".into());
-    }
-    match Path::new(name)
-        .extension()
-        .and_then(|ext| ext.to_str())
-        .unwrap_or("")
-        .to_ascii_lowercase()
-        .as_str()
-    {
-        "csv" => Ok(TableData {
+    match format(bytes, name, check)? {
+        Format::Excel => read_sheet_data(bytes, "", maximum_rows, check),
+        Format::Csv => Ok(TableData {
             sheet_name: "CSV".into(),
             first_row: 1,
             rows: csv(&decode(bytes)?, maximum_rows, check)?,
         }),
-        "xlsx" | "xlsm" => read_sheet_data(bytes, "", maximum_rows, check),
-        _ => Err("只支持 .csv、.xlsx 或 .xlsm 文件。".into()),
     }
 }
-pub fn sheet_names(bytes: &[u8], name: &str, check: Check<'_>) -> Result<Vec<String>> {
+
+enum Format {
+    Csv,
+    Excel,
+}
+
+fn format(bytes: &[u8], name: &str, check: Check<'_>) -> Result<Format> {
     check()?;
     if bytes.is_empty() || bytes.len() > MAX_INPUT {
         return Err("导入文件为空或超过 25 MiB。".into());
@@ -54,14 +49,19 @@ pub fn sheet_names(bytes: &[u8], name: &str, check: Check<'_>) -> Result<Vec<Str
         .to_ascii_lowercase()
         .as_str()
     {
-        "csv" => Ok(vec!["CSV".into()]),
-        "xlsx" | "xlsm" => {
-            let workbook = crate::reader::open(bytes, check)?;
-            Ok(workbook.sheet_names().to_vec())
-        }
-        _ => Err("只支持 .csv、.xlsx 或 .xlsm 文件。".into()),
+        "csv" => Ok(Format::Csv),
+        "xls" | "xlsx" | "xlsm" => Ok(Format::Excel),
+        _ => Err("只支持 .csv、.xls、.xlsx 或 .xlsm 文件。".into()),
     }
 }
+
+pub fn sheet_names(bytes: &[u8], name: &str, check: Check<'_>) -> Result<Vec<String>> {
+    match format(bytes, name, check)? {
+        Format::Csv => Ok(vec!["CSV".into()]),
+        Format::Excel => Ok(crate::reader::open(bytes, check)?.sheet_names().to_vec()),
+    }
+}
+
 pub fn read_sheet_data(
     bytes: &[u8],
     sheet_name: &str,

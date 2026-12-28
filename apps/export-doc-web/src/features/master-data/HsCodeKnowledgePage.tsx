@@ -1,6 +1,6 @@
 import { useScopedMutation } from "../../ui/useScopedMutation.ts";
 import { ListWorkspace } from "../../ui/layout/Workspaces.tsx";
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import "../../styles/features/hs-knowledge.css";
 import { ShieldCheck, Sparkles } from "lucide-react";
 import { type FormEvent, useEffect, useState } from "react";
@@ -16,7 +16,7 @@ import { WorkspaceDeviceNotice } from "../../ui/WorkspaceDeviceNotice.tsx";
 import { HsKnowledgeTransfer } from "./HsKnowledgeTransfer.tsx";
 import { Button } from "../../ui/Button.tsx";
 import { useServerPageNumber } from "../../ui/useServerPageNumber.ts";
-import { HsCodeToolsPanel } from "./HsCodeToolsPanel.tsx";
+import { HsAnnualImport, HsRemoteSearch } from "./HsCodeToolsPanel.tsx";
 import { HsKnowledgeWorkflow } from "./HsKnowledgeWorkflow.tsx";
 import { HsKnowledgeNavigation, hsKnowledgeSections } from "./HsKnowledgeNavigation.tsx";
 import { ExampleLibrary } from "./HsExampleLibrary.tsx";
@@ -31,7 +31,6 @@ type KnowledgeFeedback = { tone: "success" | "error" | "warning"; message: strin
 export function HsCodeKnowledgePage({ businessDate, client }: { businessDate: string; client: ExportDocManagerApiClient }) {
   const { section = "search" } = useParams();
   const permission = useModulePermission("document.hs-knowledge");
-  const queryClient = useQueryClient();
   const workspaceDeviceProfile = useWorkspaceDeviceProfile();
   const workspaceDeviceMode = workspaceDeviceProfile.mode;
   const workspaceDeviceCapabilities = workspaceDeviceProfile.capabilities;
@@ -49,9 +48,9 @@ export function HsCodeKnowledgePage({ businessDate, client }: { businessDate: st
     {section === "examples" ? <ExampleLibrary businessYear={businessYear} client={client} canOperate={permission.canManage && workspaceDeviceMode !== "phone"} canManage={permission.canManage && workspaceDeviceMode !== "phone"} canBatchManage={permission.canManage && workspaceDeviceCapabilities.canUseBatchOperations}/> : null}
     {section === "history" ? <HistoryLearning businessYear={businessYear} client={client} canOperate={permission.canManage}/> : null}
     {section === "transfer" ? <>{!workspaceDeviceCapabilities.canImportExport ? <WorkspaceDeviceNotice mode={workspaceDeviceMode} phone="知识库迁移属于完整导入导出操作，请使用带鼠标或触控板的电脑。" tablet="连接鼠标或触控板后可在当前设备完成知识库迁移。"/> : null}<HsKnowledgeTransfer client={client} canImport={permission.canManage && workspaceDeviceCapabilities.canImportExport} canExport={permission.canManage && workspaceDeviceCapabilities.canImportExport}/></> : null}
-    {section === "annual" ? <div className="knowledge-task-card knowledge-tool-card">{!workspaceDeviceCapabilities.canImportExport ? <WorkspaceDeviceNotice mode={workspaceDeviceMode} phone="年度税则导入和版本维护请使用带鼠标或触控板的电脑；手机端可继续查询当前有效编码。" tablet="连接鼠标或触控板后可在当前设备导入年度税则；当前仍可查询和现场确认。"/> : null}<p className="knowledge-task-lead">只有年度税则导入和可信知识库迁移可以建立当前有效编码；每条有效编码都必须带来源、年度和验证时间。</p><HsCodeToolsPanel businessYear={businessYear} mode="import" client={client} disabled={!permission.canManage || !workspaceDeviceCapabilities.canImportExport} keyword="" onLocalDataChanged={async () => { await queryClient.invalidateQueries({ queryKey: ["hs-knowledge"] }); }}/></div> : null}
+    {section === "annual" ? <div className="knowledge-task-card knowledge-tool-card">{!workspaceDeviceCapabilities.canImportExport ? <WorkspaceDeviceNotice mode={workspaceDeviceMode} phone="年度税则导入和版本维护请使用带鼠标或触控板的电脑；手机端可继续查询当前有效编码。" tablet="连接鼠标或触控板后可在当前设备导入年度税则；当前仍可查询和现场确认。"/> : null}<HsAnnualImport key={businessYear} businessYear={businessYear} client={client} disabled={!permission.canManage || !workspaceDeviceCapabilities.canImportExport}/></div> : null}
     {section === "online" && <div className="knowledge-task-card knowledge-tool-card">
-      <HsCodeToolsPanel key={String(permission.canManage)} businessYear={businessYear} mode="remote" client={client} disabled={false} readOnlySearch={!permission.canManage} keyword="" onLocalDataChanged={async () => undefined} onRemoteCandidatesChanged={async () => { await queryClient.invalidateQueries({ queryKey: ["hs-remote-candidates"] }); }} />
+      <HsRemoteSearch key={String(permission.canManage)} client={client} disabled={false} readOnlySearch={!permission.canManage} />
       <RemoteCandidateReview client={client} canOperate={permission.canManage} canBatchOperate={permission.canManage && workspaceDeviceCapabilities.canUseBatchOperations} />
     </div>}
   </ListWorkspace>;

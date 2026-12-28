@@ -176,7 +176,16 @@ pub(crate) fn read_seal_image_file(path: String) -> Result<Vec<u8>, String> {
 #[tauri::command]
 pub(crate) async fn select_excel_file(
     window: tauri::WebviewWindow,
+    tabular: Option<bool>,
 ) -> Result<Option<String>, String> {
+    if tabular == Some(true) {
+        return Ok(pick_file(
+            &window,
+            "选择导入文件",
+            &[("Excel 或 CSV 文件", &["xls", "xlsx", "xlsm", "csv"])],
+        )
+        .await);
+    }
     Ok(pick_file(
         &window,
         "选择 Excel 文件",

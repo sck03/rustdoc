@@ -10,6 +10,7 @@ use export_doc_contracts::timestamp::{self, format_utc};
 use export_doc_storage::RecordWrite;
 use jiff::SignedDuration;
 use serde_json::{Value, json};
+use sha2::{Digest, Sha256};
 const KIND: &str = "import-previews";
 const GLOBAL_BYTES: u64 = 256 * 1024 * 1024;
 const USER_BYTES: u64 = 128 * 1024 * 1024;
@@ -199,6 +200,24 @@ pub fn consume(
     kind: &str,
     identity: &str,
 ) -> Result<Vec<Value>> {
+    let mut rows = Vec::new();
+    consume_batches(tx, actor, clock, kind, identity, |batch| {
+        rows.extend(batch);
+        Ok(())
+    })?;
+    Ok(rows)
+}
+
+/// The callback may only write through the caller's transaction. A failure
+/// (including the final digest check) must roll back all preceding batches.
+pub fn consume_batches(
+    tx: &Connection,
+    actor: &Actor,
+    clock: &BusinessClock,
+    kind: &str,
+    identity: &str,
+    mut process: impl FnMut(Vec<Value>) -> Result<()>,
+) -> Result<()> {
     let mut preview = authorized(tx, actor, clock, kind, identity)?;
     let id = preview["id"]
         .as_i64()
@@ -207,27 +226,41 @@ pub fn consume(
         .as_u64()
         .filter(|n| *n <= limits(kind).0 as u64)
         .ok_or_else(|| unavailable("导入预检行数无效。"))?;
-    let mut rows = Vec::new();
+    let mut count = 0;
+    let mut hash = Sha256::new();
+    hash.update(b"[");
+    let mut buffer = crate::bounded_bytes::BoundedBytes {
+        bytes: Vec::new(),
+        limit: limits(kind).1,
+    };
     loop {
         crate::operation::check()?;
-        let batch = tx.import_preview_rows(id, "", rows.len() as i64, 200)?;
+        let batch = tx.import_preview_rows(id, "", count as i64, 200)?;
         if batch.is_empty() {
             break;
         }
-        if rows.len() + batch.len() > expected as usize {
-            return Err(unavailable("导入预检行数无效。"));
+        if count + batch.len() > expected as usize || batch.iter().any(|row| !row.is_object()) {
+            return Err(unavailable("导入预检行数或内容无效。"));
         }
-        rows.extend(batch);
+        // Reproduce the exact array serialized by prepare, including separators.
+        buffer.bytes.clear();
+        serde_json::to_writer(&mut buffer, &batch)
+            .map_err(|_| unavailable("导入预检内容无效。"))?;
+        if count > 0 {
+            hash.update(b",");
+        }
+        hash.update(&buffer.bytes[1..buffer.bytes.len() - 1]);
+        buffer.limit -= buffer.bytes.len() - 1;
+        count += batch.len();
+        process(batch)?;
     }
-    if rows.len() != expected as usize {
-        return Err(unavailable("导入预检行数无效。"));
-    }
-    let checked = prepare(kind, &rows).map_err(|_| unavailable("导入预检内容无效。"))?;
-    if preview["payloadSha256"] != checked.digest {
+    hash.update(b"]");
+    if count != expected as usize || preview["payloadSha256"] != crate::paths::hex(&hash.finalize())
+    {
         return Err(unavailable("导入预检完整性校验失败。"));
     }
     preview["consumed"] = json!(true);
     tx.set_body(id, &preview)?;
     tx.delete_import_preview_rows(id)?;
-    Ok(rows)
+    Ok(())
 }

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "capturedAt": "2026-09-13",
-  "updatedAt": "2026-12-26",
+  "updatedAt": "2026-12-28",
   "reviewNotes": "2026-12-25: reviewed workbench/information expansion and its regression coverage: web +599, Rust production +2317, tests/examples +570, automation +213; worklist +35 for scoped business links and route filters, application shell +34 for lazy page composition. Personal and information query/command logic is in separate hooks; network fetch/publish, private planning and storage filters have separate modules. Refresh only these six measured baselines, retaining every per-file ceiling and future-growth allowance. Evidence: docs/archive/2026-12/2026-12-24个人工作台资讯与全栈重构.md. 2026-12-01 reviewed growth since d481a70a: import-preview receipts, workflow qualification/fulfillment and their regressions in 16e83592/95fa10ca; this batch shares paged reference selection and bounds incremental HS preview reads. Refresh only the four affected aggregate baselines to measured totals, retaining per-file ceilings and future-growth allowances. No minification, generated-code inclusion or removed assertions. Evidence: docs/archive/2026-12/2026-12-01候选选择税则预检与资源清理.md. Prior baselines retained in Git. Document-output batch: reviewed +295 Rust production lines for shared output context, version checks, aggregate rendering budget and regression assertions; invoice mail moved out of the SMTP module. Refresh only Rust native production to measured 130204, retaining the 900-line file ceiling and 75-line growth allowance. Evidence: docs/archive/2026-12/2026-12-01单据输出邮件一致性与定向清理.md. 2026-12-03: reviewed manual publication, shared output source checks, contract response budgets and their regressions: Rust native production 130457 (+253), tests/examples 43184 (+143). Preserve all per-file limits and future growth allowances. Evidence: docs/archive/2026-12/2026-12-03手动批量发布与输出一致性修复.md. Test-fixture alignment: automation source 35208 (+165), explicit applicant samples and real response contracts; keep its 150-line growth allowance. 2026-12-17: reviewed source since the last baseline, including the December 15 receipt/qualification work and this batch of party identity, authorized record snapshots, invoice continuation, scoped image/CRM operations and their regressions. Measured web 91043, Rust production 130659, tests/examples 43432, automation 35470. Preserve every file ceiling and future growth allowance. Evidence: docs/archive/2026-12/2026-12-15回执依赖与空间治理.md and docs/archive/2026-12/2026-12-17档案发票一致性与重构验收.md.",
   "rules": [
     {
@@ -10,10 +10,10 @@
       "filePattern": "^.+\\.(?:ts|tsx|css)$",
       "excludePattern": "^apps/export-doc-web/src/api/generated/",
       "maximumLines": 900,
-      "reviewNotes": "2026-12-26: reviewed private receipt recovery, atomic image editing, lightweight home composition, date model, scoped source settings and regression coverage. Image, search and outline components remain separate from the draft hook. Refresh the measured baseline while retaining the 900-line ceiling and 200-line future-growth allowance. Evidence: docs/archive/2026-12/2026-12-26工作台笔记采集修复与空间整理.md.",
-      "baselineAggregateLines": 92491,
+      "reviewNotes": "2026-12-28 reduced the measured web baseline after removing unused HS panel modes and sharing year checks and cache updates. Annual import and remote search are independent components. The 900-line file ceiling and 200-line growth allowance remain. See docs/archive/2026-12/2026-12-28年度税则与查询优化.md.",
+      "baselineAggregateLines": 92240,
       "maximumAggregateGrowthLines": 200,
-      "maximumAggregateLines": 92691,
+      "maximumAggregateLines": 92440,
       "reportFiles": false
     },
     {
@@ -39,10 +39,10 @@
       "filePattern": "^.+\\.rs$",
       "excludePattern": "/(?:tests|examples)/|/generated_api\\.rs$",
       "maximumLines": 900,
-      "reviewNotes": "2026-12-26: reviewed private receipt/image/overview use cases, shared object storage, explicit summary projection and private retention rules; decoding, HTML/JSON extraction, RSS and publishing are separate modules. Remove source-specific identity branches and repeated article lookup/writes. Refresh the measured baseline while retaining the 900-line ceiling and 75-line future-growth allowance. Evidence: docs/archive/2026-12/2026-12-26工作台笔记采集修复与空间整理.md.",
-      "baselineAggregateLines": 134818,
+      "reviewNotes": "2026-12-28 reviewed annual HS reference handling, transactional preview batches and invoice export cursors. Storage owns SQL, the Excel reader is shared and Engine controls the snapshot. The 900-line file ceiling and 75-line growth allowance remain. See docs/archive/2026-12/2026-12-28年度税则与查询优化.md.",
+      "baselineAggregateLines": 135062,
       "maximumAggregateGrowthLines": 75,
-      "maximumAggregateLines": 134893,
+      "maximumAggregateLines": 135137,
       "reportFiles": false
     },
     {
@@ -54,10 +54,10 @@
       "filePattern": "^.+\\.rs$",
       "relativePathPattern": "/(?:tests|examples)/",
       "maximumLines": 1200,
-      "baselineAggregateLines": 44172,
-      "reviewNotes": "2026-12-25: reviewed +170 lines for HTML source rule contracts and the shared SQLite/PostgreSQL notebook pagination, archive counts, unfiled filtering and private-account boundary assertions. Preserve existing file ceilings and the 120-line future-growth allowance.",
+      "baselineAggregateLines": 44420,
+      "reviewNotes": "2026-12-28 reviewed the previous 112 lines of workbench contracts and 136 lines for annual HS protection, OA parameters, invoice filters, pagination and daily planning. The 1200-line file ceiling and 120-line growth allowance remain. See docs/archive/2026-12/2026-12-28年度税则与查询优化.md.",
       "maximumAggregateGrowthLines": 120,
-      "maximumAggregateLines": 44292,
+      "maximumAggregateLines": 44540,
       "reportFiles": false
     },
     {

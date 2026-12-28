@@ -405,20 +405,6 @@ export function autoPopulateSingleProductUnitField(
   };
 }
 
-export function readRecordNumber(record: MasterDataRecord, name: string) {
-  const value = record[name];
-  if (typeof value === "number") {
-    return value;
-  }
-
-  if (typeof value === "string") {
-    const next = Number(value);
-    return Number.isFinite(next) ? next : 0;
-  }
-
-  return 0;
-}
-
 function readDisplayString(value: unknown) {
   if (typeof value === "number") {
     return String(value);
@@ -569,6 +555,11 @@ export const unitTextFields = ["nameEN", "nameCN", "code"] as const;
 const hsCodeTextFields = [
   "code",
   "normalizedCode",
+  "remoteRecordKind",
+  "summaryUrl",
+  "evidenceUrl",
+  "personalPostalTaxCode",
+  "rowVersion",
   "name",
   "unit",
   "description",

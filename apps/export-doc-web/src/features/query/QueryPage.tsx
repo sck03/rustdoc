@@ -1,3 +1,4 @@
+import { EditableComboField } from "../../ui/FormFields.tsx";
 import { Field, FilterBar } from "../../ui/primitives/Field.tsx";
 import { ListWorkspace } from "../../ui/layout/Workspaces.tsx";
 import { FocusEvent, FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
@@ -36,7 +37,7 @@ import {
 
 const queryViewStateStorageKey = "exportDocManager.queryViewState.v1";
 const invoiceTypeOptions = ["", "实际数据", "报关数据"];
-const transportModeOptions = ["", "BY SEA", "BY AIR", "BY TRAIN", "BY DHL", "BY FedEx"];
+const transportModeOptions = ["BY SEA", "BY AIR", "BY TRAIN", "BY DHL", "BY FedEx"];
 
 export function QueryPage({ businessDate, client }: { businessDate: string; client: ExportDocManagerApiClient }) {
   const queryPermission = useModulePermission("document.query");
@@ -122,7 +123,10 @@ export function QueryPage({ businessDate, client }: { businessDate: string; clie
     filters.customerId !== "0",
     filters.exporterId !== "0",
     Boolean(filters.invoiceType),
-    Boolean(filters.transportMode),
+    Boolean(filters.transportMode.trim()),
+    Boolean(filters.contractNo.trim()),
+    Boolean(filters.styleNo.trim()),
+    Boolean(filters.styleName.trim()),
   ].filter(Boolean).length;
   const showAdvancedFilters = workspaceDeviceMode === "desktop" || isAdvancedFilterOpen;
 
@@ -177,8 +181,8 @@ export function QueryPage({ businessDate, client }: { businessDate: string; clie
         <div className="query-filter-stack">
           <span className="query-filter-section-label">常用条件</span>
           <div className="query-filter-grid query-common-filter-grid">
-            <div className="query-date-range" role="group" aria-label="日期范围">
-              <Field label="开始日期" className="query-filter-field query-date-filter">
+            <div className="query-date-range" role="group" aria-label="船期范围">
+              <Field label="船期从" className="query-filter-field query-date-filter">
                 <input
                   type="date"
                   data-query-filter="startDate"
@@ -186,7 +190,7 @@ export function QueryPage({ businessDate, client }: { businessDate: string; clie
                   onChange={(event) => updateFilter("startDate", event.target.value)}
                 />
               </Field>
-              <Field label="结束日期" className="query-filter-field query-date-filter">
+              <Field label="船期至" className="query-filter-field query-date-filter">
                 <input
                   type="date"
                   data-query-filter="endDate"
@@ -217,7 +221,7 @@ export function QueryPage({ businessDate, client }: { businessDate: string; clie
           >
             <summary className="query-advanced-filter-summary">
               <span>高级筛选</span>
-              <small>{advancedFilterCount > 0 ? `已设置 ${advancedFilterCount} 项` : "客户、出口商、类型与运输方式"}</small>
+              <small>{advancedFilterCount > 0 ? `已设置 ${advancedFilterCount} 项` : "往来单位、单据及商品"}</small>
             </summary>
             <div className="query-filter-grid query-advanced-filter-grid">
               <RemoteSelectField<ApiCustomerDto>
@@ -270,18 +274,14 @@ export function QueryPage({ businessDate, client }: { businessDate: string; clie
                   ))}
                 </select>
               </Field>
-              <Field label="运输方式" className="query-filter-field query-transport-filter">
-                <select
-                  data-query-filter="transportMode"
-                  value={filters.transportMode}
-                  onChange={(event) => updateFilter("transportMode", event.target.value)}
-                >
-                  <option value="">全部</option>
-                  {transportModeOptions.filter(Boolean).map((value) => (
-                    <option key={value} value={value}>{value}</option>
-                  ))}
-                </select>
-              </Field>
+              <EditableComboField label="运输方式" className="query-filter-field query-transport-filter"
+                options={transportModeOptions} value={filters.transportMode} placeholder="全部"
+                onChange={value => updateFilter("transportMode", value)} />
+              {([["contractNo", "合同号"], ["styleNo", "款号"], ["styleName", "英文品名"]] as const).map(([key, label]) => (
+                <Field key={key} label={label} className="query-filter-field">
+                  <input data-query-filter={key} maxLength={250} value={filters[key]} onChange={event => updateFilter(key, event.target.value)} />
+                </Field>
+              ))}
             </div>
           </details>
         </div>
@@ -373,7 +373,7 @@ function QueryResultTable({
         <thead>
           <tr>
             <th>发票号</th>
-            <th>日期</th>
+            <th>发票日期</th>
             <th>合同号</th>
             <th>客户</th>
             <th>出口商</th>

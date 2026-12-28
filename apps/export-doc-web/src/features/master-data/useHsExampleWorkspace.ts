@@ -6,6 +6,7 @@ import { readApiError } from "../../ui/formUtils.ts";
 import { mergeSavedDraftFields } from "../../ui/recordDraftMerge.ts";
 import { useScopedSave } from "../../ui/useScopedSave.ts";
 import { isAbortError } from "../../ui/useAbortableOperation.ts";
+import { hsYearError, validHsYear } from "./hsYear.ts";
 import { useUnsavedChangesGuard } from "../../ui/unsavedChangesGuard.tsx";
 
 const fields = ["rawReportedHsCode", "resolvedCurrentHsCode", "productName", "specification", "source", "sourceYear", "resolutionStatus", "isManuallyVerified"] as const;
@@ -51,6 +52,10 @@ export function useHsExampleWorkspace(client: ExportDocManagerApiClient, busines
   function save() {
     if (!editor || !canOperate) return;
     const submitted = editor.draft;
+    if (submitted.sourceYear != null && !validHsYear(submitted.sourceYear)) {
+      setFeedback({ tone: "error", message: hsYearError });
+      return;
+    }
     void run(async ({ signal, checkCurrent }) => {
       const response = await client.saveHsCodeKnowledgeExample({ body: submitted }, { signal });
       checkCurrent();

@@ -335,6 +335,9 @@ mod tests {
         maintenance_cleanup::apply(&mut baseline);
         license_validity::apply(&mut baseline);
         oa_resource_cleanup::apply(&mut baseline);
+        let hs = &mut baseline["components"]["schemas"]["ApiHsCodeDto"]["properties"];
+        hs["annualReference"] = serde_json::json!({"type":["null","string"]});
+        hs["annualReferenceYear"] = serde_json::json!({"type":["null","integer"]});
         file_storage::apply_oa_recovery(&mut baseline);
         maintenance_cleanup::recovery_receipts(&mut baseline);
         file_storage::apply_publication(&mut baseline);

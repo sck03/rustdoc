@@ -25,6 +25,14 @@ pub const OPERATIONS: &[Operation] = &[
     LIST_HS_CODE_IMPORT_PREVIEW_ITEMS,
 ];
 pub const LOCAL: &[Operation] = &[PREVIEW_HS_CODES_IMPORT_FROM_PATH];
+fn effective_year(value: Option<&Value>, current: i64) -> Result<i64> {
+    match value {
+        None | Some(Value::Null) => Some(current),
+        Some(value) => hs::parse_year(value),
+    }
+    .ok_or_else(|| invalid("税则年度须为 2000 至 2200 年的整数。"))
+}
+
 pub fn upload(
     service: &NativeService,
     actor: &Actor,
@@ -36,25 +44,20 @@ pub fn upload(
     if !paths::valid_file_name(name) {
         return Err(invalid("请选择合法的税则文件名。"));
     }
-    let table = export_doc_excel::read_table_data(bytes, name, 50_000, &|| {
-        crate::operation::check().map_err(|e| e.to_string())
-    })
-    .map_err(invalid)?;
-    let (header, mapping) = hs_import::headers(&table.rows).map_err(invalid)?;
     let mode = match text(metadata, "mode").as_str() {
         "" | "Incremental" => "Incremental",
         "CompleteSnapshot" => "CompleteSnapshot",
         _ => return Err(invalid("税则导入模式无效。")),
     };
     let now = service.clock.now().map_err(unavailable)?;
-    let year = metadata["effectiveYear"]
-        .as_i64()
-        .unwrap_or(i64::from(now.today.year()));
-    if !(2000..=i64::from(now.today.year())).contains(&year) {
-        return Err(invalid(
-            "税则年度须为 2000 至本年度；未来年度请在生效后导入。",
-        ));
-    }
+    let current_year = i64::from(now.today.year());
+    let year = effective_year(metadata.get("effectiveYear"), current_year)?;
+    let future = year > current_year;
+    let table = export_doc_excel::read_table_data(bytes, name, 50_000, &|| {
+        operation::check().map_err(|e| e.to_string())
+    })
+    .map_err(invalid)?;
+    let (header, mapping) = hs_import::headers(&table.rows).map_err(invalid)?;
     let source =
         export_doc_domain::crm::text(&text(metadata, "sourceName"), "税则来源", 200, false)
             .map_err(invalid)?;
@@ -67,7 +70,7 @@ pub fn upload(
     } else {
         source
     };
-    let imported = if mode == "Incremental" {
+    let imported = if future || mode == "Incremental" {
         Some(preview::imported_codes(&table, header, &mapping)?)
     } else {
         None
@@ -83,6 +86,7 @@ pub fn upload(
             mapping: &mapping,
             source: &source,
             year,
+            future,
             verified_at: &format_utc(now.utc_now),
             complete: mode == "CompleteSnapshot",
         },
@@ -98,7 +102,9 @@ pub fn upload(
         })).collect::<Vec<_>>(),
         "addCount": counts("Add"), "updateCount": counts("Update"), "unchangedCount": counts("Unchanged"),
         "suspectedObsoleteCount": counts("SuspectedObsolete"), "conflictCount": counts("Conflict"), "invalidCount": counts("Invalid"),
-        "warnings": if mode == "CompleteSnapshot" { vec!["完整年度库会标记缺失编码为疑似作废，请核对全部预检结果。"] } else { vec![] },
+        "warnings": if future {
+            vec!["未来年度仅供参考，不覆盖现行资料，不标记缺失编码作废。生效后请重新导入。"]
+        } else if mode == "CompleteSnapshot" { vec!["完整年度库会标记缺失编码为疑似作废，请核对全部预检结果。"] } else { vec![] },
         "storagePolicy": "预检尚未写入税则；30 分钟内确认有效，只能提交一次。",
     });
     drop(table);
@@ -179,43 +185,52 @@ fn commit(
     service
         .store
         .transaction_for(actor, operation, &[], |tx, actor| {
-            let items = import_previews::consume(
+            let mut report = ImportReport::default();
+            import_previews::consume_batches(
                 tx,
                 actor,
                 &service.clock,
                 "hs-tariffs",
                 &text(body, "token"),
+                |batch| report.apply(tx, actor, batch),
             )?;
-            apply_rows(tx, actor, items)
+            Ok(report.result())
         })
 }
 
-fn apply_rows(tx: &Connection, actor: &Actor, mut items: Vec<Value>) -> Result<Value> {
-    let total = items.len();
-    items.retain(|row| !matches!(row["changeType"].as_str(), Some("Invalid" | "Conflict")));
-    let skipped = total - items.len();
-    let (mut added, mut updated, mut unchanged, mut obsolete) = (0, 0, 0, 0);
-    let mut written = BTreeSet::new();
-    // Limit the live snapshot, not the transaction. A conflict in any batch
-    // must also roll back preview consumption and every per-record audit.
-    for batch in items.chunks_mut(200) {
-        operation::check()?;
+#[derive(Default)]
+struct ImportReport {
+    written: BTreeSet<String>,
+    added: usize,
+    updated: usize,
+    unchanged: usize,
+    obsolete: usize,
+    skipped: usize,
+}
+
+impl ImportReport {
+    fn apply(&mut self, tx: &Connection, actor: &Actor, mut batch: Vec<Value>) -> Result<()> {
+        let total = batch.len();
+        batch.retain(|row| !matches!(row["changeType"].as_str(), Some("Invalid" | "Conflict")));
+        self.skipped += total - batch.len();
+        if batch.is_empty() {
+            return Ok(());
+        }
         let codes: Vec<_> = batch.iter().map(|row| text(&row["item"], "code")).collect();
         let mut existing: BTreeMap<_, _> = tx
             .records_by_identities(hs::CODES, &codes, &[])?
             .into_iter()
             .map(|row| (text(&row, "code"), row))
             .collect();
-        for row in batch {
+        for mut row in batch {
             operation::check()?;
-            let mut row = row.take();
             let mut item = row["item"].take();
             let change = row["changeType"].as_str();
             let code = item["code"]
                 .as_str()
                 .ok_or_else(|| unavailable("预检缺少 HS 编码。"))?;
-            if !written.insert(code.to_owned()) {
-                unchanged += 1;
+            if !self.written.insert(code.to_owned()) {
+                self.unchanged += 1;
                 continue;
             }
             let current = existing.remove(code);
@@ -228,7 +243,7 @@ fn apply_rows(tx: &Connection, actor: &Actor, mut items: Vec<Value>) -> Result<V
             }
             match change {
                 Some("Unchanged") => {
-                    unchanged += 1;
+                    self.unchanged += 1;
                     continue;
                 }
                 Some("SuspectedObsolete") => {
@@ -242,18 +257,30 @@ fn apply_rows(tx: &Connection, actor: &Actor, mut items: Vec<Value>) -> Result<V
                             .collect::<Vec<_>>()
                             .join(",")
                     );
-                    obsolete += 1;
+                    self.obsolete += 1;
                 }
-                Some("Add") => added += 1,
-                Some("Update") => updated += 1,
+                Some("Add") => self.added += 1,
+                Some("Update") => self.updated += 1,
                 _ => return Err(unavailable("税则预检变更类别无效。")),
             }
             hs::save_code(tx, actor, item, hs::SaveMode::Import(current))?;
         }
+        Ok(())
     }
-    Ok(json!({
-        "success": true, "addedCount": added, "updatedCount": updated, "unchangedCount": unchanged,
-        "suspectedObsoleteCount": obsolete, "skippedCount": skipped,
-        "message": format!("税则导入完成：新增 {added}，更新 {updated}，未变 {unchanged}，疑似作废 {obsolete}，跳过 {skipped}。"),
-    }))
+
+    fn result(self) -> Value {
+        let Self {
+            added,
+            updated,
+            unchanged,
+            obsolete,
+            skipped,
+            ..
+        } = self;
+        json!({
+            "success": true, "addedCount": added, "updatedCount": updated, "unchangedCount": unchanged,
+            "suspectedObsoleteCount": obsolete, "skippedCount": skipped,
+            "message": format!("税则导入完成：新增 {added}，更新 {updated}，未变 {unchanged}，疑似作废 {obsolete}，跳过 {skipped}。"),
+        })
+    }
 }

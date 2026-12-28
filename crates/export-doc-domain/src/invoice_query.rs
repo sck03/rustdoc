@@ -114,7 +114,6 @@ impl Criteria {
             || (!optional(&f.transport_mode).is_empty()
                 && normalized(&invoice.transport_mode) != optional(&f.transport_mode))
             || (!optional(&f.contract_no).is_empty()
-                && f.contract_no != f.keyword
                 && !includes(&invoice.contract_no, optional(&f.contract_no)))
             || (!optional(&f.style_name).is_empty()
                 && !invoice

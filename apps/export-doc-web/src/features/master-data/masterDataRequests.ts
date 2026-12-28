@@ -1,5 +1,6 @@
 import type { ApiCustomerDto, ApiExporterDto, ApiPayeeDto, ApiProductDto, ApiPortDto, ApiUnitDto, ApiHsCodeDto } from "../../api/index.ts";
 import type { MasterDataRecord } from "./masterDataTypes.ts";
+import { hsYearError, validHsYear } from "./hsYear.ts";
 import { readString, normalizeCustomerRecord, normalizeProductRecord, normalizeHsCodeRecord, normalizeTextFields,
   exporterTextFields, payeeTextFields, portTextFields, unitTextFields } from "./masterDataModel.ts";
 
@@ -25,8 +26,10 @@ export function unitRequest(record: MasterDataRecord): ApiUnitDto {
   return { ...normalizeTextFields(record, record.id, unitTextFields), rowVersion: readString(record, "rowVersion") };
 }
 export function hsCodeRequest(record: MasterDataRecord): ApiHsCodeDto {
-  const normalized = normalizeHsCodeRecord(record, record.id);
-  return { ...normalized,
-    ...normalizeTextFields(normalized, record.id, ["remoteRecordKind", "summaryUrl", "evidenceUrl", "personalPostalTaxCode", "rowVersion"]),
+  const year = readString(record, "effectiveYear").trim();
+  const effectiveYear = year ? Number(year) : null;
+  if (year && (!/^\d{4}$/.test(year) || !validHsYear(effectiveYear))) throw new Error(hsYearError);
+  return { ...normalizeHsCodeRecord(record, record.id),
+    effectiveYear,
     declarationExampleCount: typeof record.declarationExampleCount === "number" ? record.declarationExampleCount : 0 };
 }

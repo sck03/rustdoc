@@ -76,10 +76,12 @@ impl Standard {
         self.trusted() && self.effective_year == Some(i64::from(year))
     }
 }
+pub const YEARS: std::ops::RangeInclusive<i64> = 2000..=2200;
+
 fn trusted_evidence(status: &str, source: &str, year: Option<i64>, verified: Option<&str>) -> bool {
     status.eq_ignore_ascii_case("Active")
         && !source.trim().is_empty()
-        && year.is_some_and(|year| (2000..=2100).contains(&year))
+        && year.is_some_and(|year| YEARS.contains(&year))
         && verified.is_some_and(|date| !date.is_empty())
 }
 pub fn trusted(row: &ApiHsCodeDto) -> bool {
@@ -133,9 +135,17 @@ pub fn normalize(row: &mut ApiHsCodeDto) -> Result<(), String> {
     .into();
     if row
         .effective_year
-        .is_some_and(|year| !(2000..=2100).contains(&year))
+        .is_some_and(|year| !YEARS.contains(&year))
     {
-        return Err("适用年度须为 2000 至 2100。".into());
+        return Err("适用年度须为 2000 至 2200。".into());
+    }
+    if row
+        .annual_reference_year
+        .is_some_and(|year| !YEARS.contains(&year))
+        || row.annual_reference_year.is_some()
+            != row.annual_reference.as_ref().is_some_and(|s| !s.is_empty())
+    {
+        return Err("年度参考须同时包含 2000 至 2200 年的年份和参考内容。".into());
     }
     if row.status == "Active" && !trusted(row) {
         return Err("当前有效编码须包含可信来源、适用年度和验证时间。".into());

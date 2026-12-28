@@ -251,6 +251,14 @@ pub fn handle(
     }
     Ok(contracts::project(contracts::response(operation.id), value))
 }
+pub(super) fn parse_year(value: &Value) -> Option<i64> {
+    match value {
+        Value::String(s) if s.len() == 4 => s.parse().ok(),
+        value => value.as_i64(),
+    }
+    .filter(|year| hs::YEARS.contains(year))
+}
+
 pub(super) fn annotate_year(row: &mut Value, year: i32) {
     row["requiresAnnualReview"] =
         json!(row["status"] == "Active" && row["effectiveYear"].as_i64() != Some(i64::from(year)));
@@ -286,6 +294,15 @@ pub(super) fn save_code(
     };
     if previous.as_ref().is_some_and(|row| row["code"] != dto.code) {
         return Err(invalid("记录编号与编码不一致。"));
+    }
+    if !managed {
+        dto.annual_reference = previous
+            .as_ref()
+            .and_then(|row| row["annualReference"].as_str())
+            .map(str::to_owned);
+        dto.annual_reference_year = previous
+            .as_ref()
+            .and_then(|row| row["annualReferenceYear"].as_i64());
     }
     let record_id = previous
         .as_ref()

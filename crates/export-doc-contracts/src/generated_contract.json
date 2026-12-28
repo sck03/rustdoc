@@ -1,6 +1,6 @@
 {
   "source": "official /openapi/v1.json",
-  "digest": "279ca6607ca5a9e7934111a5c9caee81c57e76feea27ccbb47727e2efd311ae8",
+  "digest": "ece7d86f0321922b24fe12775f06b2a3136386197bb066f4ff967ec183889aa5",
   "configuration": {
     "defaults": {
       "revision": 0,
@@ -54792,45 +54792,7 @@
         "resource": "office.approval-hub",
         "permission": "view"
       },
-      "parameters": [
-        {
-          "name": "pageNumber",
-          "in": "query",
-          "schema": {
-            "type": "integer",
-            "minimum": 1
-          }
-        },
-        {
-          "name": "pageSize",
-          "in": "query",
-          "schema": {
-            "type": "integer",
-            "minimum": 1
-          }
-        },
-        {
-          "name": "status",
-          "in": "query",
-          "schema": {
-            "type": "string"
-          }
-        },
-        {
-          "name": "mineOnly",
-          "in": "query",
-          "schema": {
-            "type": "boolean"
-          }
-        },
-        {
-          "name": "approvalsOnly",
-          "in": "query",
-          "schema": {
-            "type": "boolean"
-          }
-        }
-      ],
+      "parameters": [],
       "requestBody": null,
       "responses": {
         "200": {
@@ -139732,6 +139694,18 @@
     "ApiHsCodeDto": {
       "type": "object",
       "properties": {
+        "annualReference": {
+          "type": [
+            "null",
+            "string"
+          ]
+        },
+        "annualReferenceYear": {
+          "type": [
+            "null",
+            "integer"
+          ]
+        },
         "ciqEntries": {
           "type": [
             "null",

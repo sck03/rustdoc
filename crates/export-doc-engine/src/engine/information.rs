@@ -15,6 +15,7 @@ pub(super) use syndication::feed;
 #[cfg(feature = "information")]
 mod publish;
 
+#[cfg(feature = "information")]
 const SOURCE: &str = "information-source";
 const PREFS: &str = "information-preferences";
 const MAX_SOURCES: usize = 64;

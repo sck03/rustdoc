@@ -220,7 +220,7 @@
   .knowledge-tool-card { padding: 16px; }
   .knowledge-task-lead { max-width: none; }
 }
-.hs-code-inline-workspace{position:static;margin-top:16px}.hs-code-inline-workspace .hs-code-workspace{position:static;width:100%;max-width:none;max-height:none;box-sizing:border-box;border:1px solid var(--edm-line);transform:none}.hs-code-inline-workspace .hs-code-workspace>header{position:static}
+
 .knowledge-intro{justify-content:flex-start}.knowledge-intro>div{min-width:0;max-width:720px;text-align:left}
 
 .remote-candidate-actions {

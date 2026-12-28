@@ -1,11 +1,10 @@
 import type { ApiCommandResponse,ExportDocManagerApiClient } from "../../api/index.ts";
 
 export const productHsCodeLookupPageSize = 200;
-export const hsCodeClearAllConfirmationText = "CLEAR";
 
 export type MasterDataEntityKey = "customers" | "exporters" | "payees" | "products" | "ports" | "units" | "hs-codes";
 export type MasterDataRecord = Record<string, unknown> & { id: number };
-export type MasterDataFieldType = "text" | "number" | "decimal" | "textarea";
+export type MasterDataFieldType = "text" | "decimal" | "textarea";
 
 export type MasterDataListResult = {
   hasNextPage: boolean;

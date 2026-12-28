@@ -1,3 +1,4 @@
+import { validHsYear } from "../master-data/hsYear.ts";
 import { useEffect, useMemo, useState } from "react";
 import type { ApiInvoiceItemDto, ExportDocManagerApiClient, HsCodeKnowledgeFeedbackInput, HsCodeKnowledgeSearchResult } from "../../api/index.ts";
 import { ExactDecimal, decimalText } from "../../ui/decimalSum.ts";
@@ -27,7 +28,7 @@ export function useInvoiceHsKnowledge(client: ExportDocManagerApiClient, item: A
       }
       const standard = await client.getInvoiceHsCode({ code: result.currentCode }, { signal });
       if (standard.status !== "Active" || standard.requiresAnnualReview || !standard.sourceName?.trim() || !standard.lastVerifiedAt ||
-        (standard.effectiveYear ?? 0) < 2000 || (standard.effectiveYear ?? 0) > 2100) {
+        !validHsYear(standard.effectiveYear)) {
         throw new Error("该编码已不再是经过年度验证的当前有效编码，请重新查询。");
       }
       const context = buildInvoiceHsFeedbackContext(item, result.name, result.specification);

@@ -526,6 +526,7 @@ delegate! {
     ownership_counts(kinds:&[&str])->Vec<(Option<i64>,i64)>;
     query_ordered_record_fields(query:&GenericQuery<'_>,search_fields:&[&str],order:RecordOrder)->(i64,Vec<Value>);
     query_business(query:&BusinessQuery<'_>)->(i64, Vec<Value>);
+    next_invoice_batch(query:&BusinessQuery<'_>,date:&str,id:i64)->Vec<Value>;
     query_crm(query:&CrmQuery<'_>)->(i64, Vec<Value>);
     count_crm(query:&CrmQuery<'_>)->i64;
     list_crm(query:&CrmQuery<'_>)->Vec<Value>;

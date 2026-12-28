@@ -50,7 +50,7 @@ pub(super) fn list(store: &Store, actor: &Actor, q: &[(&str, String)]) -> Result
         "task" | "event" | "note" => (view, get("from"), get("until")),
         "" | "all" => ("", get("from"), get("until")),
         "plans" | "history" | "reminders" => ("plans", get("from"), get("until")),
-        "today" => ("plans", today.as_str(), next.as_str()),
+        "today" | "todayAll" | "todayCompleted" => ("plans", today.as_str(), next.as_str()),
         "overdue" => ("task", "", ""),
         "week" => ("plans", next.as_str(), end.as_str()),
         "inbox" => ("task", "", ""),
@@ -74,10 +74,10 @@ pub(super) fn list(store: &Store, actor: &Actor, q: &[(&str, String)]) -> Result
     };
     let select = DeskView::Personal {
         kind,
-        completed: if view == "all" {
-            None
-        } else {
-            Some(view == "history")
+        completed: match view {
+            "all" | "todayAll" => None,
+            "history" | "todayCompleted" => Some(true),
+            _ => Some(false),
         },
         from,
         until,

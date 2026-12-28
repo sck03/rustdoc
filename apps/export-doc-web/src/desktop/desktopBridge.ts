@@ -149,8 +149,9 @@ export async function readExporterSealImageFile(path: string) {
   return invoke<ArrayBuffer>("read_exporter_seal_image_file", { path });
 }
 
-export async function selectExcelFile() {
-  return invokeOptionalPath("select_excel_file");
+export async function selectExcelFile(format: "workbook" | "tabular" = "workbook") {
+  const invoke = getInvoke();
+  return invoke ? invoke<string | null>("select_excel_file", { tabular: format === "tabular" }) : null;
 }
 
 export async function selectDirectory(defaultDirectory?: string) {

@@ -30,7 +30,7 @@ export function useOaApprovalHub(client: ExportDocManagerApiClient, user: ApiUse
   }
   const query = useQuery({
     queryKey: ["office", "oa", "hub", user.id, user.companyScope],
-    queryFn: ({ signal }) => client.getOaApprovalHub({}, { signal }),
+    queryFn: ({ signal }) => client.getOaApprovalHub({ signal }),
     enabled: enabled && queues.length > 0, staleTime: 30000,
     ...officePolling,
   });

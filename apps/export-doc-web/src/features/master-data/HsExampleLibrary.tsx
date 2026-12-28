@@ -1,3 +1,4 @@
+import { hsYearRange } from "./hsYear.ts";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import type { ExportDocManagerApiClient, HsCodeDeclarationExample } from "../../api/index.ts";
@@ -47,7 +48,7 @@ export function ExampleLibrary({ businessYear, client, canOperate, canManage, ca
       <label>商品名称<input disabled={fieldsLocked} required maxLength={300} value={draft.productName} onChange={event => workspace.change({ ...draft, productName: event.target.value })}/></label>
       <label>历史/原始编码<input disabled={fieldsLocked} required maxLength={20} value={draft.rawReportedHsCode} onChange={event => workspace.change({ ...draft, rawReportedHsCode: event.target.value })}/></label>
       <label>当前有效编码<input disabled={fieldsLocked} maxLength={20} value={draft.resolvedCurrentHsCode} onChange={event => workspace.change({ ...draft, resolvedCurrentHsCode: event.target.value })}/></label>
-      <label>来源年份<input disabled={fieldsLocked} type="number" min={2000} max={2100} value={draft.sourceYear ?? ""} onChange={event => workspace.change({ ...draft, sourceYear: event.target.value ? Number(event.target.value) : null })}/></label>
+      <label>来源年份<input disabled={fieldsLocked} type="number" {...hsYearRange} value={draft.sourceYear ?? ""} onChange={event => workspace.change({ ...draft, sourceYear: event.target.value ? Number(event.target.value) : null })}/></label>
       <label className="wide">规格与申报要素<textarea disabled={fieldsLocked} maxLength={1500} value={draft.specification} onChange={event => workspace.change({ ...draft, specification: event.target.value })}/></label>
       <div className="wide form-actions"><Button variant="primary" type="submit" disabled={busy || !canOperate}>保存实例</Button><Button variant="secondary" disabled={busy} onClick={() => workspace.edit(null)}>关闭</Button></div>
     </form> : null}

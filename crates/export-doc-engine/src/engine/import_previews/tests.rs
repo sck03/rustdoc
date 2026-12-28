@@ -15,7 +15,9 @@ fn previews_are_bounded_single_use_and_release_payloads_transactionally() {
         admin: true,
         ..crate::engine::test_support::actor("test")
     };
-    let rows = vec![json!({"name":"测试"})];
+    let rows = (0..405)
+        .map(|index| json!({"name":"测试", "index":index}))
+        .collect::<Vec<_>>();
     tx.begin().unwrap();
     let token = save(&tx, &actor, &clock, "suppliers", &rows).unwrap();
     tx.commit().unwrap();
@@ -36,8 +38,17 @@ fn previews_are_bounded_single_use_and_release_payloads_transactionally() {
         Some(404)
     );
     assert_eq!(
-        page(&tx, &actor, &clock, "suppliers", &token, "", &[]).unwrap()["items"],
-        json!(rows)
+        page(
+            &tx,
+            &actor,
+            &clock,
+            "suppliers",
+            &token,
+            "",
+            &[("pageSize", "50".into())]
+        )
+        .unwrap()["items"],
+        json!(rows[..50].to_vec())
     );
     tx.begin().unwrap();
     assert_eq!(
@@ -71,7 +82,7 @@ fn previews_are_bounded_single_use_and_release_payloads_transactionally() {
         Some(400)
     );
     for _ in 0..200 {
-        save(&tx, &actor, &clock, "suppliers", &rows).unwrap();
+        save(&tx, &actor, &clock, "suppliers", &rows[..1]).unwrap();
     }
     assert_eq!(
         save(&tx, &actor, &clock, "suppliers", &rows)

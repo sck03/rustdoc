@@ -195,12 +195,78 @@ fn annual_import_rejects_regressions_and_incomplete_snapshots() {
         preview(year - 1, "Incremental", csv).unwrap()["conflictCount"],
         1
     );
-    assert!(preview(year + 1, "Incremental", csv).is_err());
+    for invalid_year in [1999, 2201] {
+        assert_eq!(
+            preview(invalid_year, "Incremental", csv)
+                .unwrap_err()
+                .status,
+            Some(400)
+        );
+    }
+    let current = code();
+    let future = preview(
+        2200,
+        "CompleteSnapshot",
+        "HS编码,商品名称,出口退税率\n6109100000,未来品名,7%\n6200000000,新增参考,9%\n",
+    )
+    .unwrap();
+    assert_eq!(future["suspectedObsoleteCount"], 0);
+    assert_eq!(future["updateCount"], 1);
+    assert_eq!(future["addCount"], 1);
+    commit(future);
+    let mut saved = code();
+    for key in [
+        "name",
+        "status",
+        "effectiveYear",
+        "lastVerifiedAt",
+        "sourceName",
+        "rebateRate",
+    ] {
+        assert_eq!(saved[key], current[key], "{key}");
+    }
+    assert_eq!(saved["annualReferenceYear"], 2200);
+    assert!(
+        saved["annualReference"]
+            .as_str()
+            .unwrap()
+            .contains("未来品名")
+    );
+    saved["annualReference"] = json!("手工修改");
+    call(client, UPDATE_HS_CODE, "6109100000", saved).unwrap();
+    assert!(
+        code()["annualReference"]
+            .as_str()
+            .unwrap()
+            .contains("未来品名")
+    );
+    let added = || call(client, GET_HS_CODE, "6200000000", Value::Null).unwrap();
+    assert_eq!(added()["status"], "ReferenceOnly");
+    let future_only = preview(
+        year + 1,
+        "CompleteSnapshot",
+        "HS编码,商品名称\n6300000000,参考资料\n",
+    )
+    .unwrap();
+    assert_eq!(future_only["suspectedObsoleteCount"], 0);
+    commit(future_only);
+    assert_eq!(code()["status"], "Active");
+    commit(
+        preview(
+            year,
+            "Incremental",
+            "HS编码,商品名称\n6200000000,现行名称\n",
+        )
+        .unwrap(),
+    );
+    assert_eq!(added()["status"], "Active");
+    assert_eq!(added()["rebateRate"], "");
+    assert_eq!(added()["annualReferenceYear"], 2200);
     assert!(preview(year, "CompleteSnapshot", "HS编码,商品名称\nBAD,错误行\n").is_err());
     let partial = preview(
         year,
         "CompleteSnapshot",
-        "HS编码,商品名称\n6109900000,化纤T恤衫\n",
+        "HS编码,商品名称\n6109900000,化纤T恤衫\n6200000000,现行名称\n",
     )
     .unwrap();
     assert_eq!(partial["suspectedObsoleteCount"], 1);

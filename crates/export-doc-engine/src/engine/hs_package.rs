@@ -128,12 +128,18 @@ pub fn import(service: &NativeService, actor: &Actor, name: &str, bytes: &[u8]) 
         return Err(invalid("知识包文件名无效。"));
     }
     let (mut archive, manifest) = io::open(bytes)?;
+    let current_year = i64::from(service.clock.now().map_err(unavailable)?.today.year());
     service.store.transaction_for(actor, crate::generated_api::IMPORT_HS_CODE_KNOWLEDGE, &[], |tx, actor|{
         let mut counters=BTreeMap::<&str,usize>::new();let mut unique=BTreeSet::new();
         let code_count=io::visit(&mut archive,&manifest,hs::CODES,|mut row| {
             operation::check()?;let code=rules::code(&text(&row,"code")).map_err(invalid)?;
             if !unique.insert(code.clone()){return Err(invalid("知识包包含重复编码。"));}
             let old=tx.find_identity(hs::CODES,&code)?;
+            if row["effectiveYear"].as_i64().is_some_and(|year| year > current_year) {
+                if old.is_some() {return Ok(());}
+                row["status"]=json!("ReferenceOnly");
+                row["lastVerifiedAt"]=Value::Null;
+            }
             if let Some(old)=&old{
                 if old["status"]=="Active"&&(row["status"]!="Active"||row["effectiveYear"].as_i64()<old["effectiveYear"].as_i64()){return Ok(());}
                 row["expectedVersion"]=old["versionNumber"].clone();

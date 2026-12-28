@@ -123,6 +123,7 @@ pub(crate) trait Adapter: Send {
         save_workflow_state(request: i64, revision: i64, progress: &WorkflowProgress<'_>, plan: &Value, active_tasks: &[String]) -> () => workflow_runtime::persist;
         query_record_fields(query: &GenericQuery<'_>, search_fields: &[&str], count: bool) -> (i64, Vec<Value>) => record_selection::page;
         query_ordered_record_fields(query: &GenericQuery<'_>, search_fields: &[&str], order: RecordOrder) -> (i64, Vec<Value>) => record_selection::ordered_page;
+        next_invoice_batch(query: &BusinessQuery<'_>, date: &str, id: i64) -> Vec<Value> => business_query::next_invoices;
         export_primary_contacts(kind: &str, scope: &DataScope<'_>, relation: &str, parents: &[i64]) -> Vec<Value> => record_selection::contacts;
     }
     query_operations! {

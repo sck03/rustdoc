@@ -6955,6 +6955,18 @@
       "ApiHsCodeDto": {
         "type": "object",
         "properties": {
+          "annualReference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "annualReferenceYear": {
+            "type": [
+              "null",
+              "integer"
+            ]
+          },
           "ciqEntries": {
             "type": [
               "null",
@@ -79909,45 +79921,6 @@
           {
             "BearerAuth": [],
             "DesktopAccess": []
-          }
-        ],
-        "parameters": [
-          {
-            "name": "pageNumber",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1
-            }
-          },
-          {
-            "name": "pageSize",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1
-            }
-          },
-          {
-            "name": "status",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "mineOnly",
-            "in": "query",
-            "schema": {
-              "type": "boolean"
-            }
-          },
-          {
-            "name": "approvalsOnly",
-            "in": "query",
-            "schema": {
-              "type": "boolean"
-            }
           }
         ],
         "x-exportdoc-office": {

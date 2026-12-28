@@ -6,6 +6,8 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
     ("ApiHsCodeBatchDeleteRequest",o(vec![("ids",a(Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$"))),("expectedVersions",a(r("ApiHsCodeVersionReference")).min_items(1).max_items(5000))]).required(vec!["ids","expectedVersions"])),
     ("ApiHsCodeClearAllRequest",o(vec![("confirmation",s())]).required(vec!["confirmation"])),
     ("ApiHsCodeDto",o(vec![
+        ("annualReference",s().kind(Types::Many(vec![Primitive::Null,Primitive::String]))),
+        ("annualReferenceYear",i().kind(Types::Many(vec![Primitive::Null,Primitive::Integer]))),
         ("id",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("code",s()),("normalizedCode",s()),
         ("name",s()),("unit",s()),("description",s()),
         ("elements",s()),("supervisionConditions",s()),("inspectionCategory",s()),

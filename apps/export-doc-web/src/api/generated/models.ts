@@ -1532,6 +1532,8 @@ export interface ApiHsCodeClearAllRequest {
 }
 
 export interface ApiHsCodeDto {
+  annualReference?: string | null;
+  annualReferenceYear?: number | null;
   ciqEntries?: ApiHsCodeRemoteReferenceEntry[] | null;
   classificationEntries?: ApiHsCodeRemoteReferenceEntry[] | null;
   code: string;
@@ -9854,14 +9856,6 @@ export interface GetMeetingRoomAvailabilityRequest {
   id: number;
   from: string;
   to: string;
-}
-
-export interface GetOaApprovalHubRequest {
-  pageNumber?: number;
-  pageSize?: number;
-  status?: string;
-  mineOnly?: boolean;
-  approvalsOnly?: boolean;
 }
 
 export interface GetOaDefinitionVersionRequest {

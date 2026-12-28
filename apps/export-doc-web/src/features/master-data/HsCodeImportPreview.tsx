@@ -12,6 +12,7 @@ const fields: Record<string, string> = {
   normalTariffRate: "普通税率", preferentialTariffRate: "优惠/最惠国税率", exportTariffRate: "出口税率",
   consumptionTaxRate: "消费税率", valueAddedTaxRate: "增值税率", description: "英文描述", notes: "备注",
   status: "状态", sourceName: "资料来源", effectiveYear: "适用年份",
+  annualReference: "年度参考", annualReferenceYear: "参考年份",
 };
 
 export function HsCodeImportPreview({ client, preview, busy, onBack, onCommit }: {

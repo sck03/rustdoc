@@ -27,7 +27,7 @@ export function usePersonalWorkspace(client:ExportDocManagerApiClient,user:ApiUs
   const command=useScopedSave(`personal:${view}`,owner);
   const pageNumber=positiveId(params.get("pageNumber"))??1;
   const filter=params.get("filter")??"today";
-  const query=usePersonalItems(client,user,{view:filter,keyword:debouncedKeyword,listName:debouncedList,pageNumber,pageSize:20},view==="today");
+  const query=usePersonalItems(client,user,{view:filter,keyword:keyword ? debouncedKeyword : "",listName:listName ? debouncedList : "",pageNumber,pageSize:20},view==="today");
   const selectedId=positiveId(params.get("id"));
   const invalidId=params.has("id")&&!selectedId;
   const selected=usePersonalItems(client,user,{view:"all",id:selectedId??undefined,pageSize:1},Boolean(selectedId)&&view!=="notes");

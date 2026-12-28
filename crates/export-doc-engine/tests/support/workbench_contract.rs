@@ -275,6 +275,32 @@ pub fn exercise(service: &NativeService, token: &str) {
             .iter()
             .any(|v| v["dueOn"] == "2026-02-28" && v["completed"] == false)
     );
+    for (key, completed) in [("today-open", false), ("today-done", true)] {
+        save(
+            service,
+            token,
+            json!({"commandKey":key,"itemType":"task","title":key,"dueOn":overview["businessDate"],"completed":completed}),
+        );
+    }
+    let summary = call(service, token, GET_PERSONAL_OVERVIEW, &[], None).unwrap();
+    for (view, metric) in [
+        ("todayAll", "plannedCount"),
+        ("todayCompleted", "completedCount"),
+    ] {
+        let page = call(
+            service,
+            token,
+            LIST_PERSONAL_ITEMS,
+            &[("view", view.into())],
+            None,
+        )
+        .unwrap();
+        assert_eq!(page["totalCount"], summary[metric]);
+        assert!(page["items"].as_array().unwrap().iter().all(|item| {
+            item["dueOn"] == summary["businessDate"]
+                && (view != "todayCompleted" || item["completed"] == true)
+        }));
+    }
     let stale = contracts::overlay(
         contracts::object(SAVE_PERSONAL_ITEM.id, true),
         &contracts::overlay(

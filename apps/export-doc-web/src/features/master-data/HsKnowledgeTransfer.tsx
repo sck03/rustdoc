@@ -1,3 +1,4 @@
+import { hsKnowledgeKeys } from "./hsKnowledgeCache.ts";
 import { useRef, useState } from "react";
 import { Download, Upload } from "lucide-react";
 import type { ExportDocManagerApiClient } from "../../api/index.ts";
@@ -24,7 +25,7 @@ export function HsKnowledgeTransfer({ client, canImport, canExport }: {
     onSuccess: response => {
       setFeedback({ tone: "success", message: response.result.message });
     },
-    refreshKeys: () => [["hs-knowledge"], ["hs-remote-candidates"], ["hs-history-candidates"], ["master-data", "hs-codes"]],
+    refreshKeys: hsKnowledgeKeys,
     onError,
   });
   const busy = exporter.isPending || importer.isPending;

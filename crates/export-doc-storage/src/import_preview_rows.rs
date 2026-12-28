@@ -55,15 +55,23 @@ pub(crate) fn page(
     }
     let pg = db.provider() == "PostgreSQL";
     let mut values = vec![];
-    let condition = filter(preview, change, &mut values, pg);
+    let mut condition = filter(preview, change, &mut values, pg);
+    // Positions are assigned once, densely from zero. Filtered UI pages
+    // still need an offset within their own change category.
+    let start = sql::bind(&mut values, offset, pg);
+    let skip = if change.is_empty() {
+        condition.push_str(&format!(" AND position>=CAST({start} AS BIGINT)"));
+        String::new()
+    } else {
+        format!(" OFFSET CAST({start} AS BIGINT)")
+    };
     let limit = sql::bind(&mut values, limit, pg);
-    let offset = sql::bind(&mut values, offset, pg);
     let aggregate = if pg {
         "COALESCE(json_agg(body::json ORDER BY position),'[]'::json)::text"
     } else {
         "json_group_array(json(body))"
     };
-    let result = db.query_json(&format!("SELECT {aggregate} FROM (SELECT position,body FROM import_preview_rows WHERE {condition} ORDER BY position LIMIT CAST({limit} AS BIGINT) OFFSET CAST({offset} AS BIGINT)) rows"), &values)?;
+    let result = db.query_json(&format!("SELECT {aggregate} FROM (SELECT position,body FROM import_preview_rows WHERE {condition} ORDER BY position LIMIT CAST({limit} AS BIGINT){skip}) rows"), &values)?;
     serde_json::from_value(result).map_err(Into::into)
 }
 

@@ -10,6 +10,26 @@ fn require_command(baseline: &mut Value, resource: &str, method: &str, suffix: &
 }
 
 pub fn apply(baseline: &mut Value) {
+    // Only the fixed summary has no external filters. Individual request lists
+    // still accept the parameters passed by the dynamic OA client.
+    let hub = &mut baseline["paths"]["/api/office/approval-hub"]["get"];
+    assert_eq!(hub["operationId"], "GetOaApprovalHub");
+    let parameters = hub.as_object_mut().unwrap().remove("parameters").unwrap();
+    assert_eq!(
+        parameters
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|p| p["name"].as_str().unwrap())
+            .collect::<Vec<_>>(),
+        [
+            "pageNumber",
+            "pageSize",
+            "status",
+            "mineOnly",
+            "approvalsOnly"
+        ]
+    );
     let attachment = "attachments/{attachmentId}";
     for resource in ["bookings", "supply-requests"] {
         require_command(baseline, resource, "delete", attachment);

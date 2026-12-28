@@ -208,7 +208,7 @@ pub(crate) fn build(q: &BusinessQuery<'_>, pg: bool) -> Result<(QuerySql, String
                     ));
                 }
             }
-            if !text("contractNo").is_empty() && text("contractNo") != text("keyword") {
+            if !text("contractNo").is_empty() {
                 clauses.push(any_text(
                     &["contractNo"],
                     text("contractNo"),
@@ -291,4 +291,25 @@ pub(crate) fn build(q: &BusinessQuery<'_>, pg: bool) -> Result<(QuerySql, String
         },
         sql::projection(q.fields, pg)?,
     ))
+}
+
+/// Continue the same scoped selection in its invoice date / id sort order.
+pub(crate) fn next_invoices(
+    db: &(impl crate::Adapter + ?Sized),
+    query: &BusinessQuery<'_>,
+    date: &str,
+    id: i64,
+) -> Result<Vec<Value>> {
+    if !matches!(query.list, BusinessList::Invoices { .. }) {
+        return Err(crate::Error::unavailable("发票导出查询类型无效。"));
+    }
+    let pg = db.provider() == "PostgreSQL";
+    let (mut sql, projection) = build(query, pg)?;
+    let date = bind(&mut sql.values, date, pg);
+    let id = bind(&mut sql.values, id, pg);
+    sql.filter.push_str(&format!(
+        " AND ({}, r.id) < ({date}, CAST({id} AS BIGINT))",
+        field("invoiceDate", pg)
+    ));
+    db.query_slice(&sql, &projection, 0, query.limit)
 }

@@ -60,6 +60,22 @@ pub fn exercise(c: &Connection) {
     assert_eq!(rows[0]["id"], invoices[0]);
     assert_eq!(rows[0]["amount"].to_string(), "1234567890.123456789");
     assert!(!rows[0].to_string().contains("unused"));
+    let empty = json!({});
+    q.list = BusinessList::Invoices {
+        filter: &empty,
+        tokens: &[],
+    };
+    let (total, first) = c.query_business(&q).unwrap();
+    assert_eq!(total, 2);
+    assert_eq!(first[0]["id"], invoices[1]);
+    let next = c.next_invoice_batch(&q, "2026-10-23", invoices[1]).unwrap();
+    assert_eq!(next.len(), 1);
+    assert_eq!(next[0]["id"], invoices[0]);
+    assert!(
+        c.next_invoice_batch(&q, "2026-10-23", invoices[0])
+            .unwrap()
+            .is_empty()
+    );
     q.offset = i64::MAX;
     assert!(c.query_business(&q).unwrap().1.is_empty());
     let category = insert(

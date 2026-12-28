@@ -32,10 +32,12 @@ pub fn save_example(tx: &Connection, actor: &Actor, body: &Value) -> Result<Valu
     let name = field(body, "productName", "商品名称", 300, true)?;
     let spec = field(body, "specification", "规格与申报要素", 1500, false)?;
     let source = field(body, "source", "实例来源", 100, false)?;
-    let year = body["sourceYear"].as_i64();
-    if year.is_some_and(|y| !(2000..=2100).contains(&y)) {
-        return Err(invalid("实例年度须为 2000 至 2100。"));
-    }
+    let year = match &body["sourceYear"] {
+        Value::Null => None,
+        value => Some(
+            hs::parse_year(value).ok_or_else(|| invalid("实例年度须为 2000 至 2200 年的整数。"))?,
+        ),
+    };
     let fingerprint = rules::fingerprint(&[&raw, &name, &spec]);
     let requested_id = body["id"].as_i64().unwrap_or(0);
     if requested_id < 0 {

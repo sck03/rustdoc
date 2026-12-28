@@ -1,4 +1,4 @@
-import { DecimalField,EditableComboField,NumberField,SelectField,TextAreaField,TextField } from "../../ui/FormFields.tsx";
+import { DecimalField,EditableComboField,SelectField,TextAreaField,TextField } from "../../ui/FormFields.tsx";
 import type { CustomOptionMap } from "../custom-options/customOptionModel.ts";
 import { getCustomOptions } from "../custom-options/customOptionModel.ts";
 import {
@@ -6,7 +6,6 @@ isProductUnitField,
 isProductUnitSourceField,
 readProductInputAssistanceOptions,
 readProductUnitFieldOptions,
-readRecordNumber,
 readString,
 } from "./masterDataModel.ts";
 import {
@@ -70,19 +69,6 @@ export function MasterDataField({
     return <DecimalField className={field.className} disabled={disabled} label={field.label}
       required={field.required} value={readString(record, field.name) || "0"} onChange={onChange} />;
   }
-  if (field.type === "number") {
-    return (
-      <NumberField
-        className={field.className}
-        disabled={disabled}
-        label={field.label}
-        required={field.required}
-        value={readRecordNumber(record, field.name)}
-        onChange={onChange}
-      />
-    );
-  }
-
   if (field.type === "textarea") {
     return (
       <TextAreaField

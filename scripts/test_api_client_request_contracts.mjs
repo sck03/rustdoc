@@ -13,31 +13,18 @@ fs.rmSync(workspace, { recursive: true, force: true });
 fs.mkdirSync(workspace, { recursive: true });
 
 try {
-  const clientPath = path.join(
-    repoRoot,
-    "apps",
-    "export-doc-web",
-    "src",
-    "api",
-    "generated",
-    "exportDocManagerApi.ts",
-  ).replaceAll("\\", "/");
-  const queryModelPath = path.join(
-    repoRoot,
-    "apps",
-    "export-doc-web",
-    "src",
-    "features",
-    "query",
-    "queryModel.ts",
-  ).replaceAll("\\", "/");
-  fs.writeFileSync(entry, `import * as api from ${JSON.stringify(clientPath)}; import * as queryModel from ${JSON.stringify(queryModelPath)}; globalThis.__api = api; globalThis.__queryModel = queryModel;`, "utf8");
+  const web = path.join(repoRoot, "apps/export-doc-web/src").replaceAll("\\", "/");
+  fs.writeFileSync(entry, `
+    export * as api from "${web}/api/generated/exportDocManagerApi.ts";
+    export * as queryModel from "${web}/features/query/queryModel.ts";
+    export { hsCodeRequest } from "${web}/features/master-data/masterDataRequests.ts";
+    export { oaApi } from "${web}/features/oa/oaApi.ts";
+    export { oaKinds } from "${web}/features/oa/oaModel.ts";
+  `, "utf8");
   const esbuild = require(path.join(repoRoot, "apps", "export-doc-web", "node_modules", "esbuild"));
   await esbuild.build({ entryPoints: [entry], outfile: bundle, bundle: true, format: "esm", platform: "node", logLevel: "silent" });
-  await import(pathToFileURL(bundle).href);
-
-  const { createExportDocManagerApiClient } = globalThis.__api;
-  const queryModel = globalThis.__queryModel;
+  const { api, queryModel, hsCodeRequest, oaApi, oaKinds } = await import(pathToFileURL(bundle).href);
+  const { createExportDocManagerApiClient } = api;
   const prefixedRequests = [];
   const prefixedClient = createExportDocManagerApiClient({ baseUrl:"https://example.invalid/exportdoc/", fetch:async url => {
     prefixedRequests.push(String(url)); return new Response(JSON.stringify({items:[]}),{headers:{"content-type":"application/json"}});
@@ -46,21 +33,39 @@ try {
   assert.equal(new URL(prefixedRequests[0]).pathname,"/exportdoc/api/jobs");
   assert.equal(prefixedClient.resolveUrl("/api/jobs/ticket?token=abc"),"https://example.invalid/exportdoc/api/jobs/ticket?token=abc");
 
+  for (const kind of oaKinds) {
+    const filters = { pageNumber: 2, pageSize: 20, mineOnly: false, approvalsOnly: false, status: "Approved" };
+    if (kind === "expense") filters.financeOnly = true;
+    else if (kind !== "personnel") filters.handlingOnly = true;
+    if (kind === "general") filters.definitionKey = "general:travel";
+    await oaApi(prefixedClient, kind).list(filters);
+    const url = new URL(prefixedRequests.at(-1));
+    assert.equal(url.pathname, `/exportdoc/api/office/${kind}-requests`);
+    assert.deepEqual(Object.fromEntries(url.searchParams), Object.fromEntries(new URLSearchParams(filters)), kind);
+  }
+  await prefixedClient.getOaApprovalHub();
+  assert.equal(new URL(prefixedRequests.at(-1)).search, "");
+  const effectiveYear = value => hsCodeRequest({ id: 0, effectiveYear: value }).effectiveYear;
+  assert.equal(effectiveYear(""), null);
+  assert.equal(effectiveYear("2200"), 2200);
+  assert.equal(effectiveYear(2000), 2000);
+  for (const year of [1999, 2201, "2026.5", "2e3"]) assert.throws(() => effectiveYear(year), /2000 至 2200/);
+
   const respond = (body, media, status = 200) => createExportDocManagerApiClient({
     baseUrl: "https://example.invalid/", fetch: async () => new Response(body, { status, headers: { "content-type": media } }),
   });
   for (const [body, media] of [["<html>gateway</html>", "text/html"], ["{invalid", "application/json"], ["", "application/json"], ["file", "application/pdf"]]) {
     await assert.rejects(respond(body, media).getOaApprovalSettings(), error =>
-      error instanceof globalThis.__api.ApiResponseFormatError && !error.message.includes("gateway"));
+      error instanceof api.ApiResponseFormatError && !error.message.includes("gateway"));
   }
   assert.deepEqual(await respond('{"ok":true}', "Application/JSON; charset=utf-8").getHealth(), {ok:true});
   assert.deepEqual(await respond('{"ok":true}', "application/vnd.example+json").getHealth(), {ok:true});
   await assert.rejects(respond("upstream unavailable", "text/html", 503).getHealth(), error =>
-    error instanceof globalThis.__api.ApiError && error.status === 503 && error.responseText === "");
+    error instanceof api.ApiError && error.status === 503 && error.responseText === "");
   await assert.rejects(respond("{}", "application/json", 403).getHealth(), error => error.responseText === "{}");
   assert.equal(await respond(null, "application/json", 204).getLiveness(), undefined);
-  await assert.rejects(respond("<html>gateway</html>", "text/html").getLiveness(), globalThis.__api.ApiResponseFormatError);
-  await assert.rejects(respond("<html>gateway</html>", "text/html").downloadAuditLogs({ body: {} }), globalThis.__api.ApiResponseFormatError);
+  await assert.rejects(respond("<html>gateway</html>", "text/html").getLiveness(), api.ApiResponseFormatError);
+  await assert.rejects(respond("<html>gateway</html>", "text/html").downloadAuditLogs({ body: {} }), api.ApiResponseFormatError);
   assert.equal(await (await respond("sample", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet").downloadAuditLogs({ body: {} })).text(), "sample");
 
   const queryFilters = queryModel.toApiQueryFilters({
@@ -69,6 +74,9 @@ try {
     customerId: "0",
     exporterId: "12",
     keyword: "  QUERY-001  ",
+    contractNo: "  CT-1  ",
+    styleNo: " A-11 ",
+    styleName: " cotton ",
     invoiceType: "实际数据",
     transportMode: "BY SEA",
   });
@@ -76,6 +84,9 @@ try {
   assert.equal(queryFilters.endDateExclusive, "2026-07-01");
   assert.equal(queryFilters.exporterId, 12);
   assert.equal(queryFilters.keyword, "QUERY-001");
+  assert.equal(queryFilters.contractNo, "CT-1");
+  assert.equal(queryFilters.styleNo, "A-11");
+  assert.equal(queryFilters.styleName, "cotton");
   assert.equal(JSON.stringify(queryFilters).includes("T00:00:00"), false, "DateOnly request fields must not contain time text");
   assert.equal(queryModel.nextCalendarDate("2024-02-29"), "2024-03-01", "leap-day query ranges must advance correctly");
   assert.equal(queryModel.nextCalendarDate("0001-01-01"), "0001-01-02", "DateOnly years below 100 must not be shifted into the twentieth century");
@@ -236,7 +247,7 @@ try {
   customCancellation.abort(cancellationReason);
   await assert.rejects(customRequest, error => error === cancellationReason);
 
-  console.log("API client timeout, cancellation and binary upload contracts passed.");
+  console.log("API client query, OA, HS, timeout, cancellation and binary upload contracts passed.");
 } finally {
   fs.rmSync(workspace, { recursive: true, force: true });
 }

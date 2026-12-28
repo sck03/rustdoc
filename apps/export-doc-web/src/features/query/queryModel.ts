@@ -9,6 +9,9 @@ export type QueryFilters = {
   customerId: string;
   exporterId: string;
   keyword: string;
+  contractNo: string;
+  styleNo: string;
+  styleName: string;
   invoiceType: string;
   transportMode: string;
 };
@@ -23,6 +26,9 @@ export function createDefaultQueryFilters(businessDate: string): QueryFilters {
     customerId: "0",
     exporterId: "0",
     keyword: "",
+    contractNo: "",
+    styleNo: "",
+    styleName: "",
     invoiceType: "",
     transportMode: "",
   };
@@ -40,6 +46,9 @@ export function readStoredQueryFilters(value: unknown, defaults: QueryFilters): 
     customerId: readString(stored.customerId, defaults.customerId),
     exporterId: readString(stored.exporterId, defaults.exporterId),
     keyword: readString(stored.keyword, defaults.keyword),
+    contractNo: readString(stored.contractNo, defaults.contractNo),
+    styleNo: readString(stored.styleNo, defaults.styleNo),
+    styleName: readString(stored.styleName, defaults.styleName),
     invoiceType: readString(stored.invoiceType, defaults.invoiceType),
     transportMode: readString(stored.transportMode, defaults.transportMode),
   });
@@ -59,6 +68,9 @@ export function normalizeQueryFilters(filters: QueryFilters): QueryFilters {
     customerId: filters.customerId,
     exporterId: filters.exporterId,
     keyword: filters.keyword.trim(),
+    contractNo: filters.contractNo.trim(),
+    styleNo: filters.styleNo.trim(),
+    styleName: filters.styleName.trim(),
     invoiceType: filters.invoiceType.trim(),
     transportMode: filters.transportMode.trim(),
   };
@@ -76,6 +88,9 @@ export function toApiQueryFilters(filters: QueryFilters) {
     customerId: Number.isFinite(customerId) && customerId > 0 ? customerId : undefined,
     exporterId: Number.isFinite(exporterId) && exporterId > 0 ? exporterId : undefined,
     keyword: normalized.keyword || undefined,
+    contractNo: normalized.contractNo || undefined,
+    styleNo: normalized.styleNo || undefined,
+    styleName: normalized.styleName || undefined,
     invoiceType: normalized.invoiceType || undefined,
     transportMode: normalized.transportMode || undefined,
   };

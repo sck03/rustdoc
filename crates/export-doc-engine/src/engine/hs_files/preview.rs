@@ -8,6 +8,7 @@ pub(super) struct Input<'a> {
     pub mapping: &'a [(&'static str, usize)],
     pub source: &'a str,
     pub year: i64,
+    pub future: bool,
     pub verified_at: &'a str,
     pub complete: bool,
 }
@@ -39,8 +40,8 @@ pub(super) fn items(
     input: &Input<'_>,
     existing: &BTreeMap<String, ApiHsCodeDto>,
 ) -> Result<Vec<Value>> {
-    let mut items = vec![];
-    let mut seen = BTreeMap::<String, (Value, String)>::new();
+    let mut items: Vec<Value> = Vec::with_capacity(input.table.rows.len());
+    let mut seen = BTreeMap::<String, (usize, String)>::new();
     let mut conflicts = BTreeSet::new();
     for (index, row) in input.table.rows.iter().enumerate().skip(input.header + 1) {
         operation::check()?;
@@ -48,10 +49,16 @@ pub(super) fn items(
             continue;
         }
         let mut item = imported_item(input, row, existing)?;
-        item["status"] = json!("Active");
+        item["status"] = json!(if input.future {
+            "ReferenceOnly"
+        } else {
+            "Active"
+        });
         item["sourceName"] = json!(input.source);
         item["effectiveYear"] = json!(input.year);
-        item["lastVerifiedAt"] = json!(input.verified_at);
+        if !input.future {
+            item["lastVerifiedAt"] = json!(input.verified_at);
+        }
         let parsed: Result<ApiHsCodeDto> = ApiHsCodeDto::deserialize(&item)
             .map_err(|cause| invalid(cause.to_string()))
             .and_then(|mut dto| {
@@ -66,32 +73,49 @@ pub(super) fn items(
             }
             Ok(dto) => {
                 item = serde_json::to_value(&dto)?;
-                let facts = comparable(&item);
-                if let Some((prior, _)) = seen.get(&dto.code) {
-                    if *prior != facts {
-                        conflicts.insert(dto.code.clone());
-                    } else {
-                        change = "Unchanged";
-                    }
-                }
-                if let Some(old) = existing.get(&dto.code) {
-                    let old = serde_json::to_value(old)?;
+                if let Some(previous) = existing.get(&dto.code) {
+                    let old = serde_json::to_value(previous)?;
                     item["id"] = old["id"].clone();
                     item["rowVersion"] = old["rowVersion"].clone();
-                    changed = facts
-                        .as_object()
-                        .expect("comparable object")
-                        .iter()
-                        .filter(|(key, value)| old[*key] != **value)
-                        .map(|(key, value)| field_change(key, &old[key], value))
+                    if input.future && previous.status != "ReferenceOnly" {
+                        let summary = reference_summary(&item);
+                        item = old.clone();
+                        item["annualReference"] = json!(summary);
+                        item["annualReferenceYear"] = json!(input.year);
+                        message = "仅更新年度参考，保留原编码资料。".into();
+                    } else if !input.future {
+                        // A current file may arrive after an advance publication.
+                        if previous.status == "ReferenceOnly"
+                            && previous
+                                .effective_year
+                                .is_some_and(|year| year > input.year)
+                        {
+                            item["annualReference"] = json!(reference_summary(&old));
+                            item["annualReferenceYear"] = old["effectiveYear"].clone();
+                        } else if previous
+                            .annual_reference_year
+                            .is_some_and(|year| year > input.year)
+                        {
+                            item["annualReference"] = old["annualReference"].clone();
+                            item["annualReferenceYear"] = old["annualReferenceYear"].clone();
+                        } else {
+                            item.as_object_mut().unwrap().remove("annualReference");
+                            item.as_object_mut().unwrap().remove("annualReferenceYear");
+                        }
+                    }
+                    changed = compared_fields()
+                        .filter(|key| old[*key] != item[*key])
+                        .map(|key| field_change(key, &old[key], &item[key]))
                         .collect();
-                    if old["effectiveYear"]
-                        .as_i64()
-                        .is_some_and(|year| year > input.year)
+                    if !input.future
+                        && previous.status != "ReferenceOnly"
+                        && previous
+                            .effective_year
+                            .is_some_and(|year| year > input.year)
                     {
                         change = "Conflict";
                         message = "已有较新年度资料，不能用旧年度覆盖。".into();
-                    } else if change != "Unchanged" {
+                    } else {
                         change = if changed.is_empty() {
                             "Unchanged"
                         } else {
@@ -99,7 +123,15 @@ pub(super) fn items(
                         };
                     }
                 }
-                seen.insert(dto.code, (facts, rules::text(&dto.name)));
+                if let Some((index, _)) = seen.get(&dto.code) {
+                    if compared_fields().any(|key| items[*index]["item"][key] != item[key]) {
+                        conflicts.insert(dto.code);
+                    } else if change != "Conflict" {
+                        change = "Unchanged";
+                    }
+                } else {
+                    seen.insert(dto.code, (items.len(), rules::text(&dto.name)));
+                }
             }
         }
         let mut entry = json!({
@@ -127,6 +159,9 @@ pub(super) fn items(
             return Err(invalid(
                 "完整年度库包含无效或冲突行，请修正后重新预检，避免误判缺失编码。",
             ));
+        }
+        if input.future {
+            return Ok(items);
         }
         let mut replacements = BTreeMap::<&str, Vec<&str>>::new();
         for (code, (_, name)) in &seen {
@@ -169,7 +204,12 @@ fn imported_item(
         .and_then(|code| rules::code(code).ok())
         .and_then(|code| existing.get(&code));
     let mut item = if !input.complete
+        && !input.future
         && let Some(previous) = previous
+        && !(previous.status == "ReferenceOnly"
+            && previous
+                .effective_year
+                .is_some_and(|year| year >= input.year))
     {
         serde_json::to_value(previous)?
     } else {
@@ -207,16 +247,41 @@ fn field_change(field: &str, before: &Value, after: &Value) -> Value {
     json!({"field":field,"before":display(before),"after":display(after)})
 }
 
-fn comparable(item: &Value) -> Value {
-    let keys = hs_import::COLUMNS
+fn compared_fields() -> impl Iterator<Item = &'static str> {
+    hs_import::COLUMNS
         .iter()
         .map(|(key, _)| *key)
         .filter(|key| *key != "unit2")
-        .chain(["status", "sourceName", "effectiveYear"]);
-    Value::Object(
-        keys.map(|key| (key.to_string(), item[key].clone()))
-            .collect(),
-    )
+        .chain([
+            "status",
+            "sourceName",
+            "effectiveYear",
+            "annualReference",
+            "annualReferenceYear",
+        ])
+}
+
+fn reference_summary(item: &Value) -> String {
+    let mut lines = vec![format!(
+        "{} 年  {}",
+        item["effectiveYear"],
+        text(item, "sourceName")
+    )];
+    for &(key, labels) in hs_import::COLUMNS {
+        if key != "unit2"
+            && let Some(value) = item[key].as_str().filter(|s| !s.is_empty())
+        {
+            lines.push(format!(
+                "{}：{value}",
+                if key == "unit" {
+                    "法定单位"
+                } else {
+                    labels[0]
+                }
+            ));
+        }
+    }
+    lines.join("\n")
 }
 
 #[cfg(test)]
@@ -231,6 +296,8 @@ mod tests {
             unit: "本/千克".into(),
             rebate_rate: "13%".into(),
             notes: "人工备注".into(),
+            annual_reference: Some("本年度预告".into()),
+            annual_reference_year: Some(2026),
             elements: "已核实要素".into(),
             status: "Active".into(),
             effective_year: Some(2026),
@@ -256,6 +323,7 @@ mod tests {
                     mapping: &mapping,
                     source: "年度税则",
                     year: 2026,
+                    future: false,
                     verified_at: "2026-01-01T00:00:00Z",
                     complete,
                 },
@@ -270,13 +338,19 @@ mod tests {
             false,
         );
         assert_eq!(preserved["item"]["notes"], "人工备注");
+        assert!(preserved["item"]["annualReference"].is_null());
+        assert!(preserved["item"]["annualReferenceYear"].is_null());
         assert_eq!(preserved["item"]["rebateRate"], "13%");
         assert_eq!(preserved["item"]["elements"], "已核实要素");
         assert_eq!(preserved["item"]["unit"], "本/千克");
         assert_eq!(preserved["item"]["rowVersion"], "native:7");
         assert_eq!(
             preserved["changes"],
-            json!([{"field":"name","before":"旧名称","after":"新名称"}])
+            json!([
+                {"field":"name","before":"旧名称","after":"新名称"},
+                {"field":"annualReference","before":"本年度预告","after":""},
+                {"field":"annualReferenceYear","before":"2026","after":""}
+            ])
         );
         let cleared = make(
             vec!["HS编码", "商品名称", "备注"],
@@ -287,7 +361,11 @@ mod tests {
         assert_eq!(cleared["item"]["rebateRate"], "13%");
         assert_eq!(
             cleared["changes"],
-            json!([{"field":"notes","before":"人工备注","after":""}])
+            json!([
+                {"field":"notes","before":"人工备注","after":""},
+                {"field":"annualReference","before":"本年度预告","after":""},
+                {"field":"annualReferenceYear","before":"2026","after":""}
+            ])
         );
         let unit = make(
             vec!["HS编码", "商品名称", "法定第二单位"],
@@ -344,6 +422,7 @@ mod tests {
             mapping: &mapping,
             source: "年度税则",
             year: 2026,
+            future: false,
             verified_at: "2026-01-01T00:00:00Z",
             complete: true,
         };

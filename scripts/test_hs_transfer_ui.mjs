@@ -7,7 +7,7 @@ const result=await require('esbuild').build({write:false,bundle:true,format:'iif
 import React from 'react';import {createRoot} from 'react-dom/client';
 import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {HsKnowledgeTransfer} from ${source('features/master-data/HsKnowledgeTransfer.tsx')};
-import {HsCodeToolsPanel} from ${source('features/master-data/HsCodeToolsPanel.tsx')};
+import {HsAnnualImport,HsRemoteSearch} from ${source('features/master-data/HsCodeToolsPanel.tsx')};
 import {ConfirmationProvider} from ${source('ui/ConfirmationProvider.tsx')};
 import {ApiError} from ${source('api/index.ts')};
 window.calls=[];window.downloads=[];window.cache=new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}});
@@ -15,7 +15,7 @@ document.addEventListener('click',event=>{if(event.target instanceof HTMLAnchorE
 const clients=[0,1].map(owner=>new Proxy({}, {get:(_,method)=>(request,options)=>new Promise((resolve,reject)=>window.calls.push({owner,method,request,signal:options?.signal,resolve,reject}))}));
 const root=createRoot(document.getElementById('root'));
 window.ApiError=ApiError;
-window.render=(owner=0,enabled=true)=>root.render(<React.StrictMode><QueryClientProvider client={window.cache}><ConfirmationProvider>{window.mode==='transfer'?<HsKnowledgeTransfer client={clients[owner]} canImport={enabled} canExport={enabled}/>:<HsCodeToolsPanel client={clients[owner]} disabled={!enabled} businessYear={2026} keyword="" mode={window.mode==='import'?'import':'remote'} readOnlySearch={window.mode==='read-only'} onLocalDataChanged={async()=>{}}/>}</ConfirmationProvider></QueryClientProvider></React.StrictMode>);
+window.render=(owner=0,enabled=true)=>root.render(<React.StrictMode><QueryClientProvider client={window.cache}><ConfirmationProvider>{window.mode==='transfer'?<HsKnowledgeTransfer client={clients[owner]} canImport={enabled} canExport={enabled}/>:window.mode==='import'?<HsAnnualImport client={clients[owner]} disabled={!enabled} businessYear={2026}/>:<HsRemoteSearch client={clients[owner]} disabled={!enabled} readOnlySearch={window.mode==='read-only'}/>}</ConfirmationProvider></QueryClientProvider></React.StrictMode>);
 window.hide=()=>root.unmount();window.render();
 `}});
 const context=await launch();
@@ -125,8 +125,17 @@ try{
     assert.equal(await page.evaluate(()=>window.cache.getMutationCache().getAll().length),0);
   });
   await scenario('import',async page=>{
-    await page.locator('input[type=file]').setInputFiles({name:'codes.xlsx',mimeType:'application/octet-stream',buffer:Buffer.alloc(1024*1024)});
+    const year=page.getByLabel('适用年份');
+    for(const value of ['1999','2201','2027.5','']) {
+      await year.fill(value);
+      assert.equal(await page.locator('input[type=file]').isDisabled(),true);
+    }
+    await year.fill('2200');
+    await page.getByText(/未来年度仅供参考/).waitFor();
+    assert.equal(await page.locator('input[type=file]').getAttribute('accept'),'.csv,.xls,.xlsx,.xlsm');
+    await page.locator('input[type=file]').setInputFiles({name:'codes.xls',mimeType:'application/octet-stream',buffer:Buffer.alloc(1024*1024)});
     await page.waitForFunction(()=>window.calls.length===1);
+    assert.equal(await page.evaluate(()=>window.calls[0].request.effectiveYear),2200);
     await page.evaluate(()=>window.hide());await page.waitForFunction(()=>window.calls[0].signal.aborted);
     await page.evaluate(()=>window.calls[0].resolve({token:'old',items:[]}));
     await page.evaluate(()=>new Promise(resolve=>setTimeout(resolve,30)));

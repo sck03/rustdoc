@@ -172,7 +172,7 @@ try {
           const expectedCommonGridColumnCount = innerWidth <= 1180 ? 1 : 2;
           const expectedAdvancedGridColumnCount = innerWidth <= 680 ? 1 : innerWidth <= 1180 ? 2 : 4;
           const expectedDateRangeColumnCount = innerWidth <= 680 ? 1 : 2;
-          const expectedFieldCount = 7;
+          const expectedFieldCount = 10;
           const expectedAdvancedOpen = innerWidth > 1180;
           const advancedSummaryVisible = visibleElement(advancedSummary);
           const advancedStateMatches = advancedDetails.open === expectedAdvancedOpen

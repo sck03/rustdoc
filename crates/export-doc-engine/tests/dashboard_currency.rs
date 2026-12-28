@@ -12,6 +12,7 @@ fn stored_invoice_query_matches_the_domain_search_rules() {
     ] {
         let mut invoice = InvoiceDraft::demo("2026-10-23", number).build().unwrap();
         invoice.shipment_date = "2026-10-24".into();
+        invoice.contract_no = "CT-77".into();
         invoice.items.truncate(1);
         invoice.items[0].style_no = style.into();
         invoice.items[0].style_name = name.into();
@@ -26,6 +27,7 @@ fn stored_invoice_query_matches_the_domain_search_rules() {
         json!({"keyword":"Q-1 中文"}),
         json!({"styleName":"éCOLE","startDate":"2026-10-01","endDateExclusive":"2026-11-01"}),
         json!({"contractNo":"absent"}),
+        json!({"contractNo":"Q-12","keyword":"Q-12"}),
         json!({"transportMode":"BY SEA"}),
         json!({"styleNo":"123"}),
     ] {
@@ -58,6 +60,12 @@ fn stored_invoice_query_matches_the_domain_search_rules() {
             .collect::<Vec<_>>();
         actual.sort();
         assert_eq!(actual, expected, "filter={filter}");
+        if filter["contractNo"] == "Q-12" {
+            assert!(
+                actual.is_empty(),
+                "an invoice number cannot satisfy a contract filter"
+            );
+        }
     }
 }
 #[test]
