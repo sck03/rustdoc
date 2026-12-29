@@ -5,7 +5,7 @@
 @import "../coo-review.css" layer(route);
 
 @layer route {
-  .single-window-source-form { display: grid; gap: var(--edm-space-4); }
+  .single-window-source-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--edm-space-4); }
   .single-window-source-form h2 { margin: 0; }
   .single-window-source-import { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--edm-space-4); align-items: end; }
   .single-window-source-import .form-field { min-width: 0; margin: 0; }

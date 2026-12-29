@@ -9,7 +9,9 @@
       "displayName": "单证版",
       "resourceProfile": {
         "ocr": true,
-        "documentResources": true
+        "documentResources": true,
+        "reportResources": true,
+        "webView2Installer": true
       },
       "releaseTagPrefix": "exportdocmanager-document",
       "stableChannelTag": "exportdocmanager-document-stable",
@@ -24,13 +26,32 @@
       "displayName": "业务员版",
       "resourceProfile": {
         "ocr": false,
-        "documentResources": false
+        "documentResources": false,
+        "reportResources": true,
+        "webView2Installer": true
       },
       "releaseTagPrefix": "exportdocmanager-sales",
       "stableChannelTag": "exportdocmanager-sales-stable",
       "prereleaseChannelTag": "exportdocmanager-sales-prerelease",
       "stableManifestAsset": "latest-sales.json",
       "prereleaseManifestAsset": "latest-sales-prerelease.json"
+    }
+  },
+  "companionEditions": {
+    "SingleWindow": {
+      "slug": "single-window-station",
+      "identifier": "com.exportdocmanager.desktop.singlewindow",
+      "productName": "单一窗口操作机",
+      "displayName": "单一窗口操作机",
+      "targetOS": "windows",
+      "cargoFeatures": ["single-window", "excel"],
+      "resourceProfile": {
+        "ocr": false,
+        "documentResources": false,
+        "singleWindowResources": true,
+        "reportResources": false,
+        "webView2Installer": false
+      }
     }
   },
   "localTestEditions": {
@@ -41,7 +62,9 @@
       "displayName": "Full 单机测试版",
       "resourceProfile": {
         "ocr": true,
-        "documentResources": true
+        "documentResources": true,
+        "reportResources": true,
+        "webView2Installer": true
       }
     }
   }

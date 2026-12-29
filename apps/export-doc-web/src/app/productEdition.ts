@@ -1,6 +1,6 @@
 import { filterWorkspaceNavGroups, getWorkspaceRouteItems, type WorkspaceCapabilities } from "./workspaceNavigation.ts";
 
-export type ProductEdition = "Document" | "Sales" | "Full";
+export type ProductEdition = "Document" | "Sales" | "Full" | "SingleWindow";
 
 export type ProductEditionPresentation = {
   edition: ProductEdition;
@@ -10,7 +10,7 @@ export type ProductEditionPresentation = {
   loginTagline: string;
   englishName: string;
   loginHighlights: readonly string[];
-  defaultRoute: "/dashboard" | "/crm/dashboard" | "/office/people";
+  defaultRoute: "/dashboard" | "/crm/dashboard" | "/office/people" | "/single-window/operation-center";
 };
 
 const presentations: Record<ProductEdition, ProductEditionPresentation> = {
@@ -44,10 +44,20 @@ const presentations: Record<ProductEdition, ProductEditionPresentation> = {
     loginHighlights: ["业务与单证", "人员与组织", "申请与审批"],
     defaultRoute: "/dashboard",
   },
+  SingleWindow: {
+    edition: "SingleWindow",
+    productName: "单一窗口操作机",
+    displayName: "单一窗口操作机",
+    editionName: "单机版",
+    loginTagline: "申报资料与客户端交接",
+    englishName: "ExportDocManager · Single Window",
+    loginHighlights: ["Excel 导入", "产地证与代理委托", "交接与回执"],
+    defaultRoute: "/single-window/operation-center",
+  },
 };
 
 export function normalizeProductEdition(value: unknown): ProductEdition {
-  if (value === "Document" || value === "Sales") return value;
+  if (value === "Document" || value === "Sales" || value === "SingleWindow") return value;
   return "Full";
 }
 

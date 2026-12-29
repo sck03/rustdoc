@@ -39,16 +39,20 @@ function Assert-ExportDocRustBuildOutputs {
 }
 
 function Write-ExportDocRustBuildReceipt {
-    param([string]$Binary, [string]$Receipt, [string]$Version, [string]$Edition)
+    param([string]$Binary, [string]$Receipt, [string]$Version, [string]$Edition, [string]$BuildProfile)
     $value = @{ version = $Version; sha256 = (Get-FileHash -LiteralPath $Binary -Algorithm SHA256).Hash }
     if ($Edition) { $value.edition = $Edition }
+    if ($BuildProfile) { $value.buildProfile = $BuildProfile }
     $value | ConvertTo-Json | Set-Content -LiteralPath $Receipt -Encoding utf8
 }
 
 function Assert-ExportDocRustBuildReceipt {
-    param([string]$Binary, [string]$Receipt, [string]$Version, [string]$Edition)
+    param([string]$Binary, [string]$Receipt, [string]$Version, [string]$Edition, [string]$BuildProfile)
     if (-not (Test-Path -LiteralPath $Receipt -PathType Leaf)) { throw 'Build receipt is missing; rebuild this product without -SkipBuild.' }
     $value = Get-Content -LiteralPath $Receipt -Raw | ConvertFrom-Json
+    if ($BuildProfile -and $value.buildProfile -ne $BuildProfile) {
+        throw 'Desktop build profile differs from the requested resources; rebuild without -SkipBuild.'
+    }
     if ($value.version -ne $Version -or ($Edition -and $value.edition -ne $Edition) -or
         $value.sha256 -ne (Get-FileHash -LiteralPath $Binary -Algorithm SHA256).Hash) {
         throw 'Rust binary does not match its build receipt or product version; rebuild without -SkipBuild.'

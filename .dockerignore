@@ -48,6 +48,7 @@
 !eng/native-runtime-packages.json
 !scripts/
 !scripts/provision-report-fonts.mjs
+!scripts/product-editions.json
 !scripts/verify-font-license-policy.mjs
 !scripts/prepare-native-ocr-runtime.mjs
 !scripts/lib/

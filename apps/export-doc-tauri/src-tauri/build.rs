@@ -33,6 +33,12 @@ fn configure_product_edition() {
     let (edition, metadata) = editions
         .iter()
         .chain(
+            catalog["companionEditions"]
+                .as_object()
+                .expect("missing companion editions")
+                .iter(),
+        )
+        .chain(
             catalog["localTestEditions"]
                 .as_object()
                 .expect("missing local test editions")
@@ -49,6 +55,10 @@ fn configure_product_edition() {
         .as_bool()
         .expect("missing OCR resource profile");
     println!("cargo:rustc-env=EXPORTDOCMANAGER_HAS_OCR={has_ocr}");
+    let has_reports = metadata["resourceProfile"]["reportResources"]
+        .as_bool()
+        .expect("missing report resource profile");
+    println!("cargo:rustc-env=EXPORTDOCMANAGER_HAS_REPORTS={has_reports}");
 }
 
 fn copy_icon_to_out_dir() -> Option<PathBuf> {

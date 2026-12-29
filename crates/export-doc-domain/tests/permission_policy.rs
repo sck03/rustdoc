@@ -337,6 +337,7 @@ fn compiled_access_preserves_annotations_across_editions_actions_roles_and_selec
             ProductEdition::Full,
             ProductEdition::Document,
             ProductEdition::Sales,
+            ProductEdition::SingleWindow,
         ] {
             for (name, grants, admin) in &configurations {
                 for query in &selectors {
@@ -350,6 +351,29 @@ fn compiled_access_preserves_annotations_across_editions_actions_roles_and_selec
             }
         }
     }
+}
+
+#[test]
+fn station_exposes_only_single_window_and_local_maintenance_resources() {
+    let edition = ProductEdition::parse("SingleWindow").unwrap();
+    assert_eq!(edition.name(), "SingleWindow");
+    let mut resources: Vec<_> = permissions::catalog()
+        .resources
+        .iter()
+        .filter(|resource| edition.allows(&resource.key))
+        .map(|resource| resource.key.as_str())
+        .collect();
+    resources.sort_unstable();
+    assert_eq!(
+        resources,
+        [
+            "document.jobs",
+            "document.single-window",
+            "system.about",
+            "system.backup",
+            "system.settings",
+        ]
+    );
 }
 
 #[test]

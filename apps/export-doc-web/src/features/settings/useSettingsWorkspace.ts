@@ -20,6 +20,7 @@ import { useSettingsDraftSync } from "./useSettingsDraftSync.ts";
 import { defaultPatchesForCategory } from "./settingsDefaults.ts";
 import { findIssuingAuthority, parseIssuingAuthorityCode } from "./settingsIssuingAuthority.ts";
 import { changedSettingsCategories } from "./settingsDraftModel.ts";
+import { usePermissionCapabilities } from "../../app/PermissionAccessContext.tsx";
 
 type EmailServerSuggestionDraft = {
   emailAddress: string;
@@ -49,8 +50,10 @@ export function useSettingsWorkspace({
 }) {
   const requestConfirmation = useConfirmation();
   const location = useLocation();
+  const { grants } = usePermissionCapabilities();
   const availableSettingsCategories = filterSettingsCategories({
     canUseDocumentWorkspace,
+    moduleAccess: grants,
   });
   const availableSettingsCategoryKeys = availableSettingsCategories.map((category) => category.key);
   const [settings, setSettings] = useState<SettingsRecord | null>(null);

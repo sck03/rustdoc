@@ -203,7 +203,7 @@ Tauri 是桌面宿主；浏览器与 Docker 不运行 Tauri 窗口。Node 只用
 
 2026-09-21 选择轻量原生路线，2026-09-23 收口为唯一 `.dtpl` 模板格式。六份默认模板按原版字段/布局生成可编辑结构化文档，预览与 PDF 共用 Rust 排版；不建设任意 HTML/CSS/Scriban 原生解释器。文件模板 API 返回可编辑 JSON，磁盘保持带校验的二进制容器，React 可视化设计器可直接打开。内部 schema 版本仍为 3，产品界面不附版本号。`export-doc-report` 的 Builtin 读取同一套 `.dtpl` 资产，没有另一套硬编码票面；默认引用也指向这些文件。六份匿名 PDF 已生成并检查，客户数据逐页签字与跨平台打印仍须独立验收，见[《模板与原版 PDF 验收方案》](./Rust统一V3模板与原版PDF验收方案.md)。
 
-模板字体固定使用已随包的 Noto Sans CJK SC Regular/Bold 与 Noto Serif CJK SC Regular，清单及哈希由 `Resources/Fonts/OpenSource/font-manifest.json` 管理。三文件均为 SIL OFL 1.1，允许商业使用、随包分发与 PDF 嵌入；字体替换后校准原版布局，不将参考 PDF 中的微软雅黑/其它字体作为新依赖。需要加粗时使用已有 Sans Bold。
+模板字体固定使用已随包的 Noto Sans CJK SC Regular/Bold 与 Noto Serif CJK SC Regular，清单及哈希由 `Resources/Fonts/OpenSource/font-manifest.json` 管理。三文件均为 SIL OFL 1.1，允许商业使用、随包分发与 PDF 嵌入；字体替换后校准原版布局，不将参考 PDF 中的微软雅黑/其它字体作为新依赖。需要加粗时使用已有 Sans Bold。桌面包资源按产品配置声明 `reportResources`，无报表能力的 SingleWindow 不分发 OTF/PDFium，启动校验仍要求清单与编译配置匹配；其 UI 沿用三种 Sans 字重和完整字形，构建时排除报表专用 Serif。Medium OTF 仅供准备界面 WOFF2，桌面打包不再将其作为报表运行资源复制。
 
 Slint 和 egui 客户端已退役。2026-09-28 按用户清理要求移除本分支重复的 C# 源码、测试、工程、生成器与旧部署；历史行为通过固定提交和 Git 历史对照，不依赖备份分支或相邻 C# 工作树。冻结 OpenAPI、单一窗口参考数据和有效共用夹具继续用于 Rust 契约验收。
 

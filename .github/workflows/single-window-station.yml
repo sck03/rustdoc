@@ -1,0 +1,73 @@
+name: Single-window station (Windows standalone)
+
+on:
+  workflow_dispatch:
+    inputs:
+      include_webview2_installer:
+        description: Include the offline WebView2 installer
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: single-window-station-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: windows-2025
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      CARGO_HOME: ${{ github.workspace }}/.codex-runtime/cargo-home
+      RUSTUP_HOME: ${{ github.workspace }}/.codex-runtime/rustup-home
+      CARGO_TARGET_DIR: ${{ github.workspace }}/target
+      CARGO_BUILD_JOBS: 2
+      npm_config_cache: ${{ github.workspace }}/.codex-runtime/npm-cache
+      TEMP: ${{ github.workspace }}/.codex-runtime/temp
+      TMP: ${{ github.workspace }}/.codex-runtime/temp
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+      - name: Prepare runtime directories
+        run: |
+          @($env:CARGO_HOME, $env:RUSTUP_HOME, $env:CARGO_TARGET_DIR, $env:TEMP) |
+            ForEach-Object { New-Item -ItemType Directory -Force -Path $_ | Out-Null }
+      - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c
+        with:
+          toolchain: 1.100.1
+          targets: x86_64-pc-windows-msvc
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444
+        with:
+          node-version: 26
+      - uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            .codex-runtime/cargo-home/registry
+            .codex-runtime/cargo-home/git
+            .codex-runtime/npm-cache
+          key: single-window-station-windows-x64-${{ hashFiles('Cargo.lock', '**/package-lock.json') }}
+      - name: Verify standalone dependency boundary
+        run: node scripts/verify-native-desktop.mjs --station --target x86_64-pc-windows-msvc
+      - name: Build standalone portable package
+        env:
+          INCLUDE_WEBVIEW2_INSTALLER: ${{ inputs.include_webview2_installer }}
+        run: |
+          $buildArguments = @{ RustTarget = 'x86_64-pc-windows-msvc'; NoPause = $true }
+          if ($env:INCLUDE_WEBVIEW2_INSTALLER -eq 'true') { $buildArguments.IncludeWebView2Installer = $true }
+          ./scripts/build-single-window-station.ps1 @buildArguments
+      - name: Validate Windows desktop station
+        run: node scripts/test_native_desktop_editions.mjs artifacts/native-desktop SingleWindow
+      - name: Archive portable package
+        run: |
+          $version = (Get-Content -LiteralPath version.json -Raw | ConvertFrom-Json).version
+          ./scripts/lib/archive-native-release.ps1 -Source artifacts/native-desktop/ExportDocManager.Tauri.SingleWindow -Destination "artifacts/releases/exportdoc-single-window-station-$version-windows-x64.zip"
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: single-window-station-windows-x64
+          path: artifacts/releases/*
+          if-no-files-found: error
+          retention-days: 30

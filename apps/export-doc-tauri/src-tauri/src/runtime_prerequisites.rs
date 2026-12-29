@@ -13,6 +13,7 @@ struct Package {
     backend: String,
     frontend: String,
     ocr: bool,
+    report_resources: bool,
     purpose: String,
     version: String,
 }
@@ -47,24 +48,33 @@ pub(crate) fn check(paths: &RuntimePaths) -> Result<(), String> {
     if package.edition.as_deref().unwrap_or("Full") != env!("EXPORTDOCMANAGER_PRODUCT_EDITION") {
         return Err("程序版本与资源清单不匹配，请使用同一版本的完整程序包。".into());
     }
-    let library = if cfg!(windows) {
-        "pdfium.dll"
-    } else if cfg!(target_os = "macos") {
-        "libpdfium.dylib"
-    } else {
-        "libpdfium.so"
-    };
-    check_library(
-        &paths.app_root.join("Resources/Pdf").join(library),
-        b"FPDF_InitLibrary\0",
-        "PDF",
-    )?;
-    require_file(
-        &paths
-            .app_root
-            .join("Resources/Fonts/OpenSource/NotoSansCJKsc-Regular.otf"),
-        "中文报表字体",
-    )?;
+    if package.report_resources != (env!("EXPORTDOCMANAGER_HAS_REPORTS") == "true") {
+        return Err("报表资源清单与当前产品不匹配，请使用本产品的完整程序包。".into());
+    }
+    if package.report_resources {
+        let library = if cfg!(windows) {
+            "pdfium.dll"
+        } else if cfg!(target_os = "macos") {
+            "libpdfium.dylib"
+        } else {
+            "libpdfium.so"
+        };
+        check_library(
+            &paths.app_root.join("Resources/Pdf").join(library),
+            b"FPDF_InitLibrary\0",
+            "PDF",
+        )?;
+        for font in [
+            "NotoSansCJKsc-Regular.otf",
+            "NotoSansCJKsc-Bold.otf",
+            "NotoSerifCJKsc-Regular.otf",
+        ] {
+            require_file(
+                &paths.app_root.join("Resources/Fonts/OpenSource").join(font),
+                &format!("中文报表字体 {font}"),
+            )?;
+        }
+    }
     if package.ocr {
         let directory = paths.app_root.join("sidecar/ocr");
         let worker = if cfg!(windows) {

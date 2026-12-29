@@ -144,30 +144,41 @@ function Add-ExportDocRustPackageResources {
         [string]$PdfiumPath,
         [string]$OnnxRuntimePath,
         [bool]$DocumentResources = $true,
+        [bool]$SingleWindowResources = $false,
+        [bool]$ReportResources = $true,
         [switch]$WithoutOcr,
         [switch]$SkipBuild
     )
-    Invoke-ExportDocExternal -FilePath 'node' -Arguments @((Join-Path $RepositoryRoot 'scripts/provision-report-fonts.mjs')) -WorkingDirectory $RepositoryRoot -DisplayName 'Provision verified report fonts'
+    if ($ReportResources) {
+        Invoke-ExportDocExternal -FilePath 'node' -Arguments @((Join-Path $RepositoryRoot 'scripts/provision-report-fonts.mjs')) -WorkingDirectory $RepositoryRoot -DisplayName 'Provision verified report fonts'
+        foreach ($name in @('NotoSansCJKsc-Regular.otf', 'NotoSansCJKsc-Bold.otf', 'NotoSerifCJKsc-Regular.otf')) {
+            $copies[(Join-Path $repositoryRoot "Resources/Fonts/OpenSource/$name")] = "Resources/Fonts/OpenSource/$name"
+        }
+    }
     if (-not $WithoutOcr) {
         Add-ExportDocNativeOcrResources -RepositoryRoot $repositoryRoot -Configuration $Configuration -Copies $copies -OnnxRuntimePath $OnnxRuntimePath -RustTarget $RustTarget -SkipBuild:$SkipBuild
     }
-    foreach ($name in @('NotoSansCJKsc-Regular.otf', 'NotoSansCJKsc-Medium.otf', 'NotoSansCJKsc-Bold.otf', 'NotoSerifCJKsc-Regular.otf', 'OFL-Noto-CJK.txt', 'font-manifest.json')) {
+    foreach ($name in @('OFL-Noto-CJK.txt', 'font-manifest.json')) {
         $copies[(Join-Path $repositoryRoot "Resources/Fonts/OpenSource/$name")] = "Resources/Fonts/OpenSource/$name"
     }
     if ($DocumentResources) {
         foreach ($template in @('invoice-import-template.xlsx', 'single-window-coo-template.xlsx')) {
             $copies[(Join-Path $repositoryRoot "Resources/ExcelTemplates/$template")] = "Resources/ExcelTemplates/$template"
         }
+    } elseif ($SingleWindowResources) {
+        $copies[(Join-Path $repositoryRoot 'Resources/ExcelTemplates/single-window-coo-template.xlsx')] = 'Resources/ExcelTemplates/single-window-coo-template.xlsx'
     }
-    if ([string]::IsNullOrWhiteSpace($PdfiumPath)) {
-        $platform = if ($env:OS -eq 'Windows_NT') { 'win32' } elseif ($IsMacOS) { 'macos' } else { 'linux' }
-        $ridPlatform = if ($env:OS -eq 'Windows_NT') { 'win' } elseif ($IsMacOS) { 'osx' } else { 'linux' }
-        $nativeName = if ($env:OS -eq 'Windows_NT') { 'pdfium.dll' } elseif ($IsMacOS) { 'libpdfium.dylib' } else { 'libpdfium.so' }
-        $architecture = if ($RustTarget -like 'aarch64-*') { 'arm64' } elseif ($RustTarget -like 'x86_64-*') { 'x64' } else { [System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString().ToLowerInvariant() }
-        $PdfiumPath = Get-ExportDocNativeRuntimeLibrary -RepositoryRoot $repositoryRoot -PackageId "bblanchon.pdfium.$platform" -RuntimeIdentifier "$ridPlatform-$architecture" -LibraryName $nativeName
+    if ($ReportResources) {
+        if ([string]::IsNullOrWhiteSpace($PdfiumPath)) {
+            $platform = if ($env:OS -eq 'Windows_NT') { 'win32' } elseif ($IsMacOS) { 'macos' } else { 'linux' }
+            $ridPlatform = if ($env:OS -eq 'Windows_NT') { 'win' } elseif ($IsMacOS) { 'osx' } else { 'linux' }
+            $nativeName = if ($env:OS -eq 'Windows_NT') { 'pdfium.dll' } elseif ($IsMacOS) { 'libpdfium.dylib' } else { 'libpdfium.so' }
+            $architecture = if ($RustTarget -like 'aarch64-*') { 'arm64' } elseif ($RustTarget -like 'x86_64-*') { 'x64' } else { [System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString().ToLowerInvariant() }
+            $PdfiumPath = Get-ExportDocNativeRuntimeLibrary -RepositoryRoot $repositoryRoot -PackageId "bblanchon.pdfium.$platform" -RuntimeIdentifier "$ridPlatform-$architecture" -LibraryName $nativeName
+        }
+        Assert-NativePackagePath -Path $PdfiumPath
+        $copies[$PdfiumPath] = 'Resources/Pdf/' + [System.IO.Path]::GetFileName($PdfiumPath)
     }
-    Assert-NativePackagePath -Path $PdfiumPath
-    $copies[$PdfiumPath] = 'Resources/Pdf/' + [System.IO.Path]::GetFileName($PdfiumPath)
     $templateRoot = Join-Path $repositoryRoot 'Templates'
     if ($DocumentResources) {
     foreach ($template in Get-ChildItem -LiteralPath $templateRoot -Recurse -File -Filter '*.dtpl') {

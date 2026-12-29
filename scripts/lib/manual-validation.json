@@ -30,11 +30,12 @@
       "commands": ["node scripts/test_credit_http.mjs <AppRoot>"]
     },
     "test_native_desktop_editions.mjs": {
-      "environment": "Windows WebView2；分别准备 Document、Sales、Full SQLite 隔离包，Full/Document 含 OCR；先完成 locked build。",
+      "environment": "Windows WebView2；分别准备 Document、Sales、Full、SingleWindow SQLite 隔离包，Full/Document 含 OCR，SingleWindow 为独立操作机；先完成 locked build。",
       "commands": [
         "node scripts/test_native_desktop_editions.mjs <packages> Document",
         "node scripts/test_native_desktop_editions.mjs <packages> Sales",
-        "node scripts/test_native_desktop_editions.mjs <packages> Full"
+        "node scripts/test_native_desktop_editions.mjs <packages> Full",
+        "node scripts/test_native_desktop_editions.mjs <packages> SingleWindow"
       ]
     },
     "test_native_desktop_shutdown.mjs": {

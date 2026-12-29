@@ -6,8 +6,13 @@ import { NumberSetting, readSettingString } from "./SettingsFieldControls.tsx";
 import { SettingsSectionNav } from "./SettingsSectionNav.tsx";
 import { readDocumentFieldGroup } from "./settingsNavigationModel.ts";
 import type { SettingsRecord } from "./settingsTypes.ts";
+import { useModulePermission } from "../../app/PermissionAccessContext.tsx";
 
-const sections = [{ key: "documentDefaults", label: "录入默认值" }, { key: "documentFields", label: "字段名称" }, { key: "singleWindow", label: "申报默认值" }] as const;
+const documentSections = [
+  { key: "documentDefaults", label: "录入默认值", moduleKey: "document.invoices" },
+  { key: "documentFields", label: "字段名称", moduleKey: "document.invoices" },
+  { key: "singleWindow", label: "申报默认值", moduleKey: "document.single-window" },
+] as const;
 
 export default function DocumentSettingsPanel({ settings, disabled, search, onChange, declarationDefaults }: {
   settings: SettingsRecord;
@@ -17,15 +22,17 @@ export default function DocumentSettingsPanel({ settings, disabled, search, onCh
   declarationDefaults: ReactNode;
 }) {
   const { update } = useRouteQuery();
-  const section = sections.find((item) => item.key === new URLSearchParams(search).get("section"))?.key ?? "documentDefaults";
+  const invoices = useModulePermission("document.invoices");
+  const singleWindow = useModulePermission("document.single-window");
+  const sections = documentSections.filter(item => item.moduleKey === "document.invoices" ? invoices.canView : singleWindow.canView);
+  const section = sections.find((item) => item.key === new URLSearchParams(search).get("section"))?.key ?? sections[0]?.key;
   const group = readDocumentFieldGroup(search);
 
   return <>
-    <p className="form-field-description">连接同一服务的账号共用这些设置。切换分类保留草稿，点击“保存全部修改”后生效。</p>
-    <SettingsSectionNav label="单据设置分类" sections={sections} activeSection={section} onSelect={(next) => update({ section: next }, false)} />
+    {sections.length > 1 && <SettingsSectionNav label="单据设置分类" sections={sections} activeSection={section ?? ""} onSelect={(next) => update({ section: next }, false)} />}
     {section === "singleWindow" ? declarationDefaults : section === "documentFields"
       ? <DocumentFieldLabelsSettingsPanel settings={settings} disabled={disabled} group={group} onGroupChange={(next) => update({ group: next })} onChange={onChange} />
-      : <section className="form-section" aria-label="发票录入默认值">
+      : section === "documentDefaults" ? <section className="form-section" aria-label="发票录入默认值">
         <div className="section-header"><h2>发票录入默认值</h2></div>
         <fieldset className="settings-fieldset" disabled={disabled}>
           <div className="field-grid document-settings-fields">
@@ -38,6 +45,6 @@ export default function DocumentSettingsPanel({ settings, disabled, search, onCh
             <NumberSetting settings={settings} path={["system", "itemEntryBlankRowCount"]} label="明细空白行数" onChange={onChange} />
           </div>
         </fieldset>
-      </section>}
+      </section> : null}
   </>;
 }

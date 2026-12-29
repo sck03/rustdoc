@@ -37,8 +37,10 @@ pub(crate) fn permissions(result: &mut Value) {
         }
         res["actions"] = Value::Array(actions);
         result["resources"].as_array_mut().unwrap().push(res);
-        for edition in result["editions"].as_object_mut().unwrap().values_mut() {
-            edition.as_array_mut().unwrap().push(json!(key));
+        for (name, edition) in result["editions"].as_object_mut().unwrap() {
+            if name != "SingleWindow" {
+                edition.as_array_mut().unwrap().push(json!(key));
+            }
         }
         for role in result["roles"].as_array_mut().unwrap() {
             let admin = role["code"] == "Admin";

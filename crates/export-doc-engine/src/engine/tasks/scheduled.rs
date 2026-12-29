@@ -40,6 +40,9 @@ impl Scheduler {
     }
     #[cfg(feature = "information")]
     pub(crate) fn bind_information(service: &Arc<NativeService>) -> Result<()> {
+        if !service.store.edition.allows("common.information") {
+            return Ok(());
+        }
         Self::start(
             service,
             "exportdoc-information",

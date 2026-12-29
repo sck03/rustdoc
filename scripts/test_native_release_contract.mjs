@@ -32,13 +32,20 @@ try {
   assert(plan.matrix.include.every(item => item.edition === 'Document'));
   assert.deepEqual(Object.keys(productEditionCatalog.editions), ['Document', 'Sales']);
   assert.deepEqual(Object.keys(productEditionCatalog.localTestEditions), ['Full']);
+  assert.deepEqual(Object.keys(productEditionCatalog.companionEditions), ['SingleWindow']);
+  assert.equal(productEditionCatalog.companionEditions.SingleWindow.targetOS, 'windows');
+  assert.deepEqual(productEditionCatalog.companionEditions.SingleWindow.resourceProfile, { ocr: false, documentResources: false, singleWindowResources: true, reportResources: false, webView2Installer: false });
+  for (const edition of [...Object.values(productEditionCatalog.editions), ...Object.values(productEditionCatalog.localTestEditions)]) {
+    assert.equal(edition.resourceProfile.reportResources, true);
+    assert.equal(edition.resourceProfile.webView2Installer, true);
+  }
   assert.equal(productEditionCatalog.localTestEditions.Full.resourceProfile.documentResources, true);
   assert.equal(normalizeProductEdition(), 'Document');
   assert.equal(normalizeProductEdition(' sales '), 'Sales');
   const allEditions = createReleasePlan({ ...base, edition: 'All' }).matrix.include;
   assert.equal(allEditions.length, 10);
   assert.equal(new Set(allEditions.map(item => `${item.artifact}-${item.edition}`)).size, 10);
-  for (const edition of ['Full', 'Administration']) {
+  for (const edition of ['Full', 'Administration', 'SingleWindow']) {
     assert.throws(() => createReleasePlan({ ...base, edition }));
     assert.throws(() => normalizeProductEdition(edition));
   }

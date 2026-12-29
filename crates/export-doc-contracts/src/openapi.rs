@@ -359,6 +359,20 @@ mod tests {
         }
         assert_eq!(changed, 712);
         contract_workbench::apply(&mut baseline, &document());
+        // The standalone companion adds only its reviewed module allowlist;
+        // existing editions, routes, schemas and authorization stay frozen.
+        assert!(
+            baseline["x-exportdoc-permissions"]["editions"]
+                .get("SingleWindow")
+                .is_none()
+        );
+        baseline["x-exportdoc-permissions"]["editions"]["SingleWindow"] = serde_json::json!([
+            "document.single-window",
+            "document.jobs",
+            "system.about",
+            "system.settings",
+            "system.backup"
+        ]);
         if let Some(change) = difference("contract", &document(), &baseline) {
             panic!("undeclared contract change: {change}");
         }

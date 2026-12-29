@@ -27,6 +27,7 @@ import { verifyDesktopPacking } from './lib/native-packing-consistency.mjs';
 import { verifyDesktopSupplierOverview } from './lib/native-supplier-overview.mjs';
 import { verifyDesktopSalesConsistency } from './lib/native-sales-consistency.mjs';
 import { verifyDesktopPersonalWorkspace } from './lib/native-personal-workspace.mjs';
+import { verifyDesktopSingleWindowStation } from './lib/native-single-window-station.mjs';
 
 assert.equal(process.platform, 'win32', 'This gate exercises Windows WebView2 packages.');
 const repo = path.resolve(import.meta.dirname, '..');
@@ -40,7 +41,7 @@ const operations = new Map(Object.entries(openapi.paths).flatMap(([url, methods]
     timeoutMs: value['x-exportdoc-timeout-seconds'] * 1000,
   }])));
 const results = [];
-const catalog = { ...productEditionCatalog.editions, ...productEditionCatalog.localTestEditions };
+const catalog = { ...productEditionCatalog.editions, ...productEditionCatalog.localTestEditions, ...productEditionCatalog.companionEditions };
 const selected = process.argv[3] ? [process.argv[3]] : Object.keys(productEditionCatalog.editions);
 assert(selected.every(edition => catalog[edition]), 'Unknown desktop test edition');
 const withoutOcr = process.argv.includes('--without-ocr');
@@ -49,14 +50,22 @@ if (salesOnly) assert.deepEqual(selected, ['Full'], 'The isolated sales and diag
 
 for (const edition of selected) {
   const name = `ExportDocManager.Tauri.${edition}`;
-  const appRoot = path.join(packages, name);
+  const appRoot = path.join(output, name);
+  // Startup removes used WebView installers; preserve the complete release directory.
+  fs.cpSync(path.join(packages, name), appRoot, { recursive: true, errorOnExist: true });
   const marker = JSON.parse(fs.readFileSync(path.join(appRoot, 'exportdoc-native-package.json'), 'utf8'));
   assert.equal(marker.edition, edition);
   assert.equal(marker.ocr, !withoutOcr && catalog[edition].resourceProfile.ocr);
+  assert.equal(marker.reportResources, catalog[edition].resourceProfile.reportResources);
+  for (const relative of ['Resources/Pdf/pdfium.dll', ...['NotoSansCJKsc-Regular.otf', 'NotoSansCJKsc-Bold.otf', 'NotoSerifCJKsc-Regular.otf'].map(font => `Resources/Fonts/OpenSource/${font}`)]) {
+    assert.equal(fs.existsSync(path.join(appRoot, relative)), marker.reportResources, `${edition}: ${relative}`);
+  }
+  assert.equal(fs.existsSync(path.join(appRoot, 'Resources/Fonts/OpenSource/NotoSansCJKsc-Medium.otf')), false);
+  assert.equal(fs.existsSync(path.join(appRoot, 'WebView2Runtime/webview2-runtime.json')), marker.webView2Installer);
   if (edition === 'Full') { assert.equal(marker.localTest, true); assert.equal(marker.database, 'SQLite'); }
   assert.equal(fs.existsSync(path.join(appRoot, 'sidecar/ocr/exportdoc-ocr.exe')), marker.ocr);
   assert.equal(fs.existsSync(path.join(appRoot, 'Resources/ExcelTemplates/invoice-import-template.xlsx')), marker.documentResources);
-  assert.equal(fs.existsSync(path.join(appRoot, 'Resources/ExcelTemplates/single-window-coo-template.xlsx')), marker.documentResources);
+  assert.equal(fs.existsSync(path.join(appRoot, 'Resources/ExcelTemplates/single-window-coo-template.xlsx')), marker.documentResources || marker.singleWindowResources === true);
   const port = await getFreePort();
   const child = spawnProcessTree(path.join(appRoot, 'ExportDocManager.exe'), ['--app-root', appRoot, '--data-root', path.join(output, edition)], {
     cwd: appRoot, windowsHide: true, stdio: 'ignore', env: { ...process.env,
@@ -143,14 +152,20 @@ for (const edition of selected) {
     assert.equal(login.body.user.capabilities.canManageUsers, edition === 'Full');
     assert(!Object.hasOwn(login.body.user.capabilities, "usesOfficeRegister"));
     await signIn('admin');
-    await wait("!!document.querySelector('.personal-planner')", 'personal workbench missing');
-    await verifyDesktopPersonalWorkspace({run,request,token:login.body.accessToken,cdp,output,businessDate:login.body.user.businessDate});
-    const expectedHome = '/workbench';
-    assert.equal(await run('location.hash'), `#${expectedHome}`, `${edition}: authorized personal home`);
-    await run(`location.hash=${JSON.stringify(edition==='Sales'?'#/crm/dashboard':'#/dashboard')};true`);
-    await wait("!!document.querySelector('.dashboard-metric-grid > *')", 'dashboard metrics missing');
-    assert.equal(await run("getComputedStyle(document.querySelector('.dashboard-metric-grid')).display"), 'grid', `${edition}: initial dashboard loads its own metric layout`);
-    await run("location.hash='#/workbench';true");await wait("!!document.querySelector('.personal-planner')",'personal home did not reopen');
+    const expectedHome = edition === 'SingleWindow' ? '/single-window/operation-center' : '/workbench';
+    if (edition === 'SingleWindow') {
+      await verifyDesktopSingleWindowStation({ run, request, token: login.body.accessToken, cdp, output, appRoot, dataRoot: path.join(output, edition) });
+      await run(`location.hash=${JSON.stringify('#' + expectedHome)};true`);
+      await wait("!!document.querySelector('[aria-label=单一窗口操作中心]')", 'station home missing');
+    } else {
+      await wait("!!document.querySelector('.personal-planner')", 'personal workbench missing');
+      await verifyDesktopPersonalWorkspace({run,request,token:login.body.accessToken,cdp,output,businessDate:login.body.user.businessDate});
+      assert.equal(await run('location.hash'), `#${expectedHome}`, `${edition}: authorized personal home`);
+      await run(`location.hash=${JSON.stringify(edition==='Sales'?'#/crm/dashboard':'#/dashboard')};true`);
+      await wait("!!document.querySelector('.dashboard-metric-grid > *')", 'dashboard metrics missing');
+      assert.equal(await run("getComputedStyle(document.querySelector('.dashboard-metric-grid')).display"), 'grid', `${edition}: initial dashboard loads its own metric layout`);
+      await run("location.hash='#/workbench';true");await wait("!!document.querySelector('.personal-planner')",'personal home did not reopen');
+    }
     const text = await run('document.body.innerText');
     assert(!text.includes('当前页面不可用'), `${edition}: first login must not show a permission redirect warning`);
     assert(text.includes(catalog[edition].displayName), `${edition}: wrong product title`);
@@ -164,7 +179,11 @@ for (const edition of selected) {
     await captureScreenshot(cdp, path.join(output, `${edition}-about.png`));
     if(edition==='Full') await verifySharedControlLayout({run,station:true,capture:name=>captureScreenshot(cdp,path.join(output,`${edition}-${name}.png`))});
     if (marker.ocr && !salesOnly && !process.argv.includes('--blank-grid-only') && !process.argv.includes('--entry-rows-only')) await verifyDesktopOcr({ run, cdp, repo, output, context, token: login.body.accessToken, operations });
-    if (salesOnly) {
+    if (edition === 'SingleWindow') {
+      assert.equal(marker.ocr, false);
+      assert.equal(marker.documentResources, false);
+      assert.equal(marker.singleWindowResources, true);
+    } else if (salesOnly) {
       await verifyDesktopSalesConsistency({ run, request, token: login.body.accessToken, businessDate: login.body.user.businessDate, cdp, output });
     } else if (process.argv.includes('--entry-rows-only')) {
       const { invoiceId } = await verifyDesktopEntryRows({ run, request, token: login.body.accessToken, cdp, output });

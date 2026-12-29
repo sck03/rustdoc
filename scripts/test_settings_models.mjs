@@ -32,6 +32,11 @@ const reportTemplateSelection = globalThis.__reportTemplateSelection;
 const updaterEndpointModel = globalThis.__updaterEndpointModel;
 const masterDataModel = globalThis.__masterDataModel;
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
+const permissions = JSON.parse(fs.readFileSync(path.join(repoRoot, "crates/export-doc-contracts/src/openapi.json"), "utf8"))["x-exportdoc-permissions"];
+const resources = new Set(permissions.resources.map(resource => resource.key));
+for (const category of categoryCatalog.settingsCategories) {
+  assert(category.moduleKeys?.every(key => resources.has(key)) ?? true, `${category.key}: settings permissions must use declared resources`);
+}
 
 for (const provider of ["Sqlite", "PostgreSQL"]) {
   const runtime = { databaseProvider: provider, sqliteDatabaseFileName: "exportdoc-native.db" };
@@ -70,9 +75,13 @@ assert(navigation.readSettingsCategoryFromSearch("?section=%20documents%20") ===
 assert(navigation.readSettingsCategoryFromSearch("?section=updater") === "runtime", "updater belongs to runtime settings");
 assert(navigation.readSettingsPanelLabelFromSearch("?section=updater") === "软件更新", "updater panel deep link");
 assert(navigation.readSettingsPanelLabelFromSearch("?section=unknown") === null, "unknown panel");
-const salesEditionCategories = categoryCatalog.filterSettingsCategories({ canUseDocumentWorkspace: false });
+const commonModules = new Map(["system.email-policy", "common.email-delivery", "common.exchange-rates"].map(key => [key, "view"]));
+const salesEditionCategories = categoryCatalog.filterSettingsCategories({ canUseDocumentWorkspace: false, moduleAccess: commonModules });
 assert(JSON.stringify(salesEditionCategories.map((item) => item.key)) === JSON.stringify(["runtime", "exchange-rate", "communication"]), "sales edition settings are focused on common runtime tasks");
-const documentEditionCategories = categoryCatalog.filterSettingsCategories({ canUseDocumentWorkspace: true });
+const documentEditionCategories = categoryCatalog.filterSettingsCategories({ canUseDocumentWorkspace: true, moduleAccess: new Map([...commonModules, ["document.invoices", "view"], ["document.single-window", "view"]]) });
+const stationCategories = categoryCatalog.filterSettingsCategories({ canUseDocumentWorkspace: true, moduleAccess: new Map([["document.single-window", "manage"]]) });
+assert(JSON.stringify(stationCategories.map(item => item.key)) === JSON.stringify(["runtime", "documents", "excel-import"]), "station retains declaration defaults and Excel schemes without unavailable services");
+assert(categoryCatalog.filterSettingsCategories({ canUseDocumentWorkspace: true, moduleAccess: new Map() }).length === 1, "missing module grants hide optional settings");
 assert(documentEditionCategories.every(item => navigation.readSettingsPanelLabelFromSearch(`?section=${item.section}`) === null), "category navigation preserves the viewport while precise panel deep links remain available");
 assert(!documentEditionCategories.some((item) => item.key === "report-output"), "settings center no longer exposes report and output settings");
 assert(!documentEditionCategories.some((item) => item.key === "users"), "single-role edition hides user management");

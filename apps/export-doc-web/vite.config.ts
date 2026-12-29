@@ -1,4 +1,5 @@
 import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 import { defineConfig, searchForWorkspaceRoot } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -7,8 +8,23 @@ const apiTarget =
   process.env.VITE_EXPORTDOC_API_BASE_URL ??
   "http://127.0.0.1:5188";
 
+const edition = process.env.EXPORTDOCMANAGER_PRODUCT_EDITION ?? "Full";
+const catalog = JSON.parse(readFileSync(new URL("../../scripts/product-editions.json", import.meta.url), "utf8"));
+const profile = { ...catalog.editions, ...catalog.localTestEditions, ...catalog.companionEditions }[edition]?.resourceProfile;
+if (typeof profile?.reportResources !== "boolean") throw new Error(`Missing frontend resource profile for ${edition}`);
+const frontendProfile = { schemaVersion: 1, reportResources: profile.reportResources };
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), {
+    name: "exportdoc-product-resources",
+    generateBundle() {
+      this.emitFile({ type: "asset", fileName: "exportdoc-frontend-profile.json", source: JSON.stringify(frontendProfile) });
+    },
+  }],
+  resolve: { alias: profile.reportResources ? [] : [{
+    find: /^\.\/portableSerifFont\.ts$/,
+    replacement: fileURLToPath(new URL("./src/app/portableSerifFont.disabled.ts", import.meta.url)),
+  }] },
   build: {
     chunkSizeWarningLimit: 600,
     rolldownOptions: {

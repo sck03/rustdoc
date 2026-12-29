@@ -6,7 +6,7 @@ use serde_json::{Value, json};
 
 #[test]
 fn editions_limit_admin_capabilities_and_requests_after_login_and_renewal() {
-    for edition in ["Full", "Document", "Sales"] {
+    for edition in ["Full", "Document", "Sales", "SingleWindow"] {
         let fixture = native_fixture::Fixture::edition(edition);
         let user = fixture.request(GET_CURRENT_USER, None, None);
         assert_eq!(user["capabilities"]["productEdition"], edition);
@@ -26,6 +26,7 @@ fn editions_limit_admin_capabilities_and_requests_after_login_and_renewal() {
             (LIST_OFFICE_SUPPLIES, "office.supplies"),
             (LIST_USERS, "system.users"),
             (LIST_PERMISSION_TEMPLATES, "system.permissions"),
+            (LIST_REPORT_TEMPLATES, "document.report-templates"),
         ] {
             let result: Result<Value, _> = fixture.client().json(operation, &[], &[], None);
             if policy.allows(resource) {
@@ -41,6 +42,10 @@ fn editions_limit_admin_capabilities_and_requests_after_login_and_renewal() {
         }
         let worklist = fixture.request(GET_WORKLIST, None, None);
         assert!(worklist.is_object());
+        if edition == "SingleWindow" {
+            assert_eq!(worklist["sources"], json!([]));
+            assert_eq!(worklist["page"]["items"], json!([]));
+        }
         fixture.request(GET_LICENSE_STATUS, None, None);
         if edition == "Full" {
             fixture.employee();
@@ -58,6 +63,32 @@ fn editions_limit_admin_capabilities_and_requests_after_login_and_renewal() {
         let renewed = fixture.request(RENEW_SESSION, None, None);
         assert_eq!(renewed["user"]["capabilities"]["productEdition"], edition);
     }
+}
+
+#[test]
+fn station_creates_independent_declaration_sources_without_invoice_access() {
+    let fixture = native_fixture::Fixture::edition("SingleWindow");
+    let source = fixture.request(
+        CREATE_SINGLE_WINDOW_SOURCE,
+        None,
+        Some(json!({
+            "referenceNo": "STATION-INDEPENDENT",
+        })),
+    );
+    let document: Value = fixture
+        .client()
+        .json(
+            GET_CUSTOMS_COO_DOCUMENT,
+            &[("sourceId", source["id"].to_string())],
+            &[],
+            None,
+        )
+        .unwrap();
+    assert_eq!(document["sourceId"], source["id"]);
+    let sources = fixture.request(LIST_SINGLE_WINDOW_SOURCES, None, None);
+    assert_eq!(sources["totalCount"], 1);
+    let invoices: Result<Value, _> = fixture.client().json(LIST_INVOICES, &[], &[], None);
+    assert_eq!(invoices.unwrap_err().status, Some(403));
 }
 
 #[test]

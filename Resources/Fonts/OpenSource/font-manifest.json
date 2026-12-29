@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "policy": "UI uses real Sans 400/500/700 and Serif 400 faces as full-glyph WOFF2, losslessly compressed from the pinned OTF by wawoff2 2.0.1. PDF uses the original Sans Regular/Bold and Serif Regular OTF. Do not add report font dependencies on operating-system fonts or copy unlisted font binaries into a package.",
+  "policy": "UI uses real Sans 400/500/700 full-glyph WOFF2 faces, losslessly compressed from the pinned OTF by wawoff2 2.0.1. Products with report resources also include Serif 400 WOFF2 and the original Sans Regular/Bold and Serif Regular OTF for PDF. Medium OTF is a build input only. Do not add report font dependencies on operating-system fonts or copy unlisted font binaries into a package.",
   "sourceRepository": "https://github.com/notofonts/noto-cjk",
   "sourceCommit": "f8d157532fbfaeda587e826d4cd5b21a49186f7c",
   "license": "SIL Open Font License 1.1",

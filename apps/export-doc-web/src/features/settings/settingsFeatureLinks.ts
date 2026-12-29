@@ -26,10 +26,17 @@ export const settingsFeatureLinks = sections.map(([categoryKey, section, label, 
   const category = allSettingsCategories.find((item) => item.key === categoryKey);
   const pathname = categoryKey === "backup" || categoryKey === "maintenance" ? `/system/${categoryKey}` : "/settings";
   const to = `${pathname}?section=${section}`;
+  const moduleKeys = section === "documentDefaults" || section === "documentFields" || section === "invoice-cleanup"
+    ? ["document.invoices"]
+    : section === "singleWindow" ? ["document.single-window"] : category?.moduleKeys;
   return {
     label, keywords, to, search: to.split("?")[1] ?? "",
     description: `${category?.label ?? label} / ${label}`,
     ...(category?.requiresDocumentWorkspace || section === "invoice-cleanup" ? { workspace: "document" as const } : {}),
     ...(section === "ownership" ? { requiresSystemAdministration: true } : {}),
+    ...(moduleKeys?.length === 1 ? { moduleKey: moduleKeys[0] } : moduleKeys ? {
+      requiredPermissions: moduleKeys.map(resourceKey => ({ resourceKey, action: "view" })),
+      permissionMatch: "any" as const,
+    } : {}),
   };
 });

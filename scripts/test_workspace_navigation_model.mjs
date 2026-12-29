@@ -241,11 +241,22 @@ assert(product.getProductEditionPresentation("Document").displayName === "外贸
 assert(product.getProductEditionPresentation("Sales").displayName === "外贸业务工作台（业务员版）", "sales edition brand name");
 assert(product.getProductEditionPresentation("Full").displayName === "业务协同平台", "full web and Docker brand name");
 const desktopNames = JSON.parse(fs.readFileSync(path.join(repoRoot, "scripts/product-editions.json"), "utf8"));
-for (const [edition, metadata] of Object.entries({...desktopNames.editions, ...desktopNames.localTestEditions})) {
+for (const [edition, metadata] of Object.entries({...desktopNames.editions, ...desktopNames.localTestEditions, ...desktopNames.companionEditions})) {
   assert(product.getProductEditionPresentation(edition, true).displayName === metadata.productName, `${edition} shell, login and desktop package use the same name`);
 }
 assert(product.getProductEditionPresentation("Administration").edition === "Full", "retired editions have no active presentation");
 const editionPermissions = JSON.parse(fs.readFileSync(path.join(repoRoot, "crates/export-doc-contracts/src/generated_contract.json"), "utf8")).permissions;
+const stationResources = editionPermissions.resources.filter(resource => editionPermissions.editions.SingleWindow.includes(resource.key));
+const stationCapabilities = {
+  productEdition: "SingleWindow", isDesktopRuntime: true, canManageSettings: true, canUseDocumentWorkspace: true,
+  availableFeatures: ["worklist", "business-attachments"],
+  ...moduleGrants([...new Set(stationResources.map(resource => resource.moduleKey))]),
+  permissions: stationResources.flatMap(resource => resource.actions.map(action => permissionGrant(resource.key, action.key, "all"))),
+};
+const stationRoutes = model.getWorkspaceRouteItems(model.filterWorkspaceNavGroups(stationCapabilities)).map(item => item.to);
+assert(product.getDefaultWorkspaceRoute(stationCapabilities) === "/single-window/operation-center", "station opens the authorized operation center");
+for (const route of ["/single-window/operation-center", "/jobs", "/settings", "/system/about"]) assert(stationRoutes.includes(route), `station retains ${route}`);
+for (const route of ["/workbench", "/worklist", "/information", "/invoices", "/tools/excel", "/tools/ocr", "/tools/email", "/crm/follow-ups", "/office/approvals"]) assert(!stationRoutes.includes(route), `station hides unavailable ${route}`);
 const employeeGrants = editionPermissions.roles.find(role => role.code === "OfficeEmployee").grants;
 const employeeCapabilities = { productEdition: "Full", availableFeatures: ["worklist"], permissions: employeeGrants,
   ...moduleGrants([...new Set(employeeGrants.map(grant => editionPermissions.resources.find(resource => resource.key === grant.resourceKey).moduleKey))]) };

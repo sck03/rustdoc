@@ -53,6 +53,7 @@ const DESKTOP_ACCESS_TOKEN_ENVIRONMENT_VARIABLE: &str = "EXPORTDOCMANAGER_DESKTO
 
 fn main() {
     let args: Vec<_> = std::env::args().skip(1).collect();
+    #[cfg(feature = "business")]
     if args.iter().any(|arg| arg == "--ai-review-worker") {
         if let Err(error) = export_doc_engine::ai_worker() {
             eprintln!("{error}");

@@ -44769,6 +44769,13 @@
       }
     ],
     "editions": {
+      "SingleWindow": [
+        "document.single-window",
+        "document.jobs",
+        "system.about",
+        "system.settings",
+        "system.backup"
+      ],
       "Document": [
         "document.dashboard",
         "document.invoices",

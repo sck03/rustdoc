@@ -1,6 +1,6 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Document', 'Sales', 'Full')][string]$Edition = 'Document',
+    [ValidateSet('Document', 'Sales', 'Full', 'SingleWindow')][string]$Edition = 'Document',
     [ValidateSet('Debug', 'Release')][string]$Configuration = 'Release',
     [string]$Version,
     [string]$OutputRoot,
@@ -12,20 +12,27 @@ param(
     [switch]$WithoutOcr,
     [switch]$SkipBuild,
     [switch]$SkipFrontendBuild,
+    [switch]$IncludeWebView2Installer,
     [switch]$NoPause
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/build-script-support.ps1')
 . (Join-Path $PSScriptRoot 'lib/native-package-resources.ps1')
-$Edition = Resolve-ExportDocProductEdition -Edition $Edition -IncludeLocalTests
+$Edition = Resolve-ExportDocProductEdition -Edition $Edition -IncludeLocalTests -IncludeCompanions
 $editionCatalog = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'product-editions.json') -Raw | ConvertFrom-Json
 $editionMetadata = $editionCatalog.editions.$Edition
-$localTest = $null -eq $editionMetadata
+$localTest = $null -ne $editionCatalog.localTestEditions.$Edition
+if (-not $editionMetadata) { $editionMetadata = $editionCatalog.companionEditions.$Edition }
 if ($localTest) {
     $editionMetadata = $editionCatalog.localTestEditions.$Edition
     if ($Bundles) { throw 'Full SQLite testing uses a portable package; omit -Bundles.' }
 }
+if ($editionMetadata.targetOS -eq 'windows' -and ($env:OS -ne 'Windows_NT' -or ($RustTarget -and $RustTarget -notmatch '-windows-'))) {
+    throw 'The single-window station requires a Windows target and the official Windows client.'
+}
+if ($editionMetadata.cargoFeatures -and $Bundles) { throw 'The standalone companion uses a portable package; omit -Bundles.' }
 $WithoutOcr = $WithoutOcr -or -not $editionMetadata.resourceProfile.ocr
+$desktopBuildProfile = "tauri-resources-v1:reportResources=$($editionMetadata.resourceProfile.reportResources)"
 $env:EXPORTDOCMANAGER_PRODUCT_EDITION = $Edition
 $env:TAURI_CONFIG = @{ identifier = $editionMetadata.identifier; productName = $editionMetadata.productName } | ConvertTo-Json -Compress
 $interactiveLaunch = Test-ExportDocPauseEnabled -NoPauseRequested $NoPause
@@ -80,7 +87,7 @@ $editionBinary = Join-Path $editionDirectory "export-doc-tauri$executableSuffix"
 $editionReceipt = Join-Path $editionDirectory 'build.json'
 if ($SkipBuild) {
     Assert-ExportDocRustBuildOutputs -ArtifactDirectory $editionDirectory -Names @('export-doc-tauri')
-    Assert-ExportDocRustBuildReceipt -Binary $editionBinary -Receipt $editionReceipt -Version $productVersion -Edition $Edition
+    Assert-ExportDocRustBuildReceipt -Binary $editionBinary -Receipt $editionReceipt -Version $productVersion -Edition $Edition -BuildProfile $desktopBuildProfile
     if (-not $WithoutOcr) { Assert-ExportDocRustBuildOutputs -ArtifactDirectory $artifactDirectory -Names @('exportdoc-ocr') }
 }
 if (-not $SkipBuild) {
@@ -88,15 +95,23 @@ if (-not $SkipBuild) {
     if (-not $SkipFrontendBuild) {
     Invoke-ExportDocExternal -FilePath 'npm' -Arguments @('--prefix', 'apps/export-doc-web', 'ci') -WorkingDirectory $repositoryRoot -DisplayName 'Restore shared React dependencies'
     Invoke-ExportDocExternal -FilePath 'npm' -Arguments @('--prefix', 'apps/export-doc-web', 'run', 'build') -WorkingDirectory $repositoryRoot -DisplayName 'Build original React UI'
-    } elseif (-not (Test-Path -LiteralPath (Join-Path $repositoryRoot 'apps/export-doc-web/dist/index.html') -PathType Leaf)) { throw 'Shared React build is missing.' }
+    }
+    $frontendRoot = Join-Path $repositoryRoot 'apps/export-doc-web/dist'
+    $frontendMarker = Join-Path $frontendRoot 'exportdoc-frontend-profile.json'
+    if (-not (Test-Path -LiteralPath (Join-Path $frontendRoot 'index.html') -PathType Leaf) -or -not (Test-Path -LiteralPath $frontendMarker -PathType Leaf)) { throw 'Shared React build or resource profile is missing; rebuild the frontend.' }
+    $frontendProfile = Get-Content -LiteralPath $frontendMarker -Raw | ConvertFrom-Json
+    if ($frontendProfile.schemaVersion -ne 1 -or $frontendProfile.reportResources -isnot [bool] -or $frontendProfile.reportResources -ne $editionMetadata.resourceProfile.reportResources) { throw 'Shared React resource profile does not match this product; rebuild the frontend.' }
     $cargoArguments = @('build', '--locked', '-p', 'export-doc-tauri', '--features', 'custom-protocol')
+    if ($editionMetadata.cargoFeatures) {
+        $cargoArguments = @('build', '--locked', '-p', 'export-doc-tauri', '--no-default-features', '--features', (@('custom-protocol') + @($editionMetadata.cargoFeatures) -join ','))
+    }
     if ($Configuration -eq 'Release') { $cargoArguments += '--release' }
     if (-not [string]::IsNullOrWhiteSpace($RustTarget)) { $cargoArguments += @('--target', $RustTarget) }
     Invoke-ExportDocExternal -FilePath 'cargo' -Arguments $cargoArguments -WorkingDirectory $repositoryRoot -DisplayName 'Build Tauri + React + Rust desktop'
     Assert-NativePackagePath -Path $editionDirectory
     New-Item -ItemType Directory -Force -Path $editionDirectory | Out-Null
     Copy-Item -LiteralPath (Join-Path $artifactDirectory "export-doc-tauri$executableSuffix") -Destination $editionBinary -Force
-    Write-ExportDocRustBuildReceipt -Binary $editionBinary -Receipt $editionReceipt -Version $productVersion -Edition $Edition
+    Write-ExportDocRustBuildReceipt -Binary $editionBinary -Receipt $editionReceipt -Version $productVersion -Edition $Edition -BuildProfile $desktopBuildProfile
 }
 $copies = [ordered]@{}
 $copies[$editionBinary] = "ExportDocManager$executableSuffix"
@@ -104,9 +119,11 @@ $webviewLoader = Join-Path $artifactDirectory 'WebView2Loader.dll'
 if ($env:OS -eq 'Windows_NT' -and (Test-Path -LiteralPath $webviewLoader -PathType Leaf)) {
     $copies[$webviewLoader] = 'WebView2Loader.dll'
 }
-Add-ExportDocRustPackageResources -RepositoryRoot $repositoryRoot -Configuration $Configuration -RustTarget $RustTarget -Copies $copies -PdfiumPath $PdfiumPath -OnnxRuntimePath $OnnxRuntimePath -WithoutOcr:$WithoutOcr -SkipBuild:$SkipBuild -DocumentResources:$editionMetadata.resourceProfile.documentResources
+Add-ExportDocRustPackageResources -RepositoryRoot $repositoryRoot -Configuration $Configuration -RustTarget $RustTarget -Copies $copies -PdfiumPath $PdfiumPath -OnnxRuntimePath $OnnxRuntimePath -WithoutOcr:$WithoutOcr -SkipBuild:$SkipBuild -DocumentResources:$editionMetadata.resourceProfile.documentResources -SingleWindowResources:([bool]$editionMetadata.resourceProfile.singleWindowResources) -ReportResources:$editionMetadata.resourceProfile.reportResources
 $targetIsWindowsX64 = $env:OS -eq 'Windows_NT' -and ($RustTarget -eq 'x86_64-pc-windows-msvc' -or $RustTarget -eq 'x86_64-pc-windows-gnu' -or ([string]::IsNullOrWhiteSpace($RustTarget) -and [System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture -eq 'X64'))
-if ($targetIsWindowsX64) {
+if ($IncludeWebView2Installer -and -not $targetIsWindowsX64) { throw 'The managed offline WebView2 installer requires a Windows x64 target.' }
+$includeWebView2 = $targetIsWindowsX64 -and ($IncludeWebView2Installer -or $editionMetadata.resourceProfile.webView2Installer)
+if ($includeWebView2) {
     Invoke-ExportDocExternal -FilePath 'pwsh' -Arguments @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'provision-webview2-runtime.ps1')) -WorkingDirectory $repositoryRoot -DisplayName 'Verify Windows WebView2 bootstrap assets'
     $release = Get-Content -LiteralPath (Join-Path $repositoryRoot 'WebView2Runtime/webview2-runtime.json') -Raw | ConvertFrom-Json
     foreach ($name in @('webview2-runtime.json', 'README.md', $release.fileName)) {
@@ -121,6 +138,8 @@ $packageMarker = [ordered]@{
     version = $productVersion
     configuration = $Configuration; backend = 'Rust'; frontend = 'Tauri'; webView = $true; ocr = (-not $WithoutOcr)
     edition = $Edition; productName = $editionMetadata.productName; documentResources = $editionMetadata.resourceProfile.documentResources
+    singleWindowResources = [bool]$editionMetadata.resourceProfile.singleWindowResources
+    reportResources = [bool]$editionMetadata.resourceProfile.reportResources; webView2Installer = [bool]$includeWebView2
     localTest = $localTest; database = 'SQLite'
     builtAt = [DateTimeOffset]::UtcNow.ToString('o')
 }

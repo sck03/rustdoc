@@ -7,6 +7,7 @@ pub enum ProductEdition {
     Full,
     Document,
     Sales,
+    SingleWindow,
 }
 
 impl ProductEdition {
@@ -15,6 +16,7 @@ impl ProductEdition {
             "Full" => Ok(Self::Full),
             "Document" => Ok(Self::Document),
             "Sales" => Ok(Self::Sales),
+            "SingleWindow" => Ok(Self::SingleWindow),
             _ => Err("未知产品版本。".into()),
         }
     }
@@ -24,6 +26,7 @@ impl ProductEdition {
             Self::Full => "Full",
             Self::Document => "Document",
             Self::Sales => "Sales",
+            Self::SingleWindow => "SingleWindow",
         }
     }
 

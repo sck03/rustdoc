@@ -13,7 +13,7 @@ const production = JSON.parse(await fs.readFile(path.join(repo, 'apps/export-doc
 const dockerfile = await fs.readFile(path.join(repo, 'deploy/rust-native/Dockerfile'), 'utf8');
 const ignore = await fs.readFile(path.join(repo, '.dockerignore'), 'utf8');
 const buildIndex = dockerfile.indexOf('RUN npm --prefix apps/export-doc-web run build');
-for (const required of ['scripts/provision-report-fonts.mjs', 'scripts/lib/verified-download.mjs', 'Resources/Fonts/OpenSource/font-manifest.json']) {
+for (const required of ['scripts/provision-report-fonts.mjs', 'scripts/product-editions.json', 'scripts/lib/verified-download.mjs', 'Resources/Fonts/OpenSource/font-manifest.json']) {
   assert(dockerfile.indexOf(`COPY ${required}`) >= 0 && dockerfile.indexOf(`COPY ${required}`) < buildIndex, `${required}: available before the Docker frontend build`);
   assert(ignore.split(/\r?\n/u).includes(`!${required}`), `${required}: included in the build context`);
 }

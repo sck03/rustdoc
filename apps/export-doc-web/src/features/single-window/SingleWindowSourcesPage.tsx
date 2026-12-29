@@ -46,7 +46,7 @@ export function SingleWindowSourcesPage({ client }: { client: ExportDocManagerAp
     <section className="form-section">
       <TextField label="查找资料" value={work.keyword} onChange={value => { work.setKeyword(value); work.setPage(1); }} />
       {work.query.isError && <InlineNotice tone="error">{readApiError(work.query.error)}</InlineNotice>}
-      <div className="table-scroll"><table><thead><tr><th>资料编号</th><th>来源</th><th>填写申报</th></tr></thead>
+      <div className="table-scroll-region"><table><thead><tr><th>资料编号</th><th>来源</th><th>填写申报</th></tr></thead>
         <tbody>{(work.query.data?.items ?? []).map(row => <tr key={row.id}>
           <td>{row.invoiceNo}</td><td>{row.sourceKind === "Excel" ? "客户 Excel" : "手工录入"}</td>
           <td><div className="toolbar-actions"><Link className="command-button secondary" to={`/single-window/acd/${row.id}`}>代理委托</Link><Link className="command-button secondary" to={`/single-window/coo/${row.id}`}>原产地证</Link></div></td>

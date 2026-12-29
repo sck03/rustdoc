@@ -66,7 +66,8 @@ export function AboutPage({
           </div>
         </div>
         <div className="detail-grid about-font-license-grid">
-          <DetailItem label="报表字体" value="Noto Sans CJK SC / Noto Serif CJK SC" wide />
+          <DetailItem label={product.edition === "SingleWindow" ? "界面字体" : "报表字体"}
+            value={product.edition === "SingleWindow" ? "Noto Sans CJK SC" : "Noto Sans CJK SC / Noto Serif CJK SC"} wide />
           <DetailItem label="字体许可" value="SIL Open Font License 1.1" />
           <DetailItem label="技术支持" value="请联系系统管理员或软件服务商" />
           <DetailItem

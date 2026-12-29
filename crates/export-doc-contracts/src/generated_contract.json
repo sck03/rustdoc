@@ -1,6 +1,6 @@
 {
   "source": "official /openapi/v1.json",
-  "digest": "144452b2f9ab51bba3dd9042677dac9674314a8e1c28f6bd7d66ed8aa551366f",
+  "digest": "362cbaa9c73265824021d0e184232ce9c8b2778d69a592eb41cc53324e71454a",
   "configuration": {
     "defaults": {
       "revision": 0,
@@ -8577,6 +8577,13 @@
       }
     ],
     "editions": {
+      "SingleWindow": [
+        "document.single-window",
+        "document.jobs",
+        "system.about",
+        "system.settings",
+        "system.backup"
+      ],
       "Document": [
         "document.dashboard",
         "document.invoices",
