@@ -1,4 +1,4 @@
-pub(crate) fn initialize() -> anyhow::Result<()> {
+pub(crate) fn initialize() -> anyhow::Result<ort::environment::Environment> {
     use anyhow::{bail, Context};
     use std::{env, path::PathBuf};
 
@@ -13,8 +13,9 @@ pub(crate) fn initialize() -> anyhow::Result<()> {
         .context("ONNX Runtime directory is missing")?;
     #[cfg(windows)]
     preload_crt(root)?;
-    ort::init_from(&library)?.commit();
-    Ok(())
+    ort::init_from(&library)?
+        .build()
+        .context("cannot initialize ONNX Runtime environment")
 }
 
 #[cfg(windows)]

@@ -17,10 +17,10 @@ members = [
     "apps/export-doc-server",
 ]
 default-members = ["apps/export-doc-tauri/src-tauri", "crates/export-doc-engine", "crates/export-doc-domain"]
-exclude = ["apps/exportdoc-ocr-rs", "tools/excel-analyzer-rs", "third_party/calamine-0.38.0", "third_party/krilla-svg", "third_party/tauri-plugin-single-instance-2.5.5"]
+exclude = ["apps/exportdoc-ocr-rs", "tools/excel-analyzer-rs", "third_party/calamine-0.41.0", "third_party/krilla-svg", "third_party/tauri-plugin-single-instance-2.5.5"]
 
 [patch.crates-io]
-calamine = { path = "third_party/calamine-0.38.0" }
+calamine = { path = "third_party/calamine-0.41.0" }
 tauri-plugin-single-instance = { path = "third_party/tauri-plugin-single-instance-2.5.5" }
 
 [workspace.package]
@@ -31,25 +31,25 @@ publish = false
 
 [workspace.dependencies]
 encoding_rs = "=0.8.44"
-feed-rs = "=3.1.0"
+feed-rs = "=3.1.1"
 scraper = { version = "=0.29.0", default-features = false }
 serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = { version = "=1.0.157", features = ["arbitrary_precision", "preserve_order"] }
 rust_decimal = { version = "=1.43.0", default-features = false, features = ["std", "serde-float", "serde-arbitrary-precision", "serde-with-str"] }
 unicode-normalization = "=0.1.26"
 hyper = "=1.13.1"
-hyper-util = "=0.1.22"
-tokio = "=1.55.0"
-ureq = { version = "=3.6.0", default-features = false }
+hyper-util = "=0.1.23"
+tokio = "=1.55.1"
+ureq = { version = "=3.6.1", default-features = false }
 libc = "=0.2.192"
-quick-xml = "=0.42.0"
+quick-xml = "=0.43.0"
 sha2 = "=0.11.3"
 getrandom = "=0.4.4"
 image = { version = "=0.25.10", default-features = false, features = ["png", "jpeg"] }
 jiff = { version = "=1.1.1", default-features = false, features = ["std", "serde", "tz-fat", "tzdb-bundle-always"] }
 base64 = "=0.23.1"
-aws-sigv4 = { version = "=1.6.6", default-features = false, features = ["sign-http", "http1"] }
-aws-credential-types = { version = "=1.3.1", default-features = false }
+aws-sigv4 = { version = "=1.8.0", default-features = false, features = ["sign-http", "http1"] }
+aws-credential-types = { version = "=1.4.0", default-features = false }
 rfd = { version = "=0.18.0", default-features = false, features = ["xdg-portal"] }
 zip = { version = "=9.10.1", default-features = false, features = ["deflate"] }
 

@@ -101,12 +101,12 @@ features = ["test"]
 default-features = false
 
 [target.'cfg(target_os = "linux")'.dependencies.zbus]
-version = "=6.10.0"
+version = "=6.11.0"
 default-features = false
 features = ["tokio", "service"]
 
 [target.'cfg(target_os = "windows")'.dependencies.windows-sys]
-version = "0.61"
+version = "=0.101.0"
 features = [
     "Win32_System_Threading",
     "Win32_System_DataExchange",
@@ -118,5 +118,5 @@ features = [
 ]
 
 [target.'cfg(target_os = "windows")'.dev-dependencies.windows-sys]
-version = "0.61"
+version = "=0.101.0"
 features = ["Win32_UI_WindowsAndMessaging"]

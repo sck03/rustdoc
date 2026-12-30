@@ -9,7 +9,7 @@ const packageJson = JSON.parse(fs.readFileSync(path.join(webRoot, "package.json"
 const packageLock = JSON.parse(fs.readFileSync(path.join(webRoot, "package-lock.json"), "utf8"));
 
 const expectedVersion = packageJson.dependencies?.["react-router"];
-assert.match(expectedVersion ?? "", /^7\.\d+\.\d+$/, "react-router must be exactly pinned to a stable v7 release");
+assert.match(expectedVersion ?? "", /^8\.\d+\.\d+$/, "react-router must be exactly pinned to a stable v8 release");
 assert.equal(packageLock.packages["node_modules/react-router"]?.version, expectedVersion);
 assert.equal(packageLock.packages["node_modules/react-router-dom"], undefined);
 

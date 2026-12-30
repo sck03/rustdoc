@@ -49,7 +49,7 @@ fn sparse_coordinates_are_rejected_before_dense_allocation_in_all_import_paths()
 }
 
 #[test]
-fn forged_shared_string_count_and_formula_index_cannot_allocate_from_metadata() {
+fn forged_shared_string_count_cannot_allocate_from_metadata() {
     let mut package = archive::Package::open(&small_workbook(), &check).unwrap();
     package.0.insert("xl/sharedStrings.xml".into(),
         b"<sst xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\" uniqueCount=\"4294967295\"><si><t>x</t></si></sst>".to_vec());
@@ -60,18 +60,33 @@ fn forged_shared_string_count_and_formula_index_cannot_allocate_from_metadata() 
             .unwrap()
             .contains("allocation limit exceeded")
     );
+}
+
+#[test]
+fn sparse_shared_formula_indices_are_resolved_without_index_sized_allocations() {
     let bytes = append_sheet_xml(
         &small_workbook(),
         "<row r=\"3\"><c r=\"A3\"><f t=\"shared\" si=\"4294967295\" ref=\"A3:A4\">1+1</f><v>2</v></c></row>",
     );
     let mut book = reader::open(&bytes, &check).unwrap();
     let name = book.sheet_names()[0].clone();
-    assert!(
-        book.worksheet_formula(&name)
-            .unwrap_err()
-            .to_string()
-            .contains("allocation limit exceeded")
+    let formulas = book.worksheet_formula(&name).unwrap();
+    assert_eq!(formulas.get_value((2, 0)).unwrap(), "1+1");
+}
+
+#[test]
+fn worksheet_values_and_formulas_accept_cdata() {
+    let bytes = append_sheet_xml(
+        &small_workbook(),
+        "<row r=\"3\"><c r=\"A3\" t=\"inlineStr\"><is><t><![CDATA[SHIRT & CO]]></t></is></c><c r=\"B3\"><f><![CDATA[1+1]]></f><v><![CDATA[2]]></v></c></row>",
     );
+    let mut book = reader::open(&bytes, &check).unwrap();
+    let name = book.sheet_names()[0].clone();
+    let values = book.worksheet_range(&name).unwrap();
+    assert_eq!(values.get_value((2, 0)).unwrap().to_string(), "SHIRT & CO");
+    assert_eq!(values.get_value((2, 1)).unwrap().to_string(), "2");
+    let formulas = book.worksheet_formula(&name).unwrap();
+    assert_eq!(formulas.get_value((2, 1)).unwrap(), "1+1");
 }
 
 #[test]

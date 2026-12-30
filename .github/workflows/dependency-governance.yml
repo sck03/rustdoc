@@ -27,7 +27,7 @@ on:
       - "scripts/lib/dependency-audit.mjs"
       - "scripts/lib/cargo-paths.mjs"
       - "scripts/test_cargo_paths.mjs"
-      - "scripts/audit-npm-production.mjs"
+      - "scripts/audit-npm.mjs"
       - ".github/dependabot.yml"
       - "scripts/verify-github-workflow-actions.mjs"
       - ".github/actions/**"
@@ -104,10 +104,10 @@ jobs:
           node scripts/test_dependency_policy.mjs
           node scripts/test_dependency_audit.mjs
 
-      - name: Audit npm production dependencies
+      - name: Audit all npm dependencies including build tools
         run: |
-          node scripts/audit-npm-production.mjs apps/export-doc-web
-          node scripts/audit-npm-production.mjs apps/export-doc-tauri
+          node scripts/audit-npm.mjs apps/export-doc-web
+          node scripts/audit-npm.mjs apps/export-doc-tauri
 
       - name: Restore reviewed RustSec tool
         uses: actions/cache@caa296126883cff596d87d8935842f9db880ef25

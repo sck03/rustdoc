@@ -40,7 +40,7 @@ url = "=2.5.9"
 libc.workspace = true
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "=0.61.2", features = ["Win32_Security", "Win32_Storage_FileSystem", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_System_Threading"] }
+windows-sys = { version = "=0.101.0", features = ["Win32_Security", "Win32_Storage_FileSystem", "Win32_System_LibraryLoader", "Win32_System_Registry", "Win32_System_Threading"] }
 
 [lints]
 workspace = true
@@ -50,7 +50,7 @@ base64.workspace = true
 tauri = { version = "=2.13.1", default-features = false, features = ["test"] }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
-zbus = { version = "=6.10.0", default-features = false, features = ["tokio", "service"] }
+zbus = { version = "=6.11.0", default-features = false, features = ["tokio", "service"] }
 
 [[test]]
 name = "instance_lock"

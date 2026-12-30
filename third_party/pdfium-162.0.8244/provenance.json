@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 1,
+  "name": "bblanchon.pdfium",
+  "version": "162.0.8244",
+  "verifiedAt": "2026-12-30",
+  "nugetLicenseDeclared": "Apache-2.0",
+  "license": "MIT AND BSD-3-Clause AND Apache-2.0 AND LicenseRef-PDFium-162-Third-Party-Notices",
+  "licenseRef": "LicenseRef-PDFium-162-Third-Party-Notices",
+  "repositoryCommit": "486c5c4576bd933f65782194e7ea62babe41e9be",
+  "release": "https://github.com/bblanchon/pdfium-binaries/releases/tag/chromium/8244",
+  "licenseScope": "The top-level binary distribution license is MIT; licenses/pdfium.txt retains PDFium BSD-3-Clause and Apache-2.0 texts. The remaining upstream notices contain the complete bundled third-party obligations. The Rust standard library HTML is an upstream conservative copyright collection that also documents build dependencies; its inclusion does not assert that every listed component is linked.",
+  "preservation": "The complete Windows x64 license text is preserved with line endings normalized to LF. Linux and macOS terms are equivalent; upstream differences are line endings, C++ comment prefixes around the PDFium BSD text on macOS, and the libjpeg IJG relative link name. The FreeType source notice encodes the copyright symbol in Windows-1252; it is transcoded to UTF-8 without changing the text.",
+  "archives": [
+    {
+      "source": "https://github.com/bblanchon/pdfium-binaries/releases/download/chromium/8244/pdfium-win-x64.tgz",
+      "sha256": "10b05c6add7e0cdc5d675321b794215356c3ec48bff410c673d62a83538b798b",
+      "runtimeIdentifier": "win-x64",
+      "nativeLibrarySha256": "f8cea576810eeec19bb58c26a9119759c50d9e418d6be39057e6b1437ef7f760",
+      "nativeLibraryMatchesNuget": true
+    },
+    {
+      "source": "https://github.com/bblanchon/pdfium-binaries/releases/download/chromium/8244/pdfium-linux-x64.tgz",
+      "sha256": "ad5d71bf468039425f6022ddcb1e4e30059dba4f5b72c65a22cd1f9b4d9aff44",
+      "runtimeIdentifier": "linux-x64",
+      "nativeLibrarySha256": "340067b494c56e33cd99e952cb0f35e34b66e2bc5a92681b877ea3a54162c931",
+      "nativeLibraryMatchesNuget": true
+    },
+    {
+      "source": "https://github.com/bblanchon/pdfium-binaries/releases/download/chromium/8244/pdfium-mac-arm64.tgz",
+      "sha256": "507d694c4da611fd9209459644ec85742db0f134baed0fd547f349fa55b334e7",
+      "runtimeIdentifier": "osx-arm64",
+      "nativeLibrarySha256": "ac0ad7e1b5719394147d718318a7d0023adb9b316e51dddffb8c77db09f0be2e",
+      "nativeLibraryMatchesNuget": true
+    },
+    {
+      "source": "https://github.com/bblanchon/pdfium-binaries/releases/download/chromium/8244/pdfium-win-arm64.tgz",
+      "sha256": "37347f9f655fcf70ffcd2c90c1c09a929d6749c46fb6d371363f1aa82eca0a42",
+      "runtimeIdentifier": "win-arm64",
+      "nativeLibrarySha256": "4c418be0d7e2cfadff69cbedd419d544b200566e5aece0f30ba8dd1be255ff6f",
+      "nativeLibraryMatchesNuget": true
+    },
+    {
+      "source": "https://github.com/bblanchon/pdfium-binaries/releases/download/chromium/8244/pdfium-linux-arm64.tgz",
+      "sha256": "b9337879acbcac2d0369d7ff4b8d55a8bb6a32bfa1a77736743bcb5c2c64bfda",
+      "runtimeIdentifier": "linux-arm64",
+      "nativeLibrarySha256": "c85910b59a09720fa57cc292917fd6582901d17f62372f6a2ebc82eb09513b2e",
+      "nativeLibraryMatchesNuget": true
+    }
+  ],
+  "files": [
+    {
+      "path": "LICENSE",
+      "sha256": "ba26c1263131696b86c10496b5066b918a20b7161822a80c274d0080105f6c93"
+    },
+    {
+      "path": "licenses/abseil.txt",
+      "sha256": "c79a7fea0e3cac04cd43f20e7b648e5a0ff8fa5344e644b0ee09ca1162b62747"
+    },
+    {
+      "path": "licenses/agg23.txt",
+      "sha256": "c110d3ea2ad77467ce0dcff7d3337e6c8be8049a5103f4b9bd5fd911a77972e5"
+    },
+    {
+      "path": "licenses/brotli.txt",
+      "sha256": "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94"
+    },
+    {
+      "path": "licenses/dragonbox-Apache2-LLVM.txt",
+      "sha256": "9e45e856bedccee9f67254082ca11851d954de2fed7448c4bed19ad9aab99a91"
+    },
+    {
+      "path": "licenses/dragonbox-Boost.txt",
+      "sha256": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566"
+    },
+    {
+      "path": "licenses/fast_float.txt",
+      "sha256": "e562f3f974ced7e69dd1db77b820b36bcf8f30377f1aa105723fba449c53c4e6"
+    },
+    {
+      "path": "licenses/freetype.txt",
+      "sha256": "4a9a548027a2c1d37788519dea833294c9c81f1ebc280e817f41f50d0c642d78"
+    },
+    {
+      "path": "licenses/harfbuzz.txt",
+      "sha256": "ba8f810f2455c2f08e2d56bb49b72f37fcf68f1f4fade38977cfd7372050ad64"
+    },
+    {
+      "path": "licenses/highway.txt",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "path": "licenses/icu.txt",
+      "sha256": "e55522d81edc687a341a4411e0776e54ca654e90147f354a90458aaced4116af"
+    },
+    {
+      "path": "licenses/lcms.txt",
+      "sha256": "7312b68c5b25e9bf2b828706fb4e29588f22705112f411fd42e1f7d84c3d139a"
+    },
+    {
+      "path": "licenses/libjpeg_turbo.ijg",
+      "sha256": "75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6"
+    },
+    {
+      "path": "licenses/libjpeg_turbo.md",
+      "sha256": "3c5eb552a257568606ee52e9291db3ac72e768b164d4c39a164e56d12c643f93"
+    },
+    {
+      "path": "licenses/libopenjpeg.txt",
+      "sha256": "c5ab0890a737c2dfa7ba675036554f6d17741d98629b0c2a145354d00617e6b2"
+    },
+    {
+      "path": "licenses/libyuv.txt",
+      "sha256": "2b2cc1180c7e6988328ad2033b04b80117419db9c4c584918bbb3cfec7e9364f"
+    },
+    {
+      "path": "licenses/llvm-libc.txt",
+      "sha256": "ebcd9bbf783a73d05c53ba4d586b8d5813dcdf3bbec50265860ccc885e606f47"
+    },
+    {
+      "path": "licenses/pdfium.txt",
+      "sha256": "961eacd9633fff6d051db7208b755e9210e30efac7adec3e6a6d52798f0ccf0e"
+    },
+    {
+      "path": "licenses/rust-library.html",
+      "sha256": "b8fe688de5d7602fafd09febf2122445e26f96f21cd0f48cf6ca1112f7e241b0"
+    },
+    {
+      "path": "licenses/simdutf.txt",
+      "sha256": "fc8dbc04e03ad4efc08a647ffe7f995b811a95bc04c0e85a56d5277c6593fa5f"
+    },
+    {
+      "path": "licenses/zlib.txt",
+      "sha256": "2935ca50d86084237a0a7910914c0b1609b2d102dd3dd21ef006b6c3d0326fb2"
+    }
+  ],
+  "fileHashFormat": "sha256-utf8-lf"
+}

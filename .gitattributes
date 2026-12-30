@@ -13,3 +13,7 @@
 *.onnx binary
 *.dll binary
 *.exe binary
+
+# Preserve the verified upstream license bytes, including trailing whitespace.
+third_party/pdfium-162.0.8244/licenses/rust-library.html -whitespace
+third_party/pdfium-162.0.8244/licenses/abseil.txt whitespace=-blank-at-eof

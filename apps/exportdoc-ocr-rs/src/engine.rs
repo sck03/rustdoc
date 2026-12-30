@@ -28,12 +28,12 @@ pub(crate) struct Engine {
 
 impl Engine {
     pub fn load(root: &Path) -> Result<Self> {
-        runtime::initialize()?;
+        let environment = runtime::initialize()?;
         let load = |name: &str| -> Result<Session> {
             let threads = std::thread::available_parallelism()
                 .map(|n| n.get().clamp(1, 4))
                 .unwrap_or(2);
-            Session::builder()
+            Session::builder(&environment)
                 .map_err(|e| anyhow!(e.to_string()))?
                 .with_intra_threads(threads)
                 .map_err(|e| anyhow!(e.to_string()))?

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "verifiedAt": "2026-11-29",
+  "verifiedAt": "2026-12-30",
   "postgresqlClient": {
     "version": "18.7",
     "license": "PostgreSQL",
@@ -14,22 +14,25 @@
   },
   "packages": {
     "bblanchon.pdfium.win32": {
-      "version": "160.0.8179",
-      "sha512": "JnLtip3hyKwvgGc1nQcL2wEXH5xQceAoWkJEU7T/ywdnD7Uf1giflCctvZisXk4ag+qcpThOp7RP/27mT+Q2pQ==",
-      "source": "https://api.nuget.org/v3-flatcontainer/bblanchon.pdfium.win32/160.0.8179/bblanchon.pdfium.win32.160.0.8179.nupkg",
-      "license": "Apache-2.0"
+      "version": "162.0.8244",
+      "sha512": "E9MgSIlW8zn9H8BuHkqBqN5XFhJFzMNyQWksiL2IRb3tbhxwPdocJ5YPVlMRSDgTXaPpDfMMv6cUHLF3/eXBOQ==",
+      "source": "https://api.nuget.org/v3-flatcontainer/bblanchon.pdfium.win32/162.0.8244/bblanchon.pdfium.win32.162.0.8244.nupkg",
+      "license": "Apache-2.0",
+      "redistributionNotices": "third_party/pdfium-162.0.8244/provenance.json"
     },
     "bblanchon.pdfium.linux": {
-      "version": "160.0.8179",
-      "sha512": "pDXC+Tb7TzBymxu6AtjOQQVX+cn8bJrOil2YS7EBHelb8QH9tb/wdeR0tyz8IwSrmwai9Ts5Cyl1UPyk9XGEPQ==",
-      "source": "https://api.nuget.org/v3-flatcontainer/bblanchon.pdfium.linux/160.0.8179/bblanchon.pdfium.linux.160.0.8179.nupkg",
-      "license": "Apache-2.0"
+      "version": "162.0.8244",
+      "sha512": "bwjENbhNXlfebovFvGKDcqA+9K9qxOw/5KCqSL/uq0lPOVCkhzXX4lQ4N6X1Kfqd6Ntu6Fxbwim4UBMn+XWKQA==",
+      "source": "https://api.nuget.org/v3-flatcontainer/bblanchon.pdfium.linux/162.0.8244/bblanchon.pdfium.linux.162.0.8244.nupkg",
+      "license": "Apache-2.0",
+      "redistributionNotices": "third_party/pdfium-162.0.8244/provenance.json"
     },
     "bblanchon.pdfium.macos": {
-      "version": "160.0.8179",
-      "sha512": "JMEPkPxkrCzHNOyHTuy86SVqt0GQ8aPfTa8ZS3DU7uBaGySYMN7UDPZcOf1AuTzDhkJjgu6n8W+YEisYQDMZiw==",
-      "source": "https://api.nuget.org/v3-flatcontainer/bblanchon.pdfium.macos/160.0.8179/bblanchon.pdfium.macos.160.0.8179.nupkg",
-      "license": "Apache-2.0"
+      "version": "162.0.8244",
+      "sha512": "mPxz2VmrBlpnx8NxmDL2G4Gj1Y7UBOOV9H1ZUDHL6G6dF5w/3utzXeKiYCj3/5rMBGFqxA5PwfubIa7P3ENoPg==",
+      "source": "https://api.nuget.org/v3-flatcontainer/bblanchon.pdfium.macos/162.0.8244/bblanchon.pdfium.macos.162.0.8244.nupkg",
+      "license": "Apache-2.0",
+      "redistributionNotices": "third_party/pdfium-162.0.8244/provenance.json"
     },
     "microsoft.ml.onnxruntime": {
       "version": "1.32.0",

@@ -38,6 +38,8 @@ const approvedLicenseIdentifiers = new Set([
   "LGPL-2.1-or-later",
   "LGPL-3.0-only",
   "LicenseRef-SQLite-Public-Domain",
+  // Exact upstream binary notices, including embedded PDFium third-party terms.
+  "LicenseRef-PDFium-162-Third-Party-Notices",
   "MIT",
   "MIT-0",
   "MPL-2.0",
@@ -184,8 +186,36 @@ function collectNativeResources() {
     if (!/^[a-z0-9.]+$/u.test(name) || !/^\d+(?:\.\d+){2,3}$/u.test(item.version) || Buffer.from(item.sha512,"base64").length !== 64) throw new Error(`Invalid native package ${name}`);
     const source = `https://api.nuget.org/v3-flatcontainer/${name}/${item.version}/${name}.${item.version}.nupkg`;
     if (item.source !== source) throw new Error(`Unexpected native package source: ${name}`);
-    addComponent({ecosystem:"native-resource",scope:"Rust native library only; managed assemblies excluded",name,version:item.version,license:normalizeLicense(item.license),downloadLocation:source,purl:`pkg:nuget/${name}@${item.version}`});
+    const declaredLicense = normalizeLicense(item.license);
+    const license = item.redistributionNotices ? collectNativeRedistributionNotices(name, item) : declaredLicense;
+    addComponent({ecosystem:"native-resource",scope:"Rust native library only; managed assemblies excluded",name,version:item.version,license,declaredLicense,downloadLocation:source,purl:`pkg:nuget/${name}@${item.version}`});
   }
+}
+
+function collectNativeRedistributionNotices(name, item) {
+  const expectedPath = `third_party/pdfium-${item.version}/provenance.json`;
+  if (!name.startsWith("bblanchon.pdfium.") || item.redistributionNotices !== expectedPath) throw new Error(`Unexpected native redistribution notices: ${name}`);
+  const provenance = JSON.parse(readRequiredText(expectedPath));
+  if (provenance.schemaVersion !== 1 || provenance.name !== "bblanchon.pdfium" || provenance.version !== item.version
+      || provenance.nugetLicenseDeclared !== item.license || provenance.fileHashFormat !== "sha256-utf8-lf" || !approvedLicenseIdentifiers.has(provenance.licenseRef)
+      || !provenance.license.includes(provenance.licenseRef) || !Array.isArray(provenance.files) || provenance.files.length === 0) {
+    throw new Error(`Invalid native redistribution provenance: ${name}`);
+  }
+  if (!extractedLicensingInfo.has(provenance.licenseRef)) {
+    const notices = [provenance.licenseScope, "", provenance.preservation, "", `Source: ${provenance.release}`];
+    for (const file of provenance.files) {
+      if (!/^(?:LICENSE|licenses\/[a-zA-Z0-9._-]+)$/u.test(file.path) || !/^[a-f0-9]{64}$/u.test(file.sha256)) throw new Error(`Invalid native notice file: ${name}`);
+      const content = readFileSync(path.join(repositoryRoot, path.dirname(expectedPath), file.path));
+      if (createHash("sha256").update(content).digest("hex") !== file.sha256) throw new Error(`Native redistribution notice checksum differs: ${file.path}`);
+      notices.push("", `#### ${file.path}`, "", "~~~~", content.toString("utf8").trim(), "~~~~");
+    }
+    extractedLicensingInfo.set(provenance.licenseRef, {
+      name: `PDFium ${item.version} complete upstream redistribution notices`,
+      extractedText: notices.join("\n"),
+      seeAlsos: [provenance.release],
+    });
+  }
+  return normalizeLicense(provenance.license);
 }
 
 function addComponent(component) {
@@ -207,7 +237,7 @@ function buildSpdx(items, generatedAt) {
     downloadLocation: item.downloadLocation || "NOASSERTION",
     filesAnalyzed: false,
     licenseConcluded: item.license,
-    licenseDeclared: item.license,
+    licenseDeclared: item.declaredLicense || item.license,
     supplier: "NOASSERTION",
     externalRefs: [{
       referenceCategory: "PACKAGE-MANAGER",
@@ -253,7 +283,11 @@ function buildCycloneDx(items, generatedAt) {
       version: item.version,
       purl: item.purl,
       licenses: item.license === "NOASSERTION" ? undefined : [{ expression: item.license }],
-      properties: [{ name: "exportdocmanager:used-by", value: item.scopes.join(", ") }],
+      properties: [
+        { name: "exportdocmanager:used-by", value: item.scopes.join(", ") },
+        ...(item.declaredLicense && item.declaredLicense !== item.license
+          ? [{ name: "exportdocmanager:package-license-declared", value: item.declaredLicense }] : []),
+      ],
     })),
   };
 }
@@ -268,7 +302,7 @@ function buildNotices(items) {
     "",
     "## Package dependencies",
     "",
-    "| Ecosystem | Package | Version | Declared license | Used by |",
+    "| Ecosystem | Package | Version | Redistribution license | Used by |",
     "|---|---|---:|---|---|",
   ];
   for (const item of items) {
@@ -284,8 +318,8 @@ function buildNotices(items) {
     "krilla-svg (upstream f0c59ec0) connects usvg 0.51 to Krilla 0.8.2. The stable PDF core has no font palette state. The Tauri single-instance 2.5.5 Linux adapter uses zbus 6 on the host runtime. See third_party/README.md for provenance and modifications.",
     "", readRequiredText("third_party/krilla-svg/LICENSE_MIT"),
     "", readRequiredText("third_party/tauri-plugin-single-instance-2.5.5/LICENSE_MIT"), "",
-    "calamine 0.38.0 includes the BIFF8 row-index overflow correction. The application and standalone analyzer use the same source; archive checksum and patch provenance are recorded in third_party/README.md.",
-    "", readRequiredText("third_party/calamine-0.38.0/LICENSE-MIT.md"));
+    "calamine 0.41.0 includes upstream XLSX CDATA and BIFF8 row-index fixes with managed recoverable allocation bounds. The application and standalone analyzer use the same source; archive checksum and patch provenance are recorded in third_party/README.md.",
+    "", readRequiredText("third_party/calamine-0.41.0/LICENSE-MIT.md"));
   const usedExtractedLicenses = resolveUsedExtractedLicenses(items);
   if (usedExtractedLicenses.length > 0) {
     lines.push("", "## Extracted package license references", "");
@@ -306,6 +340,7 @@ function buildNotices(items) {
     "- Noto CJK report fonts are redistributed under the SIL Open Font License. The complete text is included below and is also shipped at `Resources/Fonts/OpenSource/OFL-Noto-CJK.txt`.",
     "- PaddleOCR/PP-OCRv6 model provenance and notices are shipped at `OcrModels/PaddleOCR/V6/THIRD_PARTY_NOTICES.md`.",
     "- The Rust Excel analyzer notice is included in the Excel analyzer notice section below; its source is `tools/excel-analyzer-rs/THIRD_PARTY_NOTICES.md`.",
+    "- PDFium binary redistribution includes the complete upstream license set in the extracted license reference above. NuGet's Apache-2.0 package declaration is retained separately from the MIT, BSD and bundled third-party obligations in the SBOM and `third_party/pdfium-162.0.8244/provenance.json`.",
     "- Web/server packages include PostgreSQL 18 pg_dump, pg_restore and psql under Tools/PostgreSQL. The PostgreSQL license and upstream native library notices are preserved in that directory; these tools are excluded from desktop SQLite packages. Windows uses the checksum-pinned EnterpriseDB archive, Linux uses the official PostgreSQL image, and macOS uses the version-checked Homebrew formula and its dylib closure.",
     "- Windows OCR packages carry the matching app-local CRT libraries (four for x64, three for ARM64) beside ONNX Runtime, with `sidecar/ocr/msvc-runtime.json` and `sidecar/ocr/MSVC_RUNTIME_NOTICES.md`. These Microsoft redistribution terms are separate from the open-source package licenses; the full installer is a build-time source and is not shipped.",
     "- The Rust desktop uses the system WebView (WebView2 on Windows, WebKitGTK on Linux, WKWebView on macOS). Windows x64 portable packages carry the pinned Microsoft WebView2 installer and its notice under `WebView2Runtime/`. Rust PDF generation does not ship Chromium. Retained C# browser/NuGet dependencies are excluded from this Rust delivery inventory.",
@@ -331,11 +366,11 @@ function buildNotices(items) {
     readRequiredText("VisualCppRuntime/README.md"),
     "",
   );
-  return `${lines.join("\n").trimEnd()}\n`;
+  return `${lines.join("\n").replace(/[ \t]+$/gmu, "").trimEnd()}\n`;
 }
 
 function resolveUsedExtractedLicenses(items) {
-  return [...new Set(items.map((item) => item.license))]
+  return [...new Set(items.flatMap((item) => item.license.match(/LicenseRef-[A-Za-z0-9.-]+/gu) || []))]
     .map((licenseId) => [licenseId, extractedLicensingInfo.get(licenseId)])
     .filter((entry) => entry[1])
     .map(([licenseId, license]) => ({
@@ -359,7 +394,7 @@ function buildInventory(items) {
   ];
   for (const ecosystem of ["npm", "cargo", "native-resource"]) {
     const group = items.filter((item) => item.ecosystem === ecosystem);
-    lines.push(`## ${ecosystem} (${group.length})`, "", "| Package | Version | Declared license | Used by |", "|---|---:|---|---|");
+    lines.push(`## ${ecosystem} (${group.length})`, "", "| Package | Version | Redistribution license | Used by |", "|---|---:|---|---|");
     for (const item of group) {
       lines.push(`| ${escapeMarkdown(item.name)} | ${escapeMarkdown(item.version)} | ${escapeMarkdown(item.license)} | ${escapeMarkdown(item.scopes.join(", "))} |`);
     }
