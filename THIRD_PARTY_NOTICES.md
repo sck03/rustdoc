@@ -634,9 +634,9 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | xmp-writer | 0.3.3 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | yoke | 0.8.4 | Unicode-3.0 | rust-workspace |
 | cargo | yoke-derive | 0.8.4 | Unicode-3.0 | rust-workspace |
-| cargo | zbus | 6.9.0 | MIT | rust-workspace |
-| cargo | zbus_macros | 6.9.0 | MIT | rust-workspace |
-| cargo | zbus_utils | 6.2.0 | MIT | rust-workspace |
+| cargo | zbus | 6.10.0 | MIT | rust-workspace |
+| cargo | zbus_macros | 6.10.0 | MIT | rust-workspace |
+| cargo | zbus_utils | 6.2.1 | MIT | rust-workspace |
 | cargo | zcheapstr | 1.4.0 | MIT | rust-workspace |
 | cargo | zerocopy | 0.8.66 | BSD-2-Clause OR Apache-2.0 OR MIT | ocr, rust-workspace |
 | cargo | zerocopy-derive | 0.8.66 | BSD-2-Clause OR Apache-2.0 OR MIT | ocr, rust-workspace |
@@ -653,7 +653,7 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | zmij | 1.0.23 | MIT | excel-analyzer, ocr, rust-workspace |
 | cargo | zocket | 0.2.1 | MIT | rust-workspace |
 | cargo | zopfli | 0.8.4 | Apache-2.0 | excel-analyzer, rust-workspace |
-| cargo | zruntime | 0.2.5 | MIT | rust-workspace |
+| cargo | zruntime | 0.3.0 | MIT | rust-workspace |
 | cargo | zune-core | 0.5.3 | MIT OR Apache-2.0 OR Zlib | ocr, rust-workspace |
 | cargo | zune-jpeg | 0.5.15 | MIT OR Apache-2.0 OR Zlib | ocr, rust-workspace |
 | native-resource | bblanchon.pdfium.linux | 160.0.8179 | Apache-2.0 | Rust native library only; managed assemblies excluded |

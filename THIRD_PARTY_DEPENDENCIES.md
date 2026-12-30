@@ -886,9 +886,9 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | xmp-writer | 0.3.3 | MIT OR Apache-2.0 | rust-workspace |
 | yoke | 0.8.4 | Unicode-3.0 | rust-workspace |
 | yoke-derive | 0.8.4 | Unicode-3.0 | rust-workspace |
-| zbus | 6.9.0 | MIT | rust-workspace |
-| zbus_macros | 6.9.0 | MIT | rust-workspace |
-| zbus_utils | 6.2.0 | MIT | rust-workspace |
+| zbus | 6.10.0 | MIT | rust-workspace |
+| zbus_macros | 6.10.0 | MIT | rust-workspace |
+| zbus_utils | 6.2.1 | MIT | rust-workspace |
 | zcheapstr | 1.4.0 | MIT | rust-workspace |
 | zerocopy | 0.8.66 | BSD-2-Clause OR Apache-2.0 OR MIT | ocr, rust-workspace |
 | zerocopy-derive | 0.8.66 | BSD-2-Clause OR Apache-2.0 OR MIT | ocr, rust-workspace |
@@ -905,7 +905,7 @@ The rust-workspace scope covers the complete locked desktop/server/build/test gr
 | zmij | 1.0.23 | MIT | excel-analyzer, ocr, rust-workspace |
 | zocket | 0.2.1 | MIT | rust-workspace |
 | zopfli | 0.8.4 | Apache-2.0 | excel-analyzer, rust-workspace |
-| zruntime | 0.2.5 | MIT | rust-workspace |
+| zruntime | 0.3.0 | MIT | rust-workspace |
 | zune-core | 0.5.3 | MIT OR Apache-2.0 OR Zlib | ocr, rust-workspace |
 | zune-jpeg | 0.5.15 | MIT OR Apache-2.0 OR Zlib | ocr, rust-workspace |
 
