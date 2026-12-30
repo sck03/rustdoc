@@ -124,7 +124,7 @@ function ExportDefaultsFixture(){
   const defaults=useReportExportDefaults({client,response:query.data,onFeedback:message=>{window.__feedback=message;}});
   return <ReportExportDefaultsPanel {...defaults} isBusy={defaults.isBusy||query.isFetching} canManageSettings={!readonly} templates={[]}/>;
 }
-const grants=['document.invoices','document.payments','document.master-data','document.reports','document.excel'].map(moduleKey=>({moduleKey,accessLevel:readonly?'view':'manage'}));
+const grants=['document.invoices','document.payments','document.master-data','document.custom-options','document.reports','document.excel'].map(moduleKey=>({moduleKey,accessLevel:readonly?'view':'manage'}));
 const permissions=Object.values(permissionResources).flatMap(resourceKey=>Object.values(permissionActions).map(action=>({resourceKey,action,dataScope:'all'})));
 permissions.push(...grants.flatMap(({moduleKey})=>(readonly?['view']:['view','operate','manage']).map(action=>({resourceKey:moduleKey,action,dataScope:'all'}))));
 permissions.push({resourceKey:'system.email-policy',action:'configure',dataScope:'all'},{resourceKey:'common.exchange-rates',action:'view',dataScope:'all'});

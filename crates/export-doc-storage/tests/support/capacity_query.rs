@@ -96,10 +96,26 @@ pub fn exercise(c: &Connection) {
     );
     assert_eq!(examples[0]["useCount"], 204);
     assert_eq!(examples[0]["isManuallyVerified"], true);
+    // Repeated keys cross page boundaries; insertion order differs from code order.
+    for n in 0..80 {
+        insert(
+            c,
+            "hs-codes",
+            json!({"code":format!("6109{:06}",(n * 7) % 4),"status":"Active","effectiveYear":2026}),
+            1,
+        );
+        insert(
+            c,
+            "hs-candidates",
+            json!({"lastSeenAt":format!("2026-12-{:02}T00:00:00Z",1+(n * 7) % 4)}),
+            1,
+        );
+    }
     for (kind, ranked) in [
         ("hs-codes", false),
         ("hs-examples", false),
         ("hs-examples", true),
+        ("hs-candidates", false),
     ] {
         let mut q = HsQuery {
             kind,

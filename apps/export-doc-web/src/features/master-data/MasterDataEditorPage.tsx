@@ -1,5 +1,5 @@
 import { EditorWorkspace } from "../../ui/layout/Workspaces.tsx";
-import { useMutation,useQuery,useQueryClient } from "@tanstack/react-query";
+import { useQuery,useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft,Copy,Edit3,Eye,Save,Trash2 } from "lucide-react";
 import { isParty, newPartyDraft } from "./partyRecords.ts";
 import { isRouteDraftScopeCurrent, routeDraftScopeKey, withRouteDraftScope } from "../../ui/routeDraftScope.ts";
@@ -20,11 +20,6 @@ import { useUnsavedChangesGuard } from "../../ui/unsavedChangesGuard.tsx";
 import { ServerDraftUpdateNotice, useServerDraftSync } from "../../ui/serverDraftSync.tsx";
 import { isAbortError, useAbortableOperation } from "../../ui/useAbortableOperation.ts";
 import { ConcurrencyConflictNotice, InlineNotice, PageState, PermissionNotice } from "../../ui/PageState.tsx";
-import {
-hasCustomOptionValue,
-loadCustomOptionMap,
-masterDataCustomOptionTypes
-} from "../custom-options/customOptionModel.ts";
 
 import {
 productHsCodeLookupPageSize,
@@ -55,8 +50,7 @@ readString
 import { MasterDataField } from "./MasterDataField.tsx";
 import { useMasterDataPersistence } from "./useMasterDataPersistence.ts";
 import { HsCodeObsoleteAction } from "./HsCodeObsoleteAction.tsx";
-
-const masterDataCustomOptionTypeSet = new Set<string>(masterDataCustomOptionTypes);
+import { useMasterDataCustomOptions } from "./useMasterDataCustomOptions.ts";
 
 export function MasterDataEditorPage(props: Parameters<typeof MasterDataEditor>[0]) {
   return <MasterDataEditor key={routeDraftScopeKey(props.client)} {...props} />;
@@ -89,28 +83,15 @@ function MasterDataEditor({
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
   const [hasConcurrencyConflict, setHasConcurrencyConflict] = useState(false);
   const queryClient = useQueryClient();
-  const customOptionTypes = useMemo(
-    () =>
-      Array.from(
-        new Set(
-          config.sections
-            .flatMap((section) => section.fields)
-            .map((field) => field.customOptionType)
-            .filter(
-              (optionType): optionType is string =>
-                typeof optionType === "string" && masterDataCustomOptionTypeSet.has(optionType),
-            ),
-        ),
-      ),
-    [config],
-  );
 
   const isNew = mode === "new";
   const effectiveRecordKey = recordKey ?? "";
   const isRecordKeyValid = isNew || effectiveRecordKey.trim().length > 0;
   const resourceScope = `${config.key}:${isNew ? "new" : effectiveRecordKey}`;
-  const runAbortableOperation = useAbortableOperation(resourceScope);
   const runHsLookup = useAbortableOperation(resourceScope, { cancelPrevious: true });
+  const customOptionWorkspace = useMasterDataCustomOptions({
+    client, config, scope: resourceScope, canOperate,
+  });
   const latestRecord = useRef(record); latestRecord.current = record;
   const persistedRecordSnapshot = useMemo(() => persistedRecord
     ? buildMasterDataSnapshot(config, persistedRecord, numberValue(persistedRecord.id)) : null, [config, persistedRecord]);
@@ -119,13 +100,6 @@ function MasterDataEditor({
     queryKey: queryKeys.masterDataRecord(config.key, effectiveRecordKey),
     queryFn: ({ signal }) => config.get(client, effectiveRecordKey, signal),
     enabled: !isNew && isRecordKeyValid,
-  });
-
-  const customOptionsQuery = useQuery({
-    queryKey: queryKeys.customOptionsGroup(`master-data-${config.key}`),
-    queryFn: ({ signal }) => loadCustomOptionMap(client, customOptionTypes, signal),
-    enabled: customOptionTypes.length > 0,
-    staleTime: 5 * 60 * 1000,
   });
 
   const productUnitProductsQuery = useQuery({
@@ -192,19 +166,8 @@ function MasterDataEditor({
     setMessage, setSuccessMessage, setHasConcurrencyConflict,
   });
 
-  const saveCustomOptionMutation = useMutation({
-    mutationFn: ({ optionType, value }: { optionType: string; value: string }) =>
-      runAbortableOperation((signal) => client.saveCustomOption({
-        optionType,
-        body: { value },
-      }, { signal })),
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.customOptionsRoot() });
-    },
-  });
-
   const isBusy = detailQuery.isFetching || isSaving;
-  const customOptions = customOptionsQuery.data ?? {};
+  const customOptions = customOptionWorkspace.customOptions;
   const productInputAssistance = useMemo(
     () => buildProductInputAssistance(productUnitProductsQuery.data?.items ?? [], productHsCodesQuery.data?.items ?? []),
     [productHsCodesQuery.data?.items, productUnitProductsQuery.data],
@@ -385,19 +348,6 @@ function MasterDataEditor({
     setSuccessMessage(null);
   }
 
-  function commitMasterDataCustomOption(optionType: string, value: string) {
-    if (!canOperate) {
-      return;
-    }
-
-    const normalizedValue = normalizeText(value);
-    if (!normalizedValue || hasCustomOptionValue(customOptions, optionType, normalizedValue)) {
-      return;
-    }
-
-    saveCustomOptionMutation.mutate({ optionType, value: normalizedValue });
-  }
-
   function uploadMasterDataSeal(field: MasterDataFieldDefinition, file: File) {
     if (!canOperate || config.key !== "exporters" || field.pathPicker !== "exporterSealImage") return;
     if (isNew || numberValue(record?.id) <= 0) {
@@ -481,6 +431,8 @@ function MasterDataEditor({
       /> : null}
       {message && !hasConcurrencyConflict ? <InlineNotice tone="error" title="操作未完成">{message}</InlineNotice> : null}
       {productUnitLookupMessage ? <InlineNotice tone="warning" title="单位资料未能完整加载">{productUnitLookupMessage}</InlineNotice> : null}
+      {customOptionWorkspace.message ? <InlineNotice tone="warning" title="分类候选项">{customOptionWorkspace.message}</InlineNotice>
+        : customOptionWorkspace.loadError ? <InlineNotice tone="warning" title="分类候选项未能加载">{customOptionWorkspace.loadError}</InlineNotice> : null}
       {successMessage ? <InlineNotice tone="success">{successMessage}</InlineNotice> : null}
       {productUnitMessage ? <InlineNotice tone="info">{productUnitMessage}</InlineNotice> : null}
       {!canOperate ? (
@@ -514,7 +466,7 @@ function MasterDataEditor({
                     productInputAssistance={productInputAssistance}
                     productUnitAssistance={productUnitAssistance}
                     onChange={(value) => patchRecord(field.name, value)}
-                    onCommitCustomOption={commitMasterDataCustomOption}
+                    onCommitCustomOption={customOptionWorkspace.commit}
                     onCommitProductAssistance={commitProductAssistanceField}
                     onCommitProductUnit={commitProductUnitField}
                     onUploadPath={(file) => uploadMasterDataSeal(field, file)}

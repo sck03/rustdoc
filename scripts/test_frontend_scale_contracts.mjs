@@ -58,6 +58,7 @@ vite.stderr.on("data", (chunk) => { viteOutput += chunk.toString(); });
 
 let chrome;
 let cdp;
+let completed = false;
 const results = [];
 try {
   await waitForHttp(`http://127.0.0.1:${port}/visual-baseline.html`);
@@ -68,6 +69,23 @@ try {
     process.stdout.write(`[scale] Starting profile ${profile.name}.\n`);
     const page = await createPageSession(cdp);
     try {
+      await page.send("Page.addScriptToEvaluateOnNewDocument", { source: `(() => {
+        const messages = window.__scaleDiagnostics = [];
+        const record = (kind, detail) => {
+          if (messages.length < 100) messages.push({ kind, detail: String(detail).slice(0, 2000) });
+        };
+        for (const kind of ["warn", "error"]) {
+          const original = console[kind];
+          console[kind] = (...args) => { record(kind, args.map(value => {
+            try { return typeof value === "string" ? value : JSON.stringify(value); }
+            catch { return String(value); }
+          }).join(" ")); original.apply(console, args); };
+        }
+        addEventListener("error", event => record("error", event.message
+          ? [event.message, event.filename, event.lineno, event.colno].join(":")
+          : event.target?.src || event.target?.href || "Resource failed to load"), true);
+        addEventListener("unhandledrejection", event => record("unhandledrejection", event.reason?.stack || event.reason));
+      })();` });
       await page.send("Emulation.setDeviceMetricsOverride", {
         width: profile.width,
         height: profile.height,
@@ -86,32 +104,50 @@ try {
           const url = pageName === "globalStyles"
             ? `http://127.0.0.1:${port}/global-style-contract.html?density=${density}`
             : `http://127.0.0.1:${port}/visual-baseline.html?page=${pageName}&density=${density}`;
-          await page.send("Page.navigate", { url });
-          await waitForReady(page);
-          await evaluate(page, "document.fonts?.ready ?? Promise.resolve()", false);
-          const sharedControls = pageName === "globalStyles" ? (await evaluate(page, "window.runSharedControlContracts()", true)).value : null;
-          const audit = await evaluate(page, buildAuditExpression(profile.mobile), true);
-          const value = audit.value;
-          const expectedFieldGridColumns = profile.width <= 680 ? 1 : profile.width <= 1180 ? 2 : 4;
-          const passed = !value.horizontalOverflow
-            && value.truncatedCriticalText.length === 0
-            && value.reportPanelOverlapCount === 0
-            && value.reportMinimumSelectionFieldWidth >= (profile.mobile ? 180 : 128)
-            && value.mobileInputFontFailures.length === 0
-            && value.mobileTouchTargetFailures.length === 0
-            && (pageName !== "globalStyles" || value.fieldGridMaximumColumnCount === expectedFieldGridColumns)
-            && (pageName !== "invoiceParties" || value.invoicePartyGridContractPassed)
-            && (pageName !== "query" || (value.queryFilterContractPassed && value.queryExportSummaryCompact))
-            && (pageName !== "globalStyles" || (value.globalStyleContractPassed && sharedControls?.passed));
+          let stage = "navigate";
+          try {
+            await page.send("Page.navigate", { url });
+            stage = "ready";
+            await waitForReady(page);
+            stage = "fonts";
+            await evaluate(page, "document.fonts?.ready ?? Promise.resolve()", false);
+            stage = "audit";
+            const sharedControls = pageName === "globalStyles" ? (await evaluate(page, "window.runSharedControlContracts()", true)).value : null;
+            const audit = await evaluate(page, buildAuditExpression(profile.mobile), true);
+            const value = audit.value;
+            const expectedFieldGridColumns = profile.width <= 680 ? 1 : profile.width <= 1180 ? 2 : 4;
+            const passed = !value.horizontalOverflow
+              && value.truncatedCriticalText.length === 0
+              && value.reportPanelOverlapCount === 0
+              && value.reportMinimumSelectionFieldWidth >= (profile.mobile ? 180 : 128)
+              && value.mobileInputFontFailures.length === 0
+              && value.mobileTouchTargetFailures.length === 0
+              && (pageName !== "globalStyles" || value.fieldGridMaximumColumnCount === expectedFieldGridColumns)
+              && (pageName !== "invoiceParties" || value.invoicePartyGridContractPassed)
+              && (pageName !== "query" || (value.queryFilterContractPassed && value.queryExportSummaryCompact))
+              && (pageName !== "globalStyles" || (value.globalStyleContractPassed && sharedControls?.passed));
 
-          let screenshotPath = null;
-          if (pageName === "dashboard" || pageName === "query" || pageName === "report" || pageName === "globalStyles") {
-            screenshotPath = path.join(outputRoot, `${pageName}-${profile.name}-${density}.png`);
-            await captureScreenshot(page, screenshotPath, { captureBeyondViewport: false });
+            let screenshotPath = null;
+            if (!passed || ["dashboard", "query", "report", "globalStyles"].includes(pageName)) {
+              stage = "screenshot";
+              screenshotPath = path.join(outputRoot, `${pageName}-${profile.name}-${density}.png`);
+              await captureScreenshot(page, screenshotPath, { captureBeyondViewport: false });
+            }
+
+            results.push({ page: pageName, density, profile, url, screenshotPath, passed, sharedControls, ...value,
+              ...(!passed ? { diagnostics: await collectDiagnostics(page) } : {}) });
+            writeSummary(false);
+            process.stdout.write(`[scale] ${passed ? "Passed" : "Failed"} ${scene}.\n`);
+          } catch (error) {
+            const screenshotPath = path.join(outputRoot, `failure-${pageName}-${profile.name}-${density}.png`);
+            const diagnostics = await collectDiagnostics(page);
+            const screenshotError = await captureScreenshot(page, screenshotPath, { captureBeyondViewport: false })
+              .then(() => null).catch(error => String(error));
+            results.push({ page: pageName, density, profile, url, passed: false, stage,
+              error: error.stack || String(error), diagnostics, screenshotPath: screenshotError ? null : screenshotPath, screenshotError });
+            writeSummary(true);
+            throw error;
           }
-
-          results.push({ page: pageName, density, profile, url, screenshotPath, passed, sharedControls, ...value });
-          process.stdout.write(`[scale] ${passed ? "Passed" : "Failed"} ${scene}.\n`);
         }
       }
     } finally {
@@ -119,18 +155,16 @@ try {
     }
   }
 
-  const summary = {
-    generatedAt: new Date().toISOString(),
-    browserExecutable,
-    passed: results.every((result) => result.passed),
-    results,
-  };
-  writeFileSync(path.join(outputRoot, "summary.json"), `${JSON.stringify(summary, null, 2)}\n`, "utf8");
+  completed = true;
+  const summary = writeSummary(false);
   if (!summary.passed) {
     const failures = results.filter((result) => !result.passed).map((result) => `${result.profile.name}/${result.density}/${result.page}: ${JSON.stringify(result)}`);
     throw new Error(`Frontend scale contracts failed:\n${failures.join("\n")}`);
   }
   process.stdout.write(`Frontend scale contracts passed (${results.length} scenes).\n`);
+} catch (error) {
+  writeSummary(!completed, error);
+  throw error;
 } finally {
   cdp?.close();
   try {
@@ -138,6 +172,28 @@ try {
   } finally {
     await stopProcessTree(vite);
   }
+}
+
+function writeSummary(interrupted, error) {
+  const summary = {
+    generatedAt: new Date().toISOString(), browserExecutable, completed, interrupted,
+    passed: !interrupted && results.length === profiles.length * densities.length * pages.length
+      && results.every(result => result.passed),
+    ...(error ? { error: error.stack || String(error) } : {}),
+    ...(interrupted ? { viteOutput: viteOutput.slice(-20000) } : {}),
+    results,
+  };
+  writeFileSync(path.join(outputRoot, "summary.json"), `${JSON.stringify(summary, null, 2)}\n`, "utf8");
+  return summary;
+}
+
+async function collectDiagnostics(page) {
+  return evaluate(page, `({
+    url: location.href, readyState: document.readyState,
+    visualBaselineReady: document.documentElement.dataset.visualBaselineReady,
+    messages: window.__scaleDiagnostics ?? [],
+    html: document.documentElement.outerHTML.slice(0, 20000),
+  })`, true).then(result => result.value).catch(error => ({ error: String(error) }));
 }
 
 function buildAuditExpression(isMobile) {

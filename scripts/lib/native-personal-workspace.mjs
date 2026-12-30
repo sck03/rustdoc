@@ -28,8 +28,7 @@ export async function verifyDesktopPersonalWorkspace({run,request,token,cdp,outp
   await run("[...document.querySelectorAll('.markdown-note button')].find(button=>button.textContent.trim()==='保存笔记').click();true");
   await wait("!![...document.querySelectorAll('.notebook-entry')].find(button=>button.getAttribute('aria-label')==='桌面工作记录')",'Native notebook category did not refresh');
   await run("[...document.querySelectorAll('.notebook-entry')].find(button=>button.getAttribute('aria-label')==='桌面工作记录').click();true");
-  await wait("document.querySelector('.notes-item')?.textContent.includes('中文桌面记录')",'Native notebook category did not filter notes');
-  await run("document.querySelector('.notes-item').click();true");
+  await wait("(()=>{const selected=document.querySelector('.notebook-entry[aria-current=page]');const note=[...document.querySelectorAll('.notes-item')].find(button=>button.textContent.includes('中文桌面记录'));if(selected?.getAttribute('aria-label')!=='桌面工作记录'||!note)return false;note.click();return true;})()",'Native notebook category did not filter notes');
   await wait("!!document.querySelector('.markdown-note')",'Native categorized note did not reopen');
   await captureScreenshot(cdp,path.join(output,'personal-notebooks.png'));
   const calendar=await request('SavePersonalItem',token,{...newPersonal('event'),title:'桌面日历安排',dueOn:businessDate});

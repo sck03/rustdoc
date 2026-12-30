@@ -8,6 +8,7 @@ pub enum QueryPlan<'a> {
     Generic(&'a GenericQuery<'a>),
     Jobs(&'a JobQuery<'a>),
     Hs(&'a HsQuery<'a>),
+    HsCursor(&'a HsQuery<'a>, &'a serde_json::Value),
     TemplateVersions(&'a TemplateVersionQuery<'a>),
     Records(&'a RecordQuery<'a>),
     WorkflowSummary(&'a WorkflowSummaryQuery<'a>),
@@ -34,6 +35,13 @@ impl QueryPlan<'_> {
                 let (sql, projection) = crate::hs_query::build(q, pg)?;
                 (
                     crate::query_source::slice(&sql, &projection, q.offset, q.limit),
+                    sql.values,
+                )
+            }
+            Self::HsCursor(q, after) => {
+                let (sql, projection) = crate::hs_query::scan_statement(q, Some(after), pg)?;
+                (
+                    crate::query_source::slice(&sql, &projection, 0, q.limit),
                     sql.values,
                 )
             }

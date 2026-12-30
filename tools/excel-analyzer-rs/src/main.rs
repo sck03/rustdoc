@@ -24,7 +24,7 @@ fn main() {
             process::exit(1);
         }
         Err(_) => {
-            eprintln!("Rust Excel analyzer failed while reading this workbook. The host should fall back to the .NET Excel reader.");
+            eprintln!("Excel analyzer could not read this workbook. Check the error above and verify that the file is a valid, readable Excel workbook.");
             process::exit(3);
         }
     }

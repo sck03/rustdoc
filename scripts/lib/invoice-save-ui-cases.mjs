@@ -9,8 +9,9 @@ export async function runInvoiceSaveCases({open,currentPage,read,field,clickText
     await waitFor(page,"window.__invoiceSaves.length===1");
     await field(page,"合同号","newer unsaved contract");
     await read(page,"window.__finishInvoiceSave()");
-    await waitFor(page,"window.__route==='/invoices/7'&&document.querySelector('.editor-save-state')?.getAttribute('data-state')==='dirty'");
-    const contract=()=>read(page,"[...document.querySelectorAll('label')].find(n=>n.querySelector('.form-field-label')?.textContent.trim()==='合同号')?.querySelector('input')?.value");
+    const contractInput="[...document.querySelectorAll('[aria-label=编辑发票] form label')].find(n=>n.querySelector('.form-field-label')?.textContent.trim()==='合同号')?.querySelector('input')";
+    await waitFor(page,`window.__route==='/invoices/7'&&document.querySelector('[aria-label=编辑发票] .editor-save-state')?.getAttribute('data-state')==='dirty'&&Boolean(${contractInput})`);
+    const contract=()=>read(page,`(${contractInput})?.value`);
     assert.equal(await contract(),"newer unsaved contract",mode+": late edits survive response and route transition");
     assert.equal(await read(page,"document.body.innerText.includes('服务器上的发票已更新')"),false,"our own save is not a remote conflict");
     await clickText(page,"保存发票");await waitFor(page,"window.__invoiceSaves.length===2");

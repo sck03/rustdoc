@@ -1,5 +1,7 @@
 # 脚本使用说明
 
+2026-12-30：`audit-npm.mjs <package目录>` 审计完整 npm 锁图，包含构建依赖；Web 入口为 `npm --prefix apps/export-doc-web run audit:dependencies`，执行失败不会作为通过。私有注册工具的本地 `apps/license-keygen-tauri/audit-dependencies.mjs` 独立刷新并严格审计完整 Cargo 锁图，复用公开报告解析器，源码与 KEY 不进入 GitHub。`test:concurrency-feedback` 纳入分类候选项九种权限／失败／冲突场景；缩放脚本在中断时即时保留结果、控制台、HTML 和可用截图，只有完整完成才标记成功。当前全量验证及定向清理见[本批记录](../docs/archive/2026-12/2026-12-30全项目修复依赖升级与清理.md)。
+
 独立单一窗口操作机：双击 `scripts/build-single-window-station.cmd`，或运行 `pwsh -NoProfile -File scripts/build-single-window-station.ps1 -NoPause`。默认生成 Windows SQLite 便携包，保留产地证外部 Excel 导入与模板下载；使用 Windows 系统界面字体，不携带界面 WOFF2、报表 OTF、PDFium 和 WebView2 离线安装器。目标电脑需安装 WebView2；离线安装包可通过 `-IncludeWebView2Installer` 显式加入。GitHub 手动入口为 `single-window-station.yml`，不进入 Document/Sales 默认发布矩阵。使用与验收边界见[单一窗口操作机](../docs/单一窗口操作机.md)。
 
 SingleWindow 保留申报默认值、Excel 识别方案和关于，不提供“资料与工具”组、独立文件任务工作区、备份恢复、系统维护或“运行与数据库”设置（含文件存储维护）。`document.jobs` 仅支持模板下载和文件保存的内部任务，操作机原生权限目录不包含 `system.backup`；其他产品沿用原有能力。保护或迁移操作机数据前先正常退出程序，再保存整个 `App_Data`，不能仅复制活动 SQLite 数据库主文件。

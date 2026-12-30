@@ -54,10 +54,10 @@
       "filePattern": "^.+\\.rs$",
       "relativePathPattern": "/(?:tests|examples)/",
       "maximumLines": 1200,
-      "baselineAggregateLines": 44420,
-      "reviewNotes": "2026-12-28 reviewed the previous 112 lines of workbench contracts and 136 lines for annual HS protection, OA parameters, invoice filters, pagination and daily planning. The 1200-line file ceiling and 120-line growth allowance remain. See docs/archive/2026-12/2026-12-28年度税则与查询优化.md.",
+      "baselineAggregateLines": 44547,
+      "reviewNotes": "2026-12-30 reviewed the existing 84 lines since the previous baseline and this batch's 43 lines of shared SQLite/PostgreSQL cursor equivalence and production query-plan assertions. Refresh the measured aggregate only; retain the 1200-line file ceiling, 120-line future-growth allowance and all assertions. See docs/archive/2026-12/2026-12-30全项目修复依赖升级与清理.md.",
       "maximumAggregateGrowthLines": 120,
-      "maximumAggregateLines": 44540,
+      "maximumAggregateLines": 44667,
       "reportFiles": false
     },
     {
@@ -70,10 +70,10 @@
       "filePattern": "^.+\\.(?:mjs|ps1|cmd|yml|yaml)$",
       "excludePattern": "^(?:scripts/[^/]*native[^/]*\\.(?:mjs|ps1|cmd)$|deploy/rust-native/|\\.github/workflows/rust-native-validation\\.yml$)",
       "maximumLines": 2300,
-      "baselineAggregateLines": 36503,
-      "reviewNotes": "2026-12-30: reviewed +358 lines since the December 29 baseline for product font/route profiles, the shared native target catalogue, early platform validation and offline updater publication contracts. Extracted the PowerShell GitHub fixture from JavaScript and removed redundant process/environment glue, reducing the measured total by 16 lines without dropping assertions. Keep the 2300-line file ceiling and 150-line future-growth allowance; no exclusions changed. See docs/archive/2026-12/2026-12-30操作机启动与体积优化.md and docs/archive/2026-12/2026-12-30macOS仅ARM64与交付清理.md.",
+      "baselineAggregateLines": 36733,
+      "reviewNotes": "2026-12-30: reviewed +230 lines for nine actual custom-option permission/error/conflict UI scenarios, immediate scale-interruption diagnostics, full-lock npm audit and complete native license provenance. Refresh this measured aggregate only. Keep the 2300-line file ceiling, 150-line future-growth allowance and existing exclusions; no minification or removed assertions. See docs/archive/2026-12/2026-12-30全项目修复依赖升级与清理.md. Earlier delivery-profile and shared-target baseline review remains in Git history.",
       "maximumAggregateGrowthLines": 150,
-      "maximumAggregateLines": 36653,
+      "maximumAggregateLines": 36883,
       "reportFiles": false
     },
     {

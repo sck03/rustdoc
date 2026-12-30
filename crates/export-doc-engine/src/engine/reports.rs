@@ -133,11 +133,7 @@ fn template_in(
     } else {
         reference
     };
-    let preset = match reference {
-        "native:invoice" => Some(Builtin::Invoice),
-        "native:packing-list" => Some(Builtin::PackingList),
-        _ => Builtin::find(reference),
-    };
+    let preset = Builtin::find(reference);
     if let Some(preset) = preset {
         if preset.report_type() != kind {
             return Err(invalid("模板与单据的数据域不一致。"));

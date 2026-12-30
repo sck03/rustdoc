@@ -46,7 +46,20 @@ pub(crate) fn scan(
     query: &HsQuery<'_>,
     after: Option<&serde_json::Value>,
 ) -> Result<(Option<serde_json::Value>, Vec<serde_json::Value>)> {
-    let pg = db.provider() == "PostgreSQL";
+    let (statement, projection) = scan_statement(query, after, db.provider() == "PostgreSQL")?;
+    let mut rows = db.query_slice(&statement, &projection, 0, query.limit)?;
+    let cursor = rows.last().map(|row| row["cursor"].clone());
+    for row in &mut rows {
+        *row = row["row"].take();
+    }
+    Ok((cursor, rows))
+}
+
+pub(crate) fn scan_statement(
+    query: &HsQuery<'_>,
+    after: Option<&serde_json::Value>,
+    pg: bool,
+) -> Result<(QuerySql, String)> {
     let (mut statement, projection) = build(query, pg)?;
     let keys = sort_keys(query, pg);
     if let Some(after) = after {
@@ -56,7 +69,7 @@ pub(crate) fn scan(
             .ok_or_else(|| Error::unavailable("HS 游标无效。"))?;
         let mut equal = Vec::new();
         let mut choices = Vec::new();
-        for ((key, desc, numeric), value) in keys.iter().zip(after) {
+        for (index, ((key, desc, numeric), value)) in keys.iter().zip(after).enumerate() {
             let value = if *numeric {
                 value.as_i64().map(|v| v.to_string())
             } else {
@@ -69,6 +82,12 @@ pub(crate) fn scan(
             } else {
                 value
             };
+            if index == 0 {
+                // The lexicographic predicate implies this inclusive bound. Expose it
+                // separately so the index can seek instead of rescanning earlier pages.
+                statement.filter +=
+                    &format!(" AND {key}{}{value}", if *desc { "<=" } else { ">=" });
+            }
             let comparison = format!("{key}{}{value}", if *desc { "<" } else { ">" });
             choices.push(format!(
                 "({})",
@@ -95,12 +114,7 @@ pub(crate) fn scan(
     } else {
         format!("json_object('row',json({projection}),'cursor',json_array({keys}))")
     };
-    let mut rows = db.query_slice(&statement, &projection, 0, query.limit)?;
-    let cursor = rows.last().map(|row| row["cursor"].clone());
-    for row in &mut rows {
-        *row = row["row"].take();
-    }
-    Ok((cursor, rows))
+    Ok((statement, projection))
 }
 
 // Keep both reads on the exact expressions covered by the catalog indexes.

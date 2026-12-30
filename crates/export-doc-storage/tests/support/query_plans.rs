@@ -188,6 +188,33 @@ pub fn exercise(c: &Connection) {
         );
         plans.push(plan);
     }
+    let q = HsQuery {
+        kind: "hs-codes",
+        feedback_query: None,
+        current_year: Some(2026),
+        keyword: "",
+        prefix: "",
+        since: "",
+        ranked_examples: false,
+        fields: &[("id", "id"), ("code", "code")],
+        offset: 0,
+        limit: 200,
+    };
+    let (cursor, first) = c.scan_hs(&q, None).unwrap();
+    let cursor = cursor.unwrap();
+    let (_, second) = c.scan_hs(&q, Some(&cursor)).unwrap();
+    assert_eq!(first.len(), 200);
+    assert_eq!(second.len(), 200);
+    assert_eq!(second[0]["code"], "0000000200");
+    let plan = c.explain_query(&QueryPlan::HsCursor(&q, &cursor)).unwrap();
+    if c.provider() == "SQLite" {
+        let details = plan["plan"].to_string();
+        assert!(
+            details.contains("records_hs_current_code") && details.contains("<expr>>?"),
+            "HS continuation must seek the code range: {plan}"
+        );
+    }
+    plans.push(plan);
     c.rollback().unwrap();
     save(
         c,

@@ -1,5 +1,7 @@
 # Tauri 2 + React + Rust 架构与选型
 
+2026-12-30 全项目修复与依赖更新：HS 查询语句与只读执行计划共用 Storage 构造器；分类候选的权限、查询与变更从页面提取到独立 hook，继续使用作用域取消和现有设计控件。Calamine 重基至 0.41.0，仅保留上游未覆盖的分配保护；PDFium 162.0.8244 补齐与真实二进制对应的完整许可，声明许可与核验许可分别记录。没有增加数据库、持久缓存或旧版本兼容链；实施与当前验收见[本批记录](./archive/2026-12/2026-12-30全项目修复依赖升级与清理.md)。
+
 2026-12-30 macOS 仅交付 arm64。构建、资源与更新入口从 `scripts/native-targets.json` 读取同一目标声明，PowerShell／JavaScript 仅承担各自的参数适配；不在业务层增加平台分支。默认 macOS Rust 目标为 `aarch64-apple-darwin`，拒绝 Intel／universal，Windows／Linux 交付范围不变。实施与必要验证见[本批记录](./archive/2026-12/2026-12-30macOS仅ARM64与交付清理.md)。
 
 2026-12-30 操作机启动与体积优化：共享路由工厂按产品选择构建入口，Windows SingleWindow 使用系统界面字体，其他产品继续使用完整 Noto 界面及报表字库。产品元数据、前端资源标记和 v2 二进制回执共同防止错误产物复用，无新增依赖或业务实现。成品、启动实测和必要验收见[本批记录](./archive/2026-12/2026-12-30操作机启动与体积优化.md)。
@@ -207,7 +209,7 @@ SingleWindow 是独立 Windows SQLite 操作机，复用现有单一窗口与 Ex
 
 2026-09-20 用户确认报表继续使用 **krilla + PDFium** 联动：`export-doc-report` 负责统一 V3 模型、排版和 krilla PDF 编码，隔离的 PDFium worker 负责已有 PDF 的预览、文字提取、OCR 页图及合并。HTML/Scriban 不作为报表模板运行时。当前原生包版本及逐项差距见[《Rust 与 C# 后端功能差距及修正方案》](./Rust与CSharp后端功能差距及修正方案.md)；封装/原生包升级单独验证和治理。
 
-当前使用 `pdfium-render 0.9.8`，显式启用 `pdfium_7881 + image_025 + thread_safe`，不启用 `dates`，原生包为 `160.0.8179`。各平台使用成品包独立验收，见[《PDFium 跨平台绑定与验收方案》](./PDFium跨平台绑定与验收方案.md)。
+当前使用 `pdfium-render 0.9.8`，显式启用 `pdfium_7881 + image_025 + thread_safe`，不启用 `dates`，原生包为 `162.0.8244`。各平台使用成品包独立验收，见[《PDFium 跨平台绑定与验收方案》](./PDFium跨平台绑定与验收方案.md)。
 
 2026-09-21 选择轻量原生路线，2026-09-23 收口为唯一 `.dtpl` 模板格式。六份默认模板按原版字段/布局生成可编辑结构化文档，预览与 PDF 共用 Rust 排版；不建设任意 HTML/CSS/Scriban 原生解释器。文件模板 API 返回可编辑 JSON，磁盘保持带校验的二进制容器，React 可视化设计器可直接打开。内部 schema 版本仍为 3，产品界面不附版本号。`export-doc-report` 的 Builtin 读取同一套 `.dtpl` 资产，没有另一套硬编码票面；默认引用也指向这些文件。六份匿名 PDF 已生成并检查，客户数据逐页签字与跨平台打印仍须独立验收，见[《模板与原版 PDF 验收方案》](./Rust统一V3模板与原版PDF验收方案.md)。
 
@@ -263,11 +265,11 @@ SingleWindow 不提供应用内备份恢复界面；保护或迁移其数据须�
 
 ## 版本与许可
 
-2026-12-23 项目锁定 Tauri `2.13.1`、tauri-build `2.8.1`、single-instance `2.5.5`（受管源码）、updater `2.14.1`；CLI `2.13.1`、前端 API `2.13.0`。Rust `1.100.1`、React `19.3.1`、Vite `8.4.5`、TypeScript `7.1.2`，构建用 Node `26.13.1`。原生资源 PDFium `160.0.8179`、ONNX Runtime `1.32.0`。选型和受管源码恢复条件见[依赖更新与安全检查](./依赖更新与安全检查.md)。
+2026-12-30 项目锁定 Tauri `2.13.1`、tauri-build `2.8.1`、single-instance `2.5.5`（受管源码）、updater `2.14.1`；CLI `2.13.1`、前端 API `2.13.0`。Rust `1.100.1`、React `19.3.1`、Router `8.5.5`、Vite `8.4.6`、TypeScript `7.1.2`，构建用 Node `26.13.1`。原生资源 PDFium `162.0.8244`、ONNX Runtime `1.32.0`。选型和受管源码恢复条件见[依赖更新与安全检查](./依赖更新与安全检查.md)。
 
-依赖裁剪关闭未用的 Tauri 动态 ACL、tower-http limit feature，移除无引用的 serde 与 Engine 测试 tokio/lettre 声明。保留实际所需的平台显示、OCR、Excel、报表和网络能力。calamine 升至 `0.38.0`，保留上游仍缺少的 BIFF8 末行索引、稀疏／稠密范围分配及共享字符串／公式索引边界保护；供应源码仅保留库、清单、说明及许可。报表测量和 SVG 统一使用 HarfRust 0.16.2；usvg 0.51.0、受管 krilla-svg 和 Krilla 0.8.2 共用一条矢量输出路径。开发与测试统一使用行号调试信息，避免每份产物重复包含完整类型信息；Release 优化不变。
+依赖裁剪关闭未用的 Tauri 动态 ACL、tower-http limit feature，移除无引用的 serde 与 Engine 测试 tokio/lettre 声明。保留实际所需的平台显示、OCR、Excel、报表和网络能力。Calamine 固定 `0.41.0`，受管补丁保留单次 64 MiB／BIFF 累计 128 MiB、稀疏／稠密范围和共享字符串的可恢复分配保护；BIFF8 行号修复已由上游提供，不重复维护。供应源码仅保留库、清单、说明及许可。报表测量和 SVG 统一使用 HarfRust 0.16.2；usvg 0.51.0、受管 krilla-svg 和 Krilla 0.8.2 共用一条矢量输出路径。开发与测试统一使用行号调试信息，避免每份产物重复包含完整类型信息；Release 优化不变。
 
-Tauri 使用 MIT／Apache-2.0 双许可路径，具体传递组件以生成 notices 和依赖治理为准。WebView2／WebKit 是明确采用的平台显示依赖；Slint 和退役 C# 依赖的版本与许可仅留在历史记录，不进入当前安装或治理清单。2026-11-29 官方 ort 最新为 `2.0.0-rc.15`，仍无正式稳定版；本批保留 `ort 2.0.0-rc.12` 的动态 API-23 绑定，不将 RC 冒称稳定版。PDFium／ONNX 原生资源只从通过受管 SHA-512 校验的官方归档抽取本地库，Rust 构建不执行 dotnet restore。
+Tauri 使用 MIT／Apache-2.0 双许可路径，具体传递组件以生成 notices 和依赖治理为准。WebView2／WebKit 是明确采用的平台显示依赖；Slint 和退役 C# 依赖的版本与许可仅留在历史记录，不进入当前安装或治理清单。OCR 的 `ort/ort-sys` 固定 `2.0.0-rc.15`，仍是 RC；保持动态 API-23，与受管 ONNX Runtime 1.32.0 对接，Environment 显式注入 Session。PDFium／ONNX 原生资源只从通过受管 SHA-512 校验的官方归档抽取本地库，Rust 构建不执行 dotnet restore。
 
 ## 开发与验收
 
