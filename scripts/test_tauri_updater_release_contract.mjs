@@ -41,20 +41,18 @@ try {
     copyFileSync(new URL(`scripts/${name}`, root), destination);
   }
   const publisher = join(fixtureRoot, "scripts", "publish-tauri-updater-manifest.ps1");
-  const runPublisher = (command, environment) => {
-    const result = spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-OutputFormat", "Text", "-EncodedCommand", Buffer.from(command, "utf16le").toString("base64")], {
+  const publisherFixture = fileURLToPath(new URL("scripts/lib/tauri-updater-publisher-fixture.ps1", root));
+  const runPublisher = (args, environment) => {
+    const result = spawnSync("pwsh", ["-NoProfile", "-NonInteractive", "-File", publisherFixture, "-Publisher", publisher, ...args], {
       cwd: fixtureRoot,
       encoding: "utf8",
       timeout: 30_000,
-      env: { ...process.env, GH_TOKEN: "", GITHUB_TOKEN: "", EXPORTDOC_UPDATER_TEST_PUBLISHER: publisher, ...environment },
+      env: { ...process.env, GH_TOKEN: "", GITHUB_TOKEN: "", ...environment },
     });
     assert.ifError(result.error);
     return result;
   };
-  const rejected = runPublisher(`
-    function gh { throw 'GitHub must not be invoked for an unsupported target.' }
-    & $env:EXPORTDOC_UPDATER_TEST_PUBLISHER -Platform macos -Architecture x64 -Edition Unsupported -Version invalid -BundleRoot missing
-  `);
+  const rejected = runPublisher(["-Architecture", "x64", "-Edition", "Unsupported", "-Version", "invalid", "-BundleRoot", "missing"]);
   assert.notEqual(rejected.status, 0, "Intel macOS publication must fail");
   assert.match(rejected.stdout + rejected.stderr, /Unsupported native target: macos\/x64/u, "target validation must run before edition, credentials, bundle access or GitHub");
 
@@ -69,61 +67,8 @@ try {
   writeFileSync(join(bundleRoot, "fixture.app.tar.gz"), "fixture-package");
   writeFileSync(join(bundleRoot, "fixture.app.tar.gz.sig"), "fixture-signature");
   const metadata = catalog.editions.Document;
-  const published = runPublisher(`
-    $ErrorActionPreference = 'Stop'
-    $global:updaterFixtureRemoteAssets = @([pscustomobject]@{ id = 1; name = $env:EXPORTDOC_UPDATER_TEST_MANIFEST_NAME; path = $env:EXPORTDOC_UPDATER_TEST_OLD_MANIFEST })
-    function gh {
-      $global:LASTEXITCODE = 0
-      if ($args[0] -eq 'release') {
-        switch ($args[1]) {
-          'view' {
-            $jsonIndex = [array]::IndexOf($args, '--json')
-            if ($jsonIndex -ge 0 -and $args[$jsonIndex + 1] -eq 'body') { 'Fixture release notes' }
-            return
-          }
-          'upload' {
-            if ($args[2] -eq $env:EXPORTDOC_UPDATER_TEST_CHANNEL) {
-              $global:updaterFixtureRemoteAssets += [pscustomobject]@{ id = 2; name = (Split-Path -Leaf $args[3]); path = $args[3] }
-            }
-            return
-          }
-          'download' {
-            $name = $args[[array]::IndexOf($args, '--pattern') + 1]
-            $directory = $args[[array]::IndexOf($args, '--dir') + 1]
-            $asset = @($global:updaterFixtureRemoteAssets | Where-Object name -eq $name)
-            if ($asset.Count -ne 1) { throw "Mock release asset missing or duplicated: $name" }
-            Copy-Item -LiteralPath $asset[0].path -Destination (Join-Path $directory $name)
-            return
-          }
-        }
-      }
-      if ($args[0] -eq 'api') {
-        if ($args[1] -match '/releases/tags/') {
-          @{ assets = @($global:updaterFixtureRemoteAssets) } | ConvertTo-Json -Depth 5 -Compress
-          return
-        }
-        $method = $args[[array]::IndexOf($args, '--method') + 1]
-        $assetId = [long](($args | Where-Object { $_ -match '/releases/assets/' }) -split '/')[-1]
-        if ($method -eq 'DELETE') {
-          $global:updaterFixtureRemoteAssets = @($global:updaterFixtureRemoteAssets | Where-Object id -ne $assetId)
-          return
-        }
-        if ($method -eq 'PATCH') {
-          $asset = @($global:updaterFixtureRemoteAssets | Where-Object id -eq $assetId)
-          $asset[0].name = ($args | Where-Object { $_ -like 'name=*' }).Substring(5)
-          return
-        }
-      }
-      throw "Unexpected mocked GitHub command: $($args -join ' ')"
-    }
-    & $env:EXPORTDOC_UPDATER_TEST_PUBLISHER -Platform macos -Architecture arm64 -Edition Document -Version 1.2.3 -BundleRoot $env:EXPORTDOC_UPDATER_TEST_BUNDLE -Repository fixture/repository
-  `, {
-    GH_TOKEN: "fixture-token",
-    EXPORTDOC_UPDATER_TEST_MANIFEST_NAME: metadata.stableManifestAsset,
-    EXPORTDOC_UPDATER_TEST_CHANNEL: metadata.stableChannelTag,
-    EXPORTDOC_UPDATER_TEST_OLD_MANIFEST: oldManifestPath,
-    EXPORTDOC_UPDATER_TEST_BUNDLE: bundleRoot,
-  });
+  const published = runPublisher(["-BundleRoot", bundleRoot, "-OldManifest", oldManifestPath,
+    "-ManifestName", metadata.stableManifestAsset, "-Channel", metadata.stableChannelTag], { GH_TOKEN: "fixture-token" });
   assert.equal(published.status, 0, published.stdout + published.stderr);
   assert.equal(JSON.parse(published.stdout).Target, "darwin-aarch64");
   const stagingRoot = join(fixtureRoot, "artifacts", "desktop-release-assets", metadata.slug, "1.2.3", "macos-arm64");
