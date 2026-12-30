@@ -8,3 +8,7 @@
   --edm-line-height-xs: 18px; --edm-line-height-sm: 20px; --edm-line-height-md: 22px;
   --edm-line-height-lg: 24px; --edm-line-height-xl: 28px; --edm-line-height-2xl: 34px;
 }
+
+:root[data-interface-font-profile="system-ui"] {
+  --edm-font-sans: system-ui, "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+}

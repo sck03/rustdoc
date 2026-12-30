@@ -52,7 +52,7 @@ try {
     Write-ExportDocRustBuildReceipt -Binary $binary -Receipt $receipt -Edition Document -Version $productVersion
     $message = & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'build-native.ps1') -SkipBuild -WithoutOcr -NoPause -OutputRoot $output 2>&1 | Out-String
     if ($LASTEXITCODE -eq 0 -or $message -notmatch 'build profile') { throw 'Legacy desktop resource profile was accepted' }
-    Write-ExportDocRustBuildReceipt -Binary $binary -Receipt $receipt -Edition Document -Version $productVersion -BuildProfile 'tauri-resources-v1:reportResources=True'
+    Write-ExportDocRustBuildReceipt -Binary $binary -Receipt $receipt -Edition Document -Version $productVersion -BuildProfile 'tauri-resources-v2:reportResources=True:uiFontProfile=bundled:frontendRoutes=all'
     foreach ($script in @('build-native.ps1', 'package-native-web-server.ps1')) {
         $message = & pwsh -NoProfile -File (Join-Path $PSScriptRoot $script) -SkipBuild -NoPause -OutputRoot $output 2>&1 | Out-String
         if ($LASTEXITCODE -eq 0 -or $message -notmatch 'exportdoc-ocr') { throw "Missing OCR preflight failed: $script" }

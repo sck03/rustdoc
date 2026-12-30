@@ -12,7 +12,24 @@ const edition = process.env.EXPORTDOCMANAGER_PRODUCT_EDITION ?? "Full";
 const catalog = JSON.parse(readFileSync(new URL("../../scripts/product-editions.json", import.meta.url), "utf8"));
 const profile = { ...catalog.editions, ...catalog.localTestEditions, ...catalog.companionEditions }[edition]?.resourceProfile;
 if (typeof profile?.reportResources !== "boolean") throw new Error(`Missing frontend resource profile for ${edition}`);
-const frontendProfile = { schemaVersion: 1, reportResources: profile.reportResources };
+if (!["bundled", "system-ui"].includes(profile.uiFontProfile) || !["all", "single-window"].includes(profile.frontendRoutes)) {
+  throw new Error(`Invalid frontend profile for ${edition}`);
+}
+const frontendProfile = { schemaVersion: 1, reportResources: profile.reportResources, uiFontProfile: profile.uiFontProfile, frontendRoutes: profile.frontendRoutes };
+const aliases = [
+  ...(!profile.reportResources ? [{
+    find: /^\.\/portableSerifFont\.ts$/,
+    replacement: fileURLToPath(new URL("./src/app/portableSerifFont.disabled.ts", import.meta.url)),
+  }] : []),
+  ...(profile.uiFontProfile === "system-ui" ? [{
+    find: /^\.\/portableSansFonts\.ts$/,
+    replacement: fileURLToPath(new URL("./src/app/portableSansFonts.system.ts", import.meta.url)),
+  }] : []),
+  ...(profile.frontendRoutes === "single-window" ? [{
+    find: /^\.\/workspace-routes\/registry\.tsx$/,
+    replacement: fileURLToPath(new URL("./src/app/workspace-routes/stationRegistry.tsx", import.meta.url)),
+  }] : []),
+];
 
 export default defineConfig({
   plugins: [react(), {
@@ -21,10 +38,7 @@ export default defineConfig({
       this.emitFile({ type: "asset", fileName: "exportdoc-frontend-profile.json", source: JSON.stringify(frontendProfile) });
     },
   }],
-  resolve: { alias: profile.reportResources ? [] : [{
-    find: /^\.\/portableSerifFont\.ts$/,
-    replacement: fileURLToPath(new URL("./src/app/portableSerifFont.disabled.ts", import.meta.url)),
-  }] },
+  resolve: { alias: aliases },
   build: {
     chunkSizeWarningLimit: 600,
     rolldownOptions: {

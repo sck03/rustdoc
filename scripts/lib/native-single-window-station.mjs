@@ -32,12 +32,10 @@ export async function verifyDesktopSingleWindowStation({ run, request, token, cd
   const screenshot = name => captureScreenshot(cdp, path.join(output, `SingleWindow-${name}.png`), { captureBeyondViewport: false });
   await wait("location.hash==='#/single-window/operation-center' && document.querySelector('[aria-label=单一窗口操作中心]')");
   const fontFaces = await run(`(async()=>{
-    const sans='Noto Sans CJK SC';
-    for(const weight of [400,500,700]) await document.fonts.load(weight+' 14px "'+sans+'"','中文申报');
+    await document.fonts.ready;
     return [...document.fonts].map(face=>({family:face.family.replace(/^["']|["']$/g,''),weight:face.weight,status:face.status}));
   })()`);
-  for (const weight of ['400', '500', '700']) assert(fontFaces.some(face => face.family === 'Noto Sans CJK SC' && face.weight === weight && face.status === 'loaded'), `Missing interface font weight ${weight}`);
-  assert(!fontFaces.some(face => face.family === 'Noto Serif CJK SC'), 'The station must not register report-only Serif fonts');
+  assert.equal(fontFaces.length, 0, 'The station uses Windows system UI fonts without bundled report faces');
   const links = await run("[...document.querySelectorAll('#workspace-primary-navigation a')].map(a=>a.getAttribute('href'))");
   assert(links.length > 0);
   for (const route of ['#/workbench', '#/worklist', '#/information', '#/invoices', '#/tools/excel', '#/tools/ocr', '#/tools/email', '#/jobs', '#/system/backup', '#/system/maintenance', '#/crm/follow-ups', '#/office/approvals']) {

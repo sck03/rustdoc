@@ -1,2 +1,2 @@
-// Products without report resources retain only the interface Sans faces.
+// Products without report resources do not bundle a Serif face.
 export const portableSerifFontSource: string | null = null;

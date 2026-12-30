@@ -5,6 +5,7 @@ import http from 'node:http';
 import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import './interface-fonts.mjs';
 
 const repo = path.resolve(import.meta.dirname, '../../../..');
 const npmCli = process.env.npm_execpath;

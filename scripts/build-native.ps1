@@ -32,7 +32,7 @@ if ($editionMetadata.targetOS -eq 'windows' -and ($env:OS -ne 'Windows_NT' -or (
 }
 if ($editionMetadata.cargoFeatures -and $Bundles) { throw 'The standalone companion uses a portable package; omit -Bundles.' }
 $WithoutOcr = $WithoutOcr -or -not $editionMetadata.resourceProfile.ocr
-$desktopBuildProfile = "tauri-resources-v1:reportResources=$($editionMetadata.resourceProfile.reportResources)"
+$desktopBuildProfile = "tauri-resources-v2:reportResources=$($editionMetadata.resourceProfile.reportResources):uiFontProfile=$($editionMetadata.resourceProfile.uiFontProfile):frontendRoutes=$($editionMetadata.resourceProfile.frontendRoutes)"
 $env:EXPORTDOCMANAGER_PRODUCT_EDITION = $Edition
 $env:TAURI_CONFIG = @{ identifier = $editionMetadata.identifier; productName = $editionMetadata.productName } | ConvertTo-Json -Compress
 $interactiveLaunch = Test-ExportDocPauseEnabled -NoPauseRequested $NoPause
@@ -100,7 +100,7 @@ if (-not $SkipBuild) {
     $frontendMarker = Join-Path $frontendRoot 'exportdoc-frontend-profile.json'
     if (-not (Test-Path -LiteralPath (Join-Path $frontendRoot 'index.html') -PathType Leaf) -or -not (Test-Path -LiteralPath $frontendMarker -PathType Leaf)) { throw 'Shared React build or resource profile is missing; rebuild the frontend.' }
     $frontendProfile = Get-Content -LiteralPath $frontendMarker -Raw | ConvertFrom-Json
-    if ($frontendProfile.schemaVersion -ne 1 -or $frontendProfile.reportResources -isnot [bool] -or $frontendProfile.reportResources -ne $editionMetadata.resourceProfile.reportResources) { throw 'Shared React resource profile does not match this product; rebuild the frontend.' }
+    if ($frontendProfile.schemaVersion -ne 1 -or $frontendProfile.reportResources -isnot [bool] -or $frontendProfile.reportResources -ne $editionMetadata.resourceProfile.reportResources -or $frontendProfile.uiFontProfile -ne $editionMetadata.resourceProfile.uiFontProfile -or $frontendProfile.frontendRoutes -ne $editionMetadata.resourceProfile.frontendRoutes) { throw 'Shared React resource profile does not match this product; rebuild the frontend.' }
     $cargoArguments = @('build', '--locked', '-p', 'export-doc-tauri', '--features', 'custom-protocol')
     if ($editionMetadata.cargoFeatures) {
         $cargoArguments = @('build', '--locked', '-p', 'export-doc-tauri', '--no-default-features', '--features', (@('custom-protocol') + @($editionMetadata.cargoFeatures) -join ','))
@@ -140,6 +140,7 @@ $packageMarker = [ordered]@{
     edition = $Edition; productName = $editionMetadata.productName; documentResources = $editionMetadata.resourceProfile.documentResources
     singleWindowResources = [bool]$editionMetadata.resourceProfile.singleWindowResources
     reportResources = [bool]$editionMetadata.resourceProfile.reportResources; webView2Installer = [bool]$includeWebView2
+    uiFontProfile = $editionMetadata.resourceProfile.uiFontProfile; frontendRoutes = $editionMetadata.resourceProfile.frontendRoutes
     localTest = $localTest; database = 'SQLite'
     builtAt = [DateTimeOffset]::UtcNow.ToString('o')
 }

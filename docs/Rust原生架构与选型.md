@@ -1,5 +1,7 @@
 # Tauri 2 + React + Rust 架构与选型
 
+2026-12-30 操作机启动与体积优化：共享路由工厂按产品选择构建入口，Windows SingleWindow 使用系统界面字体，其他产品继续使用完整 Noto 界面及报表字库。产品元数据、前端资源标记和 v2 二进制回执共同防止错误产物复用，无新增依赖或业务实现。成品、启动实测和必要验收见[本批记录](./archive/2026-12/2026-12-30操作机启动与体积优化.md)。
+
 2026-12-30 更新。操作机通过共享导航／设置产品元数据裁剪维护入口，保留申报与 Excel 设置；设置分类、搜索及恢复默认共用资源动作和分区权限元数据，原生契约统一生成 SingleWindow 权限投影。修复非 Windows 构建路径断言和 UI 夹具 ESM／权限问题，不复制业务实现或引入新依赖。必要专项、清理边界及成品验收记录见[本轮记录](./archive/2026-12/2026-12-30操作机入口精简与CI修复.md)。
 
 2026-12-29 更新。工作台写入端点在原生契约中共用权限规则，Engine 依据 `InformationSource` 的字段默认值投影资讯配置。PostgreSQL 团队流程启用 `information`，精简构建单独验证未启用时的响应。测试用 Chromium 配置目录按运行隔离和回收。详见[实施与实测记录](./archive/2026-12/2026-12-29全量验证与测试资源清理.md)。
@@ -207,7 +209,7 @@ SingleWindow 是独立 Windows SQLite 操作机，复用现有单一窗口与 Ex
 
 2026-09-21 选择轻量原生路线，2026-09-23 收口为唯一 `.dtpl` 模板格式。六份默认模板按原版字段/布局生成可编辑结构化文档，预览与 PDF 共用 Rust 排版；不建设任意 HTML/CSS/Scriban 原生解释器。文件模板 API 返回可编辑 JSON，磁盘保持带校验的二进制容器，React 可视化设计器可直接打开。内部 schema 版本仍为 3，产品界面不附版本号。`export-doc-report` 的 Builtin 读取同一套 `.dtpl` 资产，没有另一套硬编码票面；默认引用也指向这些文件。六份匿名 PDF 已生成并检查，客户数据逐页签字与跨平台打印仍须独立验收，见[《模板与原版 PDF 验收方案》](./Rust统一V3模板与原版PDF验收方案.md)。
 
-模板字体固定使用已随包的 Noto Sans CJK SC Regular/Bold 与 Noto Serif CJK SC Regular，清单及哈希由 `Resources/Fonts/OpenSource/font-manifest.json` 管理。三文件均为 SIL OFL 1.1，允许商业使用、随包分发与 PDF 嵌入；字体替换后校准原版布局，不将参考 PDF 中的微软雅黑/其它字体作为新依赖。需要加粗时使用已有 Sans Bold。桌面包资源按产品配置声明 `reportResources`，无报表能力的 SingleWindow 不分发 OTF/PDFium，启动校验仍要求清单与编译配置匹配；其 UI 沿用三种 Sans 字重和完整字形，构建时排除报表专用 Serif。Medium OTF 仅供准备界面 WOFF2，桌面打包不再将其作为报表运行资源复制。
+模板字体固定使用已随包的 Noto Sans CJK SC Regular/Bold 与 Noto Serif CJK SC Regular，清单及哈希由 `Resources/Fonts/OpenSource/font-manifest.json` 管理。三文件均为 SIL OFL 1.1，允许商业使用、随包分发与 PDF 嵌入；字体替换后校准原版布局，不将参考 PDF 中的微软雅黑/其它字体作为新依赖。需要加粗时使用已有 Sans Bold。桌面包资源按产品配置声明 `reportResources`，无报表能力的 Windows SingleWindow 不分发 OTF/PDFium，界面通过共享字体令牌使用已安装的系统字体，不嵌入 WOFF2；其他产品保留完整 Sans 400/500/700 与 Serif 字库。启动校验仍要求资源清单与编译配置匹配，构建回执额外核对字体及路由 profile。Medium OTF 仅供准备界面 WOFF2，桌面打包不再将其作为报表运行资源复制。
 
 Slint 和 egui 客户端已退役。2026-09-28 按用户清理要求移除本分支重复的 C# 源码、测试、工程、生成器与旧部署；历史行为通过固定提交和 Git 历史对照，不依赖备份分支或相邻 C# 工作树。冻结 OpenAPI、单一窗口参考数据和有效共用夹具继续用于 Rust 契约验收。
 

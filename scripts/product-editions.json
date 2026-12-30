@@ -11,6 +11,8 @@
         "ocr": true,
         "documentResources": true,
         "reportResources": true,
+        "uiFontProfile": "bundled",
+        "frontendRoutes": "all",
         "webView2Installer": true
       },
       "releaseTagPrefix": "exportdocmanager-document",
@@ -28,6 +30,8 @@
         "ocr": false,
         "documentResources": false,
         "reportResources": true,
+        "uiFontProfile": "bundled",
+        "frontendRoutes": "all",
         "webView2Installer": true
       },
       "releaseTagPrefix": "exportdocmanager-sales",
@@ -50,6 +54,8 @@
         "documentResources": false,
         "singleWindowResources": true,
         "reportResources": false,
+        "uiFontProfile": "system-ui",
+        "frontendRoutes": "single-window",
         "webView2Installer": false
       }
     }
@@ -64,6 +70,8 @@
         "ocr": true,
         "documentResources": true,
         "reportResources": true,
+        "uiFontProfile": "bundled",
+        "frontendRoutes": "all",
         "webView2Installer": true
       }
     }

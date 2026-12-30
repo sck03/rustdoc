@@ -57,6 +57,8 @@ for (const edition of selected) {
   assert.equal(marker.edition, edition);
   assert.equal(marker.ocr, !withoutOcr && catalog[edition].resourceProfile.ocr);
   assert.equal(marker.reportResources, catalog[edition].resourceProfile.reportResources);
+  assert.equal(marker.uiFontProfile, catalog[edition].resourceProfile.uiFontProfile);
+  assert.equal(marker.frontendRoutes, catalog[edition].resourceProfile.frontendRoutes);
   for (const relative of ['Resources/Pdf/pdfium.dll', ...['NotoSansCJKsc-Regular.otf', 'NotoSansCJKsc-Bold.otf', 'NotoSerifCJKsc-Regular.otf'].map(font => `Resources/Fonts/OpenSource/${font}`)]) {
     assert.equal(fs.existsSync(path.join(appRoot, relative)), marker.reportResources, `${edition}: ${relative}`);
   }
@@ -105,6 +107,11 @@ for (const edition of selected) {
     assert(cdp, `${edition}: packaged WebView did not open`);
     await wait("!!document.querySelector('input[autocomplete=username]')", 'login missing', deadline - Date.now());
     assert.equal(await run('document.title'), catalog[edition].productName, `${edition}: login title matches the package`);
+    if (marker.uiFontProfile === 'system-ui') {
+      assert.equal(await run("document.documentElement.dataset.interfaceFontProfile"), 'system-ui');
+      assert.equal(await run("[...document.fonts].length"), 0, 'The station uses installed Windows UI fonts');
+      assert.match(await run("getComputedStyle(document.body).fontFamily"), /system-ui/);
+    }
     await captureScreenshot(cdp, path.join(output, `${edition}-login.png`));
     const context = await run("window.__TAURI_INTERNALS__.invoke('get_desktop_runtime_context')");
     assert.equal(context.productEdition, edition);

@@ -34,10 +34,12 @@ try {
   assert.deepEqual(Object.keys(productEditionCatalog.localTestEditions), ['Full']);
   assert.deepEqual(Object.keys(productEditionCatalog.companionEditions), ['SingleWindow']);
   assert.equal(productEditionCatalog.companionEditions.SingleWindow.targetOS, 'windows');
-  assert.deepEqual(productEditionCatalog.companionEditions.SingleWindow.resourceProfile, { ocr: false, documentResources: false, singleWindowResources: true, reportResources: false, webView2Installer: false });
+  assert.deepEqual(productEditionCatalog.companionEditions.SingleWindow.resourceProfile, { ocr: false, documentResources: false, singleWindowResources: true, reportResources: false, uiFontProfile: 'system-ui', frontendRoutes: 'single-window', webView2Installer: false });
   for (const edition of [...Object.values(productEditionCatalog.editions), ...Object.values(productEditionCatalog.localTestEditions)]) {
     assert.equal(edition.resourceProfile.reportResources, true);
     assert.equal(edition.resourceProfile.webView2Installer, true);
+    assert.equal(edition.resourceProfile.uiFontProfile, 'bundled');
+    assert.equal(edition.resourceProfile.frontendRoutes, 'all');
   }
   assert.equal(productEditionCatalog.localTestEditions.Full.resourceProfile.documentResources, true);
   assert.equal(normalizeProductEdition(), 'Document');
