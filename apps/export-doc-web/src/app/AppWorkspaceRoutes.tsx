@@ -211,6 +211,7 @@ export function AppWorkspaceRoutes({
               canManageUsers={user.capabilities.canManageUsers === true}
               canUseDocumentWorkspace={user.capabilities.canUseDocumentWorkspace === true}
               isDesktopRuntime={isDesktopBridgeAvailable()}
+              productEdition={user.capabilities.productEdition}
             />
           }
         />

@@ -6,6 +6,7 @@ export function hasWorkspaceItemAccess(item: WorkspaceNavItem, capabilities: Wor
   if (item.requiresAdmin && capabilities.canManageSettings !== true) return false;
   if (item.requiresSystemAdministration && capabilities.canManageUsers !== true) return false;
   if (item.desktopOnly && capabilities.isDesktopRuntime !== true) return false;
+  if (item.excludedEditions?.some(edition => edition === capabilities.productEdition)) return false;
   if (item.workspace === "office" && capabilities.productEdition !== "Full") return false;
   if (item.unitManagement) return capabilities.canManageUsers === true || item.unitManagement.some(key => capabilities.unitManagement?.[key] === true);
   if (item.workspace === "document" && capabilities.canUseDocumentWorkspace !== true) return false;

@@ -40,10 +40,38 @@ export async function verifyDesktopSingleWindowStation({ run, request, token, cd
   assert(!fontFaces.some(face => face.family === 'Noto Serif CJK SC'), 'The station must not register report-only Serif fonts');
   const links = await run("[...document.querySelectorAll('#workspace-primary-navigation a')].map(a=>a.getAttribute('href'))");
   assert(links.length > 0);
-  for (const route of ['#/workbench', '#/worklist', '#/information', '#/invoices', '#/tools/excel', '#/tools/ocr', '#/tools/email', '#/crm/follow-ups', '#/office/approvals']) {
+  for (const route of ['#/workbench', '#/worklist', '#/information', '#/invoices', '#/tools/excel', '#/tools/ocr', '#/tools/email', '#/jobs', '#/system/backup', '#/system/maintenance', '#/crm/follow-ups', '#/office/approvals']) {
     assert(!links.includes(route), `Station must hide ${route}`);
   }
-  assert.equal((await request('ListInvoices', token)).status, 403);
+  assert(!await run(`Boolean(document.querySelector('#workspace-primary-navigation [data-nav-group="resources"], #workspace-primary-navigation [title="资料与工具"]'))`), 'The station must hide the empty resources group');
+  for (const operation of ['ListInvoices', 'ListDatabaseBackups', 'GetBackupPlan', 'GetDisasterRecoveryStatus', 'GetServerMigrationStatus']) {
+    assert.equal((await request(operation, token)).status, 403, `Station must deny ${operation}`);
+  }
+  for (const route of ['#/jobs', '#/system/backup?section=points', '#/system/maintenance']) {
+    await run(`location.hash=${JSON.stringify(route)}; true`);
+    await wait("location.hash==='#/single-window/operation-center' && document.querySelector('.workspace-global-notice')?.textContent.includes('当前页面不可用')");
+    await click('关闭提示');
+    await wait("!document.querySelector('.workspace-global-notice')");
+  }
+  const settingsCategory = "document.querySelector('.settings-category-nav button[aria-current=page] span')?.textContent.trim()";
+  const verifySettingsBoundary = async () => {
+    assert.deepEqual(await run("[...document.querySelectorAll('.settings-category-nav button span')].map(e=>e.textContent.trim())"), ['单据设置', 'Excel 导入']);
+    const settingsText = await run("document.querySelector('.settings-surface').textContent");
+    assert(!/运行与数据库|文件与存储|数据库连接|S3|迁移|回收/u.test(settingsText), 'Station settings must not mount runtime or file-storage maintenance controls');
+  };
+  for (const route of ['#/settings', '#/settings?section=system', '#/settings?section=database']) {
+    await run("location.hash='#/single-window/operation-center'; true");
+    await wait("document.querySelector('[aria-label=单一窗口操作中心]')");
+    await run(`location.hash=${JSON.stringify(route)}; true`);
+    await wait(`${settingsCategory}==='单据设置' && document.querySelector('.settings-category-panel [aria-label="申报默认值"]')`);
+    await verifySettingsBoundary();
+  }
+  await screenshot('settings');
+  await click('Excel 导入');
+  await wait(`${settingsCategory}==='Excel 导入' && document.querySelector('.settings-category-panel [aria-label="Excel 导入方案"]')`);
+  await verifySettingsBoundary();
+  await run("location.hash='#/single-window/operation-center'; true");
+  await wait("document.querySelector('[aria-label=单一窗口操作中心]')");
   const dataRelative = path.relative(appRoot, dataRoot);
   assert(dataRelative === '..' || dataRelative.startsWith('..' + path.sep) || path.isAbsolute(dataRelative), 'Test data must be outside the release package');
   await screenshot('home');
@@ -111,5 +139,5 @@ export async function verifyDesktopSingleWindowStation({ run, request, token, cd
   const dispatch = await client.dispatchSingleWindowBatchToClient({ body: { batchId: handoff.trackingBatchId } });
   assert.equal(path.resolve(dispatch.targetDirectory), path.resolve(profile.agentConsignmentDirectories.outBox));
   assert.equal(fs.readdirSync(dispatch.targetDirectory).filter(name => name.endsWith('.xml')).length, 1);
-  fs.writeFileSync(path.join(output, 'station-results.json'), JSON.stringify({ templateDownload: true, cooExcelUiRoundtrip: true, customerXlsUiRoundtrip: true, previewLayout: true, chineseEditing: true, manualSource: true, isolatedPackageHandoff: true, officialOnlineSubmissionTested: false }, null, 2));
+  fs.writeFileSync(path.join(output, 'station-results.json'), JSON.stringify({ navigationBoundaries: true, directRouteBoundaries: true, settingsBoundaries: true, backupRecoveryDenied: true, templateDownload: true, cooExcelUiRoundtrip: true, customerXlsUiRoundtrip: true, previewLayout: true, chineseEditing: true, manualSource: true, isolatedPackageHandoff: true, officialOnlineSubmissionTested: false }, null, 2));
 }

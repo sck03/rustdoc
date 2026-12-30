@@ -69,10 +69,11 @@ export function usePermission(resourceKey: string, action: string, record?: Perm
 }
 
 export function hasPermission(
-  grants: ReadonlyArray<{ resourceKey: string; action: string; dataScope?: string }> | undefined,
+  grants: ReadonlyArray<{ resourceKey: string; action: string; dataScope?: string }> | ReadonlyMap<string, string> | undefined,
   resourceKey: string,
   action: string,
 ) {
+  if (grants && "get" in grants) return normalizeDataScope(grants.get(permissionKey(resourceKey, action))).length > 0;
   return (grants ?? []).some((grant) =>
     permissionKey(grant?.resourceKey, grant?.action) === permissionKey(resourceKey, action) &&
     normalizeDataScope(grant?.dataScope).length > 0);

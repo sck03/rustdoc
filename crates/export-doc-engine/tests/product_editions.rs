@@ -27,6 +27,7 @@ fn editions_limit_admin_capabilities_and_requests_after_login_and_renewal() {
             (LIST_USERS, "system.users"),
             (LIST_PERMISSION_TEMPLATES, "system.permissions"),
             (LIST_REPORT_TEMPLATES, "document.report-templates"),
+            (LIST_DATABASE_BACKUPS, "system.backup"),
         ] {
             let result: Result<Value, _> = fixture.client().json(operation, &[], &[], None);
             if policy.allows(resource) {

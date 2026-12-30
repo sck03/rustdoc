@@ -6,13 +6,8 @@ import { NumberSetting, readSettingString } from "./SettingsFieldControls.tsx";
 import { SettingsSectionNav } from "./SettingsSectionNav.tsx";
 import { readDocumentFieldGroup } from "./settingsNavigationModel.ts";
 import type { SettingsRecord } from "./settingsTypes.ts";
-import { useModulePermission } from "../../app/PermissionAccessContext.tsx";
-
-const documentSections = [
-  { key: "documentDefaults", label: "录入默认值", moduleKey: "document.invoices" },
-  { key: "documentFields", label: "字段名称", moduleKey: "document.invoices" },
-  { key: "singleWindow", label: "申报默认值", moduleKey: "document.single-window" },
-] as const;
+import { usePermissionCapabilities } from "../../app/PermissionAccessContext.tsx";
+import { filterDocumentSettingsSections } from "./settingsCategoryCatalog.ts";
 
 export default function DocumentSettingsPanel({ settings, disabled, search, onChange, declarationDefaults }: {
   settings: SettingsRecord;
@@ -22,9 +17,8 @@ export default function DocumentSettingsPanel({ settings, disabled, search, onCh
   declarationDefaults: ReactNode;
 }) {
   const { update } = useRouteQuery();
-  const invoices = useModulePermission("document.invoices");
-  const singleWindow = useModulePermission("document.single-window");
-  const sections = documentSections.filter(item => item.moduleKey === "document.invoices" ? invoices.canView : singleWindow.canView);
+  const { permissions } = usePermissionCapabilities();
+  const sections = filterDocumentSettingsSections(permissions);
   const section = sections.find((item) => item.key === new URLSearchParams(search).get("section"))?.key ?? sections[0]?.key;
   const group = readDocumentFieldGroup(search);
 

@@ -44773,8 +44773,7 @@
         "document.single-window",
         "document.jobs",
         "system.about",
-        "system.settings",
-        "system.backup"
+        "system.settings"
       ],
       "Document": [
         "document.dashboard",

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { createReactUiFixture } from "./lib/react-ui-fixture.mjs";
 
-const { root: repo, web, output, require, bundle, source: src, launch } = createReactUiFixture("email-template-workspace-ui");
+const { root: repo, web, output, require, bundle, source: src, launch, serve } = createReactUiFixture("email-template-workspace-ui");
 await require('esbuild').build({stdin:{resolveDir:web,loader:'tsx',contents:`
 import React from 'react'; import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router';
@@ -21,15 +21,15 @@ getEmailTemplateVersion:async(request,{signal})=>{if(window.deferDetails)return 
 restoreEmailTemplateVersion:async request=>{window.restores.push(request);return {...window.rows.find(r=>r.id===request.id),versionNumber:4};}};
 const permissions=['view','edit','restore','archive'].map(action=>({resourceKey:'sales.email-templates',action,dataScope:'all'}));
 createRoot(document.getElementById('root')).render(<MemoryRouter><PermissionAccessProvider permissions={permissions}><ConfirmationProvider><UnsavedChangesProvider><EmailTemplatePage client={client}/></UnsavedChangesProvider></ConfirmationProvider></PermissionAccessProvider></MemoryRouter>);
-`},outfile:bundle,bundle:true,platform:'browser',format:'iife',jsx:'automatic',logLevel:'silent'});
-const context=await launch();
+`},outfile:bundle,bundle:true,platform:'browser',format:'esm',jsx:'automatic',logLevel:'silent'});
+const server=await serve('模板并发回归');
+const context=await launch().catch(error=>{server.close();throw error;});
 let passed=0;
 async function scenario(check){
   const page=await context.newPage();page.setDefaultTimeout(6000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   try {
-    await page.setContent('<!doctype html><html lang="zh-CN"><title>模板并发回归</title><div id="root"></div></html>');
-    await page.addScriptTag({path:bundle});
+    await page.goto(`http://127.0.0.1:${server.address().port}/`);
     await page.getByText('Template 1',{exact:true}).waitFor();
     const open=async id=>{await page.getByRole('row').filter({has:page.getByText('Template '+id,{exact:true})}).getByRole('button').click();};
     await check(page,open);assert.deepEqual(errors,[]);passed++;
@@ -101,4 +101,4 @@ try{
     assert.equal(await page.getByText('late history failure',{exact:true}).count(),0);
   });
   console.log('Email template workspace UI: '+passed+' passed; '+output);
-}finally{await context.close();}
+}finally{await context.close();server.close();}

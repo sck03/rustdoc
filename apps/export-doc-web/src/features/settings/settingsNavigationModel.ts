@@ -38,7 +38,7 @@ export function readSettingsCategoryFromSearch(
       break;
   }
 
-  return !availableCategories || availableCategories.includes(category) ? category : "runtime";
+  return !availableCategories || availableCategories.includes(category) ? category : availableCategories[0] ?? "runtime";
 }
 
 export function readSettingsPanelLabelFromSearch(search: string) {

@@ -25,13 +25,14 @@ export function createReactUiFixture(name, { fixedOutput = false } = {}) {
 }
 
 async function serveFixture(title, bundle, stylesheet) {
+  const hasStylesheet = fs.existsSync(stylesheet);
   const html = `<!doctype html><html lang="zh-CN"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>${title}</title><link rel="stylesheet" href="/app.css"><div id="root"></div><script type="module" src="/app.js"></script></html>`;
+    <title>${title}</title>${hasStylesheet ? '<link rel="stylesheet" href="/app.css">' : ""}<div id="root"></div><script type="module" src="/app.js"></script></html>`;
   const assets = new Map([
     ["/", ["text/html; charset=utf-8", html]],
     ["/app.js", ["text/javascript", fs.readFileSync(bundle)]],
-    ["/app.css", ["text/css", fs.readFileSync(stylesheet)]],
   ]);
+  if (hasStylesheet) assets.set("/app.css", ["text/css", fs.readFileSync(stylesheet)]);
   const server = createServer((request, response) => {
     const asset = assets.get(request.url.split("?", 1)[0]);
     if (!asset) return response.writeHead(404).end();

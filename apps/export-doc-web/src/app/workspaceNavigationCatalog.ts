@@ -8,6 +8,7 @@ import { permissionActions, permissionResources } from "./permissionCatalog.ts";
 import { settingsFeatureLinks } from "../features/settings/settingsFeatureLinks.ts";
 import { oaKinds, oaModules, type OaKind } from "../features/oa/oaModel.ts";
 import type { ApiModuleAccessDto } from "../api/index.ts";
+import type { ProductEdition } from "./productEdition.ts";
 
 export type WorkspacePermissionRequirement = { resourceKey: string; action: string };
 export type WorkspacePermissionGrant = WorkspacePermissionRequirement & { dataScope?: string };
@@ -20,6 +21,7 @@ export type WorkspaceNavItem = {
   isActive: (pathname: string) => boolean;
   requiresAdmin?: boolean;
   desktopOnly?: boolean;
+  excludedEditions?: readonly ProductEdition[];
   requiresSystemAdministration?: boolean;
   unitManagement?: ("organization" | "appointments" | "roles" | "workflows" | "analytics")[];
   workspace?: "document" | "sales" | "office";
@@ -93,7 +95,7 @@ const navigationEntries = {
         isActive: (path) => path === "/office/approvals" || path.startsWith("/office/requests/"), workspace: "office", permissionMatch: "any", searchItems: applicationRoutes, hiddenRoutes: applicationRoutes,
         requiredPermissions: [...oaKinds.map((kind) => oaModules[kind].resource), "office.rooms", "office.supplies"].map(resourceKey => ({ resourceKey, action: "view" })) },
   jobs: { label: "文件任务", description: "查看导入、导出和报表处理进度，下载结果或重试失败任务", keywords: "任务中心 后台任务 PDF 合并 批量报表 ZIP",
-        to: "/jobs", icon: ClipboardList, isActive: (path) => path.startsWith("/jobs"), moduleKey: "document.jobs" },
+        to: "/jobs", icon: ClipboardList, isActive: (path) => path.startsWith("/jobs"), moduleKey: "document.jobs", excludedEditions: ["SingleWindow"] },
   customers: { label: "客户与跟进", keywords: "客户联系人 联系人目录", description: "维护销售客户，记录沟通和下一步跟进", to: "/crm/follow-ups", icon: ContactRound,
         isActive: (path) => path.startsWith("/crm/follow-ups"), workspace: "sales", moduleKey: "sales.crm", permissionMatch: "any",
         requiredPermissions: [
@@ -188,8 +190,8 @@ const navigationEntries = {
       { label: "授权注册", description: "查看试用状态，办理软件授权", to: "/system/license", icon: KeyRound,
         isActive: isLicenseRoute, requiresAdmin: true },
       ] },
-  backup: { label: "备份与恢复", description: "管理备份位置、恢复点与整机迁移", to: "/system/backup", icon: Archive, requiresAdmin: true, isActive: path => path.startsWith("/system/backup"), searchItems: settingsFeatureLinks.filter(item => item.to.startsWith("/system/backup")).map(item => ({...item, icon: Archive, isActive: (path: string) => path.startsWith("/system/backup")})) },
-  maintenance: { label: "系统维护", description: "检查运行状态，管理日志、数据归属和诊断", to: "/system/maintenance", icon: Wrench, requiresAdmin: true, isActive: path => path.startsWith("/system/maintenance"), searchItems: settingsFeatureLinks.filter(item => item.to.startsWith("/system/maintenance")).map(item => ({...item, icon: Wrench, isActive: (path: string) => path.startsWith("/system/maintenance")})) },
+  backup: { label: "备份与恢复", description: "管理备份位置、恢复点与整机迁移", to: "/system/backup", icon: Archive, requiresAdmin: true, moduleKey: "system.about", requiredPermissions: [{ resourceKey: "system.backup", action: "manage" }], excludedEditions: ["SingleWindow"], isActive: path => path.startsWith("/system/backup"), searchItems: settingsFeatureLinks.filter(item => item.to.startsWith("/system/backup")).map(item => ({...item, icon: Archive, isActive: (path: string) => path.startsWith("/system/backup")})) },
+  maintenance: { label: "系统维护", description: "检查运行状态，管理日志、数据归属和诊断", to: "/system/maintenance", icon: Wrench, requiresAdmin: true, excludedEditions: ["SingleWindow"], isActive: path => path.startsWith("/system/maintenance"), searchItems: settingsFeatureLinks.filter(item => item.to.startsWith("/system/maintenance")).map(item => ({...item, icon: Wrench, isActive: (path: string) => path.startsWith("/system/maintenance")})) },
 } satisfies Record<string, WorkspaceNavItem>;
 
 export const workspaceNavGroups: WorkspaceNavGroupConfig[] = [

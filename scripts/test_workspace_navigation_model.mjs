@@ -93,7 +93,7 @@ assert(model.findActiveWorkspaceNavGroupKey("/office/requests/personnel") === "p
 assert(model.findActiveWorkspaceNavGroupKey("/system/organization") === "personnel", "organization and appointments share the people workspace");
 assert(model.findWorkspaceNavItem("/office/approval-settings").unitManagement.includes("workflows"), "flow management retains its own management authorization");
 const allModules = [...new Set(routeItems.flatMap((item) => item.moduleKey ? [item.moduleKey] : []))];
-const allPermissions = routeItems.flatMap((item) => item.requiredPermissions ?? (item.moduleKey ? [{ resourceKey: item.moduleKey, action: "view" }] : []))
+const allPermissions = [...routeItems, ...routeItems.flatMap(item => item.searchItems ?? [])].flatMap((item) => item.requiredPermissions ?? (item.moduleKey ? [{ resourceKey: item.moduleKey, action: "view" }] : []))
   .map((requirement) => permissionGrant(requirement.resourceKey, requirement.action));
 const fullNavigationGrants = { ...moduleGrants(allModules), permissions: allPermissions };
 const userGroups = model.filterWorkspaceNavGroups({ canUseDocumentWorkspace: true, ...fullNavigationGrants });
@@ -253,10 +253,14 @@ const stationCapabilities = {
   ...moduleGrants([...new Set(stationResources.map(resource => resource.moduleKey))]),
   permissions: stationResources.flatMap(resource => resource.actions.map(action => permissionGrant(resource.key, action.key, "all"))),
 };
-const stationRoutes = model.getWorkspaceRouteItems(model.filterWorkspaceNavGroups(stationCapabilities)).map(item => item.to);
+const stationGroups = model.filterWorkspaceNavGroups(stationCapabilities);
+const stationRoutes = model.getWorkspaceRouteItems(stationGroups).map(item => item.to);
 assert(product.getDefaultWorkspaceRoute(stationCapabilities) === "/single-window/operation-center", "station opens the authorized operation center");
-for (const route of ["/single-window/operation-center", "/jobs", "/settings", "/system/about"]) assert(stationRoutes.includes(route), `station retains ${route}`);
-for (const route of ["/workbench", "/worklist", "/information", "/invoices", "/tools/excel", "/tools/ocr", "/tools/email", "/crm/follow-ups", "/office/approvals"]) assert(!stationRoutes.includes(route), `station hides unavailable ${route}`);
+for (const route of ["/single-window/operation-center", "/settings", "/system/about", "/system/update", "/system/license"]) assert(stationRoutes.includes(route), `station retains ${route}`);
+for (const route of ["/workbench", "/worklist", "/information", "/invoices", "/tools/excel", "/tools/ocr", "/tools/email", "/crm/follow-ups", "/office/approvals", "/jobs", "/system/backup", "/system/maintenance"]) assert(!stationRoutes.includes(route), `station hides unavailable ${route}`);
+assert(stationCapabilities.enabledModules.includes("document.jobs"), "station keeps background template download tasks without exposing their general workspace");
+assert(!stationGroups.some(group => group.key === "resources"), "station has no empty resources and tools group");
+for (const term of ["文件任务", "WebDAV", "恢复点", "运行诊断", "问题诊断包", "常规与目录", "数据库连接"]) assert(model.searchWorkspaceNavGroups(term, stationGroups).length === 0, `station search excludes ${term}`);
 const employeeGrants = editionPermissions.roles.find(role => role.code === "OfficeEmployee").grants;
 const employeeCapabilities = { productEdition: "Full", availableFeatures: ["worklist"], permissions: employeeGrants,
   ...moduleGrants([...new Set(employeeGrants.map(grant => editionPermissions.resources.find(resource => resource.key === grant.resourceKey).moduleKey))]) };
@@ -326,6 +330,8 @@ const routes = model.searchWorkspaceNavGroups("WebDAV", adminGroups).flatMap(gro
 assert(routes.some(item => item.to === "/system/backup?section=destination" && item.locationLabel.includes("系统管理 / 备份与恢复") && item.label === "备份位置"), "search resolves backup destinations and displays their location");
 assert(model.searchWorkspaceNavGroups("恢复点", adminGroups).flatMap(group => group.items).some(item => item.to === "/system/backup?section=points" && item.label === "恢复点"), "search exposes recovery points");
 assert(model.searchWorkspaceNavGroups("WebDAV", salesGroups).length === 0, "feature search preserves administrative boundaries");
+assert(model.searchWorkspaceNavGroups("SMTP", adminGroups).flatMap(group => group.items).some(item => item.to === "/settings?section=email"), "email configuration searches use the declared configure action");
+assert(model.searchWorkspaceNavGroups("SMTP", model.filterWorkspaceNavGroups({ ...fullTeamCapabilities, permissions: fullTeamCapabilities.permissions.filter(grant => grant.resourceKey !== "system.email-policy") })).length === 0, "email delivery grants do not expose email configuration search");
 const dictionaryOnly = model.filterWorkspaceNavGroups({ canUseDocumentWorkspace: true, ...moduleGrants(["document.declaration-dictionary"]), permissions: [permissionGrant("document.declaration-dictionary", "view")] });
 assert(dictionaryOnly[0].items[0].label === "单一窗口" && dictionaryOnly[0].items[0].to === "/single-window/reference-catalog", "a merged area opens its first authorized destination");
 assert((model.findWorkspaceNavItem("/single-window/reference-catalog")?.moduleKey ?? null) === "document.declaration-dictionary", "merging navigation never merges dictionary permissions");
@@ -337,6 +343,12 @@ assert(routeQuery.readRouteId("135") === 135, "valid records outside the first p
 const mailResources = ["sales.email-templates", "common.email-delivery"].map((key, index) => ({ key, name: index ? "邮件发送与投递" : "邮件模板", group: "邮件", moduleKey: index ? "common.email" : "sales.email-templates", actions: [] }));
 assert(globalThis.__permissionNavigation.filterPermissionResources(mailResources, "资料与工具", "邮件中心").length === 2, "module search follows the merged page while preserving two resource keys");
 const routeAllowed = (pathname, capabilities) => globalThis.__routeAccess.isRouteAccessAllowed({ pathname, user: { capabilities }, canManageSystem: capabilities.canManageSettings === true, isDesktopRuntime: capabilities.isDesktopRuntime === true });
+for (const route of ["/jobs", "/system/backup", "/system/maintenance"]) {
+  assert(!routeAllowed(route, stationCapabilities), `station denies direct access to ${route}`);
+  assert(!routeAllowed(route, { ...fullTeamCapabilities, productEdition: "SingleWindow" }), `station edition restrictions override stale broad grants for ${route}`);
+  assert(routeAllowed(route, fullTeamCapabilities), `Full administrators retain ${route}`);
+}
+assert(!routeAllowed("/system/backup", { ...fullTeamCapabilities, permissions: [] }), "administrator status does not replace backup permission");
 for (const resource of editionPermissions.resources.filter(resource => !resource.isTechnical && resource.actions.some(action => action.key === "operate"))) {
   for (const actions of [[], ["view"], ["operate"], ["manage"], ["view", "manage"], ["view", "operate", "manage"]]) {
     const capabilities = { productEdition: "Full", canUseDocumentWorkspace: true, ...moduleGrants([resource.moduleKey]),

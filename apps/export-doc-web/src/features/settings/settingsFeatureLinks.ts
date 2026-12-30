@@ -1,4 +1,4 @@
-import { allSettingsCategories } from "./settingsCategoryCatalog.ts";
+import { allSettingsCategories, documentSettingsSections } from "./settingsCategoryCatalog.ts";
 
 const sections = [
   ["runtime", "system", "常规与目录", "运行参数 数据目录"],
@@ -26,16 +26,17 @@ export const settingsFeatureLinks = sections.map(([categoryKey, section, label, 
   const category = allSettingsCategories.find((item) => item.key === categoryKey);
   const pathname = categoryKey === "backup" || categoryKey === "maintenance" ? `/system/${categoryKey}` : "/settings";
   const to = `${pathname}?section=${section}`;
-  const moduleKeys = section === "documentDefaults" || section === "documentFields" || section === "invoice-cleanup"
-    ? ["document.invoices"]
-    : section === "singleWindow" ? ["document.single-window"] : category?.moduleKeys;
+  const requiredPermissions = section === "invoice-cleanup"
+    ? [{ resourceKey: "document.invoices", action: "view" }]
+    : documentSettingsSections.find(item => item.key === section)?.requiredPermissions ?? category?.requiredPermissions;
   return {
     label, keywords, to, search: to.split("?")[1] ?? "",
     description: `${category?.label ?? label} / ${label}`,
+    ...(category?.excludedEditions ? { excludedEditions: category.excludedEditions } : {}),
     ...(category?.requiresDocumentWorkspace || section === "invoice-cleanup" ? { workspace: "document" as const } : {}),
     ...(section === "ownership" ? { requiresSystemAdministration: true } : {}),
-    ...(moduleKeys?.length === 1 ? { moduleKey: moduleKeys[0] } : moduleKeys ? {
-      requiredPermissions: moduleKeys.map(resourceKey => ({ resourceKey, action: "view" })),
+    ...(requiredPermissions ? {
+      requiredPermissions,
       permissionMatch: "any" as const,
     } : {}),
   };

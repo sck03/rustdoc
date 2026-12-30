@@ -61,6 +61,19 @@ jobs:
           ./scripts/build-single-window-station.ps1 @buildArguments
       - name: Validate Windows desktop station
         run: node scripts/test_native_desktop_editions.mjs artifacts/native-desktop SingleWindow
+      - name: Upload station validation evidence
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: single-window-station-validation-windows-x64
+          path: |
+            artifacts/edition-validation/**/SingleWindow.png
+            artifacts/edition-validation/**/SingleWindow-*.png
+            artifacts/edition-validation/**/SingleWindow-failure.txt
+            artifacts/edition-validation/**/station-results.json
+            artifacts/edition-validation/**/results.json
+          if-no-files-found: ignore
+          retention-days: 7
       - name: Archive portable package
         run: |
           $version = (Get-Content -LiteralPath version.json -Raw | ConvertFrom-Json).version

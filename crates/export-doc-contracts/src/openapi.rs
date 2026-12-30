@@ -370,8 +370,7 @@ mod tests {
             "document.single-window",
             "document.jobs",
             "system.about",
-            "system.settings",
-            "system.backup"
+            "system.settings"
         ]);
         if let Some(change) = difference("contract", &document(), &baseline) {
             panic!("undeclared contract change: {change}");

@@ -63,7 +63,8 @@ try {
     if ($LASTEXITCODE -eq 0 -or $message -notmatch 'does not match its build receipt') { throw 'Modified edition binary was accepted' }
     foreach ($edition in @('Sales', 'Full', 'SingleWindow')) {
         $message = & pwsh -NoProfile -File (Join-Path $PSScriptRoot 'build-native.ps1') -Edition $edition -SkipBuild -NoPause -OutputRoot $output 2>&1 | Out-String
-        if ($LASTEXITCODE -eq 0 -or $message -notmatch 'SkipBuild requires existing binaries') { throw "Document build must not be reused as $edition" }
+        $expectedRejection = if ($edition -eq 'SingleWindow' -and -not $IsWindows) { 'requires a Windows target' } else { 'SkipBuild requires existing binaries' }
+        if ($LASTEXITCODE -eq 0 -or $message -notmatch $expectedRejection) { throw "Document build must not be reused as ${edition}: $message" }
     }
     if (Test-Path -LiteralPath $output) { throw 'Invalid edition must not create a package' }
     $server = Join-Path $release "export-doc-server$suffix"

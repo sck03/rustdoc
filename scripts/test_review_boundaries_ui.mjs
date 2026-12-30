@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { createReactUiFixture } from './lib/react-ui-fixture.mjs';
 
-const { web, output, require, bundle, source: src, launch } = createReactUiFixture('review-boundaries-ui');
+const { web, output, require, bundle, source: src, launch, serve } = createReactUiFixture('review-boundaries-ui');
 await require('esbuild').build({ stdin: { resolveDir: web, loader: 'tsx', contents: `
 import React,{useState} from 'react'; import {createRoot} from 'react-dom/client';
 import {MemoryRouter,useNavigate} from 'react-router'; import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
@@ -51,15 +51,17 @@ mode==='history'?<InvoiceStatusHistory client={client} invoiceId={7}/>:
 mode==='email'?<EmailPage client={client} businessTimeZone="Asia/Shanghai"/>:<div>closed</div>;}
 const app=createRoot(document.getElementById('root'));
 window.render=(mode,delivery=false,session=0)=>app.render(<MemoryRouter><QueryClientProvider client={window.cache}><PermissionAccessProvider permissions={['send',...(delivery?['view-delivery']:[])].map(action=>({resourceKey:'common.email-delivery',action,dataScope:'all'}))}><ConfirmationProvider><UnsavedChangesProvider><Harness key={mode} mode={mode} session={session}/></UnsavedChangesProvider></ConfirmationProvider></PermissionAccessProvider></QueryClientProvider></MemoryRouter>);
-` }, outfile: bundle, bundle: true, platform: 'browser', format: 'iife', jsx: 'automatic', logLevel: 'silent' });
-const context = await launch();
+` }, outfile: bundle, bundle: true, platform: 'browser', format: 'esm', jsx: 'automatic', logLevel: 'silent' });
+const server = await serve('操作边界回归');
+const context = await launch().catch(error => { server.close(); throw error; });
 let passed = 0;
 async function scenario(mode, check) {
   const page = await context.newPage(), errors = [];
   page.setDefaultTimeout(10000); page.on('pageerror', error => errors.push(error.message));
   try {
-    await page.setContent('<!doctype html><html lang="zh-CN"><title>操作边界回归</title><div id="root"></div></html>');
-    await page.addScriptTag({ path: bundle }); await page.evaluate(mode => window.render(mode), mode);
+    await page.goto(`http://127.0.0.1:${server.address().port}/`);
+    await page.waitForFunction(() => typeof window.render === 'function');
+    await page.evaluate(mode => window.render(mode), mode);
     await check(page); assert.deepEqual(errors, []); passed++;
   } catch(error) { await page.screenshot({path:path.join(output,mode+'-failure.png'),fullPage:true}); throw new Error(mode+': '+error.message+'; page errors: '+errors.join('; '),{cause:error});
   } finally { await page.close(); }
@@ -233,4 +235,4 @@ try {
     assert.equal(await page.evaluate(() => window.cache.getQueryState(window.deliveryKey).isInvalidated), true);
   });
   console.log('Review boundaries UI: '+passed+' passed; '+output);
-} finally { await context.close(); }
+} finally { await context.close(); server.close(); }

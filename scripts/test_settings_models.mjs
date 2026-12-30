@@ -19,7 +19,7 @@ const runtimeDependencyDiagnosticsPath = path.join(repoRoot, "apps", "export-doc
 const reportTemplateSelectionPath = path.join(repoRoot, "apps", "export-doc-web", "src", "features", "reports", "reportTemplateSelectionModel.ts").replaceAll("\\", "/");
 const updaterEndpointModelPath = path.join(repoRoot, "apps", "export-doc-web", "src", "features", "system", "updaterEndpointModel.ts").replaceAll("\\", "/");
 const masterDataModelPath = path.join(repoRoot, "apps", "export-doc-web", "src", "features", "master-data", "masterDataModel.ts").replaceAll("\\", "/");
-fs.writeFileSync(entry, `import { systemDefaultPatches } from ${JSON.stringify(path.join(path.dirname(modelPath), "settingsDefaults.ts"))}; globalThis.__defaults = systemDefaultPatches; import * as draft from ${JSON.stringify(path.join(path.dirname(modelPath), "settingsDraftModel.ts"))}; globalThis.__draft = draft; import * as model from ${JSON.stringify(modelPath)}; import * as navigation from ${JSON.stringify(navigationPath)}; import * as categoryCatalog from ${JSON.stringify(categoryCatalogPath)}; import * as runtimeDiagnostics from ${JSON.stringify(runtimeDiagnosticsPath)}; import * as runtimeDependencyDiagnostics from ${JSON.stringify(runtimeDependencyDiagnosticsPath)}; import * as reportTemplateSelection from ${JSON.stringify(reportTemplateSelectionPath)}; import * as updaterEndpointModel from ${JSON.stringify(updaterEndpointModelPath)}; import * as masterDataModel from ${JSON.stringify(masterDataModelPath)}; globalThis.__model = model; globalThis.__navigation = navigation; globalThis.__categoryCatalog = categoryCatalog; globalThis.__runtimeDiagnostics = runtimeDiagnostics; globalThis.__runtimeDependencyDiagnostics = runtimeDependencyDiagnostics; globalThis.__reportTemplateSelection = reportTemplateSelection; globalThis.__updaterEndpointModel = updaterEndpointModel; globalThis.__masterDataModel = masterDataModel;`, "utf8");
+fs.writeFileSync(entry, `import * as defaults from ${JSON.stringify(path.join(path.dirname(modelPath), "settingsDefaults.ts"))}; globalThis.__defaults = defaults; import * as draft from ${JSON.stringify(path.join(path.dirname(modelPath), "settingsDraftModel.ts"))}; globalThis.__draft = draft; import * as model from ${JSON.stringify(modelPath)}; import * as navigation from ${JSON.stringify(navigationPath)}; import * as categoryCatalog from ${JSON.stringify(categoryCatalogPath)}; import * as runtimeDiagnostics from ${JSON.stringify(runtimeDiagnosticsPath)}; import * as runtimeDependencyDiagnostics from ${JSON.stringify(runtimeDependencyDiagnosticsPath)}; import * as reportTemplateSelection from ${JSON.stringify(reportTemplateSelectionPath)}; import * as updaterEndpointModel from ${JSON.stringify(updaterEndpointModelPath)}; import * as masterDataModel from ${JSON.stringify(masterDataModelPath)}; globalThis.__model = model; globalThis.__navigation = navigation; globalThis.__categoryCatalog = categoryCatalog; globalThis.__runtimeDiagnostics = runtimeDiagnostics; globalThis.__runtimeDependencyDiagnostics = runtimeDependencyDiagnostics; globalThis.__reportTemplateSelection = reportTemplateSelection; globalThis.__updaterEndpointModel = updaterEndpointModel; globalThis.__masterDataModel = masterDataModel;`, "utf8");
 const esbuild = require(path.join(repoRoot, "apps", "export-doc-web", "node_modules", "esbuild"));
 await esbuild.build({ entryPoints: [entry], outfile: bundle, bundle: true, format: "esm", platform: "node", logLevel: "silent" });
 await import(pathToFileURL(bundle).href);
@@ -33,14 +33,13 @@ const updaterEndpointModel = globalThis.__updaterEndpointModel;
 const masterDataModel = globalThis.__masterDataModel;
 const assert = (condition, message) => { if (!condition) throw new Error(message); };
 const permissions = JSON.parse(fs.readFileSync(path.join(repoRoot, "crates/export-doc-contracts/src/openapi.json"), "utf8"))["x-exportdoc-permissions"];
-const resources = new Set(permissions.resources.map(resource => resource.key));
-for (const category of categoryCatalog.settingsCategories) {
-  assert(category.moduleKeys?.every(key => resources.has(key)) ?? true, `${category.key}: settings permissions must use declared resources`);
+for (const category of categoryCatalog.allSettingsCategories) {
+  assert(category.requiredPermissions?.every(({ resourceKey, action }) => permissions.resources.some(resource => resource.key === resourceKey && resource.actions.some(item => item.key === action))) ?? true, `${category.key}: settings permissions must use declared resource actions`);
 }
 
 for (const provider of ["Sqlite", "PostgreSQL"]) {
   const runtime = { databaseProvider: provider, sqliteDatabaseFileName: "exportdoc-native.db" };
-  for (const { path: settingPath, value } of globalThis.__defaults) {
+  for (const { path: settingPath, value } of globalThis.__defaults.systemDefaultPatches) {
     if (settingPath[0] === "system") runtime[settingPath[1]] = value;
   }
   assert(runtime.databaseProvider === provider && runtime.sqliteDatabaseFileName === "exportdoc-native.db", "restore defaults preserves runtime database identity");
@@ -75,13 +74,32 @@ assert(navigation.readSettingsCategoryFromSearch("?section=%20documents%20") ===
 assert(navigation.readSettingsCategoryFromSearch("?section=updater") === "runtime", "updater belongs to runtime settings");
 assert(navigation.readSettingsPanelLabelFromSearch("?section=updater") === "软件更新", "updater panel deep link");
 assert(navigation.readSettingsPanelLabelFromSearch("?section=unknown") === null, "unknown panel");
-const commonModules = new Map(["system.email-policy", "common.email-delivery", "common.exchange-rates"].map(key => [key, "view"]));
-const salesEditionCategories = categoryCatalog.filterSettingsCategories({ canUseDocumentWorkspace: false, moduleAccess: commonModules });
+const commonPermissions = [{ resourceKey: "system.email-policy", action: "configure", dataScope: "all" }, { resourceKey: "common.exchange-rates", action: "view", dataScope: "all" }];
+const salesEditionCategories = categoryCatalog.filterSettingsCategories({ canUseDocumentWorkspace: false, permissions: commonPermissions });
 assert(JSON.stringify(salesEditionCategories.map((item) => item.key)) === JSON.stringify(["runtime", "exchange-rate", "communication"]), "sales edition settings are focused on common runtime tasks");
-const documentEditionCategories = categoryCatalog.filterSettingsCategories({ canUseDocumentWorkspace: true, moduleAccess: new Map([...commonModules, ["document.invoices", "view"], ["document.single-window", "view"]]) });
-const stationCategories = categoryCatalog.filterSettingsCategories({ canUseDocumentWorkspace: true, moduleAccess: new Map([["document.single-window", "manage"]]) });
-assert(JSON.stringify(stationCategories.map(item => item.key)) === JSON.stringify(["runtime", "documents", "excel-import"]), "station retains declaration defaults and Excel schemes without unavailable services");
-assert(categoryCatalog.filterSettingsCategories({ canUseDocumentWorkspace: true, moduleAccess: new Map() }).length === 1, "missing module grants hide optional settings");
+const documentEditionCategories = categoryCatalog.filterSettingsCategories({ canUseDocumentWorkspace: true, permissions: [...commonPermissions, ...["document.invoices", "document.single-window"].map(resourceKey => ({ resourceKey, action: "view", dataScope: "all" }))] });
+const stationCategories = categoryCatalog.filterSettingsCategories({ productEdition: "SingleWindow", canUseDocumentWorkspace: true, permissions: [{ resourceKey: "document.single-window", action: "view", dataScope: "all" }] });
+const stationCategoryKeys = stationCategories.map(item => item.key);
+assert(JSON.stringify(stationCategoryKeys) === JSON.stringify(["documents", "excel-import"]), "station retains declaration defaults and Excel schemes without runtime administration");
+const defaults = globalThis.__defaults;
+const declarationOnly = { productEdition: "SingleWindow", canUseDocumentWorkspace: true, permissions: [{ resourceKey: "document.single-window", action: "view", dataScope: "all" }] };
+const invoiceOnly = { canUseDocumentWorkspace: true, permissions: [{ resourceKey: "document.invoices", action: "view", dataScope: "all" }] };
+for (const [capabilities, expectedRoot] of [[declarationOnly, "singleWindow"], [invoiceOnly, "system"]]) {
+  const patches = defaults.defaultPatchesForCategory("documents", true, capabilities);
+  assert(patches.length > 0 && patches.every(patch => patch.path[0] === expectedRoot), "restoring document defaults preserves settings hidden by resource permissions");
+}
+assert(defaults.defaultPatchesForCategory("runtime", true, declarationOnly).length === 0, "station cannot restore excluded runtime settings");
+assert(defaults.defaultPatchesForCategory("documents", true, { ...invoiceOnly, permissions: [] }).length === 0, "document defaults require a visible settings category");
+assert(defaults.defaultPatchesForCategory("documents", true, { ...invoiceOnly, canUseDocumentWorkspace: false }).length === 0, "document defaults honor workspace availability");
+assert(defaults.defaultPatchesForCategory("documents", true, { ...invoiceOnly, permissions: [...invoiceOnly.permissions, ...declarationOnly.permissions] }).length === defaults.systemDefaultPatches.filter(patch => patch.section).length, "full document permissions retain all document defaults");
+for (const section of ["", "system", "database", "file-storage", "updater", "unknown"]) {
+  assert(navigation.readSettingsCategoryFromSearch(`?section=${section}`, stationCategoryKeys) === "documents", `station redirects unavailable ${section} settings to its first category`);
+}
+assert(navigation.readSettingsCategoryFromSearch("?section=excelImport", stationCategoryKeys) === "excel-import", "station Excel settings remain reachable");
+assert(categoryCatalog.filterSettingsCategories({ productEdition: "SingleWindow", canUseDocumentWorkspace: true, permissions: [] }).length === 0, "station without declaration grants has no settings categories");
+assert(categoryCatalog.filterSettingsCategories({ canUseDocumentWorkspace: true, permissions: new Map() }).length === 1, "missing resource grants hide optional settings");
+assert(categoryCatalog.filterSettingsCategories({ canUseDocumentWorkspace: false, permissions: [{ resourceKey: "common.email-delivery", action: "send", dataScope: "all" }] }).length === 1, "sending email does not grant email configuration");
+assert(categoryCatalog.filterSettingsCategories({ canUseDocumentWorkspace: false, permissions: new Map([["system.email-policy\u001fconfigure", "all"]]) }).some(category => category.key === "communication"), "provider permission maps retain email settings even though their module key is common.email");
 assert(documentEditionCategories.every(item => navigation.readSettingsPanelLabelFromSearch(`?section=${item.section}`) === null), "category navigation preserves the viewport while precise panel deep links remain available");
 assert(!documentEditionCategories.some((item) => item.key === "report-output"), "settings center no longer exposes report and output settings");
 assert(!documentEditionCategories.some((item) => item.key === "users"), "single-role edition hides user management");

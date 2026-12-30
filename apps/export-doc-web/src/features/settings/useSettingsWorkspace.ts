@@ -39,6 +39,7 @@ export function useSettingsWorkspace({
   canManageSettings,
   canUseDocumentWorkspace,
   isDesktopRuntime,
+  productEdition,
   operationMode,
 }: {
   client: ExportDocManagerApiClient;
@@ -46,14 +47,16 @@ export function useSettingsWorkspace({
   canManageUsers: boolean;
   canUseDocumentWorkspace: boolean;
   isDesktopRuntime: boolean;
+  productEdition?: string;
   operationMode?: "maintenance";
 }) {
   const requestConfirmation = useConfirmation();
   const location = useLocation();
-  const { grants } = usePermissionCapabilities();
+  const { permissions } = usePermissionCapabilities();
   const availableSettingsCategories = filterSettingsCategories({
     canUseDocumentWorkspace,
-    moduleAccess: grants,
+    permissions,
+    productEdition,
   });
   const availableSettingsCategoryKeys = availableSettingsCategories.map((category) => category.key);
   const [settings, setSettings] = useState<SettingsRecord | null>(null);
@@ -70,6 +73,7 @@ export function useSettingsWorkspace({
   });
   const { update: updateRoute } = useRouteQuery();
   const activeCategory = operationMode ?? readSettingsCategoryFromSearch(location.search, availableSettingsCategoryKeys);
+  const defaultPatches = defaultPatchesForCategory(activeCategory, isDesktopRuntime, { canUseDocumentWorkspace, permissions, productEdition });
   const setActiveCategory = async (key: SettingsCategoryKey) => {
     updateRoute({ section: availableSettingsCategories.find((item) => item.key === key)?.section, group: null, archive: null }, false);
   };
@@ -85,7 +89,7 @@ export function useSettingsWorkspace({
   const healthQuery = useQuery({
     queryKey: queryKeys.health(),
     queryFn: ({ signal }) => client.getHealth({ signal }),
-    enabled: ["runtime", "backup", "maintenance"].includes(activeCategory),
+    enabled: operationMode === "maintenance" || (availableSettingsCategoryKeys.includes(activeCategory) && ["runtime", "backup"].includes(activeCategory)),
   });
 
   const issuingAuthoritiesQuery = useQuery({
@@ -245,9 +249,7 @@ export function useSettingsWorkspace({
     settings
       ? readSettingString(settings, ["email", "fromAddress"]).trim() || readSettingString(settings, ["email", "userName"]).trim()
       : "";
-  const currentCategory = operationMode ?? (availableSettingsCategories.some((category) => category.key === activeCategory)
-    ? activeCategory
-    : "runtime");
+  const currentCategory = activeCategory;
   const activeCategoryConfig =
     allSettingsCategories.find((category) => category.key === currentCategory) ?? settingsCategories[0];
 
@@ -402,7 +404,7 @@ export function useSettingsWorkspace({
       return;
     }
 
-    patchSettings(defaultPatchesForCategory(currentCategory, isDesktopRuntime));
+    patchSettings(defaultPatches);
     setSingleWindowAuthorityAutoState({ fetchPlace: "", aplAdd: "" });
     setMessage(null);
     setSuccessMessage(`已恢复“${activeCategoryConfig.label}”的默认值，请检查后保存。`);
@@ -455,5 +457,5 @@ export function useSettingsWorkspace({
     saveMutation.mutate(settings);
   }
 
-  return { setSuccessMessage, message, concurrencyMessage, successMessage, settings, isBusy, settingsQuery, handleReloadSettings, handleSubmit, activeCategoryConfig, hasUnsavedChanges, changedCategories, currentCategory, databaseProvider, updateSecrets, setUpdateSecrets, handleRestoreSystemDefaults, handleValidateSettings, availableSettingsCategories, setActiveCategory, healthQuery, patchSetting, secrets, canSelectDesktopDirectory, handleSelectDefaultExportDirectory, issuingAuthorityOptions, handleSingleWindowOrgCodeChange, handleSingleWindowFetchPlaceChange, handleSingleWindowAplAddChange, patchSettings, emailAddressCandidate, handleInferEmailServerConfig, handleTestEmailConnection, setMessage, handleCleanupSystemLogs, validationResult, location, baselineSettings, save: () => { if(settings && canManageSettings && !isBusy) saveMutation.mutate(settings); } };
+  return { setSuccessMessage, message, concurrencyMessage, successMessage, settings, isBusy, settingsQuery, handleReloadSettings, handleSubmit, activeCategoryConfig, hasUnsavedChanges, changedCategories, currentCategory, databaseProvider, updateSecrets, setUpdateSecrets, defaultPatches, handleRestoreSystemDefaults, handleValidateSettings, availableSettingsCategories, setActiveCategory, healthQuery, patchSetting, secrets, canSelectDesktopDirectory, handleSelectDefaultExportDirectory, issuingAuthorityOptions, handleSingleWindowOrgCodeChange, handleSingleWindowFetchPlaceChange, handleSingleWindowAplAddChange, patchSettings, emailAddressCandidate, handleInferEmailServerConfig, handleTestEmailConnection, setMessage, handleCleanupSystemLogs, validationResult, location, baselineSettings, save: () => { if(settings && canManageSettings && !isBusy) saveMutation.mutate(settings); } };
 }

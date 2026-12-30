@@ -9,7 +9,6 @@ import { PageHeader } from "../../ui/primitives/PageHeader.tsx";
 import { ConcurrencyConflictNotice, InlineNotice, PageState } from "../../ui/PageState.tsx";
 import { SettingsCategoryNav, SettingsValidationPanel } from "./SettingsPagePanels.tsx";
 import { changedSettingCounts } from "./settingsDraftModel.ts";
-import { defaultPatchesForCategory } from "./settingsDefaults.ts";
 import { readSettingsCategoryFromSearch, readSettingsPanelLabelFromSearch } from "./settingsNavigationModel.ts";
 import { useSettingsWorkspace } from "./useSettingsWorkspace.ts";
 
@@ -51,16 +50,19 @@ export function SettingsPage({
   canManageUsers,
   canUseDocumentWorkspace,
   isDesktopRuntime,
+  productEdition,
 }: {
   client: ExportDocManagerApiClient;
   canManageSettings: boolean;
   canManageUsers: boolean;
   canUseDocumentWorkspace: boolean;
   isDesktopRuntime: boolean;
+  productEdition?: string;
 }) {
-  const model = useSettingsWorkspace({client,canManageSettings,canManageUsers,canUseDocumentWorkspace,isDesktopRuntime});
+  const model = useSettingsWorkspace({client,canManageSettings,canManageUsers,canUseDocumentWorkspace,isDesktopRuntime,productEdition});
   const { message, concurrencyMessage, successMessage, settings, isBusy, settingsQuery, handleReloadSettings, handleSubmit, activeCategoryConfig, hasUnsavedChanges, changedCategories, currentCategory, databaseProvider, updateSecrets, setUpdateSecrets, handleRestoreSystemDefaults, handleValidateSettings, availableSettingsCategories, setActiveCategory, healthQuery, patchSetting, secrets, canSelectDesktopDirectory, handleSelectDefaultExportDirectory, issuingAuthorityOptions, handleSingleWindowOrgCodeChange, handleSingleWindowFetchPlaceChange, handleSingleWindowAplAddChange, patchSettings, emailAddressCandidate, handleInferEmailServerConfig, handleTestEmailConnection, validationResult, location } = model;
   const counts = changedSettingCounts(model.settings, model.baselineSettings);
+  if (availableSettingsCategories.length === 0) return <PageState tone="permission" title="当前账号没有可用的设置分类" />;
   return (
     <EditorWorkspace className="editor-surface settings-surface" aria-label="设置">
       {message ? <InlineNotice tone="error" title="设置未保存">{message}</InlineNotice> : null}
@@ -77,7 +79,7 @@ export function SettingsPage({
               <button className="icon-button" type="button" title="刷新" aria-label="刷新" disabled={isBusy} onClick={() => void handleReloadSettings()}>
                 <RefreshCw size={18} aria-hidden="true" />
               </button>
-              {defaultPatchesForCategory(currentCategory, isDesktopRuntime).length > 0 && <button className="command-button secondary" type="button" disabled={isBusy || !canManageSettings} onClick={handleRestoreSystemDefaults}>
+              {model.defaultPatches.length > 0 && <button className="command-button secondary" type="button" disabled={isBusy || !canManageSettings} onClick={handleRestoreSystemDefaults}>
                 <RotateCcw size={17} aria-hidden="true" />
                 <span>恢复本分类默认</span>
               </button>}
