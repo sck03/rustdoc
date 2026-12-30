@@ -18,6 +18,8 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/build-script-support.ps1')
 . (Join-Path $PSScriptRoot 'lib/native-package-resources.ps1')
+$nativeTarget = Resolve-ExportDocNativeTarget -RustTarget $RustTarget
+$RustTarget = $nativeTarget.RustTarget
 $Edition = Resolve-ExportDocProductEdition -Edition $Edition -IncludeLocalTests -IncludeCompanions
 $editionCatalog = Get-Content -LiteralPath (Join-Path $PSScriptRoot 'product-editions.json') -Raw | ConvertFrom-Json
 $editionMetadata = $editionCatalog.editions.$Edition

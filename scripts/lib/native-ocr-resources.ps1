@@ -7,6 +7,8 @@ function Add-ExportDocNativeOcrResources {
         [string]$RustTarget,
         [switch]$SkipBuild
     )
+    $target = Resolve-ExportDocNativeTarget -RustTarget $RustTarget
+    $RustTarget = $target.RustTarget
     $ocrManifest = Join-Path $RepositoryRoot 'apps/exportdoc-ocr-rs/Cargo.toml'
     if (-not $SkipBuild) {
         $ocrArguments = @('build', '--locked', '--manifest-path', $ocrManifest)
@@ -18,14 +20,14 @@ function Add-ExportDocNativeOcrResources {
     $ocrTarget = Get-ExportDocCargoArtifactDirectory -RepositoryRoot $RepositoryRoot -Configuration $Configuration -RustTarget $RustTarget
     $Copies[(Join-Path $ocrTarget "exportdoc-ocr$suffix")] = "sidecar/ocr/exportdoc-ocr$suffix"
     $Copies[(Join-Path $RepositoryRoot 'apps/exportdoc-ocr-rs/README.md')] = 'sidecar/ocr/README.md'
-    $platform = if ($env:OS -eq 'Windows_NT') { 'win' } elseif ($IsMacOS) { 'osx' } else { 'linux' }
-    $architecture = if ($RustTarget -like 'aarch64-*') { 'arm64' } elseif ($RustTarget -like 'x86_64-*') { 'x64' } else { [System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString().ToLowerInvariant() }
+    $platform, $architecture = $target.RuntimeIdentifier.Split('-')
     $runtimeName = if ($platform -eq 'win') { 'onnxruntime.dll' } elseif ($platform -eq 'osx') { 'libonnxruntime.dylib' } else { 'libonnxruntime.so' }
     if ([string]::IsNullOrWhiteSpace($OnnxRuntimePath)) {
-        $OnnxRuntimePath = Get-ExportDocNativeRuntimeLibrary -RepositoryRoot $RepositoryRoot -PackageId 'microsoft.ml.onnxruntime' -RuntimeIdentifier "$platform-$architecture" -LibraryName $runtimeName
+        $OnnxRuntimePath = Get-ExportDocNativeRuntimeLibrary -RepositoryRoot $RepositoryRoot -PackageId 'microsoft.ml.onnxruntime' -RuntimeIdentifier $target.RuntimeIdentifier -LibraryName $runtimeName
     }
     Assert-NativePackagePath -Path $OnnxRuntimePath
     if (-not (Test-Path -LiteralPath $OnnxRuntimePath -PathType Leaf)) { throw 'Pass -OnnxRuntimePath with the governed native library from the locked ONNX Runtime package.' }
+    if ($target.OS -eq 'macos') { Assert-ExportDocMacArm64Binary -Path $OnnxRuntimePath }
     $Copies[$OnnxRuntimePath] = "sidecar/ocr/$runtimeName"
     foreach ($name in @('LICENSE', 'ThirdPartyNotices.txt')) {
         $notice = Join-Path (Split-Path -Parent $OnnxRuntimePath) $name
@@ -34,7 +36,10 @@ function Add-ExportDocNativeOcrResources {
     }
     $providerName = if ($platform -eq 'win') { 'onnxruntime_providers_shared.dll' } elseif ($platform -eq 'osx') { 'libonnxruntime_providers_shared.dylib' } else { 'libonnxruntime_providers_shared.so' }
     $provider = Join-Path (Split-Path -Parent $OnnxRuntimePath) $providerName
-    if (Test-Path -LiteralPath $provider -PathType Leaf) { $Copies[$provider] = "sidecar/ocr/$providerName" }
+    if (Test-Path -LiteralPath $provider -PathType Leaf) {
+        if ($target.OS -eq 'macos') { Assert-ExportDocMacArm64Binary -Path $provider }
+        $Copies[$provider] = "sidecar/ocr/$providerName"
+    }
     foreach ($name in @('det/inference.onnx', 'det/inference.yml', 'rec/inference.onnx', 'rec/inference.yml', 'MODEL_INFO.txt', 'THIRD_PARTY_NOTICES.md')) {
         $Copies[(Join-Path $RepositoryRoot "OcrModels/PaddleOCR/V6/$name")] = "OcrModels/PaddleOCR/V6/$name"
     }

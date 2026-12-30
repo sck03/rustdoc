@@ -250,6 +250,8 @@ pwsh -NoProfile -File scripts/package-native-web-server.ps1 -Version 1.2.3 -NoPa
 
 `node scripts/sync-version.mjs --check` 检查一致性且不写文件。桌面和 Web 的 `-SkipBuild` 还核对已构建二进制的版本及 SHA-256；Web 记录位于相同 profile/target 的 `server-build.json`。版本不符或记录缺失时必须重新构建，不能把旧 EXE 标记成新版本。
 
+macOS 仅交付 arm64：`build-native.ps1`、网页打包与直接 Tauri 构建入口默认使用 `aarch64-apple-darwin`，拒绝 Intel／universal 目标；资源 RID 为 `osx-arm64`，网页包 PostgreSQL 客户端也须为 arm64。发布计划、PowerShell 资源脚本及 updater 共用 `native-targets.json` 的目标声明，更新平台为 `darwin-aarch64`。Windows／Linux 的现有目标不变。跨平台参数检查不替代 macOS runner／设备验收。
+
 “关于与支持”的版本来自正在运行的 Rust 服务，构建标识形如 `1.2.3+git.012345abcdef`。提交号在编译时获取，只表示来源提交；本地未提交修改不会产生新的提交号。源码归档可通过 `EXPORTDOCMANAGER_BUILD_REVISION` 提供提交号，Docker 对应同名 build-arg，正式容器工作流自动传入。没有来源信息时明确显示未提供；运行程序不调用 Git。发布号仍用于 Tauri 更新比较，构建标识用于核对来源，两者分别维护。
 
 ## 桌面启动检查与资源

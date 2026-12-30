@@ -37,7 +37,7 @@
 - `crates/export-doc-contracts` 管理生成的 API 契约；`export-doc-domain` 放纯业务规则；`export-doc-engine` 编排用例；`export-doc-storage` 提供存储边界与 SQLite／PostgreSQL 适配。数据库 SQL 不进入 UI 或用例协调器，Domain 不引用 GUI、HTTP、数据库、进程或宿主文件系统。
 - UI 状态／事件、应用用例、业务校验、存储、文件、报表／PDF、Excel、OCR、邮件和系统集成须按职责分模块。能力依赖按 Cargo feature 或独立 crate 裁剪，核心不得为了单一可选功能拉入整套浏览器实现。
 - Excel 能力位于 `crates/export-doc-excel`，由组合根显式启用 `excel` feature；现有 `tools/excel-analyzer-rs` 同时提供库和对照 CLI，禁止复制第二套表头／字段识别器。文件任务位于 `engine::tasks`，状态和结果事务化发布，文件预览不得隐式写入正式业务数据。
-- Windows、Linux、macOS 桌面共同维护一套 Tauri 2 + React + Rust + SQLite 源码；Windows 在当前宿主优先运行验证，其它目标在对应 runner／设备验收。原生窗口句柄、对话框、剪贴板、打印、进程树和安装包进入平台适配边界，禁止把 Windows 路径、COM／Win32 或 Linux／macOS 命令散入业务层。每个平台分别记录编译、运行和功能证据，预留接口不等于已支持。
+- Windows、Linux、macOS 桌面共同维护一套 Tauri 2 + React + Rust + SQLite 源码；macOS 仅交付 arm64（`aarch64-apple-darwin`），本地构建、资源、CI 与更新均不支持 Intel／universal。交付目标由 `scripts/native-targets.json` 统一声明，PowerShell 与 JavaScript 共用，不复制平台矩阵。Windows 在当前宿主优先运行验证，其它目标在对应 runner／设备验收。原生窗口句柄、对话框、剪贴板、打印、进程树和安装包进入平台适配边界，禁止把 Windows 路径、COM／Win32 或 Linux／macOS 命令散入业务层。每个平台分别记录编译、运行和功能证据，预留接口不等于已支持。
 - 历史行为对照来源为 Git 提交 `ba9dbdca72590b06c5f32740e4cd58d3027578da` 及后续历史，不依赖相邻旧目录或备份工作树。当前源码、正式契约及用户已确认的变更优先，不按旧截图或旧接口回退现有设计。
 - 不以通用 JSON 表单或同名路由代替完整业务。涉及功能调整时核对导航、页签、表单、表格编辑、键盘／中文 IME、权限、并发、导入导出、报表和维护流程；未完成或未验收的能力须明确记录。
 - 按批次完成界面、后端用例和操作衔接，集中联调后统一执行完整门禁。开发中只做必要的快速编译和针对实际失败的回归，不在每个模块后重复全量构建／测试；已经通过且未受后续修改影响的检查不重复运行。

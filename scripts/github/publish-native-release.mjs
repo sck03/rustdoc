@@ -3,6 +3,7 @@ import { readFile, readdir, stat } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import path from "node:path";
 import { normalizeReleaseVersion } from "../lib/release-version.mjs";
+import { nativeTargets } from "../lib/native-targets.mjs";
 
 const version = normalizeReleaseVersion(process.env.RELEASE_VERSION);
 const repository = process.env.GITHUB_REPOSITORY;
@@ -15,8 +16,13 @@ const directory = path.resolve("artifacts/releases");
 const files = (await readdir(directory)).sort();
 if (!files.length) throw new Error("No release archives found.");
 const digests = new Map();
+const macPlatforms = nativeTargets.filter(target => target.os === "macos").map(target => `${target.os}-${target.architecture}`);
 for (const name of files) {
   if (!name.startsWith("exportdoc-") || !name.includes(`-${version}-`) || !/\.(?:zip|tar\.gz)(?:\.sha256)?$/u.test(name)) throw new Error(`Unexpected release asset: ${name}`);
+  const artifact = name.slice(name.indexOf(`-${version}-`) + version.length + 2);
+  if (artifact.startsWith("macos-") && !macPlatforms.some(platform => artifact.startsWith(`${platform}-`) || artifact.startsWith(`${platform}.`))) {
+    throw new Error(`Unsupported macOS release asset: ${name}. macOS supports ARM64 only.`);
+  }
   if (name.endsWith(".sha256")) {
     if (!files.includes(name.slice(0, -7))) throw new Error(`Orphan checksum: ${name}`);
     continue;

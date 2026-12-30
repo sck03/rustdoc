@@ -3,6 +3,7 @@ param()
 $ErrorActionPreference = 'Stop'
 if (-not $IsMacOS) { throw 'The pinned Homebrew client installer requires macOS.' }
 . (Join-Path $PSScriptRoot 'lib/build-script-support.ps1')
+[void](Assert-ExportDocNativePlatformArchitecture -Platform macos -Architecture ([Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString().ToLowerInvariant()))
 $repository = Split-Path -Parent $PSScriptRoot
 $client = (Get-Content -LiteralPath (Join-Path $repository 'eng/native-runtime-packages.json') -Raw | ConvertFrom-Json).postgresqlClient
 $parts = $client.macosFormula.Split('/')

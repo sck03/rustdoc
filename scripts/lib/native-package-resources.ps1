@@ -149,6 +149,8 @@ function Add-ExportDocRustPackageResources {
         [switch]$WithoutOcr,
         [switch]$SkipBuild
     )
+    $target = Resolve-ExportDocNativeTarget -RustTarget $RustTarget
+    $RustTarget = $target.RustTarget
     if ($ReportResources) {
         Invoke-ExportDocExternal -FilePath 'node' -Arguments @((Join-Path $RepositoryRoot 'scripts/provision-report-fonts.mjs')) -WorkingDirectory $RepositoryRoot -DisplayName 'Provision verified report fonts'
         foreach ($name in @('NotoSansCJKsc-Regular.otf', 'NotoSansCJKsc-Bold.otf', 'NotoSerifCJKsc-Regular.otf')) {
@@ -170,13 +172,12 @@ function Add-ExportDocRustPackageResources {
     }
     if ($ReportResources) {
         if ([string]::IsNullOrWhiteSpace($PdfiumPath)) {
-            $platform = if ($env:OS -eq 'Windows_NT') { 'win32' } elseif ($IsMacOS) { 'macos' } else { 'linux' }
-            $ridPlatform = if ($env:OS -eq 'Windows_NT') { 'win' } elseif ($IsMacOS) { 'osx' } else { 'linux' }
-            $nativeName = if ($env:OS -eq 'Windows_NT') { 'pdfium.dll' } elseif ($IsMacOS) { 'libpdfium.dylib' } else { 'libpdfium.so' }
-            $architecture = if ($RustTarget -like 'aarch64-*') { 'arm64' } elseif ($RustTarget -like 'x86_64-*') { 'x64' } else { [System.Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString().ToLowerInvariant() }
-            $PdfiumPath = Get-ExportDocNativeRuntimeLibrary -RepositoryRoot $repositoryRoot -PackageId "bblanchon.pdfium.$platform" -RuntimeIdentifier "$ridPlatform-$architecture" -LibraryName $nativeName
+            $platform = if ($target.OS -eq 'windows') { 'win32' } else { $target.OS }
+            $nativeName = if ($target.OS -eq 'windows') { 'pdfium.dll' } elseif ($target.OS -eq 'macos') { 'libpdfium.dylib' } else { 'libpdfium.so' }
+            $PdfiumPath = Get-ExportDocNativeRuntimeLibrary -RepositoryRoot $repositoryRoot -PackageId "bblanchon.pdfium.$platform" -RuntimeIdentifier $target.RuntimeIdentifier -LibraryName $nativeName
         }
         Assert-NativePackagePath -Path $PdfiumPath
+        if ($target.OS -eq 'macos') { Assert-ExportDocMacArm64Binary -Path $PdfiumPath }
         $copies[$PdfiumPath] = 'Resources/Pdf/' + [System.IO.Path]::GetFileName($PdfiumPath)
     }
     $templateRoot = Join-Path $repositoryRoot 'Templates'

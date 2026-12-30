@@ -1,5 +1,6 @@
 # Native libraries are extracted from signed, hash-pinned package archives. No
 # .NET SDK/runtime is required by the resulting Rust desktop or server package.
+. (Join-Path $PSScriptRoot 'native-targets.ps1')
 function Get-ExportDocNativeRuntimeLibrary {
     param(
         [Parameter(Mandatory = $true)][string]$RepositoryRoot,
@@ -7,7 +8,7 @@ function Get-ExportDocNativeRuntimeLibrary {
         [Parameter(Mandatory = $true)][string]$RuntimeIdentifier,
         [Parameter(Mandatory = $true)][string]$LibraryName
     )
-    if ($PackageId -notmatch '\A[a-z0-9.]+\z' -or $RuntimeIdentifier -notmatch '\A(?:win|linux|osx)-(?:x64|arm64)\z' -or $LibraryName -notmatch '\A[a-zA-Z0-9._-]+\z') {
+    if ($PackageId -notmatch '\A[a-z0-9.]+\z' -or $RuntimeIdentifier -cnotin @(Get-ExportDocNativeTargets | ForEach-Object { $_.runtimeIdentifier }) -or $LibraryName -notmatch '\A[a-zA-Z0-9._-]+\z') {
         throw 'Invalid governed native resource identity.'
     }
     $manifest = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'eng/native-runtime-packages.json') -Raw | ConvertFrom-Json

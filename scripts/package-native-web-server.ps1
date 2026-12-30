@@ -11,6 +11,8 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/build-script-support.ps1')
 . (Join-Path $PSScriptRoot 'lib/native-package-resources.ps1')
+$nativeTarget = Resolve-ExportDocNativeTarget -RustTarget $RuntimeIdentifier
+$RuntimeIdentifier = $nativeTarget.RustTarget
 $interactiveLaunch = Test-ExportDocPauseEnabled -NoPauseRequested $NoPause
 trap {
     Write-ExportDocScriptFailure -ErrorRecord $_
@@ -79,14 +81,20 @@ foreach ($file in Get-ChildItem -LiteralPath $webRoot -Recurse -File) {
 }
 Add-ExportDocRustPackageResources -RepositoryRoot $repositoryRoot -Configuration $Configuration -RustTarget $RuntimeIdentifier -Copies $copyMap -WithoutOcr:$WithoutOcr -SkipBuild:$SkipBuild
 $clientRoot = Join-Path $runtimeRoot 'postgresql-client'
-$platform = if ($IsWindows) { 'windows' } elseif ($IsMacOS) { 'macos' } else { 'linux' }
+$platform = $nativeTarget.OS
 $clientVersion = (Get-Content -LiteralPath (Join-Path $repositoryRoot 'eng/native-runtime-packages.json') -Raw | ConvertFrom-Json).postgresqlClient.version
-$clientRoot = Join-Path $clientRoot "$clientVersion-$platform-$([Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture)"
+$clientArchitecture = [Enum]::Parse([Runtime.InteropServices.Architecture], $nativeTarget.Architecture, $true)
+$clientRoot = Join-Path $clientRoot "$clientVersion-$platform-$clientArchitecture"
 if (-not (Test-Path -LiteralPath (Join-Path $clientRoot 'postgresql-client.json'))) {
     Invoke-ExportDocExternal -FilePath pwsh -Arguments @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'provision-postgresql-client.ps1'), '-Platform', $platform, '-Destination', $clientRoot) -WorkingDirectory $repositoryRoot -TimeoutSeconds 1800 -DisplayName 'Prepare PostgreSQL 18 clients'
 }
 $clientMarker = Get-Content -LiteralPath (Join-Path $clientRoot 'postgresql-client.json') -Raw | ConvertFrom-Json
-if ($clientMarker.version -ne $clientVersion -or $clientMarker.platform -ne $platform) { throw 'PostgreSQL client cache does not match the declared platform/version.' }
+if ($clientMarker.version -ne $clientVersion -or $clientMarker.platform -ne $platform -or $clientMarker.architecture -ine $nativeTarget.Architecture) { throw 'PostgreSQL client cache does not match the declared platform/version/architecture.' }
+if ($platform -eq 'macos') {
+    foreach ($file in Get-ChildItem -LiteralPath $clientRoot -Recurse -File | Where-Object { $_.Name -in @('pg_dump', 'pg_restore', 'psql') -or $_.Extension -eq '.dylib' }) {
+        Assert-ExportDocMacArm64Binary -Path $file.FullName
+    }
+}
 foreach ($file in Get-ChildItem -LiteralPath $clientRoot -Recurse -File) { $copyMap[$file.FullName] = Join-Path 'Tools/PostgreSQL' ([IO.Path]::GetRelativePath($clientRoot, $file.FullName)) }
 Copy-ExportDocNativePackageFiles -Copies $copyMap -OutputRoot $outputFullPath
 $marker = [ordered]@{

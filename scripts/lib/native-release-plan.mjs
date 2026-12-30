@@ -1,13 +1,8 @@
 import { normalizeReleaseVersion } from "./release-version.mjs";
 import { normalizeProductEdition, productEditionCatalog } from "./product-editions.mjs";
+import { nativeTargets } from "./native-targets.mjs";
 
-const targets = [
-  { os: "windows", architecture: "x64", runner: "windows-latest", target: "x86_64-pc-windows-msvc", bundles: "nsis" },
-  { os: "windows", architecture: "arm64", runner: "windows-11-arm", target: "aarch64-pc-windows-msvc", bundles: "nsis" },
-  { os: "linux", architecture: "x64", runner: "ubuntu-24.04", target: "x86_64-unknown-linux-gnu", bundles: "deb,appimage" },
-  { os: "linux", architecture: "arm64", runner: "ubuntu-24.04-arm", target: "aarch64-unknown-linux-gnu", bundles: "deb,appimage" },
-  { os: "macos", architecture: "arm64", runner: "macos-15", target: "aarch64-apple-darwin", bundles: "app,dmg" },
-];
+const targets = nativeTargets.map(({ os, architecture, runner, rustTarget, bundles }) => ({ os, architecture, runner, target: rustTarget, bundles }));
 
 export function createReleasePlan({ product, os, architecture, version, repository, edition }) {
   if (!["desktop", "web", "container"].includes(product)) throw new Error("Unknown release product.");

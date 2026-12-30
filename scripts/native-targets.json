@@ -1,0 +1,10 @@
+{
+  "schemaVersion": 1,
+  "targets": [
+    { "os": "windows", "architecture": "x64", "runner": "windows-latest", "rustTarget": "x86_64-pc-windows-msvc", "rustTargetAliases": ["x86_64-pc-windows-gnu"], "bundles": "nsis", "runtimeIdentifier": "win-x64", "updaterKey": "windows-x86_64" },
+    { "os": "windows", "architecture": "arm64", "runner": "windows-11-arm", "rustTarget": "aarch64-pc-windows-msvc", "rustTargetAliases": [], "bundles": "nsis", "runtimeIdentifier": "win-arm64", "updaterKey": "windows-aarch64" },
+    { "os": "linux", "architecture": "x64", "runner": "ubuntu-24.04", "rustTarget": "x86_64-unknown-linux-gnu", "rustTargetAliases": [], "bundles": "deb,appimage", "runtimeIdentifier": "linux-x64", "updaterKey": "linux-x86_64" },
+    { "os": "linux", "architecture": "arm64", "runner": "ubuntu-24.04-arm", "rustTarget": "aarch64-unknown-linux-gnu", "rustTargetAliases": [], "bundles": "deb,appimage", "runtimeIdentifier": "linux-arm64", "updaterKey": "linux-aarch64" },
+    { "os": "macos", "architecture": "arm64", "runner": "macos-15", "rustTarget": "aarch64-apple-darwin", "rustTargetAliases": [], "bundles": "app,dmg", "runtimeIdentifier": "osx-arm64", "updaterKey": "darwin-aarch64" }
+  ]
+}

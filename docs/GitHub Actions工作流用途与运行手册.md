@@ -16,7 +16,7 @@
 | [Build Web server package](../.github/workflows/rust-native-web-server-release.yml) | 选择 linux/windows/macos/all，再选择 x64/arm64/all | React + Rust HTTP + PostgreSQL 18 客户端的服务包 |
 | [Build and publish Docker image](../.github/workflows/rust-native-container-release.yml) | x64（amd64）、arm64、all | 可下载镜像或 GHCR 版本索引 |
 
-Windows 桌面两架构使用各自 MSVC runner；Linux 两架构分别使用 Ubuntu 24.04 x64/ARM64 runner；macOS 使用 Apple Silicon runner。按用户确认继续停用 Intel macOS。Windows 网页服务只开放 x64，因为当前受管 PostgreSQL 客户端仅提供 Windows x64；macOS 网页服务仅 ARM64。选择不存在的组合在构建前报错；all 只包含已定义的目标。
+Windows 桌面两架构使用各自 MSVC runner；Linux 两架构分别使用 Ubuntu 24.04 x64/ARM64 runner；macOS 使用 Apple Silicon runner，仅构建 arm64，不提供 Intel／universal。Windows 网页服务只开放 x64，因为当前受管 PostgreSQL 客户端仅提供 Windows x64；macOS 网页服务仅 ARM64。本地构建、资源与更新入口和 Actions 发布计划共用 `scripts/native-targets.json`。选择不存在的组合在构建前报错；all 只包含已定义的目标。
 
 桌面和 Web 共用 [native-package-reusable.yml](../.github/workflows/native-package-reusable.yml)，它仅接受内部调用，不显示另一个手工打包入口。桌面入口默认 edition=All，只生成 Document、Sales 两版，也可单选；内部省略版本时默认 Document。Web/Docker 保持 Full 完整功能，行政人事及团队协作集中于多用户部署。Document 包含 OCR 和单证模板，Sales 不附这些资源；两版均保留 PDFium、字体及许可。桌面归档在平台后追加版本名，Full/Administration 桌面构建参数拒绝，旧发布资产不自动转换。
 

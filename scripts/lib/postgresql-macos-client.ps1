@@ -17,6 +17,7 @@ function Copy-PostgreSqlMacClient {
     $dependencies = [System.Collections.Generic.Dictionary[string,object]]::new([StringComparer]::Ordinal)
     while ($queue.Count) {
         $source = $queue.Dequeue()
+        Assert-ExportDocMacArm64Binary -Path $source
         $result = Invoke-ExportDocExternal -FilePath otool -Arguments @('-L', $source) -CaptureOutput -TimeoutSeconds 30
         $skip = if ($source.EndsWith('.dylib')) { 2 } else { 1 }
         $libraries = @($result.Output -split "`n" | Select-Object -Skip $skip | ForEach-Object { if ($_ -match '^\s+(.+?)\s+\(') { $Matches[1] } } | Where-Object { $_ -notlike '/usr/lib/*' -and $_ -notlike '/System/*' })

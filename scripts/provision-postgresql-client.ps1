@@ -7,6 +7,9 @@ param(
 $ErrorActionPreference = "Stop"
 $scriptRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
 . (Join-Path $scriptRoot "lib\build-script-support.ps1")
+if ($Platform -eq 'macos') {
+    [void](Assert-ExportDocNativePlatformArchitecture -Platform $Platform -Architecture ([Runtime.InteropServices.RuntimeInformation]::ProcessArchitecture.ToString().ToLowerInvariant()))
+}
 
 $clientManifest = (Get-Content -LiteralPath (Join-Path (Split-Path -Parent $scriptRoot) 'eng/native-runtime-packages.json') -Raw | ConvertFrom-Json).postgresqlClient
 $postgresVersion = $clientManifest.version

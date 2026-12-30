@@ -20,6 +20,8 @@
 | Linux ARM64 | aarch64-unknown-linux-gnu | WebKitGTK 4.1 | 需对应 runner／设备验收 |
 | macOS ARM64 | aarch64-apple-darwin | 系统 WKWebView | 需 AppKit、Retina、输入法、文件对话框与 .app 验收 |
 
+2026-12-30：macOS 本地默认目标固定为 `aarch64-apple-darwin`，资源 RID 为 `osx-arm64`；构建、资源与更新入口共用 `scripts/native-targets.json`，拒绝 Intel／universal。Windows 上的参数和发布合同专项不作为 macOS 实机构建或功能验收证据。
+
 窗口、路径、文件对话框、系统打开、安装器和更新进入 Tauri 平台模块；业务和 SQL 不进入界面。WebView profile 必须在受管 DataRoot 中。桌面直接连接进程内 Rust API，随机回环端口由操作系统绑定，令牌通过主窗口 IPC 读取。
 
 `scripts/verify-native-desktop.mjs` 检查真实 Cargo 运行依赖图：包含 Tauri 和 SQLite，排除 Slint／egui、PostgreSQL 服务端适配器；Domain 保持纯业务。桌面与服务端分别构建，避免 workspace feature 合并被误认为桌面交付图。

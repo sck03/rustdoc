@@ -4,12 +4,13 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { normalizeProductEdition, productEditionCatalog as editionCatalog } from "./lib/product-editions.mjs";
 import { syncVersion } from "./sync-version.mjs";
+import { resolveNativeBuildArguments } from "./lib/native-targets.mjs";
 
 const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const tauriRoot = path.join(repositoryRoot, "apps", "export-doc-tauri");
 const generatedRoot = path.join(repositoryRoot, "artifacts", "tauri-updater-config");
 const tauriCliPath = path.join(tauriRoot, "node_modules", "@tauri-apps", "cli", "tauri.js");
-const buildArguments = process.argv.slice(2);
+const buildArguments = resolveNativeBuildArguments(process.argv.slice(2));
 const productEdition = normalizeProductEdition(process.env.EXPORTDOCMANAGER_PRODUCT_EDITION);
 const editionMetadata = editionCatalog.editions?.[productEdition];
 if (!editionMetadata) {

@@ -40,7 +40,7 @@ try {
         if ($LASTEXITCODE -eq 0 -or $message -notmatch 'SkipBuild requires existing binaries') { throw "Missing-binary preflight failed: $script`n$message" }
         if (Test-Path -LiteralPath $output) { throw 'Preflight must not create a partial package' }
     }
-    $release = Join-Path $env:CARGO_TARGET_DIR 'release'
+    $release = Get-ExportDocCargoArtifactDirectory -RepositoryRoot $repo -Configuration Release -RustTarget (Resolve-ExportDocNativeTarget).RustTarget
     New-Item -ItemType Directory -Path $release -Force | Out-Null
     foreach ($name in @('export-doc-tauri', 'export-doc-server')) { [IO.File]::WriteAllText((Join-Path $release "$name$suffix"), 'fixture') }
     $editionRoot = Join-Path $release 'editions/Document'

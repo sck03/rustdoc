@@ -24,6 +24,10 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+. (Join-Path $PSScriptRoot "lib/native-targets.ps1")
+$nativeTarget = Assert-ExportDocNativePlatformArchitecture -Platform $Platform.ToLowerInvariant() -Architecture $Architecture
+$Platform = $nativeTarget.os
+$Architecture = $nativeTarget.architecture
 . (Join-Path $PSScriptRoot "lib/product-editions.ps1")
 $Edition = Resolve-ExportDocProductEdition -Edition $Edition
 if ([string]::IsNullOrWhiteSpace($env:GH_TOKEN)) {
@@ -70,9 +74,7 @@ $isPrerelease = $normalizedVersion.Contains("-")
 $releaseTag = "$($metadata.releaseTagPrefix)-v$normalizedVersion"
 $channelTag = if ($isPrerelease) { [string]$metadata.prereleaseChannelTag } else { [string]$metadata.stableChannelTag }
 $channelManifestName = if ($isPrerelease) { [string]$metadata.prereleaseManifestAsset } else { [string]$metadata.stableManifestAsset }
-$targetOs = if ($Platform -eq "macos") { "darwin" } else { $Platform }
-$targetArch = if ($Architecture -eq "arm64") { "aarch64" } else { "x86_64" }
-$target = "$targetOs-$targetArch"
+$target = $nativeTarget.updaterKey
 
 $signaturePattern = switch ($Platform) {
     "windows" { "*-setup.exe.sig" }
@@ -227,6 +229,12 @@ if ($null -eq $channelManifest) {
 }
 if ($channelManifest.platforms -isnot [System.Collections.IDictionary]) {
     $channelManifest.platforms = [ordered]@{}
+}
+$supportedTargets = @(Get-ExportDocNativeTargets | ForEach-Object { $_.updaterKey })
+foreach ($platformTarget in @($channelManifest.platforms.Keys)) {
+    if ($platformTarget -like 'darwin-*' -and $platformTarget -cnotin $supportedTargets) {
+        $channelManifest.platforms.Remove($platformTarget)
+    }
 }
 $channelManifest.version = $normalizedVersion
 $channelManifest.notes = (($releaseNotes -join [Environment]::NewLine).Trim())

@@ -11,9 +11,11 @@ $script:alias = Join-Path $fixture 'opt/client'
 $output = Join-Path $fixture 'payload'
 $script:changes = [Collections.Generic.List[object]]::new()
 $script:conflict = $false
+$script:binaryArchitecture = 'arm64'
 function Invoke-ExportDocExternal {
     param($FilePath, $Arguments, [switch]$CaptureOutput, $TimeoutSeconds)
     if ($FilePath -eq 'brew') { if ($Arguments[1] -ne 'exportdoc/postgresql-client/postgresql@18') { throw 'The declared formula must select the client prefix.' }; return [pscustomobject]@{ Output = $script:alias } }
+    if ($FilePath -eq 'lipo') { return [pscustomobject]@{ Output = $script:binaryArchitecture } }
     if ($FilePath -eq 'node') {
         return & $script:invokeActualExternal -FilePath $FilePath -Arguments $Arguments -CaptureOutput -TimeoutSeconds 30
     }
@@ -38,6 +40,14 @@ try {
     Copy-PostgreSqlMacClient -PayloadRoot $output -Formula 'exportdoc/postgresql-client/postgresql@18'
     if (@(Get-ChildItem -LiteralPath "$output/lib" -File).Count -ne 1 -or $script:changes.Count -ne 3) { throw 'Aliases must copy one library and relocate all three original references.' }
     if (-not (Test-Path -LiteralPath "$output/licenses/client-COPYRIGHT")) { throw 'License must be read from the canonical formula directory.' }
+    foreach ($architecture in @('x86_64', 'x86_64 arm64')) {
+        $script:binaryArchitecture = $architecture
+        $changesBefore = $script:changes.Count
+        $rejected = $false
+        try { Copy-PostgreSqlMacClient -PayloadRoot $output -Formula 'exportdoc/postgresql-client/postgresql@18' } catch { $rejected = $_.Exception.Message -like 'macOS package input must contain ARM64 only:*' }
+        if (-not $rejected -or $script:changes.Count -ne $changesBefore) { throw 'Intel/universal client binaries must fail before relocation or signing.' }
+    }
+    $script:binaryArchitecture = 'arm64'
     $script:conflict = $true
     $rejected = $false
     try { Copy-PostgreSqlMacClient -PayloadRoot $output -Formula 'exportdoc/postgresql-client/postgresql@18' } catch { $rejected = $_.Exception.Message -like 'Conflicting bundled dylib name:*' }

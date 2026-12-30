@@ -1,6 +1,7 @@
 . (Join-Path $PSScriptRoot "platform-path-safety.ps1")
 . (Join-Path $PSScriptRoot "product-editions.ps1")
 . (Join-Path $PSScriptRoot "rust-build-paths.ps1")
+. (Join-Path $PSScriptRoot "native-targets.ps1")
 
 function Initialize-ExportDocProductVersion {
     param([Parameter(Mandatory = $true)][string]$RepositoryRoot, [string]$Version)
