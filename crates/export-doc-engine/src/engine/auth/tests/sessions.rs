@@ -1,6 +1,67 @@
 use super::*;
 
 #[test]
+fn authenticated_queries_use_committed_snapshots_while_a_writer_holds_the_connection() {
+    use crate::engine::test_support::{ScratchDirectory, administrator};
+    use crate::generated_api::{LIST_CUSTOMERS_PAGE, LIST_INVOICES};
+    let directory = ScratchDirectory::new();
+    let service = directory.service();
+    let login = service
+        .sessions
+        .login(&service.store, &service.clock, "admin", "")
+        .unwrap();
+    let token = login["accessToken"].as_str().unwrap();
+    let id = login["user"]["id"].as_i64().unwrap();
+    let mutate = |tx: &store::Connection| {
+        let mut user = store::get(tx, "users", id)?;
+        user["isActive"] = json!(false);
+        user["expectedVersion"] = user["versionNumber"].clone();
+        store::save(
+            tx,
+            "users",
+            id,
+            user,
+            Some("admin".into()),
+            &administrator(),
+            "edit",
+        )
+    };
+    let rollback: Result<()> = service.store.transaction(|tx| {
+        mutate(tx)?;
+        assert_eq!(service.sessions.actor(&service.store, token)?.id, id);
+        assert_eq!(
+            service.sessions.account_actor(&service.store, token)?.id,
+            id
+        );
+        for operation in [LIST_CUSTOMERS_PAGE, LIST_INVOICES] {
+            service.dispatch(operation, &[], &[("pageSize", "1".into())], None, token)?;
+        }
+        Err(invalid("rollback snapshot fixture"))
+    });
+    assert!(rollback.is_err());
+    assert_eq!(
+        service.sessions.actor(&service.store, token).unwrap().id,
+        id
+    );
+    service
+        .store
+        .transaction(|tx| mutate(tx).map(|_| ()))
+        .unwrap();
+    assert_eq!(
+        service
+            .sessions
+            .actor(&service.store, token)
+            .unwrap_err()
+            .status,
+        Some(401)
+    );
+    assert_eq!(
+        service.sessions.identity(token).unwrap_err().status,
+        Some(401)
+    );
+}
+
+#[test]
 fn expired_sessions_never_resolve_and_do_not_disturb_other_logins() {
     let sessions = Sessions::default();
     let now = Timestamp::now();

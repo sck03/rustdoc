@@ -13,8 +13,10 @@ import { measureHsAnnualImports } from './lib/hs-annual-workload.mjs';
 
 const repo = path.resolve(import.meta.dirname, '..');
 const app = path.resolve(process.argv[2] ?? 'artifacts/review-desktop/ExportDocManager.Tauri.Full');
+const configuration = process.env.EXPORTDOC_WORKLOAD_CONFIGURATION ?? 'Release';
+assert(['Debug', 'Release'].includes(configuration), 'Unknown measured build configuration');
 const binary = process.env.EXPORTDOC_OFFICE_REVIEW_BINARY ? officeReviewExecutable(repo)
-  : cargoExampleExecutable(repo, 'office_review', process.env, process.platform, 'release');
+  : cargoExampleExecutable(repo, 'office_review', process.env, process.platform, configuration.toLowerCase());
 const output = path.join(repo, 'artifacts/native-workload-measurement', String(Date.now()));
 const data = path.join(output, 'Data'); fs.mkdirSync(data, { recursive: true });
 const require = createRequire(path.join(repo, 'apps/export-doc-web/package.json'));
@@ -63,7 +65,7 @@ try {
   async function measure(name, run) {
     const measured = await measureProcessTree(server.pid, run);
     measurements.push({ name, ...measured });
-    fs.writeFileSync(path.join(output, 'result.json'), JSON.stringify({ platform: process.platform, configuration: 'Release',
+    fs.writeFileSync(path.join(output, 'result.json'), JSON.stringify({ platform: process.platform, configuration,
       target: process.env.CARGO_BUILD_TARGET || 'host', binary, app, auditRows, measurements }, null, 2));
     console.log(`${name}: ${measured.elapsedMs.toFixed(1)} ms; sampled RSS ${(measured.peakRss / 1048576).toFixed(1)} MiB`);
   }

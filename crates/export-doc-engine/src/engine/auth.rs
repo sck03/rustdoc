@@ -51,7 +51,7 @@ fn has_users(connection: &store::Connection) -> Result<bool> {
 }
 
 fn seed_admin(store: &Store, password: &str) -> Result<()> {
-    if has_users(&store.connection()?)? {
+    if store.read(has_users)? {
         return Ok(());
     }
     let admin = Actor {
@@ -89,7 +89,7 @@ pub fn bootstrap(
     expected: &str,
     submitted: &str,
 ) -> Result<()> {
-    if store.provider()? == "SQLite" || has_users(&store.connection()?)? {
+    if store.provider()? == "SQLite" || store.read(has_users)? {
         return Ok(());
     }
     if expected.len() < 32 || expected.as_bytes().ct_eq(submitted.as_bytes()).unwrap_u8() != 1 {
@@ -129,15 +129,16 @@ impl Sessions {
             return Err(invalid("账号或密码长度无效。"));
         }
         let reservation = self.attempts.reserve(&key, crate::operation::source())?;
-        let record = store.connection()?.find_identity("users", &key)?;
-        let credentials = if let Some(record) = &record {
-            store
-                .connection()?
-                .credential(record["id"].as_i64().unwrap_or(0))?
-                .map(|c| (c.salt, c.hash, c.iterations))
-        } else {
-            None
-        };
+        let (record, credentials) = store.read(|tx| {
+            let record = tx.find_identity("users", &key)?;
+            let credentials = match &record {
+                Some(record) => tx
+                    .credential(record["id"].as_i64().unwrap_or(0))?
+                    .map(|c| (c.salt, c.hash, c.iterations)),
+                None => None,
+            };
+            Ok((record, credentials))
+        })?;
         let (salt, expected, rounds) =
             credentials.unwrap_or((vec![0; 32], vec![0; 32], ITERATIONS));
         if !passwords::matches_password(password, &salt, &expected, rounds)?
@@ -196,16 +197,31 @@ impl Sessions {
         Ok(token)
     }
     pub fn actor(&self, store: &Store, token: &str) -> Result<Actor> {
-        let session = self.validated_session(store, token)?;
-        store.read(|tx| super::units::resolve(tx, session.user_id, store.edition, &session.context))
+        let session = self.identity(token)?;
+        store.read(|tx| {
+            self.validate_session_in(tx, token, &session)?;
+            super::units::resolve(tx, session.user_id, store.edition, &session.context)
+        })
     }
     pub fn account_actor(&self, store: &Store, token: &str) -> Result<Actor> {
-        let session = self.validated_session(store, token)?;
-        current_actor(store, session.user_id)
+        let session = self.identity(token)?;
+        store.read(|tx| {
+            self.validate_session_in(tx, token, &session)?;
+            current_actor_in(tx, session.user_id, store.edition)
+        })
     }
     fn validated_session(&self, store: &Store, token: &str) -> Result<Session> {
         let session = self.identity(token)?;
-        let Some(user) = store.connection()?.get("users", session.user_id)? else {
+        store.read(|tx| self.validate_session_in(tx, token, &session))?;
+        Ok(session)
+    }
+    fn validate_session_in(
+        &self,
+        connection: &store::Connection,
+        token: &str,
+        session: &Session,
+    ) -> Result<()> {
+        let Some(user) = connection.get("users", session.user_id)? else {
             self.logout(token)?;
             return Err(error(401, "账号已删除，请重新登录。"));
         };
@@ -213,11 +229,11 @@ impl Sessions {
             self.logout(token)?;
             return Err(error(401, "账号已停用。"));
         }
-        if session_version(store, &user)? != session.version {
+        if session_version_in(connection, &user)? != session.version {
             self.logout(token)?;
             return Err(error(401, "账号或权限已更新，请重新登录。"));
         }
-        Ok(session)
+        Ok(())
     }
     fn identity(&self, token: &str) -> Result<Session> {
         let mut values = self
@@ -260,13 +276,13 @@ impl Sessions {
         clock: &crate::clock::BusinessClock,
         context: &str,
     ) -> Result<Value> {
-        let original = self.validated_session(store, token)?;
-        let actor =
-            store.read(|tx| super::units::resolve(tx, original.user_id, store.edition, context))?;
-        let record = store.get("users", actor.id)?;
-        if session_version(store, &record)? != original.version {
-            return Err(error(401, "账号或权限已变化，请重新登录。"));
-        }
+        let original = self.identity(token)?;
+        let (actor, record) = store.read(|tx| {
+            self.validate_session_in(tx, token, &original)?;
+            let actor = super::units::resolve(tx, original.user_id, store.edition, context)?;
+            let record = store::get(tx, "users", actor.id)?;
+            Ok((actor, record))
+        })?;
         let replacement = nonce().map_err(unavailable)? + &nonce().map_err(unavailable)?;
         let expires = Timestamp::now() + SignedDuration::from_hours(12);
         let user = user_dto_for(store, &record, clock, &actor)?;
@@ -296,9 +312,6 @@ impl Sessions {
 #[path = "auth/tests/sessions.rs"]
 mod tests;
 
-fn session_version(store: &Store, user: &Value) -> Result<(i64, i64)> {
-    session_version_in(&store.connection()?, user)
-}
 fn session_version_in(
     connection: &crate::engine::store::Connection,
     user: &Value,
@@ -310,7 +323,7 @@ fn session_version_in(
 }
 
 fn actor_from(store: &Store, user: &Value) -> Result<Actor> {
-    actor_from_connection(&store.connection()?, user, store.edition)
+    store.read(|tx| actor_from_connection(tx, user, store.edition))
 }
 
 fn actor_from_connection(
@@ -348,7 +361,7 @@ fn actor_from_connection(
 }
 
 pub fn current_actor(store: &Store, id: i64) -> Result<Actor> {
-    current_actor_in(&store.connection()?, id, store.edition)
+    store.read(|tx| current_actor_in(tx, id, store.edition))
 }
 
 pub(super) fn refresh_actor_in(
