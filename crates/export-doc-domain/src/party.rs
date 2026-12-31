@@ -1,7 +1,6 @@
 //! Directory import fields and normalization are shared with interactive editors.
-use crate::crm;
+use crate::{crm, import_columns};
 use serde_json::{Value, json};
-use std::collections::BTreeMap;
 
 pub const SUPPLIER_STATUSES: &[&str] = &["合作中", "考察中", "暂停", "停用"];
 pub fn initial_status(supplier: bool) -> &'static str {
@@ -48,16 +47,16 @@ pub fn header(value: &str) -> Option<&'static str> {
         _ => return None,
     })
 }
-pub fn map_rows(table: &[Vec<String>], supplier: bool) -> Result<Vec<Value>, String> {
+pub fn map_rows(
+    table: &[Vec<String>],
+    supplier: bool,
+    first_row: usize,
+    first_column: usize,
+) -> Result<Vec<Value>, String> {
     if table.len() < 2 {
         return Err("导入文件至少需要表头和一行数据。".into());
     }
-    let mut columns = BTreeMap::new();
-    for (index, value) in table[0].iter().enumerate() {
-        if let Some(key) = header(value) {
-            columns.entry(key).or_insert(index);
-        }
-    }
+    let columns = import_columns::identify(&table[0], header);
     if !columns.contains_key("name") {
         return Err("导入文件缺少名称列。".into());
     }
@@ -67,11 +66,21 @@ pub fn map_rows(table: &[Vec<String>], supplier: bool) -> Result<Vec<Value>, Str
         .skip(1)
         .filter(|(_, row)| row.iter().any(|value| !value.trim().is_empty()))
         .map(|(index, row)| {
-            let mut value = json!({"rowNumber":index+1});
-            for (key, column) in &columns {
-                value[*key] = json!(row.get(*column).map(String::as_str).unwrap_or(""));
+            let mut value = json!({"rowNumber":index+first_row});
+            let mut conflicts = Vec::new();
+            for (key, candidates) in &columns {
+                match import_columns::value(row, candidates, first_column) {
+                    Ok(cell) => value[*key] = json!(cell),
+                    Err(message) => {
+                        conflicts.push(format!("{}：{message}", table[0][candidates[0]]))
+                    }
+                }
             }
-            normalize(&value, supplier)
+            let mut result = normalize(&value, supplier);
+            if !conflicts.is_empty() {
+                result["error"] = json!(conflicts.join(" "));
+            }
+            result
         })
         .collect())
 }

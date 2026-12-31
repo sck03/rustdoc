@@ -147,10 +147,13 @@ impl Store {
         let lock = sqlite_layout::prepare(paths)?;
         let database_path = paths.sqlite_database_path();
         super::team_backup::disaster::apply_pending(paths)?;
-        let connection = export_doc_storage::Connection::sqlite(&database_path)?;
+        let connection = Pool::sqlite(&database_path, 2)?;
         let files = super::file_store::FileStore::open(
             paths,
-            !connection.file_objects("", 1, false)?.is_empty(),
+            !connection
+                .acquire(|| false)?
+                .file_objects("", 1, false)?
+                .is_empty(),
         )?;
         Ok(Self {
             files,
@@ -158,7 +161,7 @@ impl Store {
             edition: Default::default(),
             data_root: paths.data_root.clone(),
             cache_root: paths.cache_root.clone(),
-            connection: Pool::single(connection),
+            connection,
             writes: OperationLock::default(),
             write_waits: Default::default(),
             transactions: Default::default(),
@@ -169,13 +172,19 @@ impl Store {
     }
 
     pub fn connection(&self) -> Result<Connection<'_>> {
+        self.connection_for(false)
+    }
+    fn connection_for(&self, read: bool) -> Result<Connection<'_>> {
         crate::operation::check()?;
         if self.writes.is_poisoned() {
             return Err(unavailable("数据库写入协调状态异常。"));
         }
-        let connection = self
-            .connection
-            .acquire(|| crate::operation::check().is_err());
+        let canceled = || crate::operation::check().is_err();
+        let connection = if read {
+            self.connection.acquire_read(canceled)
+        } else {
+            self.connection.acquire(canceled)
+        };
         crate::operation::check()?;
         let mut connection = Connection::new(connection?, &self.clock);
         connection.files = Some(&self.files);
@@ -200,6 +209,7 @@ impl Store {
         observation.finish(true);
         Ok(guard)
     }
+    /// Excludes application writers; read snapshots and their file access guards stay active.
     pub(crate) fn with_writes_paused<T>(&self, action: impl FnOnce() -> Result<T>) -> Result<T> {
         let _guard = self.write_guard()?;
         action()
@@ -289,7 +299,7 @@ impl Store {
         })
     }
     pub fn read<T>(&self, operation: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
-        let connection = self.connection()?;
+        let connection = self.connection_for(true)?;
         connection.begin_read()?;
         match operation(&connection) {
             Ok(value) => {
@@ -353,22 +363,22 @@ impl Store {
             .ok_or_else(|| unavailable("当前不是 PostgreSQL 数据库。"))
     }
     pub fn get(&self, kind: &str, id: i64) -> Result<Value> {
-        get(&self.connection()?, kind, id)
+        self.read(|tx| get(tx, kind, id))
     }
     pub fn all(&self, kind: &str) -> Result<Vec<Value>> {
-        all(&self.connection()?, kind)
+        self.read(|tx| all(tx, kind))
     }
     pub fn catalog(&self, kind: &str) -> Result<Vec<Value>> {
         self.read(|tx| matching(tx, kind, &[], &[]))
     }
     pub fn settings(&self, name: &str) -> Result<Option<Value>> {
-        Ok(self.connection()?.settings(name)?)
+        self.read(|tx| Ok(tx.settings(name)?))
     }
     pub fn close(&self) -> Result<()> {
         Ok(self.connection()?.checkpoint()?)
     }
     pub fn provider(&self) -> Result<&'static str> {
-        Ok(self.connection()?.provider())
+        Ok(self.connection_for(true)?.provider())
     }
 }
 

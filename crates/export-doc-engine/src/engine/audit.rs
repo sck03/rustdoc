@@ -352,7 +352,7 @@ pub fn handle(
         return Err(invalid("删除筛选结果前请至少设置一个筛选条件。"));
     };
     // Keep one atomic, cancellable command within a short write-coordinator hold.
-    let hard_limit = 2_000;
+    let hard_limit = export_doc_contracts::audit_maintenance::MAX_BATCH as u64;
     let limit = body["maxCount"]
         .as_u64()
         .filter(|value| *value > 0)

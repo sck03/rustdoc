@@ -16,13 +16,14 @@ fn tariff_preview_is_single_use_detects_stale_changes_and_roundtrips_knowledge()
     use serde_json::{Value, json};
     let fixture = native_fixture::Fixture::new();
     let client = fixture.client();
+    let year = client.business_year();
     let csv = "HS编码,商品名称,法定第一单位,退税率,申报要素\n6109100000,棉制针织T恤衫,011,13%,100%棉 针织\n6109900000,化纤针织T恤衫,011,13%,100%涤纶 针织\n";
     let preview = || {
         client
             .upload(
                 PREVIEW_HS_CODES_IMPORT_UPLOAD,
                 &[],
-                json!({"mode":"Incremental","sourceName":"回归税则","effectiveYear":2026}),
+                json!({"mode":"Incremental","sourceName":"回归税则","effectiveYear":year}),
                 "税则.csv",
                 csv.as_bytes(),
             )
@@ -54,7 +55,7 @@ fn tariff_preview_is_single_use_detects_stale_changes_and_roundtrips_knowledge()
         .upload(
             PREVIEW_HS_CODES_IMPORT_UPLOAD,
             &[],
-            json!({"mode":"Incremental","sourceName":"回归税则","effectiveYear":2026}),
+            json!({"mode":"Incremental","sourceName":"回归税则","effectiveYear":year}),
             "局部税则.csv",
             partial.as_bytes(),
         )
@@ -69,7 +70,7 @@ fn tariff_preview_is_single_use_detects_stale_changes_and_roundtrips_knowledge()
         .upload(
             PREVIEW_HS_CODES_IMPORT_UPLOAD,
             &[],
-            json!({"mode":"CompleteSnapshot","sourceName":"回归税则","effectiveYear":2026}),
+            json!({"mode":"CompleteSnapshot","sourceName":"回归税则","effectiveYear":year}),
             "完整税则.csv",
             partial.as_bytes(),
         )

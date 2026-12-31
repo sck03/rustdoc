@@ -7,12 +7,18 @@ fn stored_invoice_query_matches_the_domain_search_rules() {
     let fixture = native_fixture::Fixture::new();
     let mut sources = vec![];
     for (number, style, name) in [
-        ("Q-12", "ABC123", "E\u{301}cole 中文"),
+        ("Q-12", "ABC123", "E\u{301}cole 中文 USB3.0"),
         ("Q-OTHER", "XYZ999", "OTHER"),
     ] {
         let mut invoice = InvoiceDraft::demo("2026-10-23", number).build().unwrap();
         invoice.shipment_date = "2026-10-24".into();
         invoice.contract_no = "CT-77".into();
+        invoice.customer_name_en = if number == "Q-12" {
+            "3M SUPPLY"
+        } else {
+            "OTHER CUSTOMER"
+        }
+        .into();
         invoice.items.truncate(1);
         invoice.items[0].style_no = style.into();
         invoice.items[0].style_name = name.into();
@@ -25,6 +31,12 @@ fn stored_invoice_query_matches_the_domain_search_rules() {
         json!({"keyword":"abc12"}),
         json!({"keyword":"école"}),
         json!({"keyword":"Q-1 中文"}),
+        json!({"keyword":"3m supply"}),
+        json!({"keyword":"usb3.0"}),
+        json!({"keyword":"sb3.0"}),
+        json!({"keyword":"3"}),
+        json!({"keyword":"123"}),
+        json!({"keyword":"77"}),
         json!({"styleName":"éCOLE","startDate":"2026-10-01","endDateExclusive":"2026-11-01"}),
         json!({"contractNo":"absent"}),
         json!({"contractNo":"Q-12","keyword":"Q-12"}),
@@ -60,6 +72,12 @@ fn stored_invoice_query_matches_the_domain_search_rules() {
             .collect::<Vec<_>>();
         actual.sort();
         assert_eq!(actual, expected, "filter={filter}");
+        assert_eq!(response["totalCount"], expected.len(), "filter={filter}");
+        match filter["keyword"].as_str() {
+            Some("3m supply" | "usb3.0" | "sb3.0" | "3") => assert_eq!(actual, vec![sources[0].id]),
+            Some("123" | "77") => assert!(actual.is_empty(), "number fields keep prefix matching"),
+            _ => {}
+        }
         if filter["contractNo"] == "Q-12" {
             assert!(
                 actual.is_empty(),

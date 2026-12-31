@@ -134,12 +134,13 @@ await withOfficeUi('frontend-filter-typography-ui', async ({ repo, output, url, 
   const { root } = await session.send('DOM.getDocument');
   const { nodeId } = await session.send('DOM.querySelector', { nodeId: root.nodeId, selector: '.workspace-header h1' });
   const { fonts } = await session.send('CSS.getPlatformFontsForNode', { nodeId });
-  assert(fonts.some(font => font.isCustomFont && font.familyName.includes('Noto Sans CJK SC') && font.glyphCount > 0), 'The title renders real bundled glyphs');
+  assert(fonts.some(font => font.isCustomFont && /Noto Sans CJK SC|ExportDoc UI Sans/u.test(font.familyName) && font.glyphCount > 0), 'The title renders real bundled glyphs');
   await page.evaluate(() => document.fonts.load('400 14px "Noto Serif CJK SC"', '中文报表'));
   const manifest = JSON.parse(fs.readFileSync(path.join(repo, 'Resources/Fonts/OpenSource/font-manifest.json'), 'utf8'));
   const assets = fs.readdirSync(path.join(repo, 'apps/export-doc-web/dist/assets')).filter(name => name.endsWith('.woff2'));
-  assert.equal(assets.length, manifest.fonts.length, 'The UI contains every approved web font face');
-  const expectedHashes = new Set(manifest.fonts.map(font => font.web.sha256.toLowerCase()));
+  const representations = manifest.fonts.flatMap(font => [font.web, ...font.uiSubset ? [font.uiSubset] : []]);
+  assert.equal(assets.length, representations.length, 'The UI contains every approved subset and complete web font face');
+  const expectedHashes = new Set(representations.map(font => font.sha256.toLowerCase()));
   for (const asset of assets) {
     const sha = createHash('sha256').update(fs.readFileSync(path.join(repo, 'apps/export-doc-web/dist/assets', asset))).digest('hex');
     assert(expectedHashes.delete(sha), `Unique approved web font: ${asset}`);

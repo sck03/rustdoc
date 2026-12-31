@@ -35,11 +35,38 @@ const catalog = m.normalizeCatalog({
 const errors = m.validateCatalog(catalog);
 assert(errors.some((item) => item.includes("COO国家/地区代码存在重复值")), "country duplicate validation");
 assert(errors.some((item) => item.includes("ACD海关币制码存在重复值")), "ACD currency duplicate validation");
+assert(errors.some((item) => item.includes("ACD海关币制码须为空或 3 位数字")), "wrong currency column rejected");
+assert(m.validateCatalog(m.normalizeCatalog({currencies:[{code:"044",acdCode:"",alphaCode:"BSD",aliases:[]}],acdTradeModes:[{code:"0110",name:"一般贸易",description:"",aliases:[]}]})).length===0,"leading zeroes and optional ACD codes preserved");
+assert(m.validateCatalog(m.normalizeCatalog({acdTradeModes:[{code:"110",name:"一般贸易",description:"",aliases:[]}]})).some(item=>item.includes("4 位数字")),"lost trade mode leading zero rejected");
+const automatic = m.buildExcelImportRequest("currencies",{name:"currencies.xlsx"},"","1","2",{});
+assert(!Object.hasOwn(automatic,"acdCodeColumn"),"absent mapping stays automatic");
+const explicit = m.buildExcelImportRequest("currencies",{name:"currencies.xlsx"},"","1","2",{code:"3",alphaCode:"4",acdCode:""});
+assert(explicit.codeColumn===3 && explicit.alphaCodeColumn===4 && explicit.acdCodeColumn===0,"explicit unmapped optional column remains zero");
+const zero = m.buildExcelImportRequest("currencies",{name:"currencies.xlsx"},"","1","2",{acdCode:"0",aliases:""});
+assert(zero.acdCodeColumn===0 && zero.aliasesColumn===0,"zero and blank explicitly skip automatic column detection");
+assert(m.readPositiveInteger("2x",1)===1,"row number requires full integer");
 
 const countriesPage = m.catalogPages.find((page) => page.key === "countries");
 const deduplicated = m.deduplicatePageRows(catalog.countries, countriesPage);
 assert(deduplicated.length === 1, "duplicate rows merged");
 assert(deduplicated[0].chineseName === "中国", "existing non-empty field preserved");
 assert(JSON.stringify(deduplicated[0].aliases) === JSON.stringify(["PRC", "China"]), "aliases merged");
+
+const currencyPage = m.catalogPages.find((page) => page.key === "currencies");
+const existingCurrencies = [{code:"036",acdCode:"601",alphaCode:"AUD",aliases:["澳元"]}];
+const importedCurrencies = [
+  {code:"036",acdCode:"",alphaCode:"AUD",aliases:[]},
+  {code:"044",acdCode:"",alphaCode:"BSD",aliases:[]},
+];
+const appended = m.mergeCatalogImportRows(existingCurrencies, importedCurrencies, currencyPage, "append");
+assert(appended.rows.length===2 && appended.mergedCount===1,"append merges existing codes and adds new codes");
+assert(appended.rows[0].acdCode==="601" && appended.rows[1].acdCode==="","append preserves confirmed ACD code and leaves new currency unmapped");
+assert(JSON.stringify(appended.rows[0].aliases)==='["澳元"]',"append preserves existing aliases");
+const replaced = m.mergeCatalogImportRows(existingCurrencies, importedCurrencies, currencyPage, "replace");
+assert(replaced.rows.length===2 && replaced.mergedCount===0,"replace uses only imported rows");
+assert(replaced.rows.every(row=>row.acdCode===""),"replace keeps omitted ACD fields blank instead of restoring built-in or alpha codes");
+assert(m.validateCatalog(m.normalizeCatalog({currencies:appended.rows})).length===0,"appended two-column currencies are valid");
+assert(m.validateCatalog(m.normalizeCatalog({currencies:replaced.rows})).length===0,"replaced two-column currencies are valid");
+assert(existingCurrencies[0].acdCode==="601" && importedCurrencies[0].acdCode==="","import application does not change source drafts");
 
 process.stdout.write("reference catalog model tests passed\n");

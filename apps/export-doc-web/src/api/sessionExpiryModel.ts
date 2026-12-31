@@ -1,5 +1,5 @@
 export const maximumBrowserTimeoutMs = 2_147_000_000;
-export const sessionExpiryWarningLeadMs = 5 * 60 * 1000;
+const sessionExpiryWarningLeadMs = 5 * 60 * 1000;
 
 export function calculateSessionExpiryDelay(expiresAt: string, now = Date.now()) {
   const expiresAtMs = new Date(expiresAt).getTime();

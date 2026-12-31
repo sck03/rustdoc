@@ -103,7 +103,7 @@ fn http_uses_generated_routes_and_denies_unauthenticated_or_local_operations() {
         assert_ne!(metrics_request_id,login_request_id);assert_ne!(metrics_request_id,"caller-controlled-id");
         let metrics:Value=serde_json::from_slice(&to_bytes(response.into_body(),65536).await.unwrap()).unwrap();
         serde_json::from_value::<ApiRuntimeMetricsResponse>(metrics.clone()).unwrap();
-        assert_eq!(metrics["storage"]["capacity"],1);
+        assert_eq!(metrics["storage"]["capacity"],3);
         assert!(metrics["http"]["requests"]["completed"].as_u64().unwrap()>=3);
         assert!(metrics["storage"]["operations"]["completed"].as_u64().unwrap()>0);
         service.dispatch(CREATE_USER_ACCOUNT,&[],&[],Some(contracts::overlay(contracts::object(CREATE_USER_ACCOUNT.id,true),

@@ -18,6 +18,10 @@ for (const required of ['scripts/provision-report-fonts.mjs', 'scripts/product-e
   assert(dockerfile.indexOf(`COPY ${required}`) >= 0 && dockerfile.indexOf(`COPY ${required}`) < buildIndex, `${required}: available before the Docker frontend build`);
   assert(ignore.split(/\r?\n/u).includes(`!${required}`), `${required}: included in the build context`);
 }
+for (const name of ['ui-font-ranges.json', 'ExportDocUISans-Regular.woff2', 'ExportDocUISans-Medium.woff2', 'ExportDocUISans-Bold.woff2']) {
+  assert(ignore.split(/\r?\n/u).includes(`!Resources/Fonts/OpenSource/${name}`), `${name}: reviewed subset input is in the Docker context`);
+}
+assert(dockerfile.indexOf('COPY Resources/Fonts/OpenSource/ui-font-ranges.json Resources/Fonts/OpenSource/ExportDocUISans-*.woff2') < buildIndex);
 await fs.mkdir(path.join(repo, '.codex-runtime'), { recursive: true });
 const root = await fs.mkdtemp(path.join(repo, '.codex-runtime/font-build-'));
 const packageRoot = path.join(root, 'apps/export-doc-web');
@@ -44,6 +48,12 @@ try {
   assert.equal(requests, 1);
   await run();
   assert.equal(requests, 1, 'Subsequent builds reuse the verified file');
+  const subset = { fileName: 'fixture-ui.woff2', sha256 };
+  await writeManifest({ ...font, uiSubset: subset });
+  await assert.rejects(run(), /Committed UI font subset/iu);
+  await fs.writeFile(path.join(fontRoot, subset.fileName), bytes);
+  await run();
+  assert.equal(requests, 1, 'Committed subsets are verified locally without a Python or network dependency');
   const marker = await fs.readFile(path.join(root, 'build-marker.txt'), 'utf8');
   await writeManifest({ ...font, sha256: '0'.repeat(64) });
   await assert.rejects(run(), /SHA-256/iu);

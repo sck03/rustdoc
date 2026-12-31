@@ -79,6 +79,34 @@ mod supplier_resources;
 #[cfg(test)]
 mod tests {
     use super::*;
+    fn normalize_required(value: &mut Value) {
+        match value {
+            Value::Object(object) => {
+                for (key, value) in object {
+                    if key == "required"
+                        && let Some(fields) = value.as_array_mut()
+                    {
+                        // JSON Schema required names form a set; retain duplicates
+                        // so a malformed change is still observable.
+                        fields.sort_by_cached_key(Value::to_string);
+                    }
+                    normalize_required(value);
+                }
+            }
+            Value::Array(items) => items.iter_mut().for_each(normalize_required),
+            _ => {}
+        }
+    }
+    #[test]
+    fn required_field_sets_ignore_order_but_preserve_missing_field_changes() {
+        let mut actual = serde_json::json!({"required":["b","a"]});
+        let mut expected = serde_json::json!({"required":["a","b"]});
+        normalize_required(&mut actual);
+        normalize_required(&mut expected);
+        assert!(difference("schema", &actual, &expected).is_none());
+        expected["required"] = serde_json::json!(["a"]);
+        assert!(difference("schema", &actual, &expected).is_some());
+    }
     fn difference(path: &str, actual: &Value, expected: &Value) -> Option<String> {
         if actual == expected {
             return None;
@@ -159,7 +187,10 @@ mod tests {
                     operation["x-exportdoc-timeout-seconds"] = if seconds
                         == crate::request_limits::DEFAULT_SECONDS
                         || crate::request_limits::BULK_IMPORT_OPERATIONS.contains(&id.as_str())
-                    {
+                        || matches!(
+                            id.as_str(),
+                            "SaveAuditLogsToPath" | "SaveBusinessAttachmentToPath"
+                        ) {
                         serde_json::json!(30)
                     } else {
                         serde_json::json!(seconds)
@@ -358,6 +389,35 @@ mod tests {
             }
         }
         assert_eq!(changed, 712);
+        // Desktop save operations include controlled, cancellable disk transfer.
+        for path in [
+            "/api/audit-logs/save-to-path",
+            "/api/business-attachments/{id}/revisions/{revision}/save-to-path",
+        ] {
+            baseline["paths"][path]["post"]["x-exportdoc-timeout-seconds"] =
+                serde_json::json!(86400);
+        }
+        let mut bounded_receipts = 0;
+        for path in baseline["paths"].as_object_mut().unwrap().values_mut() {
+            for operation in path.as_object_mut().unwrap().values_mut() {
+                if matches!(
+                    operation["operationId"].as_str(),
+                    Some(
+                        "CommitHsCodesImport"
+                            | "SaveShippingMarkImage"
+                            | "SaveInvoiceSealImage"
+                            | "AuthorizeServerMigrationOperation"
+                    )
+                ) {
+                    operation["x-exportdoc-json-response-limit-bytes"] = serde_json::json!(65536);
+                    bounded_receipts += 1;
+                }
+            }
+        }
+        assert_eq!(
+            bounded_receipts, 4,
+            "Only reviewed fixed receipts use the smaller write reservation"
+        );
         contract_workbench::apply(&mut baseline, &document());
         // The standalone companion adds only its reviewed module allowlist;
         // existing editions, routes, schemas and authorization stay frozen.
@@ -372,7 +432,10 @@ mod tests {
             "system.about",
             "system.settings"
         ]);
-        if let Some(change) = difference("contract", &document(), &baseline) {
+        let mut actual = document();
+        normalize_required(&mut actual);
+        normalize_required(&mut baseline);
+        if let Some(change) = difference("contract", &actual, &baseline) {
             panic!("undeclared contract change: {change}");
         }
     }

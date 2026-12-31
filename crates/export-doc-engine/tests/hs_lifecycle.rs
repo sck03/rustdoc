@@ -155,9 +155,7 @@ fn missing_annual_update_never_makes_active_reference_or_suspected_codes_cleanup
 fn annual_import_rejects_regressions_and_incomplete_snapshots() {
     let fixture = native_fixture::Fixture::new();
     let client = fixture.client();
-    let year = jiff::Timestamp::now()
-        .to_zoned_datetime(jiff::tz::TimeZone::UTC)
-        .year();
+    let year = client.business_year();
     let csv = "HS编码,商品名称\n6109100000,棉制针织T恤衫\n";
     let preview = |year, mode, csv: &str| {
         client.upload(
@@ -173,7 +171,7 @@ fn annual_import_rejects_regressions_and_incomplete_snapshots() {
             client,
             COMMIT_HS_CODES_IMPORT,
             "",
-            json!({"token":preview["token"]}),
+            json!({"token":preview["token"],"confirmClears":true}),
         )
         .unwrap()
     };

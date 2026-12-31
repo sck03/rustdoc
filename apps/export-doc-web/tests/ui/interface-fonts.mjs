@@ -46,21 +46,35 @@ for (const systemFonts of [false, true]) {
   const { typography } = context;
   typography.installPortableFonts();
   assert.equal(document.documentElement.dataset.interfaceFontProfile, systemFonts ? 'system-ui' : 'bundled');
-  assert.equal(document.fonts.size, systemFonts ? 0 : 4, 'The selected profile registers exactly its available faces');
+  assert.equal(document.fonts.size, systemFonts ? 0 : 7, 'The selected profile registers exactly its available faces');
   assert.equal(typography.portableReportSansFontFamily, 'Noto Sans CJK SC', 'Report family identity stays stable');
   assert.equal(typography.portableReportSerifFontFamily, 'Noto Serif CJK SC');
   if (systemFonts) {
     assert(!code.includes('.woff2'), 'The station module graph contains no bundled font asset URLs');
   } else {
     const sans = [...document.fonts].filter(face => face.family === typography.portableReportSansFontFamily);
-    assert.deepEqual(sans.map(face => face.weight), ['400', '500', '700'], 'Bundled products retain all real Sans weights');
+    assert.deepEqual(sans.map(face => face.weight), ['400', '400', '500', '500', '700', '700'], 'Every real Sans weight has a UI subset and complete remainder');
+    const ranges = value => value.split(',').map(range => range.slice(2).split('-').map(point => Number.parseInt(point, 16))).map(([start, end = start]) => [start, end]);
+    for (const weight of ['400', '500', '700']) {
+      const faces = sans.filter(face => face.weight === weight);
+      const intervals = faces.flatMap(face => ranges(face.unicodeRange)).sort(([a], [b]) => a - b);
+      let next = 0;
+      for (const [start, end] of intervals) {
+        assert.equal(start, next, `${weight}: font ranges cover Unicode exactly once without eager full-font overlap`);
+        assert(end >= start && end <= 0x10FFFF);
+        next = end + 1;
+      }
+      assert.equal(next, 0x110000);
+      assert(faces[0].source.includes('ExportDocUISans-'));
+      assert(faces[1].source.includes('NotoSansCJKsc-'));
+    }
     assert([...document.fonts].every(face => face.display === 'swap'), 'Font loading keeps the interface available');
     for (const name of ['NotoSansCJKsc-Regular', 'NotoSansCJKsc-Medium', 'NotoSansCJKsc-Bold', 'NotoSerifCJKsc-Regular']) {
       assert(code.includes(`${name}.woff2`), `The complete approved ${name} asset remains referenced`);
     }
     const target = new Set();
     typography.sharePortableFonts(target);
-    assert.equal(target.size, 4, 'Report and iframe previews still share every bundled face');
+    assert.equal(target.size, 7, 'Report and iframe previews still share every bundled face');
   }
 }
 

@@ -1,5 +1,9 @@
 # 脚本使用说明
 
+2026-12-31：`test:hs-annual-import-ui` 验证清空确认、本人预检释放、重试、离页及身份切换，已进入维护回归。`EXPORTDOC_NATIVE_HTTP_TEST=1 node scripts/test_hs_transfer_ui.mjs` 在当前 `office_review` 夹具上验证真实 React 导出、另一隔离库回导、文件名、重复导入、坏包和认证；须先按现有入口构建并使用受管独立夹具副本。`measure_native_workloads.mjs <Full包目录> --annual-only` 单独测量 12,000 行年度导入三阶段及提交中的查询；不加该参数还运行既有审计、Excel、PDF、OCR 和知识样本。字体维护工具仅在显式资源更新时使用，普通构建验证已提交子集摘要。实现与验收见[本批记录](../docs/archive/2026-12/2026-12-31导入一致性并发与资源优化.md)。
+
+年度测量的两库共用 `lib/hs-annual-workload.mjs`，不复制解析和断言。设置 `EXPORTDOC_CAPACITY_HS_ANNUAL=1` 后执行 `test-native-postgres.ps1 -Scope Capacity -Configuration Release -HistoryRows 1000 -Rounds 50 -PostgresBin <18.x/bin>`，四连接组会在普通容量场景之后运行相同的 12,000 行年度样本，禁止对年度探测自动重试 429。两组负载分别保存结果。
+
 2026-12-30：`audit-npm.mjs <package目录>` 审计完整 npm 锁图，包含构建依赖；Web 入口为 `npm --prefix apps/export-doc-web run audit:dependencies`，执行失败不会作为通过。私有注册工具的本地 `apps/license-keygen-tauri/audit-dependencies.mjs` 独立刷新并严格审计完整 Cargo 锁图，复用公开报告解析器，源码与 KEY 不进入 GitHub。`test:concurrency-feedback` 纳入分类候选项九种权限／失败／冲突场景；缩放脚本在中断时即时保留结果、控制台、HTML 和可用截图，只有完整完成才标记成功。当前全量验证及定向清理见[本批记录](../docs/archive/2026-12/2026-12-30全项目修复依赖升级与清理.md)。
 
 独立单一窗口操作机：双击 `scripts/build-single-window-station.cmd`，或运行 `pwsh -NoProfile -File scripts/build-single-window-station.ps1 -NoPause`。默认生成 Windows SQLite 便携包，保留产地证外部 Excel 导入与模板下载；使用 Windows 系统界面字体，不携带界面 WOFF2、报表 OTF、PDFium 和 WebView2 离线安装器。目标电脑需安装 WebView2；离线安装包可通过 `-IncludeWebView2Installer` 显式加入。GitHub 手动入口为 `single-window-station.yml`，不进入 Document/Sales 默认发布矩阵。使用与验收边界见[单一窗口操作机](../docs/单一窗口操作机.md)。

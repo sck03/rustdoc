@@ -109,5 +109,69 @@ pub fn exercise(c: &Connection) {
             .unwrap();
         assert_eq!(rows.len(), 205, "scalar field {field}");
     }
+    let projected = c
+        .records_by_identities(
+            "users",
+            &[
+                "alpha".into(),
+                "gamma".into(),
+                "missing".into(),
+                "alpha".into(),
+            ],
+            &[("id", "id"), ("username", "username")],
+        )
+        .unwrap();
+    assert_eq!(
+        projected,
+        vec![
+            json!({"id":ids[2],"username":"gamma"}),
+            json!({"id":ids[0],"username":"alpha"})
+        ]
+    );
+    let mut keys = Vec::new();
+    let mut keyed_ids = Vec::new();
+    for index in 0..205 {
+        let key = format!("key-{index:03}");
+        keyed_ids.push(
+            c.insert(&RecordWrite {
+                kind: "key-selection",
+                identity: Some(&key),
+                body: &json!({"versionNumber":1,"ownerUserId":0,"companyScope":"REFACTOR-Q","departmentId":"A","key":key}),
+            })
+            .unwrap(),
+        );
+        keys.push(key);
+    }
+    keys.reverse();
+    keys.extend(["missing".into(), keys[0].clone()]);
+    let rows = c
+        .records_by_identities("key-selection", &keys, &[("key", "key")])
+        .unwrap();
+    let expected: Vec<_> = (0..200)
+        .rev()
+        .chain((200..205).rev())
+        .map(|index| json!({"key":format!("key-{index:03}")}))
+        .collect();
+    assert_eq!(
+        rows, expected,
+        "identity batches retain their established ordering"
+    );
+    keyed_ids.extend([i64::MAX, keyed_ids[0]]);
+    let rows = c
+        .records_by_ids("key-selection", &keyed_ids, &[("key", "key")])
+        .unwrap();
+    let expected: Vec<_> = (0..205)
+        .rev()
+        .map(|index| json!({"key":format!("key-{index:03}")}))
+        .collect();
+    assert_eq!(
+        rows, expected,
+        "numeric keys stay numeric, deduplicated and descending"
+    );
+    assert!(
+        c.records_by_identities("key-selection", &[], &[])
+            .unwrap()
+            .is_empty()
+    );
     c.rollback().unwrap();
 }

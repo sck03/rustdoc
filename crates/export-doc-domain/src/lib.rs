@@ -21,6 +21,7 @@ pub mod document_text;
 pub mod hs;
 pub mod hs_import;
 pub mod identity;
+pub mod import_columns;
 pub mod invoice;
 pub mod invoice_adjustments;
 pub mod invoice_calculation;

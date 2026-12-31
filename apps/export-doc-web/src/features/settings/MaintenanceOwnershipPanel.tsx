@@ -74,7 +74,7 @@ export function SharedDatabaseOwnershipPanel({
           value={fromUserId}
           disabled={!canManageUsers || isBusy || onlyUnassigned}
           options={[
-            { value: "", label: "全部用户" },
+            { value: "", label: "选择来源用户" },
             ...owners.map((owner) => ({ value: String(owner.userId), label: `${owner.username} · ${owner.isActive ? "启用" : "停用"} (${owner.invoiceCount}/${owner.paymentCount}/${owner.otherBusinessDataCount})` })),
           ]}
           onChange={setFromUserId}

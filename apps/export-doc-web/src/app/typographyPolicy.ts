@@ -14,12 +14,12 @@ export const portableReportFontFaces = [
 
 export function installPortableFonts() {
   document.documentElement.dataset.interfaceFontProfile = interfaceFontProfile;
-  const sources: (readonly [string, string, string])[] = portableSansFontSources.map(
-    ([source, weight]) => [portableReportSansFontFamily, source, weight],
+  const sources: (readonly [string, string, string, string])[] = portableSansFontSources.map(
+    ([source, weight, unicodeRange]) => [portableReportSansFontFamily, source, weight, unicodeRange],
   );
-  if (portableSerifFontSource) sources.push([portableReportSerifFontFamily, portableSerifFontSource, "400"]);
-  for (const [family, source, weight] of sources) {
-    document.fonts.add(new FontFace(family, `url("${source}")`, { weight, style: "normal", display: "swap" }));
+  if (portableSerifFontSource) sources.push([portableReportSerifFontFamily, portableSerifFontSource, "400", "U+0-10FFFF"]);
+  for (const [family, source, weight, unicodeRange] of sources) {
+    document.fonts.add(new FontFace(family, `url("${source}")`, { weight, unicodeRange, style: "normal", display: "swap" }));
   }
 }
 

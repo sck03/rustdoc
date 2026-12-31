@@ -7,6 +7,7 @@ pub(crate) enum Source {
     Projected,
     Workflow,
     Communications,
+    UniqueKeys { projected: bool },
 }
 impl Source {
     pub(crate) fn for_kind(kind: &str) -> Self {
@@ -16,11 +17,18 @@ impl Source {
             Self::Records
         }
     }
+    pub(crate) fn for_unique_keys(kind: &str) -> Self {
+        Self::UniqueKeys {
+            projected: matches!(Self::for_kind(kind), Self::Projected),
+        }
+    }
     fn table(self) -> &'static str {
         match self {
             Self::Records | Self::Communications => "records",
             Self::Projected => "record_rows",
             Self::Workflow => "workflow_record_filters",
+            Self::UniqueKeys { projected: false } => "records",
+            Self::UniqueKeys { projected: true } => "record_rows",
         }
     }
 }
@@ -31,8 +39,15 @@ pub(crate) fn slice(sql: &QuerySql, projection: &str, offset: i64, limit: i64) -
     } else {
         table
     };
+    // A unique-key batch contains at most `limit` matches. Materialize it
+    // before sorting so SQLite uses the key index instead of scanning by id.
+    let candidate_order = if matches!(sql.source, Source::UniqueKeys { .. }) {
+        String::new()
+    } else {
+        format!(" ORDER BY {}", sql.order)
+    };
     format!(
-        "WITH selected AS MATERIALIZED (SELECT r.id FROM {table} r WHERE {filter} ORDER BY {order} LIMIT {limit} OFFSET {offset}) SELECT {projection} FROM selected p JOIN {projected} r ON r.id=p.id ORDER BY {order}",
+        "WITH selected AS MATERIALIZED (SELECT r.id FROM {table} r WHERE {filter}{candidate_order} LIMIT {limit} OFFSET {offset}) SELECT {projection} FROM selected p JOIN {projected} r ON r.id=p.id ORDER BY {order}",
         filter = sql.filter,
         order = sql.order,
         limit = limit.clamp(1, 2000),

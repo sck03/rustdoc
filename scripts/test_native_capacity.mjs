@@ -9,6 +9,8 @@ import { promisify } from 'node:util';
 import { spawnProcessTree, stopProcessTree } from './lib/child-process-tree.mjs';
 import { cargoArtifactDirectory } from './lib/cargo-paths.mjs';
 import { approvalStage, linkBusinessPerson, publishDefinitions } from './lib/approval-fixtures.mjs';
+import { measureHsAnnualImports } from './lib/hs-annual-workload.mjs';
+import { measureProcessTree } from './lib/workload-memory.mjs';
 
 // Invoked only by the isolated PostgreSQL test runner. No production endpoint
 // or caller-selected database is accepted by this workload.
@@ -55,7 +57,7 @@ async function phase(size,key) {
     const origin=JSON.parse(fs.readFileSync(endpoint,'utf8')).apiBaseUrl;
     assert.equal(new URL(origin).hostname,'127.0.0.1');
     const document=await fetch(`${origin}/openapi/v1.json`).then(r=>r.json());
-    const operations=new Map(Object.entries(document.paths).flatMap(([route,methods])=>Object.entries(methods).map(([method,op])=>[op.operationId,{method:method.toUpperCase(),route,schema:op.requestBody?.content?.['application/json']?.schema}])));
+    const operations=new Map(Object.entries(document.paths).flatMap(([route,methods])=>Object.entries(methods).map(([method,op])=>[op.operationId,{method:method.toUpperCase(),route,schema:op.requestBody?.content?.['application/json']?.schema,timeoutMs:op['x-exportdoc-timeout-seconds']*1000}])));
     // Required transport fields come from OpenAPI; business values stay explicit.
     function requestBody(schema,value,depth=0) {
       if(!schema || depth>20)return value;
@@ -80,20 +82,21 @@ async function phase(size,key) {
       return value;
     }
     let measure=false;const latencies=[];const statuses={};let retried=0;
-    async function api(name,token='',body,parameters={},query={},firstLogin=false) {
+    async function api(name,token='',body,parameters={},query={},firstLogin=false,options={}) {
       const op=operations.get(name);assert(op,`Missing generated operation: ${name}`);
       const route=op.route.replace(/\{([^}]+)\}/gu,(_,key)=>{assert(parameters[key]!==undefined,`Missing ${key}`);return encodeURIComponent(parameters[key]);});
       const url=new URL(route,origin);for(const [key,value] of Object.entries(query))url.searchParams.set(key,String(value));
       const multipart=body instanceof FormData;
+      const binary=body instanceof Uint8Array;
       const schema=op.schema?.$ref?document.components.schemas[op.schema.$ref.split('/').at(-1)]:op.schema;
-      const commandBody=body && !multipart && schema?.required?.includes('commandKey')?{...body,commandKey:body.commandKey||randomUUID()}:body;
-      const payload=commandBody===undefined?undefined:(multipart?commandBody:requestBody(op.schema,commandBody));
+      const commandBody=body && !multipart && !binary && schema?.required?.includes('commandKey')?{...body,commandKey:body.commandKey||randomUUID()}:body;
+      const payload=commandBody===undefined?undefined:(multipart||binary?commandBody:requestBody(op.schema,commandBody));
       const started=performance.now();
       for(let attempt=0;;attempt++) {
-        const response=await fetch(url,{method:op.method,signal:AbortSignal.timeout(35000),headers:{...(multipart?{}:{'content-type':'application/json'}),...(token?{authorization:`Bearer ${token}`} : {}),...(firstLogin?{'x-exportdocmanager-bootstrap-token':bootstrap}:{})},body:payload===undefined?undefined:(multipart?payload:JSON.stringify(payload))});
+        const response=await fetch(url,{method:op.method,signal:AbortSignal.timeout(options.timeoutMs??35000),headers:{...(multipart?{}:{'content-type':binary?'application/octet-stream':'application/json'}),...(token?{authorization:`Bearer ${token}`} : {}),...(firstLogin?{'x-exportdocmanager-bootstrap-token':bootstrap}:{})},body:payload===undefined?undefined:(multipart||binary?payload:JSON.stringify(payload))});
         if(measure)statuses[response.status]=(statuses[response.status]??0)+1;
         const value=await response.json();
-        if(response.status===429 && attempt<12){if(measure)retried++;await delay(100+attempt*50);continue;}
+        if(response.status===429 && options.retryBusy!==false && attempt<12){if(measure)retried++;await delay(100+attempt*50);continue;}
         assert(response.ok,`${name}: ${response.status} ${JSON.stringify(value)} (${response.headers.get('x-request-id')})`);
         if(measure)latencies.push(performance.now()-started);
         return value;
@@ -123,10 +126,10 @@ async function phase(size,key) {
       await api('LinkPersonnelAccount',token,{expectedVersion:employee.versionNumber,userId:reviewer.id,expectedAccountVersion:reviewer.versionNumber},{id:employee.employee.id});
       reviewers.push({id:reviewer.id,token:(await api('Login','',{username:reviewer.username,password})).accessToken});
     }
-    const invoke=(id,body,parameters={},identity)=>{
+    const invoke=(id,body,parameters={},identity,options={})=>{
       const route=operations.get(id).route;
       const entries=Object.entries(parameters);
-      return api(id,identity,body,Object.fromEntries(entries.filter(([key])=>route.includes(`{${key}}`))),Object.fromEntries(entries.filter(([key])=>!route.includes(`{${key}}`))));
+      return api(id,identity,body,Object.fromEntries(entries.filter(([key])=>route.includes(`{${key}}`))),Object.fromEntries(entries.filter(([key])=>!route.includes(`{${key}}`))),false,options);
     };
     const finance=(await api('createUserAccount',token,{username:'capacity-finance',fullName:'Capacity finance',role:'Finance',departmentId:'GENERAL',companyScope:'DEFAULT',isActive:true,resetPassword:password})).user;
     await linkBusinessPerson(invoke,token,finance);
@@ -212,6 +215,20 @@ async function phase(size,key) {
     const result={poolSize:size,clients:20,rounds,sessionRole:'Admin',invoices:historyRows+users.length,scheduledPublicationVersion:activation.definitionVersion,scheduledActivationMs,approvals:5,exports:2,logicalOperations:latencies.length,durationMs,operationsPerSecond:latencies.length/(durationMs/1000),p50Ms:percentile(.50),p95Ms:percentile(.95),p99Ms:percentile(.99),statuses,retried429:retried,memory,metricsBefore:before,metricsAfter:after};
     fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result,null,2));results.push(result);
     console.log(`Pool ${size}: ${result.logicalOperations} operations; ${result.operationsPerSecond.toFixed(1)}/s; P95 ${result.p95Ms.toFixed(1)} ms; P99 ${result.p99Ms.toFixed(1)} ms; 429 retries ${retried}`);
+    if(size===4 && process.env.EXPORTDOC_CAPACITY_HS_ANNUAL==='1') {
+      const annual=[];
+      const idle=async()=>{
+        const deadline=Date.now()+30000;
+        while(Date.now()<deadline){const metrics=await api('GetRuntimeMetrics',token);if(metrics.jobs.active===0&&metrics.storage.leased===0)return metrics;await delay(20);}
+        throw Error('Annual import resources did not return to idle');
+      };
+      await measureHsAnnualImports({ year:Number(date.slice(0,4)), idle,
+        invoke:(id,body,parameters)=>{const timeoutMs=operations.get(id).timeoutMs;return invoke(id,body,parameters,token,{retryBusy:false,timeoutMs:timeoutMs===600000?610000:timeoutMs});},
+        measure:async(name,run)=>{const measured=await measureProcessTree(server.pid,run);annual.push({name,...measured});fs.writeFileSync(path.join(output,'hs-annual.json'),JSON.stringify({configuration,measurements:annual},null,2));console.log(`PostgreSQL ${name}: ${measured.elapsedMs.toFixed(1)} ms`);},
+      });
+      result.hsAnnual=annual;
+      fs.writeFileSync(path.join(output,'result.json'),JSON.stringify(result,null,2));
+    }
   } finally {await stopProcessTree(server,5000);log.end();}
 }
 for(const [size,key] of [[1,'CAPACITY_ONE'],[4,'CAPACITY_FOUR']])await phase(size,key);

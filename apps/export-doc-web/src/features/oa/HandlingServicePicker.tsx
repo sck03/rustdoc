@@ -6,7 +6,7 @@ import { InlineNotice } from "../../ui/PageState.tsx";
 import { readApiError } from "../../ui/formUtils.ts";
 import { OfficeField } from "../office/OfficeUi.tsx";
 
-export function HandlingServicePicker({ client, user, category, value, onChange, autoSelect = false }: { client: ExportDocManagerApiClient; user: ApiUserDto; category: OfficeHandlingService["category"]; value: string; onChange: (key: string, revision?: number) => void; autoSelect?: boolean }) {
+export function HandlingServicePicker({ client, user, category, value, onChange, autoSelect = false, expectedRevision, onReadyChange }: { client: ExportDocManagerApiClient; user: ApiUserDto; category: OfficeHandlingService["category"]; value: string; onChange: (key: string, revision?: number) => void; autoSelect?: boolean; expectedRevision?: number; onReadyChange?: (ready: boolean) => void }) {
   const supply = category === "Supply";
   const room = category === "Room";
   const directory = supply ? "supply" : room ? "room" : "general";
@@ -23,6 +23,8 @@ export function HandlingServicePicker({ client, user, category, value, onChange,
   const available = options.filter(row => row.isActive);
   const only = !keyword && cursors.length === 1 && !query.data?.nextCursor && available.length === 1 ? available[0].key : "";
   const revision = only ? available[0].revision : undefined;
+  const ready = query.isSuccess && !query.isFetching && Boolean(selected?.isActive && (expectedRevision === undefined || selected.revision === expectedRevision));
+  useEffect(() => { onReadyChange?.(ready); }, [onReadyChange, ready, category, value, expectedRevision]);
   useEffect(() => {
     if (autoSelect && !value && only && query.isSuccess) onChange(only, revision);
   }, [autoSelect, value, only, revision, query.isSuccess, onChange]);

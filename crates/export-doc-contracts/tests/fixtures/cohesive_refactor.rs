@@ -2,6 +2,11 @@
 use serde_json::{Value, json};
 
 pub fn apply(baseline: &mut Value) {
+    // A definition is addressed by scheme and version; only the version list is paged.
+    baseline["paths"]["/api/organization/permission-versions/definition"]["get"]["parameters"]
+        .as_array_mut()
+        .unwrap()
+        .retain(|parameter| !matches!(parameter["name"].as_str(), Some("pageNumber" | "pageSize")));
     permission_targets(baseline);
     workflow_versions(baseline);
     workflow_consistency(baseline);

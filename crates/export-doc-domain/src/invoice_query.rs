@@ -143,25 +143,24 @@ impl Criteria {
                     .items
                     .iter()
                     .any(|i| matched(&i.po_number) || matched(&i.style_no) || matched(&i.hs_code))
-                || (!identifier
-                    && ([
-                        &invoice.customer_name_en,
-                        &invoice.notify_party_name,
-                        &invoice.exporter_name_en,
-                        &invoice.exporter_name_cn,
-                        &invoice.destination_country,
-                        &invoice.port_of_loading,
-                        &invoice.port_of_destination,
-                        &invoice.trade_terms,
-                        &invoice.transport_mode,
-                    ]
-                    .iter()
-                    .any(|s| matched(s))
-                        || invoice.items.iter().any(|i| {
-                            [&i.style_name, &i.style_name_cn, &i.brand, &i.origin]
-                                .iter()
-                                .any(|s| matched(s))
-                        })))
+                || [
+                    &invoice.customer_name_en,
+                    &invoice.notify_party_name,
+                    &invoice.exporter_name_en,
+                    &invoice.exporter_name_cn,
+                    &invoice.destination_country,
+                    &invoice.port_of_loading,
+                    &invoice.port_of_destination,
+                    &invoice.trade_terms,
+                    &invoice.transport_mode,
+                ]
+                .iter()
+                .any(|s| includes(s, token))
+                || invoice.items.iter().any(|i| {
+                    [&i.style_name, &i.style_name_cn, &i.brand, &i.origin]
+                        .iter()
+                        .any(|s| includes(s, token))
+                })
         }))
     }
 }

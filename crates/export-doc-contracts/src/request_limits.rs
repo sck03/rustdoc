@@ -49,7 +49,15 @@ pub(crate) fn response_schema_bytes(operation: &str, schema: &str) -> usize {
         | "ApiSupplierAssessmentDto"
         | "ApiDownloadTicket"
         | "ApiLogoutResponse"
-        | "ApiCrmCustomerBatchStatusResult" => 64 * 1024,
+        | "ApiCrmCustomerBatchStatusResult"
+        // Fixed counters and a generated summary; no imported rows are echoed.
+        | "ApiHsCodeImportCommitResponse"
+        // UUID/hash-derived resource identity, fixed media type and byte count;
+        // image bytes and user-provided text are absent from these save receipts.
+        | "ApiShippingMarkImageSaveResponse"
+        | "ApiInvoiceSealImageSaveResponse"
+        // One of two fixed actions, a generated ticket and an RFC 3339 expiry.
+        | "ApiSensitiveOperationAuthorizationResponse" => 64 * 1024,
         "PersonalCommandReceipt"
         | "PersonalImageResult"
         | "PersonalOverview"
@@ -104,6 +112,8 @@ pub fn seconds(operation: &str) -> u64 {
         | "UploadAndRestorePostgreSqlPhysicalBackup"
         | "DownloadJobResult"
         | "SaveOfficeFileToPath"
+        | "SaveBusinessAttachmentToPath"
+        | "SaveAuditLogsToPath"
         | "DownloadJobResultWithTicket"
         | "DownloadBusinessAttachmentWithTicket"
         | "DownloadRetainedFileWithTicket"
@@ -122,6 +132,25 @@ pub fn seconds(operation: &str) -> u64 {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn bounded_write_receipts_release_capacity_for_concurrent_requests() {
+        for id in [
+            "CommitHsCodesImport",
+            "SaveShippingMarkImage",
+            "SaveInvoiceSealImage",
+            "AuthorizeServerMigrationOperation",
+        ] {
+            assert_eq!(super::json_response_bytes(id), 64 * 1024, "{id}");
+        }
+        for id in ["CreateInvoice", "UpdateInvoice", "PreviewShippingMarkImage"] {
+            assert_eq!(
+                super::json_response_bytes(id),
+                super::MAX_JSON_RESPONSE_BYTES,
+                "unbounded or binary-bearing DTO retains its full budget: {id}"
+            );
+        }
+    }
+
     #[test]
     fn accepted_pdf_jobs_do_not_reserve_a_full_result_buffer() {
         for id in [
@@ -178,6 +207,8 @@ mod tests {
             ("RecognizeOcrImage", 95),
             ("SendEmail", 65),
             ("DownloadJobResult", 86400),
+            ("SaveAuditLogsToPath", 86400),
+            ("SaveBusinessAttachmentToPath", 86400),
             ("UploadPersonnelAttachment", 86400),
             ("UploadBusinessAttachment", 86400),
             ("DownloadPersonnelAttachment", 86400),

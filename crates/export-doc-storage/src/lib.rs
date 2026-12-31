@@ -107,7 +107,14 @@ mod sqlite;
 mod workflow_constraints_tests;
 pub use schema::SCHEMA_VERSION;
 use serde_json::Value;
-use std::{cell::Cell, path::Path};
+use std::{
+    cell::Cell,
+    path::Path,
+    sync::{
+        Arc,
+        atomic::{AtomicBool, Ordering},
+    },
+};
 
 pub type Result<T> = std::result::Result<T, Error>;
 pub fn verify_sqlite_backup(path: &Path) -> Result<()> {
@@ -126,12 +133,15 @@ pub enum ErrorKind {
 pub struct Error {
     pub kind: ErrorKind,
     pub message: String,
+    // Only known storage faults stop every connection; ordinary request failures do not.
+    stops_pool: bool,
 }
 impl Error {
     pub fn new(kind: ErrorKind, message: impl Into<String>) -> Self {
         Self {
             kind,
             message: message.into(),
+            stops_pool: false,
         }
     }
     pub fn unavailable(message: impl Into<String>) -> Self {
@@ -268,7 +278,8 @@ use adapter::Adapter;
 mod adapter;
 pub struct Connection {
     adapter: Box<dyn Adapter>,
-    failed: Cell<bool>,
+    // Pooled connections share this flag, including leases currently in use.
+    failed: Arc<AtomicBool>,
     in_transaction: Cell<bool>,
     metrics: std::sync::Arc<metrics::Metrics>,
 }
@@ -276,7 +287,7 @@ impl Connection {
     fn from_adapter(adapter: Box<dyn Adapter>) -> Self {
         Self {
             adapter,
-            failed: Cell::new(false),
+            failed: Default::default(),
             in_transaction: Cell::new(false),
             metrics: Default::default(),
         }
@@ -286,12 +297,15 @@ impl Connection {
         let result = operation::check()
             .and_then(|_| self.health())
             .and_then(|_| operation(&*self.adapter));
+        self.record_failure(&result);
         let result = operation::check().and(result);
-        if self.adapter.is_closed() {
-            self.failed.set(true);
-        }
         observation.finish(result.is_ok());
         result
+    }
+    fn record_failure<T>(&self, result: &Result<T>) {
+        if result.as_ref().is_err_and(|cause| cause.stops_pool) || self.adapter.is_closed() {
+            self.failed.store(true, Ordering::Release);
+        }
     }
     pub fn query_records(&self, query: &RecordQuery<'_>) -> Result<(i64, Vec<Value>)> {
         self.observed(|adapter| adapter.query_records(query))
@@ -321,7 +335,7 @@ impl Connection {
         self.adapter.provider()
     }
     pub fn health(&self) -> Result<()> {
-        if self.failed.get() {
+        if self.failed.load(Ordering::Acquire) {
             return Err(Error::unavailable("数据库事务状态异常，已停止服务。"));
         }
         let result = self.adapter.health();
@@ -330,19 +344,23 @@ impl Connection {
             .is_err_and(|error| !matches!(error.kind, ErrorKind::Busy | ErrorKind::Timeout))
             || self.adapter.is_closed()
         {
-            self.failed.set(true);
+            self.failed.store(true, Ordering::Release);
         }
         result
     }
     pub fn begin(&self) -> Result<()> {
         self.health()?;
-        self.adapter.begin()?;
+        let result = self.adapter.begin();
+        self.record_failure(&result);
+        result?;
         self.in_transaction.set(true);
         Ok(())
     }
     pub fn begin_read(&self) -> Result<()> {
         self.health()?;
-        self.adapter.begin_read()?;
+        let result = self.adapter.begin_read();
+        self.record_failure(&result);
+        result?;
         self.in_transaction.set(true);
         Ok(())
     }
@@ -362,7 +380,7 @@ impl Connection {
                 return Err(Error::unavailable("事务提交失败且无法回滚。"));
             }
         } else if result.is_err() {
-            self.failed.set(true);
+            self.failed.store(true, Ordering::Release);
         } else {
             self.in_transaction.set(false);
         }
@@ -371,7 +389,7 @@ impl Connection {
     pub fn rollback(&self) -> Result<()> {
         let result = operation::without_control(|| self.adapter.rollback());
         if result.is_err() {
-            self.failed.set(true);
+            self.failed.store(true, Ordering::Release);
         } else {
             self.in_transaction.set(false);
         }

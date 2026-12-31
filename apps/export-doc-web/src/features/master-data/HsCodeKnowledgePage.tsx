@@ -28,7 +28,7 @@ import {
 
 type KnowledgeFeedback = { tone: "success" | "error" | "warning"; message: string };
 
-export function HsCodeKnowledgePage({ businessDate, client }: { businessDate: string; client: ExportDocManagerApiClient }) {
+export function HsCodeKnowledgePage({ businessDate, businessTimeZone, client }: { businessDate: string; businessTimeZone: string; client: ExportDocManagerApiClient }) {
   const { section = "search" } = useParams();
   const permission = useModulePermission("document.hs-knowledge");
   const workspaceDeviceProfile = useWorkspaceDeviceProfile();
@@ -47,7 +47,7 @@ export function HsCodeKnowledgePage({ businessDate, client }: { businessDate: st
     {section === "search" ? <KnowledgeSearch client={client} canOperate={permission.canOperate}/> : null}
     {section === "examples" ? <ExampleLibrary businessYear={businessYear} client={client} canOperate={permission.canManage && workspaceDeviceMode !== "phone"} canManage={permission.canManage && workspaceDeviceMode !== "phone"} canBatchManage={permission.canManage && workspaceDeviceCapabilities.canUseBatchOperations}/> : null}
     {section === "history" ? <HistoryLearning businessYear={businessYear} client={client} canOperate={permission.canManage}/> : null}
-    {section === "transfer" ? <>{!workspaceDeviceCapabilities.canImportExport ? <WorkspaceDeviceNotice mode={workspaceDeviceMode} phone="知识库迁移属于完整导入导出操作，请使用带鼠标或触控板的电脑。" tablet="连接鼠标或触控板后可在当前设备完成知识库迁移。"/> : null}<HsKnowledgeTransfer client={client} canImport={permission.canManage && workspaceDeviceCapabilities.canImportExport} canExport={permission.canManage && workspaceDeviceCapabilities.canImportExport}/></> : null}
+    {section === "transfer" ? <>{!workspaceDeviceCapabilities.canImportExport ? <WorkspaceDeviceNotice mode={workspaceDeviceMode} phone="知识库迁移属于完整导入导出操作，请使用带鼠标或触控板的电脑。" tablet="连接鼠标或触控板后可在当前设备完成知识库迁移。"/> : null}<HsKnowledgeTransfer client={client} businessTimeZone={businessTimeZone} canImport={permission.canManage && workspaceDeviceCapabilities.canImportExport} canExport={permission.canManage && workspaceDeviceCapabilities.canImportExport}/></> : null}
     {section === "annual" ? <div className="knowledge-task-card knowledge-tool-card">{!workspaceDeviceCapabilities.canImportExport ? <WorkspaceDeviceNotice mode={workspaceDeviceMode} phone="年度税则导入和版本维护请使用带鼠标或触控板的电脑；手机端可继续查询当前有效编码。" tablet="连接鼠标或触控板后可在当前设备导入年度税则；当前仍可查询和现场确认。"/> : null}<HsAnnualImport key={businessYear} businessYear={businessYear} client={client} disabled={!permission.canManage || !workspaceDeviceCapabilities.canImportExport}/></div> : null}
     {section === "online" && <div className="knowledge-task-card knowledge-tool-card">
       <HsRemoteSearch key={String(permission.canManage)} client={client} disabled={false} readOnlySearch={!permission.canManage} />

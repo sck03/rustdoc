@@ -34,6 +34,27 @@ pub(super) fn apply(baseline: &mut Value) {
         }
     }
     schemas["ApiHsCodeImportFieldChangeDto"] = json!({"type":"object","properties":{"field":{"type":"string"},"before":{"type":"string"},"after":{"type":"string"}},"required":["field","before","after"]});
+    schemas["ApiHsCodeImportCommitRequest"]["properties"]["confirmClears"] =
+        json!({"type":"boolean","default":false});
+    for (name, schema) in [
+        (
+            "recognizedColumnCount",
+            json!({"type":"integer","minimum":0}),
+        ),
+        (
+            "unmappedColumns",
+            json!({"type":"array","items":{"type":"string"}}),
+        ),
+        ("clearedFieldCount", json!({"type":"integer","minimum":0})),
+        ("clearedRowCount", json!({"type":"integer","minimum":0})),
+        ("requiresClearConfirmation", json!({"type":"boolean"})),
+    ] {
+        schemas["ApiHsCodeImportPreviewResponse"]["properties"][name] = schema;
+        schemas["ApiHsCodeImportPreviewResponse"]["required"]
+            .as_array_mut()
+            .unwrap()
+            .push(json!(name));
+    }
     let mut page = schemas["ApiPagedResponseOfApiCustomerDto"].clone();
     page["properties"]["items"]["items"]["$ref"] =
         json!("#/components/schemas/ApiHsCodeImportPreviewItemDto");
@@ -58,7 +79,7 @@ pub(super) fn apply(baseline: &mut Value) {
         "x-exportdoc-json-response-limit-bytes":67108864,"x-exportdoc-timeout-seconds":30,"x-exportdoc-processing-slot":false,
         "x-exportdoc-policy":{"requiresAuthentication":true,"requiresDesktopAccess":true,"requiresLicense":true,
             "access":{"match":"All","resources":[{"resourceKey":"document.hs-knowledge","actions":["manage"],"administratorOnly":false}]}},
-        "security":[{"BearerAuth":[],"DesktopAccess":[]}], "responses":responses,
+        "security":[{"BearerAuth":[],"DesktopAccess":[]}], "responses":responses.clone(),
         "parameters":[
             {"name":"token","in":"path","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{32}$"}},
             {"name":"changeType","in":"query","schema":{"type":"string","enum":["Add","Update","Unchanged","SuspectedObsolete","Conflict","Invalid"]}},
@@ -66,4 +87,16 @@ pub(super) fn apply(baseline: &mut Value) {
             {"name":"pageSize","in":"query","schema":{"type":"integer","format":"int32","minimum":1,"maximum":200}}
         ]
     }});
+    responses["200"] = json!({"description":"OK","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiCommandResponse"}}}});
+    baseline["paths"]["/api/master-data/hs-codes/import-previews/{token}"] = json!({"delete":{
+        "operationId":"DiscardHsCodeImportPreview", "tags":["ExportDocManager.Api"],
+        "x-exportdoc-json-response-limit-bytes":65536,"x-exportdoc-timeout-seconds":60,"x-exportdoc-processing-slot":false,
+        "x-exportdoc-policy":{"requiresAuthentication":true,"requiresDesktopAccess":true,"requiresLicense":true,
+            "access":{"match":"All","resources":[{"resourceKey":"document.hs-knowledge","actions":["manage"],"administratorOnly":false}]}},
+        "security":[{"BearerAuth":[],"DesktopAccess":[]}], "responses":responses,
+        "parameters":[{"name":"token","in":"path","required":true,"schema":{"type":"string","pattern":"^[a-f0-9]{32}$"}}]
+    }});
+    let import = &mut baseline["paths"]["/api/master-data/hs-knowledge/import"]["post"];
+    import["parameters"] = json!([{"name":"fileName","in":"query","required":true,"schema":{"type":"string","minLength":1}}]);
+    import["responses"]["409"] = json!({"description":"Conflict","content":{"application/json":{"schema":{"$ref":"#/components/schemas/ApiErrorResponse"}}}});
 }

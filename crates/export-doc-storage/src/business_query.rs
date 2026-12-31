@@ -228,12 +228,27 @@ pub(crate) fn build(q: &BusinessQuery<'_>, pg: bool) -> Result<(QuerySql, String
             }
             for token in *tokens {
                 let prefix = token.chars().any(char::is_numeric);
-                let header = if prefix {
-                    vec!["invoiceNo", "contractNo"]
-                } else {
-                    vec![
-                        "invoiceNo",
-                        "contractNo",
+                let identifiers = any_text(
+                    &["invoiceNo", "contractNo"],
+                    token,
+                    &mut values,
+                    pg,
+                    prefix,
+                    false,
+                );
+                let item_identifiers = items(
+                    any_text(
+                        &["poNumber", "styleNo", "hsCode"],
+                        token,
+                        &mut values,
+                        pg,
+                        prefix,
+                        true,
+                    ),
+                    pg,
+                );
+                let header = any_text(
+                    &[
                         "customerNameEN",
                         "notifyPartyName",
                         "exporterNameEN",
@@ -243,24 +258,27 @@ pub(crate) fn build(q: &BusinessQuery<'_>, pg: bool) -> Result<(QuerySql, String
                         "portOfDestination",
                         "tradeTerms",
                         "transportMode",
-                    ]
-                };
-                let detail = if prefix {
-                    vec!["poNumber", "styleNo", "hsCode"]
-                } else {
-                    vec![
-                        "poNumber",
-                        "styleNo",
-                        "hsCode",
-                        "styleName",
-                        "styleNameCN",
-                        "brand",
-                        "origin",
-                    ]
-                };
-                let header = any_text(&header, token, &mut values, pg, prefix, false);
-                let detail = items(any_text(&detail, token, &mut values, pg, prefix, true), pg);
-                clauses.push(format!("({header} OR {detail})"));
+                    ],
+                    token,
+                    &mut values,
+                    pg,
+                    false,
+                    false,
+                );
+                let detail = items(
+                    any_text(
+                        &["styleName", "styleNameCN", "brand", "origin"],
+                        token,
+                        &mut values,
+                        pg,
+                        false,
+                        true,
+                    ),
+                    pg,
+                );
+                clauses.push(format!(
+                    "({identifiers} OR {item_identifiers} OR {header} OR {detail})"
+                ));
             }
             order = if pg {
                 "r.body->>'invoiceDate' DESC, r.id DESC"

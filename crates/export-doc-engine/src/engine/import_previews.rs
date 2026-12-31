@@ -130,6 +130,35 @@ pub fn save_prepared(
     )?;
     Ok(identity)
 }
+/// Release only the abandoned preview supplied by this page. Consumed receipts
+/// stay available; a repeat release is harmless and cannot affect another tab.
+#[cfg(feature = "excel")]
+pub fn discard(tx: &Connection, actor: &Actor, kind: &str, identity: &str) -> Result<()> {
+    if identity.len() != 32 || !identity.bytes().all(|ch| ch.is_ascii_hexdigit()) {
+        return Err(invalid("导入预检编号无效。"));
+    }
+    let Some(preview) = tx.find_identity(KIND, identity)? else {
+        return Ok(());
+    };
+    if preview["kind"] != kind
+        || preview["ownerUserId"] != actor.id
+        || preview["companyScope"] != actor.company
+    {
+        return Err(error(404, "导入预检不存在或不属于当前账号。"));
+    }
+    if preview["consumed"] == true {
+        return Ok(());
+    }
+    let id = preview["id"]
+        .as_i64()
+        .ok_or_else(|| unavailable("导入预检缺少编号。"))?;
+    tx.delete_import_preview_rows(id)?;
+    if !tx.delete(KIND, id, store::expected(&preview))? {
+        return Err(conflict("导入预检已变化，请重新读取。"));
+    }
+    Ok(())
+}
+
 fn authorized(
     tx: &Connection,
     actor: &Actor,

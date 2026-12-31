@@ -116,9 +116,47 @@ pub fn exercise(service: &NativeService, token: &str, day: &str) {
         Some(409)
     );
     let clear = preview("HS编码,商品名称,备注\n9900987653,新名称,\n");
-    commit(&clear).unwrap();
+    assert_eq!(clear["clearedFieldCount"], 1);
+    assert_eq!(clear["clearedRowCount"], 1);
+    assert_eq!(clear["requiresClearConfirmation"], true);
+    assert_eq!(commit(&clear).unwrap_err().status, Some(400));
+    assert_eq!(get("9900987653").unwrap()["notes"], "原备注");
+    call(
+        COMMIT_HS_CODES_IMPORT,
+        &[],
+        &[],
+        Some(json!({"token":clear["token"],"confirmClears":true})),
+    )
+    .unwrap();
     let saved = get("9900987653").unwrap();
     assert_eq!(saved["notes"], "");
     assert_eq!(saved["rebateRate"], "13%");
     assert_eq!(saved["elements"], "原要素");
+
+    // Releasing a consumed preview keeps its receipt. Releasing one tab does
+    // not release another tab, and repeats are harmless.
+    let released = preview("HS编码,商品名称,未知列\n9900987653,新名称,需要检查\n");
+    assert_eq!(released["recognizedColumnCount"], 2);
+    assert!(
+        released["unmappedColumns"][0]
+            .as_str()
+            .unwrap()
+            .contains("第 3 列")
+    );
+    let kept = preview("HS编码,商品名称\n9900987653,新名称\n");
+    for p in [&clear, &released, &released] {
+        call(
+            DISCARD_HS_CODE_IMPORT_PREVIEW,
+            &[("token", p["token"].as_str().unwrap().into())],
+            &[],
+            None,
+        )
+        .unwrap();
+    }
+    assert_eq!(commit(&released).unwrap_err().status, Some(404));
+    commit(&kept).unwrap();
+    let ambiguous = preview("HS编码,商品名称,退税率\n9900987653,新名称,0.13\n");
+    assert_eq!(ambiguous["invalidCount"], 1);
+    let conflicting = preview("HS编码,商品名称,退税率,出口退税率\n9900987653,新名称,13%,9%\n");
+    assert_eq!(conflicting["conflictCount"], 1);
 }

@@ -77,8 +77,6 @@ export default function createApi(transport: ApiTransport) {
     return transport.request<ApiPermissionTemplateDto>("GET", path, {
       query: {
         "schemeId": request.schemeId,
-        "pageNumber": request.pageNumber,
-        "pageSize": request.pageSize,
         "version": request.version,
       },
       init,

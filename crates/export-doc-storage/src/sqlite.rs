@@ -70,7 +70,21 @@ impl From<rusqlite::Error> for Error {
             },
             _ => "SQLite 数据库记录不符合当前模型，请核验数据库版本和完整性。",
         };
-        Self::unavailable(message)
+        let mut cause = Self::unavailable(message);
+        cause.stops_pool = matches!(
+            &error,
+            rusqlite::Error::SqliteFailure(failure, _)
+                if matches!(
+                    failure.code,
+                    rusqlite::ErrorCode::SystemIoFailure
+                        | rusqlite::ErrorCode::DatabaseCorrupt
+                        | rusqlite::ErrorCode::NotADatabase
+                        | rusqlite::ErrorCode::DiskFull
+                        | rusqlite::ErrorCode::CannotOpen
+                        | rusqlite::ErrorCode::FileLockingProtocolFailed
+                )
+        );
+        cause
     }
 }
 impl Sqlite {
@@ -80,8 +94,11 @@ impl Sqlite {
         })
     }
     fn configure(mut connection: SqliteConnection) -> Result<SqliteConnection> {
+        connection.set_prepared_statement_cache_capacity(128);
+        connection.busy_timeout(Duration::from_secs(5))?;
         search::register(&connection)?;
         connection.progress_handler(1000, Some(operation::cancelled as fn() -> bool))?;
+        Self::register_functions(&connection)?;
         Ok(connection)
     }
     fn read_verified(path: &Path) -> Result<SqliteConnection> {
@@ -98,8 +115,6 @@ impl Sqlite {
     pub fn open(path: &Path) -> Result<Self> {
         let fresh = !path.try_exists()?;
         let mut connection = Self::configure(SqliteConnection::open(path)?)?;
-        connection.set_prepared_statement_cache_capacity(128);
-        connection.busy_timeout(Duration::from_secs(5))?;
         connection.pragma_update(None, "foreign_keys", true)?;
         // Reject invalid existing files before changing their journal mode. Configure WAL before
         // migration DDL so the same connection can checkpoint immediately after the commit.
@@ -133,6 +148,11 @@ impl Sqlite {
             Self::validate_structure(&transaction)?;
         }
         transaction.commit()?;
+        Ok(Self {
+            connection: RefCell::new(connection),
+        })
+    }
+    fn register_functions(connection: &SqliteConnection) -> Result<()> {
         connection.create_scalar_function(
             "record_date",
             1,
@@ -177,9 +197,7 @@ impl Sqlite {
                 },
             )?;
         }
-        Ok(Self {
-            connection: RefCell::new(connection),
-        })
+        Ok(())
     }
     fn version(connection: &SqliteConnection) -> Result<i64> {
         let (count, version): (i64, Option<i64>) = connection

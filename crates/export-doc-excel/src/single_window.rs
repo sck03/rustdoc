@@ -72,9 +72,8 @@ pub fn preview(
     {
         // A native workbook with a missing sheet must never silently lose factory data.
         if names.iter().any(|name| name == "基本资料") {
-            let base = workbook
-                .worksheet_range("基本资料")
-                .map_err(|error| error.to_string())?;
+            let base =
+                exportdoc_excel_analyzer::worksheet::read_range(&mut workbook, "基本资料", check)?;
             if import::at(&base, 1, 1) == layout().marker {
                 return Err("产地证模板须保留基本资料、商品明细和生产企业三个工作表。".into());
             }
@@ -91,14 +90,13 @@ pub fn preview(
     let epoch = match &workbook {
         Sheets::Xls(book) => Some(book.has_1904_epoch()),
         Sheets::Xlsx(book) => Some(book.has_1904_epoch()),
+        Sheets::Xlsb(book) => Some(book.has_1904_epoch()),
         _ => None,
     };
     let mut total = 0;
     let mut read = |sheet: &str, maximum: u32| -> Result<Range<Data>> {
         check()?;
-        let range = workbook
-            .worksheet_range(sheet)
-            .map_err(|error| error.to_string())?;
+        let range = exportdoc_excel_analyzer::worksheet::read_range(&mut workbook, sheet, check)?;
         let range = import::content_range(range, &mut total, check)?;
         if range
             .cells()

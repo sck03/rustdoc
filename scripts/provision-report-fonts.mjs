@@ -24,7 +24,15 @@ process.once("SIGTERM", cancel);
 try {
   await mkdir(fontRoot, { recursive: true });
   for (const font of manifest.fonts) await provisionFont(font);
-  if (web) for (const font of manifest.fonts) if (font.web) await provisionWebFont(font);
+  if (web) for (const font of manifest.fonts) {
+    if (font.web) await provisionWebFont(font);
+    if (font.uiSubset) {
+      const file = resolveFontPath(font.uiSubset.fileName);
+      if (!existsSync(file) || await fileSha256(file, { signal: cancellation.signal }) !== normalizeHash(font.uiSubset.sha256)) {
+        throw new Error(`Committed UI font subset is missing or has an invalid SHA-256: ${font.uiSubset.fileName}. Restore the reviewed resource or explicitly regenerate it with scripts/regenerate-ui-fonts.py.`);
+      }
+    }
+  }
   process.stdout.write(`Report fonts ready (${manifest.fonts.length} files): ${fontRoot}\n`);
 } finally {
   process.removeListener("SIGINT", cancel);

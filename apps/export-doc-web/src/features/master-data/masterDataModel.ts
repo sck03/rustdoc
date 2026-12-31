@@ -267,15 +267,15 @@ function fillProductTextFieldFromHsCode(
 }
 
 function parseHsCodeRebateRate(value?: string) {
-  const normalized = normalizeText(value).replace("%", "");
-  const match = /-?\d+(?:\.\d+)?/.exec(normalized);
+  const match = /^(\d+(?:\.\d{1,12})?)\s*([%％])?$/.exec(normalizeText(value));
   if (!match) {
     return null;
   }
 
   try {
-    const parsed = ExactDecimal.from(match[0]);
-    return parsed.compare(0) >= 0 && parsed.compare(100) <= 0 ? parsed.normalize().toString() : null;
+    const parsed = ExactDecimal.from(match[1]);
+    if (!match[2] && parsed.compare(0) > 0 && parsed.compare(1) < 0) return null;
+    return parsed.compare(100) <= 0 ? parsed.normalize().toString() : null;
   } catch { return null; }
 }
 

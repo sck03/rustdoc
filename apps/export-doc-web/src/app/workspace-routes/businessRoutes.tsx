@@ -91,7 +91,7 @@ export function createBusinessWorkspaceRoutes({ activeProduct, canManageAuditLog
     <Route path="/payments/new" element={<PaymentEditorPage businessDate={user.businessDate} client={client} mode="new" />} />
     <Route path="/payments/:paymentId" element={<PaymentEditorPage businessDate={user.businessDate} client={client} mode="edit" />} />
     <Route path="/master-data" element={<MasterDataRoute client={client} />} />
-    <Route path="/master-data/hs-knowledge/:section" element={<HsCodeKnowledgePage businessDate={user.businessDate} client={client} />} />
+    <Route path="/master-data/hs-knowledge/:section" element={<HsCodeKnowledgePage businessDate={user.businessDate} businessTimeZone={user.businessTimeZone} client={client} />} />
     <Route path="/master-data/:entityKey" element={<MasterDataRoute client={client} />} />
     <Route path="/master-data/:entityKey/new" element={<MasterDataEditorRoute client={client} mode="new" />} />
     <Route path="/master-data/:entityKey/:recordKey" element={<MasterDataEditorRoute client={client} mode="edit" />} />

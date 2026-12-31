@@ -1145,6 +1145,20 @@
           }
         }
       },
+      "ApiAuditLogMaintenanceLimitsContract": {
+        "type": "object",
+        "properties": {
+          "maxBatch": {
+            "type": "integer",
+            "default": 2000,
+            "const": 2000
+          }
+        },
+        "required": [
+          "maxBatch"
+        ],
+        "additionalProperties": false
+      },
       "ApiAuditLogPathExportRequest": {
         "type": "object",
         "properties": {
@@ -7217,6 +7231,10 @@
       "ApiHsCodeImportCommitRequest": {
         "type": "object",
         "properties": {
+          "confirmClears": {
+            "type": "boolean",
+            "default": false
+          },
           "token": {
             "type": "string"
           }
@@ -7385,6 +7403,14 @@
             "format": "int32",
             "pattern": "^-?(?:0|[1-9]\\d*)$"
           },
+          "clearedFieldCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "clearedRowCount": {
+            "type": "integer",
+            "minimum": 0
+          },
           "columns": {
             "type": "array",
             "items": {
@@ -7438,6 +7464,13 @@
           "mode": {
             "type": "string"
           },
+          "recognizedColumnCount": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "requiresClearConfirmation": {
+            "type": "boolean"
+          },
           "sourceName": {
             "type": "string"
           },
@@ -7463,6 +7496,12 @@
             "format": "int32",
             "pattern": "^-?(?:0|[1-9]\\d*)$"
           },
+          "unmappedColumns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
           "updateCount": {
             "type": [
               "integer",
@@ -7482,6 +7521,11 @@
           }
         },
         "required": [
+          "recognizedColumnCount",
+          "unmappedColumns",
+          "clearedFieldCount",
+          "clearedRowCount",
+          "requiresClearConfirmation",
           "token",
           "fileName",
           "mode",
@@ -45746,7 +45790,7 @@
     "/api/audit-logs/save-to-path": {
       "post": {
         "x-exportdoc-json-response-limit-bytes": 67108864,
-        "x-exportdoc-timeout-seconds": 60,
+        "x-exportdoc-timeout-seconds": 86400,
         "x-exportdoc-processing-slot": false,
         "tags": [
           "ExportDocManager.Api"
@@ -49061,7 +49105,7 @@
     "/api/business-attachments/{id}/revisions/{revision}/save-to-path": {
       "post": {
         "x-exportdoc-json-response-limit-bytes": 65536,
-        "x-exportdoc-timeout-seconds": 60,
+        "x-exportdoc-timeout-seconds": 86400,
         "x-exportdoc-processing-slot": false,
         "tags": [
           "ExportDocManager.Api"
@@ -63177,7 +63221,7 @@
     },
     "/api/invoices/seals/image": {
       "post": {
-        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-json-response-limit-bytes": 65536,
         "x-exportdoc-timeout-seconds": 60,
         "x-exportdoc-processing-slot": true,
         "tags": [
@@ -63313,7 +63357,7 @@
     },
     "/api/invoices/shipping-marks/image": {
       "post": {
-        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-json-response-limit-bytes": 65536,
         "x-exportdoc-timeout-seconds": 60,
         "x-exportdoc-processing-slot": true,
         "tags": [
@@ -70406,7 +70450,7 @@
     },
     "/api/master-data/hs-codes/import-commit": {
       "post": {
-        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-json-response-limit-bytes": 65536,
         "x-exportdoc-timeout-seconds": 600,
         "x-exportdoc-processing-slot": false,
         "tags": [
@@ -70875,6 +70919,153 @@
             }
           }
         }
+      }
+    },
+    "/api/master-data/hs-codes/import-previews/{token}": {
+      "delete": {
+        "x-exportdoc-json-response-limit-bytes": 65536,
+        "x-exportdoc-timeout-seconds": 60,
+        "x-exportdoc-processing-slot": false,
+        "tags": [
+          "ExportDocManager.Api"
+        ],
+        "operationId": "DiscardHsCodeImportPreview",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiCommandResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
+          "504": {
+            "description": "Gateway Timeout",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "x-exportdoc-policy": {
+          "requiresAuthentication": true,
+          "requiresDesktopAccess": true,
+          "requiresLicense": true,
+          "access": {
+            "match": "All",
+            "resources": [
+              {
+                "resourceKey": "document.hs-knowledge",
+                "actions": [
+                  "manage"
+                ],
+                "administratorOnly": false
+              }
+            ]
+          }
+        },
+        "security": [
+          {
+            "BearerAuth": [],
+            "DesktopAccess": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{32}$"
+            },
+            "required": true
+          }
+        ]
       }
     },
     "/api/master-data/hs-codes/import-previews/{token}/items": {
@@ -73107,6 +73298,16 @@
               }
             }
           },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiErrorResponse"
+                }
+              }
+            }
+          },
           "413": {
             "description": "Payload Too Large",
             "content": {
@@ -73179,6 +73380,17 @@
           {
             "BearerAuth": [],
             "DesktopAccess": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "fileName",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "required": true
           }
         ],
         "requestBody": {
@@ -136616,23 +136828,6 @@
             "required": true
           },
           {
-            "name": "pageNumber",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1
-            }
-          },
-          {
-            "name": "pageSize",
-            "in": "query",
-            "schema": {
-              "type": "integer",
-              "minimum": 1,
-              "maximum": 100
-            }
-          },
-          {
             "name": "version",
             "in": "query",
             "schema": {
@@ -152228,7 +152423,7 @@
     },
     "/api/server-migration/authorization": {
       "post": {
-        "x-exportdoc-json-response-limit-bytes": 67108864,
+        "x-exportdoc-json-response-limit-bytes": 65536,
         "x-exportdoc-timeout-seconds": 60,
         "x-exportdoc-processing-slot": false,
         "tags": [

@@ -71,7 +71,7 @@ pub fn render_page(
         .arg(page_index.to_string());
     let output = crate::controlled_process::run(
         &mut command,
-        bytes.to_vec(),
+        bytes,
         PREVIEW_LIMIT as usize + 16,
         Duration::from_secs(30),
     )?;
@@ -81,17 +81,21 @@ pub fn render_page(
             output.status, output.stderr
         )));
     }
-    let bytes = output.stdout;
+    let mut bytes = output.stdout;
     if bytes.len() < 16 || bytes.len() as u64 > PREVIEW_LIMIT + 16 {
         return Err(unavailable("PDF 预览响应超出容量范围。"));
     }
-    let read = |start| u32::from_le_bytes(bytes[start..start + 4].try_into().unwrap());
+    let [width, height, page_count, page_index] = std::array::from_fn(|index| {
+        let start = index * 4;
+        u32::from_le_bytes(bytes[start..start + 4].try_into().unwrap())
+    });
+    drop(bytes.drain(..16));
     Ok(PdfPageImage {
-        width: read(0),
-        height: read(4),
-        page_count: read(8),
-        page_index: read(12),
-        png: bytes[16..].to_vec(),
+        width,
+        height,
+        page_count,
+        page_index,
+        png: bytes,
     })
 }
 

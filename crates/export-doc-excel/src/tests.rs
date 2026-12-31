@@ -57,6 +57,58 @@ fn reordered_columns_and_line_amount_driven_prices_are_preserved() {
 }
 
 #[test]
+fn explicit_percentage_point_columns_keep_fractional_rates_and_reject_mixed_text() {
+    let mut mapping =
+        export_doc_contracts::contracts::contract()["configuration"]["defaults"]["excelImport"]
+            .clone();
+    for (key, value) in mapping.as_object_mut().unwrap() {
+        if key.ends_with("Col") {
+            *value = json!(0);
+        }
+        if key.ends_with("Cell") {
+            *value = json!("");
+        }
+    }
+    mapping["sheetName"] = json!("导出数据");
+    mapping["itemsStartRow"] = json!(2);
+    mapping["styleNoCol"] = json!(1);
+    mapping["styleNameCol"] = json!(2);
+    mapping["quantityCol"] = json!(3);
+    mapping["taxRebateRateCol"] = json!(4);
+    let columns = [
+        ("a", "款号"),
+        ("b", "品名"),
+        ("c", "数量"),
+        ("d", "退税率（%）"),
+    ];
+    for (rate, expected) in [(json!(0.5), "0.5"), (json!("13%"), "13")] {
+        let bytes = table(
+            &columns,
+            &[json!({"a":"00123","b":"SHIRT","c":1,"d":rate})],
+            &check,
+        )
+        .unwrap();
+        let result = preview(&bytes, "tax.xlsx", Some(&mapping), "2026-12-31", &check).unwrap();
+        assert!(result.success, "{:?}", result.errors);
+        assert_eq!(
+            result.invoice.unwrap().items[0].tax_rebate_rate.to_string(),
+            expected
+        );
+    }
+    let bytes = table(
+        &columns,
+        &[json!({"a":"00123","b":"SHIRT","c":1,"d":"13% 或 9%"})],
+        &check,
+    )
+    .unwrap();
+    assert!(
+        preview(&bytes, "tax.xlsx", Some(&mapping), "2026-12-31", &check)
+            .unwrap_err()
+            .contains("退税率")
+    );
+}
+
+#[test]
 fn explicit_manual_mapping_imports_unrecognized_headers_without_changing_auto_detection() {
     let bytes = table(
         &[("a", "甲"), ("b", "乙"), ("c", "丙")],

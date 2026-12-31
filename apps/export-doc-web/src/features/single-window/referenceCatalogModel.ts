@@ -197,8 +197,11 @@ export function buildExcelImportRequest(catalogKey: CatalogKey, file: File, shee
     headerRowNumber: readPositiveInteger(headerRowNumber, 1), dataStartRowNumber: readPositiveInteger(dataStartRowNumber, 2),
   };
   for (const [fieldKey, queryKey] of Object.entries(excelColumnQueryKeys)) {
-    const columnNumber = readPositiveInteger(columnMap[fieldKey] ?? "", 0);
-    if (columnNumber > 0) (request as Record<string, unknown>)[queryKey] = columnNumber;
+    if (Object.hasOwn(columnMap, fieldKey)) {
+      const value = columnMap[fieldKey].trim();
+      if (value && (!/^\d+$/.test(value) || !Number.isSafeInteger(Number(value)))) throw new Error("导入列号须为非负整数，0 表示不导入。");
+      (request as Record<string, unknown>)[queryKey] = value ? Number(value) : 0;
+    }
   }
   return request;
 }
@@ -210,8 +213,8 @@ export function buildColumnMapState(response: ApiSingleWindowReferenceCatalogExc
 }
 
 export function readPositiveInteger(value: string, fallback: number) {
-  const numberValue = Number.parseInt(value, 10);
-  return Number.isFinite(numberValue) && numberValue > 0 ? numberValue : fallback;
+  const numberValue = /^\d+$/.test(value.trim()) ? Number(value) : NaN;
+  return Number.isSafeInteger(numberValue) && numberValue > 0 ? numberValue : fallback;
 }
 
 export function validateCatalog(catalog: SingleWindowReferenceCatalogModel) {
@@ -222,6 +225,13 @@ export function validateCatalog(catalog: SingleWindowReferenceCatalogModel) {
     for (const [index, row] of rows.entries()) {
       const missingLabels = page.columns.filter((column) => column.required && !readRowString(row, column.key).trim()).map((column) => column.label);
       if (missingLabels.length > 0) errors.push(`${page.label}第 ${index + 1} 行缺少 ${missingLabels.join("、")}`);
+      if (page.key === "acdTradeModes" && !/^\d{4}$/.test(readRowString(row, "code"))) errors.push(`${page.label}第 ${index + 1} 行代码须为 4 位数字，请保留前导零`);
+      if (page.key === "currencies") {
+        if (!/^\d{3}$/.test(readRowString(row, "code"))) errors.push(`币制第 ${index + 1} 行标准数字代码须为 3 位数字`);
+        const acdCode = readRowString(row, "acdCode");
+        if (acdCode && !/^\d{3}$/.test(acdCode)) errors.push(`币制第 ${index + 1} 行 ACD海关币制码须为空或 3 位数字`);
+        if (!/^[A-Z]{3}$/.test(readRowString(row, "alphaCode"))) errors.push(`币制第 ${index + 1} 行字母代码须为 3 位大写英文字母`);
+      }
     }
   }
   for (const duplicate of findDuplicateValues((catalog.currencies ?? []).map((row) => row.acdCode))) errors.push(`ACD海关币制码存在重复值：${duplicate}`);
@@ -254,6 +264,12 @@ export function deduplicatePageRows(rows: CatalogRow[], page: CatalogPageDefinit
     if (existingIndex >= 0) result[existingIndex] = mergeRows(result[existingIndex], row, page.columns);
   }
   return result;
+}
+
+export function mergeCatalogImportRows(rows: CatalogRow[], importedRows: CatalogRow[], page: CatalogPageDefinition, mode: "append" | "replace") {
+  const baseRows = mode === "append" ? rows : [];
+  const nextRows = deduplicatePageRows([...baseRows, ...importedRows], page);
+  return { rows: nextRows, mergedCount: baseRows.length + importedRows.length - nextRows.length };
 }
 
 function mergeRows(left: CatalogRow, right: CatalogRow, columns: CatalogColumn[]) {

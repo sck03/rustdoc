@@ -1,3 +1,7 @@
+import { ApiAuditLogMaintenanceLimitsContractDefaults } from "../../api/index.ts";
+
+export const auditMaintenanceBatchLimit = ApiAuditLogMaintenanceLimitsContractDefaults.maxBatch;
+
 export type AuditLogFilters = {
   invoiceKeyword: string;
   entityName: string;

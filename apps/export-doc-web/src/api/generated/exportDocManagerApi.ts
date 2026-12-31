@@ -256,6 +256,7 @@ const operationDomains: Record<string, Domain> = {
   disableEmailTemplate: "emailTemplates",
   disableOaDefinition: "workflow",
   disableUserReportTemplate: "reports",
+  discardHsCodeImportPreview: "masterData",
   discoverHsCodeHistoryCandidates: "masterData",
   dispatchSingleWindowBatchToClient: "singleWindow",
   downloadAgentConsignmentSubmitPackage: "singleWindow",

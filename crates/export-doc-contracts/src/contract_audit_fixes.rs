@@ -3,6 +3,10 @@ use serde_json::{Value, json};
 pub(super) fn apply(baseline: &mut Value) {
     remove_attachment_classification(baseline);
     let schemas = &mut baseline["components"]["schemas"];
+    schemas["ApiAuditLogMaintenanceLimitsContract"] = json!({
+        "type":"object", "properties":{"maxBatch":{"type":"integer","default":2000,"const":2000}},
+        "required":["maxBatch"], "additionalProperties":false
+    });
     schemas
         .as_object_mut()
         .unwrap()

@@ -65,8 +65,20 @@
 
 特殊格式可在系统设置 → Excel 导入 → 高级导入方案中保存工作表、明细范围、表头坐标及商品列。列从 A=1 开始，不用的列填 0，结束行 0 表示有效末尾；最多 10000 行、128 列。每次在页面显式选择方案。内置产地证三表模板使用智能识别，切换方案会清除旧预览。
 
+## 申报词典 Excel
+
+“申报词典”按当前分类导入 `.xlsx` 或 `.xlsm`，每次最多读取 5000 行。预览只读取文件；应用预览后仍需保存词典，才会影响后续生成的申报草稿。
+
+首次预览只自动选择表头唯一匹配的列。核对工作表、表头行、数据起始行及各字段列号；列号使用工作表绝对坐标，A=1，即使有效内容从 C 列开始也填 3。可选字段没有对应表头时保持空映射；手动清空或填 0 表示不导入该字段。必填列未指定、表头歧义、同列用于多个字段或列号越界时，须修正映射并重新预览。
+
+追加按本类代码去重，保留原记录的非空字段并合并别名，只用导入内容补齐空字段；替换只保留导入的本类记录。币制的标准数字代码须为 3 位数字，字母代码须为 3 位大写英文字母，ACD 海关币制码可留空或填写经核实的 3 位数字且不能重复；ACD 贸易方式代码须为 4 位数字。保存时再次校验这些规则。
+
+缺少 ACD 海关币制码时保持空白，不使用 `AUD`、`BSD` 等字母代码代替。追加可保留已有币制的已确认海关码；替换后不会从内置词典恢复被省略的海关码。保存并重新生成草稿后才使用新的词典值，请在正式导出前补齐并核对。
+
+代码建议使用文本；`.xlsx`／`.xlsm` 的纯零数字格式（如 `000`、`0000`）也保留显示的前导零，不据此推断任意自定义格式。
+
 ## 实现与验证入口
 
 布局定义为 Resources/ExcelTemplates/single-window-coo-layout.json；排版维护在 scripts/lib/excel-template-layout.mjs，由维护环境注入电子表格工具运行，不进入应用运行依赖。两份模板共用色板与排版常量，色值读取前端正式 tokens。原生模板通过明确布局建立映射，商品计算继续复用 export-doc-excel，复用已解码的商品工作表；COO 补充 DTO 来自原生 API 契约。Engine 保存授权来源快照，Domain 校验长度、十进制、商品对齐并组合草稿，共用[当前数据库基线](./当前架构事实.md)。
 
-回归入口：export-doc-excel 单元测试、crates/export-doc-engine/tests/single_window_excel.rs、scripts/test_single_window_workspace_ui.mjs 与 scripts/test_native_desktop_editions.mjs。本批实际执行情况见[模板与依赖稳定性记录](./archive/2026-11/2026-11-12模板与依赖稳定性修复记录.md)。
+回归入口：export-doc-excel 单元测试、`crates/export-doc-engine/tests/single_window_excel.rs`、`crates/export-doc-engine/tests/single_window_catalog_excel.rs`、`scripts/test_reference_catalog_model.mjs`、`scripts/test_single_window_workspace_ui.mjs` 与 `scripts/test_native_desktop_editions.mjs`。2026-11-12 模板批次的执行证据见[模板与依赖稳定性记录](./archive/2026-11/2026-11-12模板与依赖稳定性修复记录.md)；后续变更的实际结果以对应批次验收记录为准。

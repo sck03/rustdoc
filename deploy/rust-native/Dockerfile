@@ -9,6 +9,7 @@ COPY scripts/provision-report-fonts.mjs scripts/verify-font-license-policy.mjs s
 COPY scripts/product-editions.json scripts/
 COPY scripts/lib/verified-download.mjs scripts/lib/
 COPY Resources/Fonts/OpenSource/font-manifest.json Resources/Fonts/OpenSource/OFL-Noto-CJK.txt Resources/Fonts/OpenSource/README.md Resources/Fonts/OpenSource/
+COPY Resources/Fonts/OpenSource/ui-font-ranges.json Resources/Fonts/OpenSource/ExportDocUISans-*.woff2 Resources/Fonts/OpenSource/
 RUN npm --prefix apps/export-doc-web run build && node scripts/verify-font-license-policy.mjs --require-files
 
 FROM web AS ocr-assets

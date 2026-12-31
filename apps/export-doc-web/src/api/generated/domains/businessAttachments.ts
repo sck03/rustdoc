@@ -70,6 +70,7 @@ export default function createApi(transport: ApiTransport) {
   saveBusinessAttachmentToPath(request: SaveBusinessAttachmentToPathRequest, init?: ApiRequestInit): Promise<ApiCommandResponse> {
     const path = `/api/business-attachments/${encodePath(request.id)}/revisions/${encodePath(request.revision)}/save-to-path`;
     return transport.request<ApiCommandResponse>("POST", path, {
+      timeoutMs: 86400000,
       body: request.body,
       init,
     });

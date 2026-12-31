@@ -25,6 +25,19 @@ impl Fixture {
     pub fn new() -> Self {
         Self::edition("Full")
     }
+    /// Restart persistence checks with a new authenticated administrator session.
+    pub fn restart(&mut self, edition: &str) {
+        self.client = Some(
+            self.client
+                .take()
+                .unwrap()
+                .restart(edition)
+                .unwrap()
+                .login("admin".into(), String::new())
+                .unwrap()
+                .0,
+        );
+    }
     pub fn edition(edition: &str) -> Self {
         Self::isolated().start(edition)
     }

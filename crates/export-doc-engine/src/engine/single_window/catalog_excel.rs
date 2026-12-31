@@ -1,7 +1,5 @@
-//! Reference catalog Excel import preview. Mirrors the original C#
-//! SingleWindowReferenceCatalogExcelImportService: the workbook is parsed,
-//! columns are resolved (requested > header detected > sequential) and the
-//! resulting catalog is returned for user review. Nothing is persisted.
+//! Bounded reference catalog preview with explicit or unambiguous header mappings.
+//! Nothing is persisted until the reviewed catalog is saved.
 use super::*;
 use crate::{operation, paths::valid_file_name};
 use export_doc_excel::{read_sheet_data, sheet_names};
@@ -117,8 +115,10 @@ fn normalize_header(value: &str) -> String {
 fn check() -> std::result::Result<(), String> {
     operation::check().map_err(|cause| cause.to_string())
 }
-fn cell(row: &[String], column: usize) -> String {
-    row.get(column.wrapping_sub(1))
+fn cell(row: &[String], column: usize, first_column: usize) -> String {
+    column
+        .checked_sub(first_column)
+        .and_then(|index| row.get(index))
         .map(|value| value.trim().to_string())
         .unwrap_or_default()
 }
@@ -139,30 +139,35 @@ fn read_cell(
     row: &[String],
     column_map: &std::collections::BTreeMap<String, usize>,
     field: &str,
+    first_column: usize,
 ) -> String {
     column_map
         .get(field)
         .filter(|column| **column > 0)
-        .map(|column| cell(row, *column))
+        .map(|column| cell(row, *column, first_column))
         .unwrap_or_default()
 }
 fn detect_column_map(
     header: &[String],
     page: &'static Page,
-) -> std::collections::BTreeMap<String, usize> {
+    first_column: usize,
+) -> std::collections::BTreeMap<String, Vec<usize>> {
     let header: Vec<_> = header.iter().map(|value| normalize_header(value)).collect();
     page.fields
         .iter()
-        .filter_map(|field| {
+        .map(|field| {
             let aliases: Vec<_> = [field.key, field.label]
                 .into_iter()
                 .chain(field.headers.iter().copied())
                 .map(|name| normalize_header(name))
                 .collect();
-            header
+            let columns = header
                 .iter()
-                .position(|value| !value.is_empty() && aliases.contains(value))
-                .map(|index| (field.key.to_owned(), index + 1))
+                .enumerate()
+                .filter(|(_, value)| !value.is_empty() && aliases.contains(value))
+                .map(|(index, _)| index + first_column)
+                .collect();
+            (field.key.to_owned(), columns)
         })
         .collect()
 }
@@ -170,14 +175,16 @@ fn import_rows(
     page: &'static Page,
     rows: &[Vec<String>],
     column_map: &std::collections::BTreeMap<String, usize>,
+    first_column: usize,
 ) -> (Value, i64) {
+    let read = |row: &[String], field| read_cell(row, column_map, field, first_column);
     let entry = |row: &[String]| -> (Vec<String>, Value) {
         match page.key {
             "countries" => {
-                let code = read_cell(row, column_map, "code");
-                let english = read_cell(row, column_map, "englishName");
-                let chinese = read_cell(row, column_map, "chineseName");
-                let names = aliases(&read_cell(row, column_map, "aliases"));
+                let code = read(row, "code");
+                let english = read(row, "englishName");
+                let chinese = read(row, "chineseName");
+                let names = aliases(&read(row, "aliases"));
                 let values = [
                     code.clone(),
                     english.clone(),
@@ -190,10 +197,10 @@ fn import_rows(
                 )
             }
             "acdCountries" => {
-                let code = read_cell(row, column_map, "code");
-                let chinese = read_cell(row, column_map, "chineseName");
-                let english = read_cell(row, column_map, "englishName");
-                let names = aliases(&read_cell(row, column_map, "aliases"));
+                let code = read(row, "code");
+                let chinese = read(row, "chineseName");
+                let english = read(row, "englishName");
+                let names = aliases(&read(row, "aliases"));
                 let values = [
                     code.clone(),
                     chinese.clone(),
@@ -206,10 +213,10 @@ fn import_rows(
                 )
             }
             "currencies" => {
-                let code = read_cell(row, column_map, "code");
-                let acd = read_cell(row, column_map, "acdCode");
-                let alpha = read_cell(row, column_map, "alphaCode");
-                let names = aliases(&read_cell(row, column_map, "aliases"));
+                let code = read(row, "code");
+                let acd = read(row, "acdCode");
+                let alpha = read(row, "alphaCode");
+                let names = aliases(&read(row, "aliases"));
                 let values = [code.clone(), acd.clone(), alpha.clone(), names.join(",")];
                 (
                     values.to_vec(),
@@ -217,10 +224,10 @@ fn import_rows(
                 )
             }
             "acdTradeModes" => {
-                let code = read_cell(row, column_map, "code");
-                let name = read_cell(row, column_map, "name");
-                let description = read_cell(row, column_map, "description");
-                let names = aliases(&read_cell(row, column_map, "aliases"));
+                let code = read(row, "code");
+                let name = read(row, "name");
+                let description = read(row, "description");
+                let names = aliases(&read(row, "aliases"));
                 let values = [
                     code.clone(),
                     name.clone(),
@@ -233,8 +240,8 @@ fn import_rows(
                 )
             }
             _ => {
-                let value = read_cell(row, column_map, "value");
-                let names = aliases(&read_cell(row, column_map, "aliases"));
+                let value = read(row, "value");
+                let names = aliases(&read(row, "aliases"));
                 let values = [value.clone(), names.join(",")];
                 (values.to_vec(), json!({"value":value,"aliases":names}))
             }
@@ -296,18 +303,64 @@ pub fn preview(
     let header = usize::try_from(header_row - first_row)
         .ok()
         .and_then(|index| table.rows.get(index));
-    let detected = detect_column_map(header.map(Vec::as_slice).unwrap_or_default(), page);
+    let first_column = table.first_column.max(1);
+    let last_column = table.rows.iter().map(Vec::len).max().unwrap_or(0) + first_column - 1;
+    let detected = detect_column_map(
+        header.map(Vec::as_slice).unwrap_or_default(),
+        page,
+        first_column,
+    );
+    let mut problems = Vec::new();
+    let mut used = std::collections::BTreeMap::new();
     let column_map = page
         .fields
         .iter()
-        .enumerate()
-        .map(|(index, field)| {
-            let column = metadata[format!("{}Column", field.key)]
-                .as_u64()
-                .and_then(|n| usize::try_from(n).ok())
-                .filter(|n| *n > 0)
-                .or_else(|| detected.get(field.key).copied())
-                .unwrap_or(index + 1);
+        .map(|field| {
+            let requested = metadata.get(format!("{}Column", field.key));
+            let candidates = detected
+                .get(field.key)
+                .map(Vec::as_slice)
+                .unwrap_or_default();
+            let column = if let Some(value) = requested {
+                match value.as_u64().and_then(|n| usize::try_from(n).ok()) {
+                    Some(column) => column,
+                    None => {
+                        problems.push(format!("{}列号须为非负整数，0 表示不导入", field.label));
+                        0
+                    }
+                }
+            } else if candidates.len() == 1 {
+                candidates[0]
+            } else {
+                if candidates.len() > 1 {
+                    problems.push(format!(
+                        "{}匹配到第 {} 列，请选择一个来源列",
+                        field.label,
+                        candidates
+                            .iter()
+                            .map(usize::to_string)
+                            .collect::<Vec<_>>()
+                            .join("、")
+                    ));
+                }
+                0
+            };
+            if column == 0 && field.required {
+                problems.push(format!("请指定必填字段“{}”的列号", field.label));
+            } else if column > 0 {
+                if column < first_column || column > last_column {
+                    problems.push(format!(
+                        "{}的第 {column} 列不在工作表有效范围内",
+                        field.label
+                    ));
+                }
+                if let Some(previous) = used.insert(column, field.label) {
+                    problems.push(format!(
+                        "第 {column} 列同时用于{previous}和{}，请核对映射",
+                        field.label
+                    ));
+                }
+            }
             (field.key.to_owned(), column)
         })
         .collect();
@@ -316,6 +369,7 @@ pub fn preview(
         page,
         table.rows.get(start..).unwrap_or_default(),
         &column_map,
+        first_column,
     );
     let mappings: Vec<Value> = page
         .fields
@@ -330,7 +384,7 @@ pub fn preview(
         })
         .collect();
     Ok(json!({
-        "success": true,
+        "success": problems.is_empty(),
         "catalogKey": page.key,
         "sheetName": table.sheet_name,
         "sheetNames": names,
@@ -339,7 +393,45 @@ pub fn preview(
         "columnMappings": mappings,
         "catalog": catalog,
         "rowCount": row_count,
-        "message": "预览成功，请确认后再保存到申报词典。",
+        "message": if problems.is_empty() { "预览成功，请确认后再保存到申报词典。".to_owned() } else { problems.join("；") },
         "storagePolicy": POLICY,
     }))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn optional_columns_stay_unmapped_and_offsets_remain_absolute() {
+        let currency_page = page("currencies").unwrap();
+        let header = vec!["标准数字代码".into(), "字母代码".into()];
+        let detected = detect_column_map(&header, currency_page, 3);
+        assert_eq!(detected["code"], [3]);
+        assert_eq!(detected["alphaCode"], [4]);
+        assert!(detected["acdCode"].is_empty());
+        let columns = [
+            ("code".into(), 3),
+            ("alphaCode".into(), 4),
+            ("acdCode".into(), 0),
+        ]
+        .into();
+        let (catalog, count) = import_rows(
+            currency_page,
+            &[vec!["044".into(), "BSD".into()]],
+            &columns,
+            3,
+        );
+        assert_eq!(count, 1);
+        assert_eq!(
+            catalog["currencies"][0],
+            json!({"code":"044","acdCode":"","alphaCode":"BSD","aliases":[]})
+        );
+        let duplicate = detect_column_map(
+            &["代码".into(), "编码".into()],
+            page("acdTradeModes").unwrap(),
+            1,
+        );
+        assert_eq!(duplicate["code"], [1, 2]);
+    }
 }

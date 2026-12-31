@@ -4,7 +4,7 @@ import { selectSaveExcelPath } from "../../../desktop/desktopBridge.ts";
 import { downloadBlob } from "../../../ui/downloadBlob.ts";
 import { readApiError } from "../../../ui/formUtils.ts";
 import { useScopedMutation } from "../../../ui/useScopedMutation.ts";
-import type { AuditLogFilters } from "../auditLogMaintenanceModel.ts";
+import { auditMaintenanceBatchLimit, type AuditLogFilters } from "../auditLogMaintenanceModel.ts";
 import { buildAuditLogExportFileName, createAuditLogFilterRequest } from "../auditLogViewState.ts";
 
 type Command = "export" | "download" | "delete" | "cleanup" | "select-path";
@@ -43,8 +43,8 @@ export function useAuditLogCommands({
         const response = command === "export"
           ? await client.saveAuditLogsToPath({ body: { ...body, destinationPath: exportPath.trim() } }, { signal })
           : command === "delete"
-            ? await client.deleteAuditLogsByCriteria({ body: { ...body, confirmed: true } }, { signal })
-            : await client.cleanupAuditLogs({ body: { daysToKeep: cleanupDaysNumber, confirmed: true } }, { signal });
+            ? await client.deleteAuditLogsByCriteria({ body: { ...body, maxCount: auditMaintenanceBatchLimit, confirmed: true } }, { signal })
+            : await client.cleanupAuditLogs({ body: { daysToKeep: cleanupDaysNumber, maxCount: auditMaintenanceBatchLimit, confirmed: true } }, { signal });
         checkCurrent();
         setActionMessage({ kind: "success", text: response.destinationPath ? `${response.message} ${response.destinationPath}` : response.message });
         if (command === "delete" || command === "cleanup") clearSelection();

@@ -1,11 +1,12 @@
 //! Tariff reconciliation has no database writes; replacement names are indexed once.
 use super::*;
+use export_doc_domain::import_columns::{self, Columns};
 use serde::Deserialize;
 
 pub(super) struct Input<'a> {
     pub table: &'a export_doc_excel::TableData,
     pub header: usize,
-    pub mapping: &'a [(&'static str, usize)],
+    pub mapping: &'a Columns,
     pub source: &'a str,
     pub year: i64,
     pub future: bool,
@@ -17,17 +18,15 @@ pub(super) struct Input<'a> {
 pub(super) fn imported_codes(
     table: &export_doc_excel::TableData,
     header: usize,
-    mapping: &[(&str, usize)],
+    mapping: &Columns,
 ) -> Result<Vec<String>> {
-    let column = mapping
-        .iter()
-        .find(|(field, _)| *field == "code")
-        .map(|(_, column)| *column)
+    let columns = mapping
+        .get("code")
         .ok_or_else(|| invalid("税则缺少 HS 编码列。"))?;
     let mut codes = BTreeSet::new();
     for row in table.rows.iter().skip(header + 1) {
         operation::check()?;
-        if let Some(value) = row.get(column)
+        if let Ok(value) = import_columns::value(row, columns, table.first_column)
             && let Ok(code) = rules::code(value)
         {
             codes.insert(code);
@@ -48,7 +47,50 @@ pub(super) fn items(
         if row.iter().all(|value| value.trim().is_empty()) {
             continue;
         }
-        let mut item = imported_item(input, row, existing)?;
+        let mut provided = BTreeMap::new();
+        let mut problem = None;
+        for (&field, columns) in input.mapping {
+            let name = &input.table.rows[input.header][columns[0]];
+            match import_columns::value(row, columns, input.table.first_column) {
+                Ok(value) => {
+                    if matches!(field, "rebateRate" | "valueAddedTaxRate")
+                        && !value.is_empty()
+                        && let Err(reason) = hs_import::rate_points(value)
+                    {
+                        let col = columns
+                            .iter()
+                            .find(|&&col| row.get(col).is_some_and(|x| !x.trim().is_empty()))
+                            .copied()
+                            .unwrap_or(columns[0]);
+                        problem.get_or_insert((
+                            "Invalid",
+                            format!(
+                                "第 {} 列{name}“{}”：{reason}。",
+                                col + input.table.first_column,
+                                value.chars().take(40).collect::<String>()
+                            ),
+                        ));
+                    }
+                    provided.insert(field, value);
+                }
+                Err(reason) => {
+                    problem.get_or_insert(("Conflict", format!("{name}：{reason}")));
+                }
+            }
+        }
+        let mut item = imported_item(input, provided, existing)?;
+        if let Some((change, message)) = problem {
+            if input.complete {
+                return Err(invalid(format!(
+                    "工作表“{}”第 {} 行，{message}",
+                    input.table.sheet_name,
+                    index + input.table.first_row
+                )));
+            }
+            items.push(json!({"changeType":change, "rowNumber":index + input.table.first_row, "message":message,
+                "item":item, "changes":[], "replacementCandidates":[]}));
+            continue;
+        }
         item["status"] = json!(if input.future {
             "ReferenceOnly"
         } else {
@@ -191,14 +233,9 @@ pub(super) fn items(
 
 fn imported_item(
     input: &Input<'_>,
-    row: &[String],
+    provided: BTreeMap<&str, &str>,
     existing: &BTreeMap<String, ApiHsCodeDto>,
 ) -> Result<Value> {
-    let provided: BTreeMap<_, _> = input
-        .mapping
-        .iter()
-        .map(|(field, column)| (*field, row.get(*column).map(String::as_str).unwrap_or("")))
-        .collect();
     let previous = provided
         .get("code")
         .and_then(|code| rules::code(code).ok())
@@ -231,6 +268,24 @@ fn imported_item(
         });
     }
     Ok(item)
+}
+
+pub(super) fn clear_count(row: &Value) -> usize {
+    if row["changeType"] != "Update" {
+        return 0;
+    }
+    row["changes"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|change| {
+            change["before"].as_str().is_some_and(|s| !s.is_empty())
+                && change["after"] == ""
+                && hs_import::COLUMNS
+                    .iter()
+                    .any(|(field, _)| change["field"] == *field)
+        })
+        .count()
 }
 
 fn field_change(field: &str, before: &Value, after: &Value) -> Value {
@@ -313,6 +368,7 @@ mod tests {
                     row.into_iter().map(str::to_owned).collect(),
                 ],
                 first_row: 1,
+                first_column: 1,
                 sheet_name: "年度".into(),
             };
             let (header, mapping) = hs_import::headers(&table.rows).unwrap();
@@ -403,6 +459,7 @@ mod tests {
         let table = export_doc_excel::TableData {
             rows,
             first_row: 1,
+            first_column: 1,
             sheet_name: "年度".into(),
         };
         let (header, mapping) = hs_import::headers(&table.rows).unwrap();

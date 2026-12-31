@@ -12,6 +12,7 @@ import { UnitAccessUserPicker } from "./UnitAccessUserPicker.tsx";
 import { PermissionVersionPicker } from "../settings/PermissionVersionPicker.tsx";
 import { ScopeRestrictionsPanel } from "../settings/ScopeRestrictionsPanel.tsx";
 import { businessDateTimeLocalInputToIso, toBusinessDateTimeLocalInput } from "../../ui/businessTime.ts";
+import { changeUnitAccessMode, normalizeUnitAccess } from "./unitAccessModel.ts";
 
 export function UnitAccessEditor({ client, user, company, directory, record, onClose, onSaved }: { client: ExportDocManagerApiClient; user: ApiUserDto; company: string; directory: UnitAccessDirectory; record?: UnitAccessRecord; onClose: () => void; onSaved: () => void }) {
   const group = directory.companies.find(item => item.code === company)?.unitKind === "Group";
@@ -37,7 +38,7 @@ export function UnitAccessEditor({ client, user, company, directory, record, onC
     queryFn: ({ signal }) => client.getUnitAccessUserOptions({ companyCode: company, selectedUserId: record!.userId, pageSize: 1 }, { signal }) });
   const appointments = (record ? selectedQuery.data?.items[0] : selectedUser)?.appointments ?? [];
   return <OfficeDialog title={record ? "编辑单位身份" : "新增单位身份"} onClose={onClose} {...operation} protectChanges hasChanges={JSON.stringify(draft) !== JSON.stringify(initial)}>
-    <form onSubmit={event => { event.preventDefault(); if (inherited && !versionDefinition.data) return; void operation.run(signal => client.saveUnitAccess({ body: draft }, { signal }), onSaved); }} onInvalidCapture={event => { const details = (event.target as HTMLElement).closest("details"); if (details) details.open = true; }}>
+    <form onSubmit={event => { event.preventDefault(); if (inherited && !versionDefinition.data) return; void operation.run(signal => client.saveUnitAccess({ body: normalizeUnitAccess(draft) }, { signal }), onSaved); }} onInvalidCapture={event => { const details = (event.target as HTMLElement).closest("details"); if (details) details.open = true; }}>
       <fieldset className="office-form-grid" disabled={operation.busy}>
         {record ? <OfficeField label="人员账号"><input readOnly value={record.userName} /></OfficeField> :
           <UnitAccessUserPicker client={client} company={company} value={selectedUser} onChange={option => {
@@ -45,7 +46,7 @@ export function UnitAccessEditor({ client, user, company, directory, record, onC
           }} />}
         {selectedQuery.isError && <InlineNotice tone="error">{readApiError(selectedQuery.error)}</InlineNotice>}
         <OfficeField label="身份名称"><input required maxLength={120} value={draft.name} onChange={e => patch({ name: e.target.value })} /></OfficeField>
-        <OfficeField label="身份类型"><select value={draft.mode} disabled={Boolean(record)} onChange={e => patch({ mode: e.target.value as UnitAccessSave["mode"], permissionGrants: [], permissionTemplateId: null, appointmentId: "", oaAssignedOnly: e.target.value === "Collaboration" })}>{!group && <><option value="Business">正式任职</option><option value="Collaboration">临时审批协作</option></>}{user.capabilities.canManageUsers && <option value="Administration">单位管理</option>}</select></OfficeField>
+        <OfficeField label="身份类型"><select value={draft.mode} disabled={Boolean(record)} onChange={e => setDraft(current => changeUnitAccessMode(current, e.target.value as UnitAccessSave["mode"]))}>{!group && <><option value="Business">正式任职</option><option value="Collaboration">临时审批协作</option></>}{user.capabilities.canManageUsers && <option value="Administration">单位管理</option>}</select></OfficeField>
         {draft.mode === "Business" && <OfficeField label="任职部门"><select required value={draft.appointmentId} onChange={e => patch({ appointmentId: e.target.value })}><option value="">选择有效任职</option>{draft.appointmentId && !appointments.some(a => a.id === draft.appointmentId) && <option value={draft.appointmentId}>已失效任职 · {draft.appointmentId}</option>}{appointments.map(a => <option key={a.id} value={a.id}>{a.departmentName} · {a.jobTitle}</option>)}</select>{draft.userId > 0 && !appointments.length && <p className="field-help">此人员尚无本单位的有效任职，请先在人事管理中登记任职。</p>}</OfficeField>}
         <label className="checkbox-field"><input type="checkbox" checked={draft.isActive} onChange={e => patch({ isActive: e.target.checked })} />启用身份</label>
         <details className="office-field-wide"><summary>授权有效期</summary><p>按业务时区 {user.businessTimeZone} 填写。</p>{(["startsAt", "endsAt"] as const).map(field => <OfficeField key={field} label={field === "startsAt" ? "生效时间" : "到期时间"}><input type="datetime-local" required={field === "endsAt" && draft.mode === "Collaboration"} value={toBusinessDateTimeLocalInput(draft[field], user.businessTimeZone)} onChange={e => { try { e.target.setCustomValidity(""); patch({ [field]: businessDateTimeLocalInputToIso(e.target.value, user.businessTimeZone) ?? "" }); } catch (error) { e.target.setCustomValidity(readApiError(error)); e.target.reportValidity(); } }} /></OfficeField>)}</details>

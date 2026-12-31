@@ -26,7 +26,7 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
         ("field",s()),("header",s()),("columnNumber",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),
         ("confidence",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$"))
     ]).required(vec!["field","header","columnNumber","confidence"])),
-    ("ApiHsCodeImportCommitRequest",o(vec![("token",s())]).required(vec!["token"])),
+    ("ApiHsCodeImportCommitRequest",o(vec![("token",s()),("confirmClears",b().default_value(serde_json::json!(false)))]).required(vec!["token"])),
     ("ApiHsCodeImportCommitResponse",o(vec![
         ("success",b()),("addedCount",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("updatedCount",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),
         ("unchangedCount",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("suspectedObsoleteCount",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("skippedCount",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),
@@ -41,13 +41,15 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
         ("effectiveYear",Schema::default().kind(Types::Many(vec![Primitive::Null,Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$"))
     ]).required(vec!["filePath","mode","sourceName"])),
     ("ApiHsCodeImportPreviewResponse",o(vec![
+        ("recognizedColumnCount",i().minimum(num("0"))), ("unmappedColumns",a(s())),
+        ("clearedFieldCount",i().minimum(num("0"))), ("clearedRowCount",i().minimum(num("0"))), ("requiresClearConfirmation",b()),
         ("token",s()),("fileName",s()),("mode",s()),
         ("sourceName",s()),("effectiveYear",Schema::default().kind(Types::Many(vec![Primitive::Null,Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("worksheetName",s()),
         ("headerRowNumber",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("confidence",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("columns",a(r("ApiHsCodeImportColumnMappingDto"))),
         ("addCount",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("updateCount",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),
         ("unchangedCount",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("suspectedObsoleteCount",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("conflictCount",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),
         ("invalidCount",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("warnings",a(s())),("storagePolicy",s())
-    ]).required(vec!["token","fileName","mode","sourceName","worksheetName","headerRowNumber","confidence","columns","addCount","updateCount","unchangedCount","suspectedObsoleteCount","conflictCount","invalidCount","warnings","storagePolicy"])),
+    ]).required(vec!["recognizedColumnCount","unmappedColumns","clearedFieldCount","clearedRowCount","requiresClearConfirmation","token","fileName","mode","sourceName","worksheetName","headerRowNumber","confidence","columns","addCount","updateCount","unchangedCount","suspectedObsoleteCount","conflictCount","invalidCount","warnings","storagePolicy"])),
     ("ApiHsCodeKnowledgeExamplePage",o(vec![
         ("items",a(r("HsCodeDeclarationExample"))),("totalCount",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("pageNumber",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),
         ("pageSize",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$"))

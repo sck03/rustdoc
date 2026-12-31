@@ -22,7 +22,7 @@ pub fn exercise(c: &Connection) {
     let base = json!({"ownerUserId":901,"companyScope":"QUERY","departmentId":"A","status":"Draft","versionNumber":1});
     let mut invoices = vec![];
     for (number, company, po, name) in [
-        ("A12", "QUERY", "PO123", "École 中文"),
+        ("A12", "QUERY", "PO123", "École 中文 USB3.0"),
         ("B12", "QUERY", "XPO123", "OTHER"),
         ("A12", "OTHER", "PO123", "École 中文"),
     ] {
@@ -31,6 +31,11 @@ pub fn exercise(c: &Connection) {
         row["invoiceNo"] = json!(number);
         row["invoiceDate"] = json!("2026-10-23");
         row["shipmentDate"] = json!("2026-10-24");
+        row["customerNameEN"] = json!(if number == "A12" {
+            "3M SUPPLY"
+        } else {
+            "OTHER CUSTOMER"
+        });
         row["items"] =
             json!([{"poNumber":po,"styleName":name,"styleNo":"ABC123","hsCode":"12345"}]);
         row["totalAmount"] = serde_json::from_str("1234567890.123456789").unwrap();
@@ -61,6 +66,45 @@ pub fn exercise(c: &Connection) {
     assert_eq!(rows[0]["amount"].to_string(), "1234567890.123456789");
     assert!(!rows[0].to_string().contains("unused"));
     let empty = json!({});
+    for (keyword, matches) in [
+        ("3m supply", true),
+        ("usb3.0", true),
+        ("sb3.0", true),
+        ("3", true),
+        ("123", true),
+        ("bc123", false),
+    ] {
+        let tokens = keyword
+            .split_whitespace()
+            .map(str::to_owned)
+            .collect::<Vec<_>>();
+        let search = BusinessQuery {
+            list: BusinessList::Invoices {
+                filter: &empty,
+                tokens: &tokens,
+            },
+            scope: scope(),
+            fields: &fields,
+            offset: 0,
+            limit: 1,
+        };
+        let (total, rows) = c.query_business(&search).unwrap();
+        // 123 remains an HS-code prefix; it must not become a suffix match on ABC123.
+        let expected = if keyword == "123" {
+            2
+        } else {
+            i64::from(matches)
+        };
+        assert_eq!(total, expected, "keyword={keyword}");
+        if matches && keyword != "123" {
+            assert_eq!(rows[0]["id"], invoices[0], "keyword={keyword}");
+            assert!(
+                c.next_invoice_batch(&search, "2026-10-23", invoices[0])
+                    .unwrap()
+                    .is_empty()
+            );
+        }
+    }
     q.list = BusinessList::Invoices {
         filter: &empty,
         tokens: &[],

@@ -5,8 +5,8 @@ import { readApiError } from "../../ui/formUtils.ts";
 import {
   buildColumnMapState,
   buildExcelImportRequest,
-  deduplicatePageRows,
   getRows,
+  mergeCatalogImportRows,
   readPositiveInteger,
   setRows,
   type CatalogKey,
@@ -58,7 +58,8 @@ export function useReferenceCatalogExcelWorkspace({
       setDataStartRowNumber(String(response.dataStartRowNumber || 2));
       setColumnMap(buildColumnMapState(response));
       clearMessages();
-      showSuccess(response.message || "Excel 预览已生成。");
+      if (response.success) showSuccess(response.message || "Excel 预览已生成。");
+      else showError(response.message || "请核对导入列映射。");
     },
   );
   const { preview, clear } = previewOperation;
@@ -66,8 +67,9 @@ export function useReferenceCatalogExcelWorkspace({
   const isBusy = externalBusy || previewOperation.isPending;
   const canPreview = canManage && Boolean(file)
     && readPositiveInteger(dataStartRowNumber, 2) > readPositiveInteger(headerRowNumber, 1)
+    && Object.values(columnMap).every(value => !value.trim() || /^\d+$/.test(value.trim()) && Number.isSafeInteger(Number(value)))
     && !isBusy;
-  const canApply = canManage && Boolean(draft) && Boolean(preview)
+  const canApply = canManage && Boolean(draft) && preview?.success === true
     && preview?.catalogKey === activePage.key && (preview?.rowCount ?? 0) > 0 && !isBusy;
 
   useLayoutEffect(() => {
@@ -117,9 +119,7 @@ export function useReferenceCatalogExcelWorkspace({
       showError("Excel 预览没有可导入行。");
       return;
     }
-    const baseRows = importMode === "append" ? rows : [];
-    const nextRows = deduplicatePageRows([...baseRows, ...importedRows], activePage);
-    const mergedCount = baseRows.length + importedRows.length - nextRows.length;
+    const { rows: nextRows, mergedCount } = mergeCatalogImportRows(rows, importedRows, activePage, importMode);
     markDraft(setRows(draft, activePage.key, nextRows));
     clearMessages();
     showSuccess(`已${importMode === "append" ? "追加" : "替换"} ${importedRows.length} 行到“${activePage.label}”，${mergedCount > 0 ? `并合并 ${mergedCount} 行重复项。` : "未发现重复项。"}`);

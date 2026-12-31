@@ -23,6 +23,7 @@ pub const OPERATIONS: &[Operation] = &[
     PREVIEW_HS_CODES_IMPORT_FROM_PATH,
     COMMIT_HS_CODES_IMPORT,
     LIST_HS_CODE_IMPORT_PREVIEW_ITEMS,
+    DISCARD_HS_CODE_IMPORT_PREVIEW,
 ];
 pub const LOCAL: &[Operation] = &[PREVIEW_HS_CODES_IMPORT_FROM_PATH];
 fn effective_year(value: Option<&Value>, current: i64) -> Result<i64> {
@@ -94,12 +95,52 @@ pub fn upload(
     )?;
     drop(existing);
     let counts = |kind: &str| items.iter().filter(|row| row["changeType"] == kind).count();
+    let mapped: BTreeSet<_> = mapping.values().flatten().copied().collect();
+    let nonempty: BTreeSet<_> = table
+        .rows
+        .iter()
+        .skip(header)
+        .flat_map(|row| {
+            row.iter()
+                .enumerate()
+                .filter(|(_, value)| !value.trim().is_empty())
+                .map(|(column, _)| column)
+        })
+        .collect();
+    let unmapped: Vec<_> = nonempty
+        .difference(&mapped)
+        .map(|&column| {
+            format!(
+                "第 {} 列 {}",
+                column + table.first_column,
+                table.rows[header]
+                    .get(column)
+                    .map(String::as_str)
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or("（无表头）")
+            )
+        })
+        .collect();
+    let cleared_rows = items
+        .iter()
+        .filter(|row| preview::clear_count(row) > 0)
+        .count();
+    let cleared_fields: usize = items.iter().map(preview::clear_count).sum();
+    let mut columns = Vec::with_capacity(mapped.len());
+    for (field, candidates) in &mapping {
+        for &column in candidates {
+            columns.push(json!({"field":field,"header":table.rows[header][column],
+                "columnNumber":column + table.first_column,"confidence":100}));
+        }
+    }
     let mut response = json!({
         "fileName": name, "mode": mode, "sourceName": source, "effectiveYear": year,
-        "worksheetName": table.sheet_name, "headerRowNumber": header + table.first_row, "confidence": 100,
-        "columns": mapping.iter().map(|(field,column)| json!({
-            "field": field, "header": table.rows[header][*column], "columnNumber": column + 1, "confidence": 100,
-        })).collect::<Vec<_>>(),
+        "worksheetName": table.sheet_name, "headerRowNumber": header + table.first_row,
+        "confidence": mapped.len() * 100 / nonempty.len().max(1),
+        "recognizedColumnCount": mapped.len(), "unmappedColumns": unmapped,
+        "clearedFieldCount": cleared_fields, "clearedRowCount": cleared_rows,
+        "requiresClearConfirmation": cleared_fields > 0,
+        "columns": columns,
         "addCount": counts("Add"), "updateCount": counts("Update"), "unchangedCount": counts("Unchanged"),
         "suspectedObsoleteCount": counts("SuspectedObsolete"), "conflictCount": counts("Conflict"), "invalidCount": counts("Invalid"),
         "warnings": if future {
@@ -126,6 +167,14 @@ pub fn handle(
     query: &[(&str, String)],
     body: &Value,
 ) -> Result<Value> {
+    if operation == DISCARD_HS_CODE_IMPORT_PREVIEW {
+        return service
+            .store
+            .transaction_for(actor, operation, &[], |tx, actor| {
+                import_previews::discard(tx, actor, "hs-tariffs", hs::read(parameters, "token"))?;
+                Ok(json!({"success":true,"message":"已释放导入预检。"}))
+            });
+    }
     if operation == LIST_HS_CODE_IMPORT_PREVIEW_ITEMS {
         let change = hs::read(query, "changeType");
         if ![
@@ -192,7 +241,16 @@ fn commit(
                 &service.clock,
                 "hs-tariffs",
                 &text(body, "token"),
-                |batch| report.apply(tx, actor, batch),
+                |batch| {
+                    if body["confirmClears"] != true
+                        && batch.iter().any(|row| preview::clear_count(row) > 0)
+                    {
+                        return Err(invalid(
+                            "本次导入将清空已有字段，请核对预检清空数量并明确确认后提交。",
+                        ));
+                    }
+                    report.apply(tx, actor, batch)
+                },
             )?;
             Ok(report.result())
         })

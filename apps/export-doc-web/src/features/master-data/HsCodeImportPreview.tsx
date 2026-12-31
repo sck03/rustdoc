@@ -1,4 +1,5 @@
 import type { ApiHsCodeImportPreviewResponse, ExportDocManagerApiClient } from "../../api/index.ts";
+import { useState } from "react";
 import { Pagination } from "../../ui/primitives/Pagination.tsx";
 import { Field } from "../../ui/primitives/Field.tsx";
 import { ResponsiveTableFrame } from "../../ui/ResponsiveTable.tsx";
@@ -20,13 +21,14 @@ export function HsCodeImportPreview({ client, preview, busy, onBack, onCommit }:
   preview: ApiHsCodeImportPreviewResponse;
   busy: boolean;
   onBack: () => void;
-  onCommit: () => void;
+  onCommit: (confirmClears: boolean) => void;
 }) {
   const { query, filter, page, size, setFilter, setPage, setSize } = useHsImportPreview(client, preview.token);
   const visible = query.data?.items ?? [];
+  const [confirmClears, setConfirmClears] = useState(false);
   return <div className="hs-code-preview">
     <div className="hs-code-preview-summary">
-      <div><span>识别可信度</span><strong>{preview.confidence}%</strong></div>
+      <div><span>已识别列</span><strong>{preview.recognizedColumnCount}</strong></div>
       <div><span>新增</span><strong>{preview.addCount}</strong></div>
       <div><span>更新</span><strong>{preview.updateCount}</strong></div>
       <div><span>疑似作废</span><strong>{preview.suspectedObsoleteCount}</strong></div>
@@ -37,7 +39,9 @@ export function HsCodeImportPreview({ client, preview, busy, onBack, onCommit }:
       <span>来源：{preview.sourceName || "未填写"}</span><span>年份：{preview.effectiveYear ?? "未填写"}</span>
     </div>
     {preview.warnings.map(warning => <div className="warning-note" key={warning}>{warning}</div>)}
-    <details className="hs-code-column-mapping"><summary>查看识别到的字段映射</summary><div>{preview.columns.map(column => <span key={column.field}>{column.header} → {fields[column.field] ?? column.field}（{column.confidence}%）</span>)}</div></details>
+    {preview.unmappedColumns.length > 0 && <div className="warning-note">未映射的非空列：{preview.unmappedColumns.join("、")}</div>}
+    {preview.requiresClearConfirmation && <label className="warning-note"><input type="checkbox" disabled={busy} checked={confirmClears} onChange={event => setConfirmClears(event.target.checked)} />确认清空 {preview.clearedRowCount} 行中的 {preview.clearedFieldCount} 个已有字段</label>}
+    <details className="hs-code-column-mapping"><summary>查看字段映射</summary><div>{preview.columns.map(column => <span key={`${column.field}-${column.columnNumber}`}>第 {column.columnNumber} 列 {column.header} → {fields[column.field] ?? column.field}</span>)}</div></details>
     <Field label="变更类别" inline><select aria-label="筛选导入变更" disabled={busy} value={filter} onChange={event => setFilter(event.target.value as HsImportChange | "")}>
       <option value="">全部变更</option>{Object.entries(changes).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
     </select></Field>
@@ -58,7 +62,7 @@ export function HsCodeImportPreview({ client, preview, busy, onBack, onCommit }:
       isBusy={busy || query.isFetching} onPageChange={setPage} onPageSizeChange={setSize} />
     <div className="hs-code-preview-actions">
       <button className="command-button secondary" type="button" disabled={busy} onClick={onBack}>重新选择</button>
-      <button className="command-button" type="button" disabled={busy || query.isPending || query.isError || preview.conflictCount + preview.invalidCount > 0 && preview.addCount + preview.updateCount + preview.suspectedObsoleteCount === 0} onClick={onCommit}>{busy ? "正在导入" : "确认导入"}</button>
+      <button className="command-button" type="button" disabled={busy || query.isPending || query.isError || preview.requiresClearConfirmation && !confirmClears || preview.conflictCount + preview.invalidCount > 0 && preview.addCount + preview.updateCount + preview.suspectedObsoleteCount === 0} onClick={() => { if (!preview.requiresClearConfirmation || confirmClears) onCommit(confirmClears); }}>{busy ? "正在导入" : "确认导入"}</button>
     </div>
   </div>;
 }

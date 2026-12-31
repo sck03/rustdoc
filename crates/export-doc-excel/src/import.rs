@@ -235,7 +235,13 @@ pub(crate) fn content_range(
             end.1 = end.1.max(point.1);
         }
     }
-    Ok(bounds.map_or_else(Range::empty, |(start, end)| range.range(start, end)))
+    Ok(match bounds {
+        Some((start, end)) if start == (row_offset, col_offset) && range.end() == Some(end) => {
+            range
+        }
+        Some((start, end)) => range.range(start, end),
+        None => Range::empty(),
+    })
 }
 
 pub fn preview(
@@ -278,9 +284,9 @@ pub(crate) fn parse(
     parse_sheets(
         names,
         |sheet| {
-            let range = workbook
-                .worksheet_range(sheet)
-                .map_err(|e| format!("工作表 {sheet} 无法读取：{e}"))?;
+            let range =
+                exportdoc_excel_analyzer::worksheet::read_range(&mut workbook, sheet, check)
+                    .map_err(|e| format!("工作表 {sheet} 无法读取：{e}"))?;
             content_range(range, &mut total_cells, check).map(Cow::Owned)
         },
         epoch,
@@ -420,19 +426,23 @@ fn parse_sheets<'a>(
             .iter()
             .position(|column| column.key.eq_ignore_ascii_case(&field.canonical_field))
         {
-            columns.entry(index).or_insert(field.column);
+            columns
+                .entry(index)
+                .or_insert_with(Vec::new)
+                .push(field.column);
         }
     }
     let template_layout = manual.is_none()
         && detected.data_start_row == mapping::ITEMS_START_ROW as usize
         && columns.len() >= 8
-        && columns
-            .iter()
-            .all(|(&index, &column)| mapping::item_column(ITEM_COLUMNS[index].key) == Some(column));
+        && columns.iter().all(|(&index, candidates)| {
+            mapping::item_column(ITEM_COLUMNS[index].key)
+                .is_some_and(|column| candidates == &[column])
+        });
     if template_layout {
         for (index, column) in ITEM_COLUMNS.iter().enumerate() {
             if let Some(col) = mapping::item_column(column.key) {
-                columns.insert(index, col);
+                columns.insert(index, vec![col]);
             }
         }
     }
@@ -535,9 +545,31 @@ fn parse_sheets<'a>(
         check()?;
         let mut row = ItemRow::blank();
         let mut changed = vec![];
-        for (&index, &col) in &columns {
-            let raw = at(&range, row_index, col);
+        for (&index, candidates) in &columns {
+            let field = &ITEM_COLUMNS[index];
+            let mut raw = export_doc_domain::import_columns::resolve(candidates, 0, |col| {
+                at(&range, row_index, col)
+            })
+            .map_err(|reason| {
+                format!(
+                    "工作表“{}”第 {row_index} 行{}，{reason}也可在手动方案中指定列。",
+                    analysis.name, field.label
+                )
+            })?;
             if !raw.is_empty() {
+                if field.key == "taxRebateRate" {
+                    raw = export_doc_domain::number::percentage_points(&raw)
+                        .map_err(|reason| {
+                            format!(
+                                "工作表“{}”第 {row_index} 行第 {} 列退税率“{}”，{reason}。",
+                                analysis.name,
+                                candidates[0],
+                                raw.chars().take(40).collect::<String>()
+                            )
+                        })?
+                        .normalize()
+                        .to_string();
+                }
                 row.cells[index] = raw;
                 changed.push(index);
             }
@@ -625,8 +657,8 @@ fn parse_sheets<'a>(
         ..Default::default()
     });
     let mut mapped = contracts::initial(contracts::schema("ApiExcelImportItemColumnAnalysisDto"));
-    for (index, column) in &columns {
-        mapped[format!("{}Col", ITEM_COLUMNS[*index].key)] = json!(column);
+    for (index, candidates) in &columns {
+        mapped[format!("{}Col", ITEM_COLUMNS[*index].key)] = json!(candidates[0]);
     }
     let fields = analysis
         .field_candidates

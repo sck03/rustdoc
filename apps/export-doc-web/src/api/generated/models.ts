@@ -263,6 +263,10 @@ export interface ApiAuditLogFilterRequest {
   userId?: string;
 }
 
+export interface ApiAuditLogMaintenanceLimitsContract {
+  maxBatch: number;
+}
+
 export interface ApiAuditLogPathExportRequest {
   action?: string;
   destinationPath?: string;
@@ -1581,6 +1585,7 @@ export interface ApiHsCodeImportColumnMappingDto {
 }
 
 export interface ApiHsCodeImportCommitRequest {
+  confirmClears?: boolean;
   token: string;
 }
 
@@ -1618,6 +1623,8 @@ export interface ApiHsCodeImportPreviewPathRequest {
 
 export interface ApiHsCodeImportPreviewResponse {
   addCount: number;
+  clearedFieldCount: number;
+  clearedRowCount: number;
   columns: ApiHsCodeImportColumnMappingDto[];
   confidence: number;
   conflictCount: number;
@@ -1626,11 +1633,14 @@ export interface ApiHsCodeImportPreviewResponse {
   headerRowNumber: number;
   invalidCount: number;
   mode: string;
+  recognizedColumnCount: number;
+  requiresClearConfirmation: boolean;
   sourceName: string;
   storagePolicy: string;
   suspectedObsoleteCount: number;
   token: string;
   unchangedCount: number;
+  unmappedColumns: string[];
   updateCount: number;
   warnings: string[];
   worksheetName: string;
@@ -7836,6 +7846,10 @@ export interface WorkspaceResult {
   versionNumber: number;
 }
 
+export const ApiAuditLogMaintenanceLimitsContractDefaults = {
+  maxBatch: 2000,
+} as const satisfies Partial<ApiAuditLogMaintenanceLimitsContract>;
+
 export const ApiBackupPlanDefaults = {
   backupLocation: "",
   enabled: false,
@@ -7921,6 +7935,10 @@ export const ApiHsCodeDtoDefaults = {
   summaryUrl: "",
   valueAddedTaxRate: "",
 } as const satisfies Partial<ApiHsCodeDto>;
+
+export const ApiHsCodeImportCommitRequestDefaults = {
+  confirmClears: false,
+} as const satisfies Partial<ApiHsCodeImportCommitRequest>;
 
 export const ApiHsCodeObsoletePreviewDefaults = {
   maxBatchCount: 5000,
@@ -9274,6 +9292,10 @@ export interface DisableUserReportTemplateRequest {
   body: ApiUserReportTemplateLifecycleRequest;
 }
 
+export interface DiscardHsCodeImportPreviewRequest {
+  token: string;
+}
+
 export interface DiscardRecoveryArtifactsRequest {
   body: MaintenanceDiscard;
 }
@@ -9927,8 +9949,6 @@ export interface GetPermissionSchemeTargetsRequest {
 
 export interface GetPermissionSchemeVersionRequest {
   schemeId: string;
-  pageNumber?: number;
-  pageSize?: number;
   version: number;
 }
 
@@ -10173,6 +10193,7 @@ export interface ImportCrmCustomersRequest {
 }
 
 export interface ImportHsCodeKnowledgeRequest {
+  fileName: string;
   body: Blob;
 }
 

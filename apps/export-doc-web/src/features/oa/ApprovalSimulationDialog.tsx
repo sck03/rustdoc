@@ -1,5 +1,5 @@
 import { Button } from "../../ui/Button.tsx";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import type { ApiUserDto,ExportDocManagerApiClient,OaApprovalRule,OaSimulationResult,OaSimulationSample } from "../../api/index.ts";
 import { OfficeDialog,OfficeField,OfficeSubmit } from "../office/OfficeUi.tsx";
 import { useOfficeOperation } from "../office/useOfficeData.ts";
@@ -23,6 +23,7 @@ export function ApprovalSimulationDialog({client,user,rule,onClose,onPublish,onC
   const [category, setCategory] = useState(categoryField?.defaultValue ?? (rule.kind === "general" ? defaultGeneralCategory : ""));
   const [serviceId, setServiceId] = useState("");
   const [serviceRevision, setServiceRevision] = useState<number>();
+  const [serviceReady, setServiceReady] = useState(false);
   const [amount,setAmount]=useState("0"),[currency,setCurrency]=useState("CNY"),[duration,setDuration]=useState("1");
   const hasAmount = rule.kind === "expense" || rule.kind === "purchase";
   const durationUnit = rule.kind === "overtime" ? "小时" : rule.kind === "leave" || rule.kind === "travel" ? "天" : null;
@@ -32,13 +33,16 @@ export function ApprovalSimulationDialog({client,user,rule,onClose,onPublish,onC
   const [reporting,setReporting]=useState(emptyOrganization);
   const [projectId,setProjectId]=useState<string|null>(null);
   const [result,setResult]=useState<OaSimulationResult|null>(null);
+  const updateServiceReady = useCallback((ready: boolean) => { setServiceReady(ready); if (!ready) setResult(null); }, []);
   const [samples,setSamples]=useState<PublicationSample[]>(initialSamples);
   const [timed,setTimed]=useState(false),[activateAt,setActivateAt]=useState("");
-  const submitted=applicant?{employeeId:applicant.id,appointmentId:applicant.appointmentId,amount,currency,duration,category,serviceId,serviceRevision,isReturnable,projectId,formValues,...(hiring?{reporting:{managerEmployeeId:reporting.managerEmployeeId,managerAssignmentId:reporting.managerAssignmentId,functionalManagerEmployeeIds:reporting.functionalManagerEmployeeIds,functionalManagerAssignmentIds:reporting.functionalManagerAssignmentIds}}:{})}:null;
+  const requiresService = rule.kind === "general" && rule.generalHandling?.[category as keyof NonNullable<typeof rule.generalHandling>] !== "ApprovalOnly";
+  const canSimulate = Boolean(applicant) && (!requiresService || (serviceReady && serviceId && serviceRevision !== undefined));
+  const submitted=applicant?{employeeId:applicant.id,appointmentId:applicant.appointmentId,amount,currency,duration,category,...(requiresService ? { serviceId, serviceRevision } : {}),isReturnable,projectId,formValues,...(hiring?{reporting:{managerEmployeeId:reporting.managerEmployeeId,managerAssignmentId:reporting.managerAssignmentId,functionalManagerEmployeeIds:reporting.functionalManagerEmployeeIds,functionalManagerAssignmentIds:reporting.functionalManagerAssignmentIds}}:{})}:null;
   return <><OfficeDialog title={`${onCollect?"设置发布样例":onPublish?"按样例发布":"模拟员工申请"} · ${rule.name}`} onClose={onClose} busy={busy||operation.busy} error={error||operation.error}>
     <p>选择员工及其任职，查看该员工发起申请时的路线。模拟不会创建正式申请。</p>
     {hiring&&<p>借用现有任职的单位与部门，按下面填写的拟入职汇报关系验证路线。</p>}
-    <form onSubmit={event=>{event.preventDefault();if(!submitted)return;void operation.run(signal=>client.simulateOaDefinition({body:{definition:rule,...submitted}},{signal}),setResult,false);}}>
+    <form onSubmit={event=>{event.preventDefault();if(!submitted||!canSimulate)return;void operation.run(signal=>client.simulateOaDefinition({body:{definition:rule,...submitted}},{signal}),setResult,false);}}>
       <fieldset disabled={busy||operation.busy} className="office-form-grid">
         <div className="office-field-wide"><strong>申请人：{applicant?.name??"尚未选择"}</strong><p>申请人任职：{applicant?.appointmentLabel??"尚未选择"}</p><Button type="button" onClick={()=>setChoosing(true)}>选择申请人</Button></div>
         {rule.form&&<OaFormFields required form={rule.form} values={formValues} client={client} company={user.companyScope} onChange={value=>{setFormValues(value);setResult(null);}}/>}
@@ -47,13 +51,13 @@ export function ApprovalSimulationDialog({client,user,rule,onClose,onPublish,onC
         {hasAmount&&<><OfficeField label="原币金额"><input required inputMode="decimal" value={amount} onChange={e=>{setAmount(e.target.value);setResult(null);}}/></OfficeField><OfficeField label="币种"><select value={currency} onChange={e=>{setCurrency(e.target.value);setResult(null);}}>{["CNY","USD","EUR","HKD","JPY","GBP"].map(code=><option key={code}>{code}</option>)}</select></OfficeField></>}
         {durationUnit&&<OfficeField label={`时长（${durationUnit}）`}><input required inputMode="decimal" value={duration} onChange={e=>{setDuration(e.target.value);setResult(null);}}/></OfficeField>}
         {categoryField && <OfficeField label={categoryField.label}>
-          <select value={category} onChange={event => { setCategory(event.target.value); setServiceId(""); setResult(null); }}>
+          <select value={category} onChange={event => { setCategory(event.target.value); setServiceId(""); setServiceRevision(undefined); setServiceReady(false); setResult(null); }}>
             {Object.entries(categoryField.options).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
           </select>
         </OfficeField>}
-        {rule.kind === "general" && (rule.generalHandling?.[category as keyof NonNullable<typeof rule.generalHandling>] === "ApprovalOnly" ? <p className="office-muted">此类别仅审批，无需办理事项。</p> : <HandlingServicePicker client={client} user={user} category={category as import("../../api/index.ts").OfficeHandlingService["category"]} value={serviceId} autoSelect onChange={(value, revision) => { setServiceId(value); setServiceRevision(revision); setResult(null); }}/>) }
+        {rule.kind === "general" && (!requiresService ? <p className="office-muted">此类别仅审批，无需办理事项。</p> : <HandlingServicePicker key={category} client={client} user={user} category={category as import("../../api/index.ts").OfficeHandlingService["category"]} value={serviceId} autoSelect expectedRevision={serviceRevision} onReadyChange={updateServiceReady} onChange={(value, revision) => { setServiceId(value); setServiceRevision(revision); setServiceReady(false); setResult(null); }}/>) }
         {rule.kind==="supply"&&<label className="checkbox-field"><input type="checkbox" checked={isReturnable} onChange={e=>{setReturnable(e.target.checked);setResult(null);}}/>模拟借用并归还</label>}
-      </fieldset><OfficeSubmit busy={busy||operation.busy} disabled={!applicant} label="查看模拟路线"/>
+      </fieldset><OfficeSubmit busy={busy||operation.busy} disabled={!canSimulate} label="查看模拟路线"/>
     </form>
     {result&&<><OaApprovalSteps plan={result.approvalPlan} notes={result.notes} user={user}/>{collecting&&<Button type="button" variant="primary" disabled={busy||operation.busy||samples.length>=20} onClick={()=>{if(submitted)setSamples(current=>addPublicationSample(current,submitted,`${applicant!.name} · ${applicant!.appointmentLabel}`,result.catalogRevision));}}>保留此发布样例</Button>}</>}
     {collecting&&<form onSubmit={e=>{e.preventDefault();if(!samples.length)return;if(onCollect){onCollect(samples);return;}try{const at=timed?businessDateTimeLocalInputToIso(activateAt,user.businessTimeZone):undefined;if(timed&&!at)return;void onPublish?.(samples.map(s=>s.sample),at??undefined);}catch(cause){const input=e.currentTarget.querySelector<HTMLInputElement>('input[type="datetime-local"]');input?.setCustomValidity(readApiError(cause));input?.reportValidity();}}}>

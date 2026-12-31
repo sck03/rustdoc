@@ -22,6 +22,13 @@ impl ApiClient {
     pub fn run_contract(&self, contract: impl FnOnce(&NativeService, &str)) {
         contract(&self.native, &self.access_token);
     }
+    pub fn business_year(&self) -> i16 {
+        let user: ApiUserDto = self.json(GET_CURRENT_USER, &[], &[], None).unwrap();
+        user.business_date
+            .parse::<jiff::civil::Date>()
+            .unwrap()
+            .year()
+    }
     pub fn publish_scheme(&self, scheme: Value) -> Value {
         workflow::publish_scheme(&self.native, &self.access_token, scheme)
     }

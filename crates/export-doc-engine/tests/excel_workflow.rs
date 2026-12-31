@@ -7,11 +7,84 @@ use export_doc_engine::{
     invoice::InvoiceDraft,
     paths::{RuntimePaths, nonce},
 };
-use native_fixture::ApiClient;
+use native_fixture::{ApiClient, Fixture};
 use serde_json::{Value, json};
 #[path = "support/jobs.rs"]
 pub mod jobs;
 use std::{fs, path::PathBuf, sync::atomic::AtomicBool};
+
+#[test]
+fn automatic_and_saved_manual_excel_imports_persist_after_restart() {
+    let mut fixture = Fixture::new();
+    let mut invoice = InvoiceDraft::demo("2026-12-31", "EXCEL-ROUNDTRIP")
+        .build()
+        .unwrap();
+    invoice.items[0].hs_code = "0101210000".into();
+    invoice.items[0].style_name_cn = "带前导零的测试商品".into();
+    let bytes = export_doc_excel::booking_from_invoice(
+        include_bytes!("../../../Resources/ExcelTemplates/invoice-import-template.xlsx"),
+        &invoice,
+        &|| Ok(()),
+    )
+    .unwrap();
+    let mut settings: Value = fixture.client().json(GET_SETTINGS, &[], &[], None).unwrap();
+    let mut mapping = settings["settings"]["excelImport"].clone();
+    mapping["schemeName"] = json!("保存后重开的方案");
+    settings["settings"]["excelImportSchemes"] = json!([mapping]);
+    fixture.create(
+        UPDATE_SETTINGS,
+        json!({"settings":settings["settings"],"updateSecrets":false}),
+    );
+    fixture.restart("Full");
+    let mut saved = Vec::new();
+    let mut automatic_items = Value::Null;
+    for (suffix, metadata) in [
+        ("AUTO", json!({})),
+        ("MANUAL", json!({"schemeName":"保存后重开的方案"})),
+    ] {
+        let preview = fixture
+            .client()
+            .upload(
+                PREVIEW_UPLOADED_EXCEL_IMPORT,
+                &[],
+                metadata,
+                "带前导零.xlsx",
+                &bytes,
+            )
+            .unwrap();
+        assert_eq!(preview["success"], true, "{preview}");
+        assert_eq!(preview["invoice"]["items"][0]["hsCode"], "0101210000");
+        if suffix == "AUTO" {
+            automatic_items = preview["invoice"]["items"].clone();
+        } else {
+            assert_eq!(preview["invoice"]["items"], automatic_items);
+        }
+        let before: Value = fixture
+            .client()
+            .json(LIST_INVOICES, &[], &[], None)
+            .unwrap();
+        assert_eq!(before["totalCount"], saved.len());
+        let mut imported: ApiInvoiceDetailDto =
+            serde_json::from_value(preview["invoice"].clone()).unwrap();
+        imported.invoice_no = format!("EXCEL-ROUNDTRIP-{suffix}");
+        let result = fixture.client().save_invoice(&imported).unwrap();
+        assert_eq!(result.items[0].hs_code, invoice.items[0].hs_code);
+        assert_eq!(
+            result.items[0].style_name_cn,
+            invoice.items[0].style_name_cn
+        );
+        assert_eq!(
+            json!(result.items[0])["amount"],
+            json!(invoice.items[0])["amount"]
+        );
+        saved.push(result);
+    }
+    fixture.restart("Full");
+    for expected in saved {
+        let reopened = fixture.client().get_invoice(expected.id).unwrap();
+        assert_eq!(json!(reopened), json!(expected));
+    }
+}
 
 #[test]
 fn excel_preview_export_backup_and_restore_keep_one_authoritative_database() {

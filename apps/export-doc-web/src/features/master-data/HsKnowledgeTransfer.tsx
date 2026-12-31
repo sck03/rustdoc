@@ -7,23 +7,26 @@ import { InlineNotice } from "../../ui/PageState.tsx";
 import { downloadBlob } from "../../ui/downloadBlob.ts";
 import { currentLocalDateInputValue, readApiError } from "../../ui/formUtils.ts";
 import { useScopedMutation } from "../../ui/useScopedMutation.ts";
+import { Field } from "../../ui/primitives/Field.tsx";
+import { businessDateTimeLocalInputToIso } from "../../ui/businessTime.ts";
 
-export function HsKnowledgeTransfer({ client, canImport, canExport }: {
-  client: ExportDocManagerApiClient; canImport: boolean; canExport: boolean;
+export function HsKnowledgeTransfer({ client, canImport, canExport, businessTimeZone }: {
+  client: ExportDocManagerApiClient; canImport: boolean; canExport: boolean; businessTimeZone: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [feedback, setFeedback] = useState<{ tone: "success" | "error"; message: string } | null>(null);
+  const [since, setSince] = useState("");
   const onError = (error: unknown) => setFeedback({ tone: "error", message: readApiError(error) });
-  const scope = `hs-transfer:${canImport}:${canExport}`;
+  const scope = `hs-transfer:${canImport}:${canExport}:${businessTimeZone}`;
   const exporter = useScopedMutation(scope, client, {
-    mutationFn: (_: void, signal) => client.exportHsCodeKnowledge({}, { signal }),
+    mutationFn: (_: void, signal) => client.exportHsCodeKnowledge({ since: businessDateTimeLocalInputToIso(since, businessTimeZone) }, { signal }),
     onSuccess: blob => downloadBlob(blob, `ExportDocManager-HsLibrary-${currentLocalDateInputValue().replace(/-/g, "")}.edmhs`),
     onError,
   });
   const importer = useScopedMutation(scope, client, {
-    mutationFn: (file: File, signal) => client.importHsCodeKnowledge({ body: file }, { signal }),
+    mutationFn: (file: File, signal) => client.importHsCodeKnowledge({ fileName: file.name, body: file }, { signal }),
     onSuccess: response => {
-      setFeedback({ tone: "success", message: response.result.message });
+      setFeedback({ tone: "success", message: [response.result.message, ...(response.warnings ?? [])].join(" ") });
     },
     refreshKeys: hsKnowledgeKeys,
     onError,
@@ -33,6 +36,7 @@ export function HsKnowledgeTransfer({ client, canImport, canExport }: {
     <article className="knowledge-task-card">
       <Download size={24} aria-hidden="true" /><h2>导出本机知识库</h2>
       <p>包含已验证税则、正式申报实例、替代关系和学习记录，不包含业务单据和账号数据。</p>
+      {canExport ? <Field label="增量起始时间" description={`按 ${businessTimeZone}，包含起点；留空导出全部。`}><input type="datetime-local" step="1" value={since} disabled={busy} onChange={event => setSince(event.target.value)}/></Field> : null}
       {canExport ? <Button busy={exporter.isPending} disabled={busy} onClick={() => { setFeedback(null); exporter.mutate(); }}>导出 .edmhs</Button> : <span className="muted-text">需要管理权限</span>}
     </article>
     <article className="knowledge-task-card">

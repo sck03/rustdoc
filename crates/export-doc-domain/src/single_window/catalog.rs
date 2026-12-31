@@ -104,7 +104,8 @@ pub fn validate(value: &Value) -> Result<(), String> {
         }
         let mut codes = BTreeSet::new();
         let mut aliases = BTreeMap::new();
-        for row in rows {
+        let mut acd_currency_codes = BTreeSet::new();
+        for (index, row) in rows.iter().enumerate() {
             let id = if ["ports", "transportModes"].contains(&group) {
                 text(row, "value")
             } else {
@@ -112,6 +113,34 @@ pub fn validate(value: &Value) -> Result<(), String> {
             };
             if id.is_empty() || id.chars().count() > 100 || !codes.insert(normalized(id)) {
                 return Err(format!("{group} 存在空值或重复代码。"));
+            }
+            let digits = |value: &str, count| {
+                value.len() == count && value.bytes().all(|byte| byte.is_ascii_digit())
+            };
+            if group == "acdTradeModes" && !digits(id, 4) {
+                return Err(format!(
+                    "ACD贸易方式第 {} 行代码须为 4 位数字，请保留前导零。",
+                    index + 1
+                ));
+            }
+            if group == "currencies" {
+                let acd = text(row, "acdCode");
+                let alpha = text(row, "alphaCode");
+                if !digits(id, 3) || !acd.is_empty() && !digits(acd, 3) {
+                    return Err(format!(
+                        "币制第 {} 行标准数字代码须为 3 位数字，ACD海关币制码须为空或 3 位数字，请核对列映射并保留前导零。",
+                        index + 1
+                    ));
+                }
+                if alpha.len() != 3 || !alpha.bytes().all(|byte| byte.is_ascii_uppercase()) {
+                    return Err(format!(
+                        "币制第 {} 行字母代码须为 3 位大写英文字母。",
+                        index + 1
+                    ));
+                }
+                if !acd.is_empty() && !acd_currency_codes.insert(acd) {
+                    return Err(format!("ACD海关币制码 {acd} 重复，请核对币制词典。"));
+                }
             }
             for input in row.as_object().into_iter().flat_map(|o| o.values()) {
                 let texts: Vec<_> = if let Some(array) = input.as_array() {
@@ -161,6 +190,20 @@ pub fn origin_options(cert: &str) -> &'static Value {
         _ => "EmptyOptions",
     };
     &reference()["origin"][key]
+}
+
+#[test]
+fn declaration_codes_reject_wrong_columns_and_lost_leading_zeroes() {
+    let mut catalog = defaults().clone();
+    catalog["currencies"] = json!([{"code":"036","acdCode":"601","alphaCode":"AUD","aliases":[]},{"code":"044","acdCode":"","alphaCode":"BSD","aliases":[]}]);
+    catalog["acdTradeModes"] =
+        json!([{"code":"0110","name":"一般贸易","description":"","aliases":[]}]);
+    validate(&catalog).unwrap();
+    catalog["currencies"][0]["acdCode"] = json!("AUD");
+    assert!(validate(&catalog).unwrap_err().contains("ACD海关币制码"));
+    catalog["currencies"][0]["acdCode"] = json!("601");
+    catalog["acdTradeModes"][0]["code"] = json!("110");
+    assert!(validate(&catalog).unwrap_err().contains("4 位数字"));
 }
 pub fn editor_options() -> Value {
     let mut value = reference()["options"].clone();

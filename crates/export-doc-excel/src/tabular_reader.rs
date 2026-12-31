@@ -11,9 +11,11 @@ pub fn read_table(
 ) -> Result<Vec<Vec<String>>> {
     Ok(read_table_data(bytes, name, maximum_rows, check)?.rows)
 }
+#[derive(Debug)]
 pub struct TableData {
     pub sheet_name: String,
     pub first_row: usize,
+    pub first_column: usize,
     pub rows: Vec<Vec<String>>,
 }
 pub fn read_table_data(
@@ -27,6 +29,7 @@ pub fn read_table_data(
         Format::Csv => Ok(TableData {
             sheet_name: "CSV".into(),
             first_row: 1,
+            first_column: 1,
             rows: csv(&decode(bytes)?, maximum_rows, check)?,
         }),
     }
@@ -86,34 +89,89 @@ pub fn read_sheet_data(
             .cloned()
             .ok_or_else(|| "指定的工作表不存在。".to_string())?
     };
-    let range = workbook
-        .worksheet_range(&sheet)
-        .map_err(|cause| cause.to_string())?;
-    let (height, width) = range.get_size();
-    if height > maximum_rows.saturating_add(1) || width > 128 {
-        return Err(format!("导入超过 {maximum_rows} 行或 128 列上限。"));
-    }
-    let rows = range
-        .rows()
-        .map(|row| {
+    // Store only the text we actually need. Rows may start in different
+    // columns, so align them once the leftmost occupied column is known.
+    let mut first_row = None;
+    let mut left = u32::MAX;
+    let mut right = 0;
+    let mut rows: Vec<(u32, Vec<String>)> = Vec::new();
+    let mut push = |(row, col): (u32, u32), cell: Data| -> Result<()> {
+        let index = row
+            .checked_sub(*first_row.get_or_insert(row))
+            .ok_or("工作表行号顺序无效，请重新保存文件。")? as usize;
+        left = left.min(col);
+        right = right.max(col);
+        if index > maximum_rows || right - left >= 128 {
+            return Err(format!("导入超过 {maximum_rows} 行或 128 列上限。"));
+        }
+        let location = || format!("工作表“{sheet}”第 {} 行第 {} 列", row + 1, col + 1);
+        let value = match cell {
+            Data::Error(error) => {
+                return Err(format!(
+                    "{}含错误单元格 {error}，请先修正工作簿。",
+                    location()
+                ));
+            }
+            Data::String(value) => value,
+            other => other.to_string(),
+        };
+        if value.len() > 1_000_000 && value.chars().count() > 1_000_000 {
+            return Err(format!("{}内容超过 100 万字。", location()));
+        }
+        if index >= rows.len() {
+            rows.resize_with(index + 1, Default::default);
+        }
+        let (start, values) = &mut rows[index];
+        if values.is_empty() {
+            *start = col;
+        }
+        let offset = col
+            .checked_sub(*start)
+            .ok_or("工作表列号顺序无效，请重新保存文件。")? as usize;
+        if offset < values.len() {
+            return Err(format!(
+                "{}列号重复或顺序无效，请重新保存文件。",
+                location()
+            ));
+        }
+        values.resize_with(offset, String::new);
+        values.push(if value.trim().len() == value.len() {
+            value
+        } else {
+            value.trim().into()
+        });
+        Ok(())
+    };
+    if let calamine::Sheets::Xlsx(book) = &mut workbook {
+        exportdoc_excel_analyzer::worksheet::visit_xlsx(book, &sheet, check, &mut push)?;
+    } else {
+        let range = workbook
+            .worksheet_range(&sheet)
+            .map_err(|e| e.to_string())?;
+        let (top, left) = range.start().unwrap_or_default();
+        for (row, cells) in range.into_rows().enumerate() {
             check()?;
-            row.iter()
-                .map(|cell| {
-                    if matches!(cell, Data::Error(_)) {
-                        return Err("导入文件含错误单元格，请先修正工作簿。".into());
-                    }
-                    let value = cell.to_string();
-                    if value.chars().count() > 1_000_000 {
-                        return Err("导入单元格内容超过上限。".into());
-                    }
-                    Ok(value.trim().to_owned())
-                })
-                .collect()
+            for (col, cell) in cells.into_iter().enumerate() {
+                if cell != Data::Empty {
+                    push((top + row as u32, left + col as u32), cell)?;
+                }
+            }
+        }
+    }
+    let left = if rows.is_empty() { 0 } else { left };
+    let width = (right - left + 1) as usize;
+    let rows = rows
+        .into_iter()
+        .map(|(start, mut row)| {
+            row.resize_with(width, String::new);
+            row.rotate_right(start.saturating_sub(left) as usize);
+            row
         })
-        .collect::<Result<_>>()?;
+        .collect();
     Ok(TableData {
         sheet_name: sheet,
-        first_row: range.start().map_or(1, |(row, _)| row as usize + 1),
+        first_row: first_row.unwrap_or_default() as usize + 1,
+        first_column: left as usize + 1,
         rows,
     })
 }
@@ -235,6 +293,65 @@ fn csv(input: &str, maximum_rows: usize, check: Check<'_>) -> Result<Vec<Vec<Str
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn workbook(cells: &str) -> Vec<u8> {
+        use std::io::{Cursor, Read, Write};
+        let source = crate::table(&[("name", "名称")], &[], &|| Ok(())).unwrap();
+        let mut archive = zip::ZipArchive::new(Cursor::new(source)).unwrap();
+        let mut output = zip::ZipWriter::new(Cursor::new(Vec::new()));
+        let options = zip::write::SimpleFileOptions::default();
+        for index in 0..archive.len() {
+            let mut file = archive.by_index(index).unwrap();
+            let name = file.name().unwrap().into_owned();
+            output.start_file(name.as_str(), options).unwrap();
+            if name == "xl/worksheets/sheet1.xml" {
+                write!(output, "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><sheetData>{cells}</sheetData></worksheet>").unwrap();
+            } else {
+                let mut content = Vec::new();
+                file.read_to_end(&mut content).unwrap();
+                output.write_all(&content).unwrap();
+            }
+        }
+        output.start_file("xl/styles.xml", options).unwrap();
+        output.write_all(br#"<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="164" formatCode="00000"/></numFmts><cellXfs count="3"><xf numFmtId="0"/><xf numFmtId="9"/><xf numFmtId="164"/></cellXfs></styleSheet>"#).unwrap();
+        output.finish().unwrap().into_inner()
+    }
+
+    #[test]
+    fn sparse_workbooks_keep_coordinates_formats_and_cached_values() {
+        let bytes = workbook(
+            r#"<row r="5"><c r="C5" t="inlineStr"><is><t>退税率</t></is></c><c r="E5" t="inlineStr"><is><t>款号</t></is></c></row><row r="7"><c r="C7" s="1"><v>0.13</v></c><c r="D7"><f>1+1</f><v>2</v></c><c r="E7" s="2"><v>123</v></c></row>"#,
+        );
+        let table = read_table_data(&bytes, "偏移.xlsx", 2, &|| Ok(())).unwrap();
+        assert_eq!((table.first_row, table.first_column), (5, 3));
+        assert_eq!(table.rows[0], ["退税率", "", "款号"]);
+        assert_eq!(table.rows[1], ["", "", ""]);
+        assert_eq!(table.rows[2], ["13%", "2", "00123"]);
+        assert!(read_table_data(&bytes, "偏移.xlsx", 1, &|| Ok(())).is_err());
+        assert!(
+            read_table_data(&bytes, "偏移.xlsx", 2, &|| Err("已取消".into()))
+                .unwrap_err()
+                .contains("已取消")
+        );
+    }
+
+    #[test]
+    fn empty_error_and_out_of_order_workbooks_are_explicit() {
+        let table = read_table_data(&workbook(""), "空.xlsx", 2, &|| Ok(())).unwrap();
+        assert!(table.rows.is_empty());
+        assert_eq!((table.first_row, table.first_column), (1, 1));
+        for cells in [
+            r#"<row r="5"><c r="C5" t="e"><v>#DIV/0!</v></c></row>"#,
+            r#"<row r="5"><c r="D5"><v>1</v></c><c r="C5"><v>2</v></c></row>"#,
+            r#"<row r="5"><c r="C5"><v>1</v></c><c r="C5"><v>2</v></c></row>"#,
+        ] {
+            let error = read_table_data(&workbook(cells), "错误.xlsx", 2, &|| Ok(())).unwrap_err();
+            assert!(
+                error.contains("第 5 行") && error.contains("第 3 列"),
+                "{error}"
+            );
+        }
+    }
     #[test]
     fn csv_quotes_unicode_and_limits_match_the_directory_import_contract() {
         let rows = read_table(

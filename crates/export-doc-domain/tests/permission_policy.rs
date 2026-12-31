@@ -184,6 +184,9 @@ fn prior_decision(
     let policy = prior_policy(match op {
         HEAD_LIVENESS => GET_LIVENESS.id,
         HEAD_READINESS => GET_READINESS.id,
+        // Releasing one's abandoned preview uses the same reviewed HS manage
+        // permission as committing it; ownership is checked by the application.
+        DISCARD_HS_CODE_IMPORT_PREVIEW => COMMIT_HS_CODES_IMPORT.id,
         _ => op.id,
     });
     if !policy.is_object() {

@@ -19,6 +19,7 @@ pub(super) fn entries() -> Vec<(&'static str,Schema)> { vec![
         ("poNumber",s()),("styleNo",s()),("note",s())
     ])),
     ("ApiAuditLogCleanupRequest",o(vec![("daysToKeep",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("maxCount",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),("confirmed",b())])),
+    ("ApiAuditLogMaintenanceLimitsContract",o(vec![("maxBatch",i().default_value(serde_json::json!(crate::audit_maintenance::MAX_BATCH)).constant(serde_json::json!(crate::audit_maintenance::MAX_BATCH)))]).required(vec!["maxBatch"]).additional(Additional::Allowed(false))),
     ("ApiAuditLogCommandResponse",o(vec![
         ("success",b()),("message",s()),("affectedCount",Schema::default().kind(Types::Many(vec![Primitive::Integer,Primitive::String])).format("int32").pattern("^-?(?:0|[1-9]\\d*)$")),
         ("destinationPath",s()),("storagePolicy",s())

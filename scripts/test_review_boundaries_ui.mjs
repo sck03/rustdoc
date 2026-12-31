@@ -19,8 +19,11 @@ import {useUserManagement} from ${src('features/settings/useUserManagement.ts')}
 import {useInvoiceDocumentPackageWorkspace} from ${src('features/invoices/useInvoiceDocumentPackageWorkspace.ts')};
 import {InvoiceDataMaintenancePanel} from ${src('features/settings/MaintenanceInvoiceDataPanel.tsx')};
 import {SharedDatabaseOwnershipPanel} from ${src('features/settings/MaintenanceOwnershipPanel.tsx')};
+import {UnitAccessEditor} from ${src('features/organization/UnitAccessEditor.tsx')};
+import {ApprovalSimulationDialog} from ${src('features/oa/ApprovalSimulationDialog.tsx')};
+import {AuditLogMaintenancePanel} from ${src('features/audit-logs/AuditLogMaintenancePanel.tsx')};
 window.deliveryKey=queryKeys.emailDeliveries();
-window.calls=[]; window.jobs=[]; window.historyCalls=[];
+window.calls=[]; window.jobs=[]; window.historyCalls=[]; window.serviceQueries=[];
 window.cache=new QueryClient({defaultOptions:{queries:{retry:false},mutations:{retry:false}}});
 const deferred=(kind,request,{signal})=>new Promise((resolve,reject)=>window.calls.push({kind,request,signal,resolve,reject}));
 window.userKey=queryKeys.users();
@@ -30,10 +33,16 @@ window.cache.setQueryData(window.userKey,window.userData);
 const accountClient={listUsers:i=>deferred('users',{},i),updateUserAccount:(r,i)=>deferred('save-user',r,i),createUserAccount:(r,i)=>deferred('create-user',r,i),deleteUserAccount:(r,i)=>deferred('delete-user',r,i)};
 const nextClient={...accountClient};
 const maintenanceClient={getInvoiceDataMaintenancePreview:(r,i)=>deferred('lookup',r,i),purgeCancelledInvoice:(r,i)=>deferred('purge',r,i),
-getSharedDatabaseOwnershipSummary:async()=>({owners:[{userId:1,username:'管理员',isActive:true},{userId:2,username:'接手人',isActive:true}]}),
+getSharedDatabaseOwnershipSummary:async()=>({owners:[{userId:1,username:'管理员',isActive:true},{userId:2,username:'接手人',isActive:true},{userId:3,username:'离职员工',isActive:false}]}),
 transferSharedDatabaseOwnership:(r,i)=>deferred('transfer',r,i)};
 const otherMaintenanceClient={...maintenanceClient};
 const documentClient={...accountClient,startInvoiceDocumentEmailJob:(r,i)=>deferred('document-email',r,i)};
+const workflowUser={id:1,companyScope:'DEFAULT',contextId:'',businessTimeZone:'Asia/Shanghai',capabilities:{canManageUsers:true}};
+const unitDirectory={companies:[{code:'DEFAULT',unitKind:'Company'}],permissionTemplates:[],resources:[]};
+const workflowClient={getUnitAccessUserOptions:async()=>({items:[{id:2,name:'测试员工',companyCode:'DEFAULT',appointments:[{id:'appointment-1',departmentName:'业务部',jobTitle:'业务员'}]}],pageNumber:1,totalPages:1,totalCount:1}),
+saveUnitAccess:(r,i)=>deferred('save-unit',r,i),listGeneralHandlingServices:(request,{signal})=>new Promise((resolve,reject)=>window.serviceQueries.push({request,signal,resolve,reject})),
+simulateOaDefinition:(r,i)=>deferred('simulate',r,i)};
+const simulationRule={id:'rule',name:'通用申请',kind:'general',generalHandling:{Other:'Required',IT:'ApprovalOnly'}};
 const emailTemplates=[{templatePath:'builtin:invoice_template.dtpl',displayName:'发票',withSealDefault:true}];
 function Accounts({session}){window.navigate=useNavigate();window.user=useUserManagement(session?nextClient:accountClient,true);return <div>{window.user.message}<input aria-label="Account" value={window.user.draft.username} onChange={e=>window.user.patchDraft('username',e.target.value)}/></div>;}
 function DocumentEmail(){window.package=useInvoiceDocumentPackageWorkspace({client:documentClient,invoiceId:7,rowVersion:"v1",customerId:1,businessDate:"2026-12-01",previewAllowed:true,exportAllowed:true,emailAllowed:true,templates:emailTemplates,desktopAvailable:false,defaultExportDirectory:'',feedback:{clear(){},showError(){},showJob(){},showStatus(){}},onPreviewGenerated(){}});return <div>document email</div>;}
@@ -44,6 +53,9 @@ const controller={archiveQuery:{isError:false,isPending:false,isFetching:false},
 function Harness({mode,session}){const [invoice,setInvoice]=useState(()=>createEmptyInvoice('2026-11-15'));
 window.edit=()=>setInvoice(value=>({...value,remarks:(value.remarks||'')+'changed'}));
 return mode==='purge'?<InvoiceDataMaintenancePanel client={session?otherMaintenanceClient:maintenanceClient} canManageSettings={true}/>:
+mode==='unit'?<UnitAccessEditor client={workflowClient} user={workflowUser} company="DEFAULT" directory={unitDirectory} onClose={()=>{}} onSaved={()=>{}}/>:
+mode==='simulation'?<ApprovalSimulationDialog client={workflowClient} user={workflowUser} rule={simulationRule} onClose={()=>{}} initialApplicant={{id:2,name:'测试员工',appointmentId:'appointment-1',appointmentLabel:'业务部 · 业务员'}}/>:
+mode==='audit'?<AuditLogMaintenancePanel currentResultCount={2200} filterSummary={['实体为发票']} isDesktopRuntime={false} exportPath="" retentionDays="180" isBusy={false} canExport={false} canDownload={false} canDeleteFiltered={true} canCleanup={true} onExportPathChange={()=>{}} onSelectExportPath={()=>{}} onExport={()=>{}} onDownload={()=>{}} onRetentionDaysChange={()=>{}} onDeleteFiltered={async()=>{window.calls.push({kind:'delete-audit'});}} onCleanup={async()=>{}} onActionError={()=>{}}/>:
 mode==='ownership'?<SharedDatabaseOwnershipPanel client={session?otherMaintenanceClient:maintenanceClient} canManageUsers={true}/>:
 mode==='users'?<Accounts session={session}/>:mode==='document-email'?<DocumentEmail/>:mode==='profit'?<InvoiceProfitAnalysisPanel client={client} invoice={invoice} invoiceId={7} disabled={false}/>:
 mode==='restore'?<BackupArchiveRestorePanel client={client} controller={controller} disabled={false} postgres={true} selectedId="one"/>:
@@ -67,6 +79,72 @@ async function scenario(mode, check) {
   } finally { await page.close(); }
 }
 try {
+  await scenario('unit', async page => {
+    await page.getByLabel('人员账号',{exact:true}).selectOption('2');
+    await page.getByLabel('身份名称',{exact:true}).fill('业务身份');
+    await page.getByLabel('身份类型',{exact:true}).selectOption('Administration');
+    await page.getByLabel('组织维护',{exact:true}).check();
+    await page.getByLabel('包含下级单位（以后加入的下级也在范围内）',{exact:true}).check();
+    await page.getByLabel('身份类型',{exact:true}).selectOption('Collaboration');
+    assert.equal(await page.getByLabel('组织维护',{exact:true}).count(),0);
+    assert(await page.getByLabel('OA 仅限本人及明确参与事项',{exact:true}).isChecked());
+    await page.getByLabel('身份类型',{exact:true}).selectOption('Business');
+    await page.getByLabel('任职部门',{exact:true}).selectOption('appointment-1');
+    await page.getByRole('button',{name:'保存单位授权',exact:true}).click();
+    await page.waitForFunction(()=>window.calls.length===1);
+    const body=await page.evaluate(()=>window.calls[0].request.body);
+    assert.equal(body.mode,'Business'); assert.equal(body.appointmentId,'appointment-1');
+    assert.equal(body.includeDescendants,false); assert.equal(body.oaAssignedOnly,false);
+    assert.equal(body.permissionTemplateId,null); assert.equal(body.permissionSchemeVersion,null);
+    assert(Object.values(body.management).every(value=>value===false));
+  });
+  await scenario('ownership', async page => {
+    const transfer=page.getByRole('button',{name:'执行改派',exact:true});
+    await page.getByLabel('仅改派未归属',{exact:true}).uncheck();
+    assert(await transfer.isDisabled());
+    await page.getByLabel('来源用户',{exact:true}).selectOption('1');
+    assert(await transfer.isDisabled());
+    await page.getByLabel('来源用户',{exact:true}).selectOption('3');
+    await transfer.click();
+    await page.getByRole('button',{name:'确认改派',exact:true}).click();
+    await page.waitForFunction(()=>window.calls.length===1);
+    const body=await page.evaluate(()=>window.calls[0].request.body);
+    assert.equal(body.fromUserId,3); assert.equal(body.toUserId,1); assert.equal(body.onlyUnassigned,false);
+  });
+  await scenario('simulation', async page => {
+    const simulate=page.getByRole('button',{name:'查看模拟路线',exact:true});
+    await page.waitForFunction(()=>window.serviceQueries.length===1);
+    assert(await simulate.isDisabled());
+    await page.locator('form').first().dispatchEvent('submit');
+    assert.equal(await page.evaluate(()=>window.calls.length),0);
+    const fulfill=()=>page.evaluate(()=>{for(const query of window.serviceQueries.filter(query=>!query.done)){query.done=true;query.resolve({items:[{key:'service-1',name:'测试事项',isActive:true,revision:7,handlerNames:'办理人'}],nextCursor:null});}});
+    await fulfill();
+    await page.waitForFunction(()=>window.serviceQueries.length===2);
+    assert(await simulate.isDisabled());
+    await fulfill();
+    await simulate.click();
+    await page.waitForFunction(()=>window.calls.length===1);
+    assert.equal(await page.evaluate(()=>window.calls[0].request.body.serviceRevision),7);
+    assert.equal(await page.evaluate(()=>window.calls[0].request.body.serviceId),'service-1');
+    await page.evaluate(()=>window.calls[0].resolve({notes:['模拟完成'],catalogRevision:1}));
+    await page.getByText('模拟完成',{exact:true}).waitFor();
+    await page.getByLabel('申请类别',{exact:true}).selectOption('Repair');
+    assert(await simulate.isDisabled());
+    assert.equal(await page.getByText('模拟完成',{exact:true}).count(),0);
+    await page.getByLabel('申请类别',{exact:true}).selectOption('IT');
+    await simulate.click();
+    await page.waitForFunction(()=>window.calls.length===2);
+    const body=await page.evaluate(()=>window.calls[1].request.body);
+    assert.equal(body.category,'IT'); assert.equal(body.serviceId,undefined); assert.equal(body.serviceRevision,undefined);
+  });
+  await scenario('audit', async page => {
+    await page.getByText('高级操作：删除筛选结果',{exact:true}).click();
+    await page.getByRole('button',{name:'本次删除最多 2000 条',exact:true}).click();
+    await page.getByText('当前查询共匹配 2200 条，本次最多删除 2000 条。',{exact:true}).waitFor();
+    await page.getByRole('button',{name:'确认删除最多 2000 条',exact:true}).click();
+    await page.waitForFunction(()=>window.calls.length===1);
+    assert.equal(await page.evaluate(()=>window.calls[0].kind),'delete-audit');
+  });
   await scenario('purge', async page => {
     await page.getByLabel('发票 ID',{exact:true}).fill('1');
     await page.getByRole('button',{name:'查询发票',exact:true}).click();

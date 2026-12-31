@@ -145,7 +145,11 @@ export function useInvoiceListActions({ client, queryClient, navigate, defaultEx
         ? await client.previewUploadedExcelImport({ fileName: uploadFile.name, schemeName: excelSchemeName || undefined, body: uploadFile }, { signal })
         : await client.previewExcelImport({ body: { filePath: filePath ?? "", schemeName: excelSchemeName || undefined } }, { signal });
       checkCurrent();
-      if (!response.invoice) throw new Error("Excel 已解析，但没有生成可用的发票草稿。请检查模板内容。");
+      if (!response.invoice) {
+        const reason = response.errors.find(message => message.trim())
+          || response.analysisReport?.issues.find(issue => issue.severity === "Error")?.message;
+        throw new Error(reason || "Excel 已解析，但没有生成可用的发票草稿。请检查模板内容。");
+      }
       setTransferDraft(null); setTransferUploadFile(null);
       navigate("/invoices/new", { state: withRouteDraftScope(client, { invoiceDraft: response.invoice, successMessage: buildExcelImportRouteSuccessMessage(response) }) });
     });

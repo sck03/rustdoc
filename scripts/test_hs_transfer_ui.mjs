@@ -15,7 +15,7 @@ document.addEventListener('click',event=>{if(event.target instanceof HTMLAnchorE
 const clients=[0,1].map(owner=>new Proxy({}, {get:(_,method)=>(request,options)=>new Promise((resolve,reject)=>window.calls.push({owner,method,request,signal:options?.signal,resolve,reject}))}));
 const root=createRoot(document.getElementById('root'));
 window.ApiError=ApiError;
-window.render=(owner=0,enabled=true)=>root.render(<React.StrictMode><QueryClientProvider client={window.cache}><ConfirmationProvider>{window.mode==='transfer'?<HsKnowledgeTransfer client={clients[owner]} canImport={enabled} canExport={enabled}/>:window.mode==='import'?<HsAnnualImport client={clients[owner]} disabled={!enabled} businessYear={2026}/>:<HsRemoteSearch client={clients[owner]} disabled={!enabled} readOnlySearch={window.mode==='read-only'}/>}</ConfirmationProvider></QueryClientProvider></React.StrictMode>);
+window.render=(owner=0,enabled=true)=>root.render(<React.StrictMode><QueryClientProvider client={window.cache}><ConfirmationProvider>{window.mode==='transfer'?<HsKnowledgeTransfer client={clients[owner]} businessTimeZone="Asia/Shanghai" canImport={enabled} canExport={enabled}/>:window.mode==='import'?<HsAnnualImport client={clients[owner]} disabled={!enabled} businessYear={2026}/>:<HsRemoteSearch client={clients[owner]} disabled={!enabled} readOnlySearch={window.mode==='read-only'}/>}</ConfirmationProvider></QueryClientProvider></React.StrictMode>);
 window.hide=()=>root.unmount();window.render();
 `}});
 const context=await launch();
@@ -40,6 +40,36 @@ async function existingReference(page, status='ReferenceOnly') {
   await page.evaluate(status=>window.calls[1].resolve({id:7,code:'5208',name:'本地名称',elements:'人工申报要素',notes:'本地核验备注',sourceName:'本地来源',effectiveYear:2026,rowVersion:'native:4',status}),status);
 }
 try{
+  for(const outcome of ['available','unavailable','error']) await scenario('remote',async page=>{
+    assert.equal(await page.evaluate(()=>window.calls.length),0,'Connectivity checks must require an explicit action');
+    await page.getByRole('button',{name:'检查联网状态',exact:true}).click();
+    await page.waitForFunction(()=>window.calls.length===1);
+    assert.equal(await page.evaluate(()=>window.calls[0].method),'getHsCodeRemoteHealth');
+    assert(await page.getByRole('button',{name:'正在检查',exact:true}).isDisabled());
+    await page.evaluate(outcome=>outcome==='error'?window.calls[0].reject(Error('联网状态读取失败，请检查网络后重试')):
+      window.calls[0].resolve({available:outcome==='available',message:outcome==='available'?'联网服务可用':'联网服务暂不可用，请稍后重新检查'}),outcome);
+    const message=outcome==='error'?'联网状态读取失败，请检查网络后重试':outcome==='available'?'联网服务可用':'联网服务暂不可用，请稍后重新检查';
+    await page.getByText(message,{exact:true}).waitFor();
+    assert.equal(await page.getByRole('button',{name:'检查联网状态',exact:true}).isDisabled(),false);
+    assert.equal(await page.evaluate(()=>window.cache.getMutationCache().getAll().length),0);
+  });
+  for(const departure of ['owner','revoke','unmount']) for(const outcome of ['success','failure']) await scenario('remote',async page=>{
+    await page.getByRole('button',{name:'检查联网状态',exact:true}).click();
+    await page.waitForFunction(()=>window.calls.length===1);
+    await page.evaluate(departure=>departure==='unmount'?window.hide():window.render(departure==='owner'?1:0,departure!=='revoke'),departure);
+    await page.waitForFunction(()=>window.calls[0].request.signal.aborted);
+    await page.evaluate(outcome=>outcome==='success'?window.calls[0].resolve({available:true,message:'旧会话联网结果'}):window.calls[0].reject(Error('旧会话联网错误')),outcome);
+    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    assert.doesNotMatch(await page.locator('body').innerText(),/旧会话联网结果|旧会话联网错误/);
+    assert.equal(await page.evaluate(()=>window.calls.length),1);
+    if(departure==='owner'){
+      await page.getByRole('button',{name:'检查联网状态',exact:true}).click();
+      await page.waitForFunction(()=>window.calls.length===2);
+      assert.equal(await page.evaluate(()=>window.calls[1].owner),1);
+      await page.evaluate(()=>window.calls[1].resolve({available:true,message:'当前会话联网结果'}));
+      await page.getByText('当前会话联网结果',{exact:true}).waitFor();
+    }
+  });
   await scenario('remote',async page=>{
     await startReferenceSave(page);
     await page.evaluate(()=>window.calls[1].reject(new window.ApiError(404,'不存在','')));
@@ -118,11 +148,24 @@ try{
     for(let n=0;n<6;n++){
       await page.locator('input[type=file]').setInputFiles({name:'library.edmhs',mimeType:'application/octet-stream',buffer:Buffer.alloc(1024*1024)});
       await page.waitForFunction(n=>window.calls.length===n+1,n);
+      assert.equal(await page.evaluate(n=>window.calls[n].request.fileName,n),'library.edmhs');
       await page.evaluate(n=>window.calls[n].resolve({result:{message:'imported '+n}}),n);
       await page.getByText('imported '+n,{exact:true}).waitFor();
       assert.equal(await page.locator('input[type=file]').inputValue(),'');
     }
     assert.equal(await page.evaluate(()=>window.cache.getMutationCache().getAll().length),0);
+  });
+  await scenario('transfer',async page=>{
+    await page.getByLabel('增量起始时间').fill('2026-12-31T08:09:10');
+    await page.getByRole('button',{name:'导出 .edmhs',exact:true}).click();
+    await page.waitForFunction(()=>window.calls.length===1);
+    assert.equal(await page.evaluate(()=>window.calls[0].request.since),'2026-12-31T00:09:10.000Z');
+    await page.evaluate(()=>window.calls[0].resolve(new Blob(['package'])));
+    await page.waitForFunction(()=>window.downloads.length===1);
+    await page.locator('input[type=file]').setInputFiles({name:'library.edmhs',mimeType:'application/octet-stream',buffer:Buffer.from('zip')});
+    await page.waitForFunction(()=>window.calls.length===2);
+    await page.evaluate(()=>window.calls[1].resolve({result:{message:'已校验'},warnings:['旧资料已跳过：2 条。']}));
+    await page.getByText('已校验 旧资料已跳过：2 条。',{exact:true}).waitFor();
   });
   await scenario('import',async page=>{
     const year=page.getByLabel('适用年份');
@@ -143,3 +186,100 @@ try{
   });
   console.log('HS file operations: '+passed+' scenarios passed; '+output);
 }finally{await context.close();}
+
+// Keep the ordinary regression fast; the final gate also verifies the real
+// React client, binary HTTP adapter, package merge and persisted revisions.
+if (process.env.EXPORTDOC_NATIVE_HTTP_TEST === '1') {
+  const fs = await import('node:fs');
+  const { withOfficeUi } = await import('./lib/native-office-ui.mjs');
+  const code = '9999100000', productName = 'HTTP知识库迁移样本';
+  let packageBytes, packageName;
+  await withOfficeUi('hs-knowledge-export-http-ui', async ({ output, url, operations, invoke, openPage }) => {
+    const session = await invoke('Login', { username: 'admin', password: '' });
+    const token = session.accessToken, year = Number(session.user.businessDate.slice(0, 4));
+    const endpoint = operations.get('PreviewHsCodesImportUpload');
+    const query = new URLSearchParams({ fileName: 'synthetic-annual.csv', mode: 'Incremental', sourceName: '合成验收资料', effectiveYear: String(year) });
+    const response = await fetch(`${url}${endpoint.route}?${query}`, { method: endpoint.method.toUpperCase(),
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/octet-stream' },
+      body: `HS编码,商品名称,退税率,计量单位\n${code},合成棉衫,13%,件\n` });
+    assert.equal(response.status, 200, await response.clone().text());
+    const preview = await response.json();
+    assert.equal(preview.invalidCount + preview.conflictCount, 0);
+    await invoke('CommitHsCodesImport', { token: preview.token, confirmClears: false }, {}, token);
+    await invoke('SaveHsCodeKnowledgeExample', { rawReportedHsCode: code, resolvedCurrentHsCode: code,
+      productName, specification: '100%棉', source: '合成验收资料', sourceYear: year,
+      resolutionStatus: 'ManuallyVerified', isManuallyVerified: true }, {}, token);
+    const page = await openPage('admin', '');
+    const fonts = await page.evaluate(() => performance.getEntriesByType('resource').filter(entry => /\.woff2(?:$|\?)/u.test(entry.name))
+      .map(entry => ({ name: new URL(entry.name).pathname.split('/').at(-1), encodedBodySize: entry.encodedBodySize, transferSize: entry.transferSize })));
+    fs.writeFileSync(path.join(output, 'cold-fonts.json'), JSON.stringify({ fonts,
+      encodedBytes: fonts.reduce((total, font) => total + font.encodedBodySize, 0) }, null, 2));
+    await page.goto(url + '/#/master-data/hs-knowledge/transfer');
+    const pendingDownload = page.waitForEvent('download');
+    await page.getByRole('button', { name: '导出 .edmhs', exact: true }).click();
+    const download = await pendingDownload;
+    packageName = download.suggestedFilename();
+    assert(packageName.endsWith('.edmhs'));
+    const destination = path.join(output, packageName);
+    await download.saveAs(destination); packageBytes = fs.readFileSync(destination);
+    assert.equal(packageBytes.subarray(0, 2).toString(), 'PK');
+    await page.screenshot({ path: path.join(output, 'export.png'), fullPage: true });
+  });
+  await withOfficeUi('hs-knowledge-import-http-ui', async ({ output, url, operations, invoke, openPage }) => {
+    const token = (await invoke('Login', { username: 'admin', password: '' })).accessToken;
+    const page = await openPage('admin', '');
+    await page.goto(url + '/#/master-data/hs-knowledge/transfer');
+    const endpoint = operations.get('ImportHsCodeKnowledge');
+    const upload = async (name, bytes) => {
+      const pending = page.waitForResponse(response => new URL(response.url()).pathname === endpoint.route && response.request().method() === endpoint.method.toUpperCase());
+      await page.locator('input[type=file][accept=".edmhs"]').setInputFiles({ name, mimeType: 'application/octet-stream', buffer: bytes });
+      const response = await pending;
+      assert.equal(new URL(response.url()).searchParams.get('fileName'), name);
+      return response;
+    };
+    const first = await upload(packageName, packageBytes);
+    assert.equal(first.status(), 200, await first.text());
+    const imported = await first.json();
+    assert.equal(imported.result.addedHsCodes, 1); assert.equal(imported.result.addedExamples, 1);
+    await page.locator('.knowledge-transfer-message').filter({ hasText: imported.result.message }).waitFor();
+    const savedCode = await invoke('GetHsCode', undefined, { code }, token);
+    const savedExamples = await invoke('ListHsCodeKnowledgeExamples', undefined, { keyword: productName, pageSize: 20 }, token);
+    const again = await upload(packageName, packageBytes);
+    assert.equal(again.status(), 200);
+    const repeated = await again.json();
+    for (const key of ['addedHsCodes', 'updatedHsCodes', 'addedExamples', 'updatedExamples', 'addedReplacements', 'addedFeedback']) assert.equal(repeated.result[key], 0, key);
+    assert.deepEqual(await invoke('GetHsCode', undefined, { code }, token), savedCode);
+    assert.deepEqual(await invoke('ListHsCodeKnowledgeExamples', undefined, { keyword: productName, pageSize: 20 }, token), savedExamples);
+    const corrupt = await upload('corrupt.edmhs', Buffer.from('invalid ZIP'));
+    assert.equal(corrupt.status(), 400);
+    assert.deepEqual(await invoke('GetHsCode', undefined, { code }, token), savedCode);
+    await page.goto(url + '/#/master-data/hs-knowledge/annual');
+    const previewEndpoint = operations.get('PreviewHsCodesImportUpload');
+    const pendingPreview = page.waitForResponse(response => new URL(response.url()).pathname === previewEndpoint.route && response.request().method() === previewEndpoint.method.toUpperCase());
+    await page.locator('input[type=file][accept=".csv,.xls,.xlsx,.xlsm"]').setInputFiles({
+      name: 'abandoned.csv', mimeType: 'text/csv', buffer: Buffer.from(`HS编码,商品名称\n${code},放弃的预检修改\n`),
+    });
+    const previewResponse = await pendingPreview;
+    assert.equal(previewResponse.status(), 200);
+    const preview = await previewResponse.json();
+    await page.getByRole('cell', { name: '放弃的预检修改', exact: true }).waitFor();
+    const discardEndpoint = operations.get('DiscardHsCodeImportPreview');
+    const discardRoute = discardEndpoint.route.replace('{token}', encodeURIComponent(preview.token));
+    const pendingDiscard = page.waitForResponse(response => new URL(response.url()).pathname === discardRoute && response.request().method() === 'DELETE');
+    await page.getByRole('button', { name: '重新选择', exact: true }).click();
+    const discarded = await pendingDiscard;
+    assert.equal(discarded.status(), 200); assert.equal(discarded.request().postData(), null);
+    const repeatedDiscard = await fetch(url + discardRoute, { method: 'DELETE', headers: { authorization: `Bearer ${token}` } });
+    assert.equal(repeatedDiscard.status, 200);
+    await assert.rejects(invoke('ListHsCodeImportPreviewItems', undefined, { token: preview.token, pageSize: 1 }, token), /\(404\)/u);
+    assert.deepEqual(await invoke('GetHsCode', undefined, { code }, token), savedCode);
+    const denied = await fetch(`${url}${endpoint.route}?${new URLSearchParams({ fileName: packageName })}`, {
+      method: endpoint.method.toUpperCase(), headers: { 'content-type': 'application/octet-stream' }, body: packageBytes });
+    assert.equal(denied.status, 401);
+    fs.writeFileSync(path.join(output, 'results.json'), JSON.stringify({ imported, repeated,
+      corruptStatus: corrupt.status(), unauthenticatedStatus: denied.status, discardedStatus: discarded.status(),
+      repeatedDiscardStatus: repeatedDiscard.status, savedCode, savedExamples }, null, 2));
+    await page.screenshot({ path: path.join(output, 'import.png'), fullPage: true });
+    console.log('Real React/Rust HTTP: export, empty database import, filename, idempotence, corrupt package, preview disposal and authentication passed.');
+  });
+}

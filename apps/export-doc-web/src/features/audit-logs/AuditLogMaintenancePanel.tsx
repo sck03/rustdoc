@@ -3,6 +3,7 @@ import { useState } from "react";
 import { CalendarClock, Download, FileSpreadsheet, FolderOpen, SlidersHorizontal, Trash2 } from "lucide-react";
 import { ConfirmationDialog } from "../../ui/ConfirmationDialog.tsx";
 import { renderOpenPathAction } from "../../ui/DesktopPathActions.tsx";
+import { auditMaintenanceBatchLimit } from "./auditLogMaintenanceModel.ts";
 
 type ConfirmationAction = "delete-filtered" | "cleanup" | null;
 
@@ -47,6 +48,8 @@ export function AuditLogMaintenancePanel({
 }) {
   const [confirmationAction, setConfirmationAction] = useState<ConfirmationAction>(null);
   const retentionDaysNumber = Math.max(1, Math.trunc(Number(retentionDays) || 0));
+  const deletionCount = Math.min(currentResultCount, auditMaintenanceBatchLimit);
+  const batchLimitLabel = auditMaintenanceBatchLimit.toLocaleString("en-US");
 
   async function confirmAction(action: Exclude<ConfirmationAction, null>) {
     try {
@@ -121,7 +124,7 @@ export function AuditLogMaintenancePanel({
             <CalendarClock size={19} aria-hidden="true" />
             <div>
               <h3>按保留期清理</h3>
-              <p>保留最近指定天数，每次最多清理 2,000 条更早的日志；当前筛选不参与清理。</p>
+              <p>保留最近指定天数，每次最多清理 {batchLimitLabel} 条更早的日志；当前筛选不参与清理。</p>
             </div>
           </div>
           <Field label="保留最近" className="audit-log-retention-filter">
@@ -161,7 +164,7 @@ export function AuditLogMaintenancePanel({
           <div>
             <strong>只删除已提交筛选条件命中的日志</strong>
             <p>
-              每次最多删除 2,000 条。请先设置筛选并查询；清理结果会提示是否仍有匹配记录。
+              每次最多删除 {batchLimitLabel} 条。请先设置筛选并查询；清理结果会提示是否仍有匹配记录。
             </p>
             {filterSummary.length ? (
               <ul>
@@ -181,7 +184,7 @@ export function AuditLogMaintenancePanel({
             onClick={() => setConfirmationAction("delete-filtered")}
           >
             <Trash2 size={17} aria-hidden="true" />
-            <span>删除当前 {currentResultCount} 条结果</span>
+            <span>本次删除最多 {deletionCount} 条</span>
           </button>
         </div>
       </details>
@@ -190,8 +193,8 @@ export function AuditLogMaintenancePanel({
         <ConfirmationDialog
           title="删除筛选结果？"
           description="这些审计记录会被永久删除，且不会进入回收站。"
-          details={[`将删除当前查询命中的 ${currentResultCount} 条记录。`, ...filterSummary]}
-          confirmLabel={`确认删除 ${currentResultCount} 条`}
+          details={[`当前查询共匹配 ${currentResultCount} 条，本次最多删除 ${deletionCount} 条。`, ...filterSummary]}
+          confirmLabel={`确认删除最多 ${deletionCount} 条`}
           isBusy={isBusy}
           onCancel={() => setConfirmationAction(null)}
           onConfirm={() => void confirmAction("delete-filtered")}
@@ -202,7 +205,7 @@ export function AuditLogMaintenancePanel({
         <ConfirmationDialog
           title="清理过期审计日志？"
           description={`将保留最近 ${retentionDaysNumber} 天的日志，永久删除更早的记录。`}
-          details={["当前查询和筛选条件不会影响本次清理范围。", "清理完成后无法从程序内恢复。"]}
+          details={[`本次最多清理 ${batchLimitLabel} 条。`, "当前查询和筛选条件不会影响本次清理范围。", "清理完成后无法从程序内恢复。"]}
           confirmLabel="确认清理过期日志"
           isBusy={isBusy}
           tone="warning"

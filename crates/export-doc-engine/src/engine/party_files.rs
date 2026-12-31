@@ -97,8 +97,9 @@ pub fn upload(
         return Err(invalid("导入文件名无效。"));
     }
     let supplier = supplier(operation);
-    let table = export_doc_excel::read_table(bytes, name, 5000, &check).map_err(invalid)?;
-    let mut rows = party::map_rows(&table, supplier).map_err(invalid)?;
+    let table = export_doc_excel::read_table_data(bytes, name, 5000, &check).map_err(invalid)?;
+    let mut rows = party::map_rows(&table.rows, supplier, table.first_row, table.first_column)
+        .map_err(invalid)?;
     let resource = catalog::resource(kind(supplier)).unwrap();
     service.store.read_for(actor, operation, &[], |tx, actor| {
         let mut names = existing_names(tx, actor, resource.key, resource.permission, &rows)?;
@@ -138,6 +139,8 @@ fn import(
         let (mut created,mut contact_count,mut skipped) = (0,0,0);
         for row in rows {
             operation::check()?;
+            // Header conflicts cannot be reconstructed from the normalized preview.
+            if row["error"] != "" { skipped += 1; continue; }
             let mut row = party::normalize(&row,supplier);
             if !accept_row(&mut row, &mut names) { skipped += 1; continue; }
             authorize_contact(actor, supplier, &row)?;

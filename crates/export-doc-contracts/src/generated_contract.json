@@ -1,6 +1,6 @@
 {
   "source": "official /openapi/v1.json",
-  "digest": "ab89c3e4f3a91901daf21a302b62e073548c245cbfe3a68564f0b1877e90f0a5",
+  "digest": "8d6d70d5abce14f5e293beb617d9aa40b52309c1baa5fd1bea5c5345f8eebd92",
   "configuration": {
     "defaults": {
       "revision": 0,
@@ -12264,7 +12264,7 @@
         "$ref": "#/components/schemas/ApiSensitiveOperationAuthorizationResponse"
       },
       "timeoutSeconds": 60,
-      "maxJsonResponseBytes": 67108864,
+      "maxJsonResponseBytes": 65536,
       "requiresProcessingSlot": false,
       "validatesDecimalInput": false
     },
@@ -16804,7 +16804,7 @@
         "$ref": "#/components/schemas/ApiHsCodeImportCommitResponse"
       },
       "timeoutSeconds": 600,
-      "maxJsonResponseBytes": 67108864,
+      "maxJsonResponseBytes": 65536,
       "requiresProcessingSlot": false,
       "validatesDecimalInput": false
     },
@@ -34646,6 +34646,148 @@
       },
       "timeoutSeconds": 60,
       "maxJsonResponseBytes": 67108864,
+      "requiresProcessingSlot": false,
+      "validatesDecimalInput": false
+    },
+    "DiscardHsCodeImportPreview": {
+      "policy": {
+        "requiresAuthentication": true,
+        "requiresDesktopAccess": true,
+        "requiresLicense": true,
+        "access": {
+          "match": "All",
+          "resources": [
+            {
+              "resourceKey": "document.hs-knowledge",
+              "actions": [
+                "manage"
+              ],
+              "administratorOnly": false
+            }
+          ]
+        }
+      },
+      "office": null,
+      "parameters": [
+        {
+          "name": "token",
+          "in": "path",
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-f0-9]{32}$"
+          },
+          "required": true
+        }
+      ],
+      "requestBody": null,
+      "responses": {
+        "200": {
+          "description": "OK",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiCommandResponse"
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Bad Request",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse"
+              }
+            }
+          }
+        },
+        "401": {
+          "description": "Unauthorized",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse"
+              }
+            }
+          }
+        },
+        "403": {
+          "description": "Forbidden",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse"
+              }
+            }
+          }
+        },
+        "404": {
+          "description": "Not Found",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse"
+              }
+            }
+          }
+        },
+        "409": {
+          "description": "Conflict",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse"
+              }
+            }
+          }
+        },
+        "429": {
+          "description": "Too Many Requests",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse"
+              }
+            }
+          }
+        },
+        "500": {
+          "description": "Internal Server Error",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse"
+              }
+            }
+          }
+        },
+        "503": {
+          "description": "Service Unavailable",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse"
+              }
+            }
+          }
+        },
+        "504": {
+          "description": "Gateway Timeout",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse"
+              }
+            }
+          }
+        }
+      },
+      "request": null,
+      "response": {
+        "$ref": "#/components/schemas/ApiCommandResponse"
+      },
+      "timeoutSeconds": 60,
+      "maxJsonResponseBytes": 65536,
       "requiresProcessingSlot": false,
       "validatesDecimalInput": false
     },
@@ -57273,23 +57415,6 @@
           "required": true
         },
         {
-          "name": "pageNumber",
-          "in": "query",
-          "schema": {
-            "type": "integer",
-            "minimum": 1
-          }
-        },
-        {
-          "name": "pageSize",
-          "in": "query",
-          "schema": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 100
-          }
-        },
-        {
           "name": "version",
           "in": "query",
           "schema": {
@@ -65605,7 +65730,17 @@
         }
       },
       "office": null,
-      "parameters": [],
+      "parameters": [
+        {
+          "name": "fileName",
+          "in": "query",
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          },
+          "required": true
+        }
+      ],
       "requestBody": {
         "required": true,
         "content": {
@@ -65649,6 +65784,16 @@
         },
         "403": {
           "description": "Forbidden",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApiErrorResponse"
+              }
+            }
+          }
+        },
+        "409": {
+          "description": "Conflict",
           "content": {
             "application/json": {
               "schema": {
@@ -104596,7 +104741,7 @@
       "response": {
         "$ref": "#/components/schemas/ApiAuditLogCommandResponse"
       },
-      "timeoutSeconds": 60,
+      "timeoutSeconds": 86400,
       "maxJsonResponseBytes": 67108864,
       "requiresProcessingSlot": false,
       "validatesDecimalInput": false
@@ -104912,7 +105057,7 @@
       "response": {
         "$ref": "#/components/schemas/ApiCommandResponse"
       },
-      "timeoutSeconds": 60,
+      "timeoutSeconds": 86400,
       "maxJsonResponseBytes": 65536,
       "requiresProcessingSlot": false,
       "validatesDecimalInput": false
@@ -106732,7 +106877,7 @@
         "$ref": "#/components/schemas/ApiInvoiceSealImageSaveResponse"
       },
       "timeoutSeconds": 60,
-      "maxJsonResponseBytes": 67108864,
+      "maxJsonResponseBytes": 65536,
       "requiresProcessingSlot": true,
       "validatesDecimalInput": false
     },
@@ -108856,7 +109001,7 @@
         "$ref": "#/components/schemas/ApiShippingMarkImageSaveResponse"
       },
       "timeoutSeconds": 60,
-      "maxJsonResponseBytes": 67108864,
+      "maxJsonResponseBytes": 65536,
       "requiresProcessingSlot": true,
       "validatesDecimalInput": false
     },
@@ -139968,6 +140113,10 @@
     "ApiHsCodeImportCommitRequest": {
       "type": "object",
       "properties": {
+        "confirmClears": {
+          "type": "boolean",
+          "default": false
+        },
         "token": {
           "type": "string"
         }
@@ -140136,6 +140285,14 @@
           "format": "int32",
           "pattern": "^-?(?:0|[1-9]\\d*)$"
         },
+        "clearedFieldCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "clearedRowCount": {
+          "type": "integer",
+          "minimum": 0
+        },
         "columns": {
           "type": "array",
           "items": {
@@ -140189,6 +140346,13 @@
         "mode": {
           "type": "string"
         },
+        "recognizedColumnCount": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "requiresClearConfirmation": {
+          "type": "boolean"
+        },
         "sourceName": {
           "type": "string"
         },
@@ -140214,6 +140378,12 @@
           "format": "int32",
           "pattern": "^-?(?:0|[1-9]\\d*)$"
         },
+        "unmappedColumns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
         "updateCount": {
           "type": [
             "integer",
@@ -140233,6 +140403,11 @@
         }
       },
       "required": [
+        "recognizedColumnCount",
+        "unmappedColumns",
+        "clearedFieldCount",
+        "clearedRowCount",
+        "requiresClearConfirmation",
         "token",
         "fileName",
         "mode",

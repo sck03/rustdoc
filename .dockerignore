@@ -38,6 +38,10 @@
 !Resources/Fonts/OpenSource/font-manifest.json
 !Resources/Fonts/OpenSource/OFL-Noto-CJK.txt
 !Resources/Fonts/OpenSource/README.md
+!Resources/Fonts/OpenSource/ui-font-ranges.json
+!Resources/Fonts/OpenSource/ExportDocUISans-Regular.woff2
+!Resources/Fonts/OpenSource/ExportDocUISans-Medium.woff2
+!Resources/Fonts/OpenSource/ExportDocUISans-Bold.woff2
 !Templates/
 !Templates/**
 !OcrModels/

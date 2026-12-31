@@ -15,6 +15,7 @@ mod item_metadata;
 mod table_analysis;
 mod table_values;
 mod workbook_analysis;
+pub mod worksheet;
 
 use document_fields::*;
 pub use item_metadata::item_metadata_fields;

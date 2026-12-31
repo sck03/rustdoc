@@ -14,6 +14,41 @@ fn field(body: &Value, key: &str, label: &str, max: usize, required: bool) -> Re
     export_doc_domain::crm::text(&text(body, key), label, max, required).map_err(invalid)
 }
 pub fn save_example(tx: &Connection, actor: &Actor, body: &Value) -> Result<Value> {
+    let requested_id = body["id"].as_i64().unwrap_or(0);
+    if requested_id < 0 {
+        return Err(invalid("实例编号无效。"));
+    }
+    let previous = if requested_id > 0 {
+        Some(store::get(tx, hs::EXAMPLES, requested_id)?)
+    } else {
+        None
+    };
+    let value = example_value(tx, body, previous.as_ref())?;
+    let fingerprint = text(&value, "fingerprint");
+    if previous.is_none()
+        && tx
+            .find_identity(hs::EXAMPLES, &fingerprint.to_lowercase())?
+            .is_some()
+    {
+        return Err(conflict("该商品实例已存在，请刷新后编辑原记录。"));
+    }
+    store::save(
+        tx,
+        hs::EXAMPLES,
+        requested_id,
+        value,
+        Some(fingerprint),
+        actor,
+        if requested_id == 0 { "create" } else { "edit" },
+    )
+}
+
+/// Shared validation lets package imports compare the final value before writing.
+pub(super) fn example_value(
+    tx: &Connection,
+    body: &Value,
+    previous: Option<&Value>,
+) -> Result<Value> {
     let raw = rules::code(&text(body, "rawReportedHsCode")).map_err(invalid)?;
     let current = if text(body, "resolvedCurrentHsCode").is_empty() {
         String::new()
@@ -39,25 +74,7 @@ pub fn save_example(tx: &Connection, actor: &Actor, body: &Value) -> Result<Valu
         ),
     };
     let fingerprint = rules::fingerprint(&[&raw, &name, &spec]);
-    let requested_id = body["id"].as_i64().unwrap_or(0);
-    if requested_id < 0 {
-        return Err(invalid("实例编号无效。"));
-    }
-    let previous = if requested_id > 0 {
-        Some(store::get(tx, hs::EXAMPLES, requested_id)?)
-    } else {
-        if tx
-            .find_identity(hs::EXAMPLES, &fingerprint.to_lowercase())?
-            .is_some()
-        {
-            return Err(conflict("该商品实例已存在，请刷新后编辑原记录。"));
-        }
-        None
-    };
-    let id = previous
-        .as_ref()
-        .and_then(|r| r["id"].as_i64())
-        .unwrap_or(0);
+    let id = previous.and_then(|r| r["id"].as_i64()).unwrap_or(0);
     let status = if text(body, "resolutionStatus").eq_ignore_ascii_case("ManuallyVerified") {
         "ManuallyVerified"
     } else if current.is_empty() {
@@ -76,15 +93,7 @@ pub fn save_example(tx: &Connection, actor: &Actor, body: &Value) -> Result<Valu
         }
     }
     value["expectedVersion"] = json!(store::expected(body));
-    store::save(
-        tx,
-        hs::EXAMPLES,
-        id,
-        value,
-        Some(fingerprint),
-        actor,
-        if id == 0 { "create" } else { "edit" },
-    )
+    Ok(value)
 }
 pub fn feedback(tx: &Connection, actor: &Actor, body: &Value, year: i32) -> Result<()> {
     let query = field(body, "queryText", "查询条件", 500, false)?;

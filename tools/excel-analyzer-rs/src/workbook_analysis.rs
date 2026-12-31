@@ -16,9 +16,7 @@ pub fn analyze_workbook(path: PathBuf) -> Result<AnalysisReport, String> {
     let mut sheets = Vec::new();
     let mut remaining_text_characters = MAX_PROFILE_TEXT_CHARACTERS;
     for sheet_name in sheet_names {
-        let Ok(range) = workbook.worksheet_range(&sheet_name) else {
-            continue;
-        };
+        let range = worksheet::read_range(&mut workbook, &sheet_name, &|| Ok(()))?;
 
         let cells = collect_cells(&range, &mut remaining_text_characters)?;
         let used_range = detect_used_range(&cells);

@@ -1,5 +1,5 @@
 import { Eye, ExternalLink, FileSpreadsheet, Globe2, RefreshCw, Save, Search } from "lucide-react";
-import { Fragment, useRef, useState, type FormEvent } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import type { ApiHsCodeDto, ApiHsCodeImportPreviewResponse, ExportDocManagerApiClient } from "../../api/index.ts";
 import { isDesktopBridgeAvailable, selectExcelFile } from "../../desktop/desktopBridge.ts";
 import { ExternalAnchor } from "../../ui/ExternalAnchor.tsx";
@@ -36,7 +36,18 @@ export function HsAnnualImport({ businessYear, client, disabled }: ToolProps & {
   const [mode, setMode] = useState<"Incremental" | "CompleteSnapshot">("Incremental");
   const [source, setSource] = useState("");
   const [year, setYear] = useState(String(businessYear));
-  const [preview, setPreview] = useState<ApiHsCodeImportPreviewResponse | null>(null);
+  const [ownedPreview, setOwnedPreview] = useState<{ client: ExportDocManagerApiClient; data: ApiHsCodeImportPreviewResponse } | null>(null);
+  const preview = ownedPreview?.client === client ? ownedPreview.data : null;
+  // Each session owns its cleanup handle, including after a client change.
+  const activePreview = useMemo(() => ({ current: null as { token: string; committing: boolean } | null }), [client]);
+  useEffect(() => () => {
+    const current = activePreview.current;
+    if (current && !current.committing) {
+      // Navigation cleanup is best effort. The server's bounded expiry remains
+      // the fallback when the session/network has already ended.
+      void client.discardHsCodeImportPreview({ token: current.token }).catch(() => undefined);
+    }
+  }, [client, activePreview]);
   const { notice, showSuccess, showError, clear } = useToolFeedback();
   const refresh = useRefreshHsKnowledge();
   const effectiveYear = Number(year);
@@ -51,16 +62,22 @@ export function HsAnnualImport({ businessYear, client, disabled }: ToolProps & {
       signal.throwIfAborted();
       return filePath ? client.previewHsCodesImportFromPath({ body: { ...options, filePath } }, { signal }) : null;
     },
-    onSuccess: result => { if (result) setPreview(result); },
+    onSuccess: result => { if (result) setOwnedPreview({ client, data: result }); },
     onError: error => showError(`税则预检：${readApiError(error)}`),
   });
   const commit = useScopedMutation(`hs-commit:${disabled}`, client, {
-    mutationFn: (token: string, signal) => client.commitHsCodesImport({ body: { token } }, { signal }),
-    onSuccess: result => { setPreview(null); showSuccess(result.message); },
+    mutationFn: ({ token, confirmClears }: { token: string; confirmClears: boolean }, signal) => client.commitHsCodesImport({ body: { token, confirmClears } }, { signal }),
+    onSuccess: result => { activePreview.current = null; setOwnedPreview(null); showSuccess(result.message); },
     refresh,
     onError: error => showError(`税则确认导入：${readApiError(error)}`),
   });
-  const busy = disabled || analyze.isPending || commit.isPending;
+  const discard = useScopedMutation(`hs-discard:${disabled}`, client, {
+    mutationFn: (token: string, signal) => client.discardHsCodeImportPreview({ token }, { signal }),
+    onSuccess: () => { activePreview.current = null; clear(); setOwnedPreview(null); },
+    onError: error => showError(`释放预检：${readApiError(error)}`),
+  });
+  activePreview.current = preview ? { token: preview.token, committing: commit.isPending } : null;
+  const busy = disabled || analyze.isPending || commit.isPending || discard.isPending;
   return <section className="form-section hs-code-tools" aria-label="年度税则智能导入">
     <div className="section-header"><h2>年度税则智能导入</h2></div>
     {notice}
@@ -68,7 +85,7 @@ export function HsAnnualImport({ businessYear, client, disabled }: ToolProps & {
     <HsCodeObsoleteReviewPanel client={client} disabled={busy} businessYear={businessYear} onChanged={refresh} />
     <div className="hs-code-import-wizard">
       {preview ? <HsCodeImportPreview key={preview.token} client={client} preview={preview} busy={busy}
-        onBack={() => { clear(); setPreview(null); }} onCommit={() => commit.mutate(preview.token)} /> : <>
+        onBack={() => discard.mutate(preview.token)} onCommit={confirmClears => commit.mutate({ token: preview.token, confirmClears })} /> : <>
         <div className="hs-code-import-settings">
           <label><span>数据来源</span><input disabled={busy} maxLength={200} value={source} onChange={event => setSource(event.target.value)} placeholder="默认使用文件名" /></label>
           <label><span>适用年份</span><input type="number" {...hsYearRange} required disabled={busy} aria-invalid={!valid} value={year} onChange={event => setYear(event.target.value)} /></label>
@@ -165,7 +182,12 @@ export function HsRemoteSearch({ client, disabled, readOnlySearch }: ToolProps &
     onError: (error) => showError(readApiError(error)),
   });
 
-  const isBusy = disabled || remoteSearchMutation.isPending || fetchDetailMutation.isPending || saveRemoteMutation.isPending;
+  const health = useScopedMutation(commandScope, client, {
+    mutationFn: (_: void, signal) => client.getHsCodeRemoteHealth({ signal }),
+    onSuccess: result => result.available ? showSuccess(result.message) : showError(result.message),
+    onError: error => showError(readApiError(error)),
+  });
+  const isBusy = disabled || remoteSearchMutation.isPending || fetchDetailMutation.isPending || saveRemoteMutation.isPending || health.isPending;
   function handleRemoteSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!remoteKeyword.trim() || isBusy) return;
@@ -180,6 +202,7 @@ export function HsRemoteSearch({ client, disabled, readOnlySearch }: ToolProps &
       <form className="hs-code-remote-form" onSubmit={handleRemoteSearch}>
         <div className="search-form hs-code-remote-search"><Search size={17} /><input aria-label="联网查询 HS 编码" value={remoteKeyword} onChange={(event) => setRemoteKeyword(event.target.value)} placeholder="HS 编码、品名或关键词" /></div>
         <button className="command-button" type="submit" disabled={isBusy || !remoteKeyword.trim()}><Globe2 size={17} /><span>查询</span></button>
+        <button className="command-button secondary" type="button" disabled={isBusy} onClick={() => { clear(); health.mutate(); }}><RefreshCw size={17} /><span>{health.isPending ? "正在检查" : "检查联网状态"}</span></button>
       </form>
       {remoteResults.length > 0 ? <HsCodeRemoteResults items={remoteResults} expandedResultKey={expandedResultKey} setExpandedResultKey={setExpandedResultKey} isBusy={isBusy} readOnly={readOnlySearch} fetchDetail={(item) => fetchDetailMutation.mutate(item)} saveItem={(item) => saveRemoteMutation.mutate(item)} /> : null}
     </div>

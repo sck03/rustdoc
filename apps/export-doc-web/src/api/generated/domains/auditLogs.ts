@@ -53,6 +53,7 @@ export default function createApi(transport: ApiTransport) {
   saveAuditLogsToPath(request: SaveAuditLogsToPathRequest, init?: ApiRequestInit): Promise<ApiAuditLogCommandResponse> {
     const path = "/api/audit-logs/save-to-path";
     return transport.request<ApiAuditLogCommandResponse>("POST", path, {
+      timeoutMs: 86400000,
       body: request.body,
       init,
     });

@@ -343,8 +343,10 @@ pub(super) fn save_code(
     dto.update_time = Some(store::timestamp());
     let mut value = serde_json::to_value(&dto)?;
     for field in ["obsoleteReason", "obsoletedAt"] {
-        if managed && dto.status == "Active" {
-            value.as_object_mut().unwrap().remove(field);
+        if managed {
+            if dto.status == "Active" {
+                value.as_object_mut().unwrap().remove(field);
+            }
         } else if let Some(saved) = previous.as_ref().and_then(|row| row.get(field)) {
             value[field] = saved.clone();
         } else {

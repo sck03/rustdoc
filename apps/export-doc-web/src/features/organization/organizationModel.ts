@@ -1,6 +1,6 @@
 export type DepartmentNode = { code: string; name: string; parentCode?: string | null; isActive: boolean; sortOrder?: number };
 
-export function compareDepartments(left: DepartmentNode, right: DepartmentNode) {
+function compareDepartments(left: DepartmentNode, right: DepartmentNode) {
   return (left.sortOrder ?? Number.MAX_SAFE_INTEGER) - (right.sortOrder ?? Number.MAX_SAFE_INTEGER)
     || left.name.localeCompare(right.name, "zh-CN", { numeric: true }) || left.code.localeCompare(right.code);
 }

@@ -1,6 +1,6 @@
 import type { PersonalItem, PersonalSave } from "../../api/index.ts";
 
-export const personalViews = ["today", "calendar", "notes"] as const;
+const personalViews = ["today", "calendar", "notes"] as const;
 export type PersonalView = typeof personalViews[number];
 export function positiveId(value:string|null) {
   if(!value || !/^[1-9]\d*$/.test(value))return null;

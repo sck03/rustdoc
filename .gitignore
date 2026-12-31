@@ -22,6 +22,9 @@ apps/export-doc-web/vite.config.d.ts
 Browsers/**
 Resources/Fonts/OpenSource/*.otf
 Resources/Fonts/OpenSource/*.woff2
+!Resources/Fonts/OpenSource/ExportDocUISans-Regular.woff2
+!Resources/Fonts/OpenSource/ExportDocUISans-Medium.woff2
+!Resources/Fonts/OpenSource/ExportDocUISans-Bold.woff2
 WebView2Runtime/**
 !WebView2Runtime/
 !WebView2Runtime/README.md

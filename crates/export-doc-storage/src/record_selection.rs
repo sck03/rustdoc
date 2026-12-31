@@ -38,7 +38,7 @@ pub(crate) fn by_keys(
             .join(",");
         let column = if numeric { "id" } else { "identity" };
         let query = crate::QuerySql {
-            source: crate::query_source::Source::for_kind(kind),
+            source: crate::query_source::Source::for_unique_keys(kind),
             filter: format!("r.kind={bound_kind} AND r.{column} IN ({bound})"),
             order: "r.id DESC".into(),
             values,

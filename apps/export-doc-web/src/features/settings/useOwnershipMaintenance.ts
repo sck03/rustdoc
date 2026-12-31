@@ -42,7 +42,7 @@ export function useOwnershipMaintenance(client: ExportDocManagerApiClient, canMa
   const transferMutation = useScopedMutation(scope, client, {
     mutationFn: async (_: void, signal, { checkCurrent }) => {
       if (!canTransfer) return null;
-      const body = { fromUserId: onlyUnassigned || !fromUserId ? null : Number(fromUserId), toUserId: Number(toUserId),
+      const body = { fromUserId: onlyUnassigned ? null : Number(fromUserId), toUserId: Number(toUserId),
         includeInvoices, includePayments, includeOtherBusinessData, onlyUnassigned,
         departmentId: "", companyScope: "", confirmationText: "TRANSFER OWNERSHIP" };
       const sourceLabel = onlyUnassigned
@@ -71,7 +71,7 @@ export function useOwnershipMaintenance(client: ExportDocManagerApiClient, canMa
     Number(toUserId) > 0 &&
     (includeInvoices || includePayments || includeOtherBusinessData) &&
     (ownershipQuery.data?.owners ?? []).some((owner) => owner.isActive && String(owner.userId) === toUserId) &&
-    (onlyUnassigned || !fromUserId || fromUserId !== toUserId) &&
+    (onlyUnassigned || (fromUserId !== toUserId && owners.some((owner) => String(owner.userId) === fromUserId))) &&
     !isBusy;
 
   return { ownershipQuery, message, setMessage, successMessage, setSuccessMessage, fromUserId, setFromUserId, toUserId, setToUserId,
