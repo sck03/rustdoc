@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "capturedAt": "2026-09-13",
-  "updatedAt": "2026-12-30",
-  "reviewNotes": "2026-12-25: reviewed workbench/information expansion and its regression coverage: web +599, Rust production +2317, tests/examples +570, automation +213; worklist +35 for scoped business links and route filters, application shell +34 for lazy page composition. Personal and information query/command logic is in separate hooks; network fetch/publish, private planning and storage filters have separate modules. Refresh only these six measured baselines, retaining every per-file ceiling and future-growth allowance. Evidence: docs/archive/2026-12/2026-12-24个人工作台资讯与全栈重构.md. 2026-12-01 reviewed growth since d481a70a: import-preview receipts, workflow qualification/fulfillment and their regressions in 16e83592/95fa10ca; this batch shares paged reference selection and bounds incremental HS preview reads. Refresh only the four affected aggregate baselines to measured totals, retaining per-file ceilings and future-growth allowances. No minification, generated-code inclusion or removed assertions. Evidence: docs/archive/2026-12/2026-12-01候选选择税则预检与资源清理.md. Prior baselines retained in Git. Document-output batch: reviewed +295 Rust production lines for shared output context, version checks, aggregate rendering budget and regression assertions; invoice mail moved out of the SMTP module. Refresh only Rust native production to measured 130204, retaining the 900-line file ceiling and 75-line growth allowance. Evidence: docs/archive/2026-12/2026-12-01单据输出邮件一致性与定向清理.md. 2026-12-03: reviewed manual publication, shared output source checks, contract response budgets and their regressions: Rust native production 130457 (+253), tests/examples 43184 (+143). Preserve all per-file limits and future growth allowances. Evidence: docs/archive/2026-12/2026-12-03手动批量发布与输出一致性修复.md. Test-fixture alignment: automation source 35208 (+165), explicit applicant samples and real response contracts; keep its 150-line growth allowance. 2026-12-17: reviewed source since the last baseline, including the December 15 receipt/qualification work and this batch of party identity, authorized record snapshots, invoice continuation, scoped image/CRM operations and their regressions. Measured web 91043, Rust production 130659, tests/examples 43432, automation 35470. Preserve every file ceiling and future growth allowance. Evidence: docs/archive/2026-12/2026-12-15回执依赖与空间治理.md and docs/archive/2026-12/2026-12-17档案发票一致性与重构验收.md.",
+  "updatedAt": "2027-01-01",
+  "reviewNotes": "2027-01-01: reviewed six aggregate scopes at cfed01f2, including the December 30 fixes already present at ed8ee524 and the December 31 import, knowledge merge, read/auth snapshot, font and regression batch. Refresh measured totals only; retain all per-file ceilings, future-growth allowances, source exclusions and assertions. Deltas and validation: docs/archive/2026-12/2026-12-31导入一致性并发与资源优化.md. Earlier baseline reviews remain in Git.",
   "rules": [
     {
       "name": "repository web production default",
@@ -10,10 +10,10 @@
       "filePattern": "^.+\\.(?:ts|tsx|css)$",
       "excludePattern": "^apps/export-doc-web/src/api/generated/",
       "maximumLines": 900,
-      "reviewNotes": "2026-12-28 reduced the measured web baseline after removing unused HS panel modes and sharing year checks and cache updates. Annual import and remote search are independent components. The 900-line file ceiling and 200-line growth allowance remain. See docs/archive/2026-12/2026-12-28年度税则与查询优化.md.",
-      "baselineAggregateLines": 92240,
+      "reviewNotes": "2027-01-01 reviewed at cfed01f2: Web import/transfer, permission/simulation state and shared font registration; 114 existing lines at ed8ee524 and 95 lines in this batch. Refresh only the measured aggregate to 92449; retain the 900-line file ceiling, 200-line future-growth allowance, source scope and assertions. See docs/archive/2026-12/2026-12-31导入一致性并发与资源优化.md.",
+      "baselineAggregateLines": 92449,
       "maximumAggregateGrowthLines": 200,
-      "maximumAggregateLines": 92440,
+      "maximumAggregateLines": 92649,
       "reportFiles": false
     },
     {
@@ -25,10 +25,11 @@
       ],
       "filePattern": "^.+\\.rs$",
       "maximumLines": 1000,
-      "baselineAggregateLines": 10825,
+      "baselineAggregateLines": 11073,
       "maximumAggregateGrowthLines": 75,
-      "maximumAggregateLines": 10900,
-      "reportFiles": false
+      "maximumAggregateLines": 11148,
+      "reportFiles": false,
+      "reviewNotes": "2027-01-01 reviewed at cfed01f2: Shared XLSX format reader and controlled desktop PDF handling; 52 existing lines at ed8ee524 and 196 lines in this batch. Refresh only the measured aggregate to 11073; retain the 1000-line file ceiling, 75-line future-growth allowance, source scope and assertions. See docs/archive/2026-12/2026-12-31导入一致性并发与资源优化.md."
     },
     {
       "name": "Rust native production",
@@ -39,10 +40,10 @@
       "filePattern": "^.+\\.rs$",
       "excludePattern": "/(?:tests|examples)/|/generated_api\\.rs$",
       "maximumLines": 900,
-      "reviewNotes": "2026-12-28 reviewed annual HS reference handling, transactional preview batches and invoice export cursors. Storage owns SQL, the Excel reader is shared and Engine controls the snapshot. The 900-line file ceiling and 75-line growth allowance remain. See docs/archive/2026-12/2026-12-28年度税则与查询优化.md.",
-      "baselineAggregateLines": 135062,
+      "reviewNotes": "2027-01-01 reviewed at cfed01f2: Domain synonym/rate rules, independent knowledge merge, SQLite read/auth snapshots, indexed queries and contract budgets; 54 existing lines at ed8ee524 and 1372 lines in this batch. Refresh only the measured aggregate to 136488; retain the 900-line file ceiling, 75-line future-growth allowance, source scope and assertions. See docs/archive/2026-12/2026-12-31导入一致性并发与资源优化.md.",
+      "baselineAggregateLines": 136488,
       "maximumAggregateGrowthLines": 75,
-      "maximumAggregateLines": 135137,
+      "maximumAggregateLines": 136563,
       "reportFiles": false
     },
     {
@@ -54,10 +55,10 @@
       "filePattern": "^.+\\.rs$",
       "relativePathPattern": "/(?:tests|examples)/",
       "maximumLines": 1200,
-      "baselineAggregateLines": 44547,
-      "reviewNotes": "2026-12-30 reviewed the existing 84 lines since the previous baseline and this batch's 43 lines of shared SQLite/PostgreSQL cursor equivalence and production query-plan assertions. Refresh the measured aggregate only; retain the 1200-line file ceiling, 120-line future-growth allowance and all assertions. See docs/archive/2026-12/2026-12-30全项目修复依赖升级与清理.md.",
+      "baselineAggregateLines": 45370,
+      "reviewNotes": "2027-01-01 reviewed at cfed01f2: 823 lines covering workbook formats, synonym conflicts, package provenance/rollback, catalog mapping and read/auth snapshots. Refresh only the measured aggregate to 45370; retain the 1200-line file ceiling, 120-line future-growth allowance, source scope and assertions. See docs/archive/2026-12/2026-12-31导入一致性并发与资源优化.md.",
       "maximumAggregateGrowthLines": 120,
-      "maximumAggregateLines": 44667,
+      "maximumAggregateLines": 45490,
       "reportFiles": false
     },
     {
@@ -70,10 +71,10 @@
       "filePattern": "^.+\\.(?:mjs|ps1|cmd|yml|yaml)$",
       "excludePattern": "^(?:scripts/[^/]*native[^/]*\\.(?:mjs|ps1|cmd)$|deploy/rust-native/|\\.github/workflows/rust-native-validation\\.yml$)",
       "maximumLines": 2300,
-      "baselineAggregateLines": 36733,
-      "reviewNotes": "2026-12-30: reviewed +230 lines for nine actual custom-option permission/error/conflict UI scenarios, immediate scale-interruption diagnostics, full-lock npm audit and complete native license provenance. Refresh this measured aggregate only. Keep the 2300-line file ceiling, 150-line future-growth allowance and existing exclusions; no minification or removed assertions. See docs/archive/2026-12/2026-12-30全项目修复依赖升级与清理.md. Earlier delivery-profile and shared-target baseline review remains in Git history.",
+      "baselineAggregateLines": 37239,
+      "reviewNotes": "2027-01-01 reviewed at cfed01f2: Import/transfer/font UI checks, shared annual workload and fingerprint cleanup; 3 existing lines at ed8ee524 and 503 lines in this batch. Refresh only the measured aggregate to 37239; retain the 2300-line file ceiling, 150-line future-growth allowance, source scope and assertions. See docs/archive/2026-12/2026-12-31导入一致性并发与资源优化.md.",
       "maximumAggregateGrowthLines": 150,
-      "maximumAggregateLines": 36883,
+      "maximumAggregateLines": 37389,
       "reportFiles": false
     },
     {
@@ -86,10 +87,10 @@
       "filePattern": "^(?:.+\\.(?:mjs|ps1|cmd|yml|yaml|sh)|Dockerfile)$",
       "relativePathPattern": "^(?:scripts/[^/]*native[^/]*\\.(?:mjs|ps1|cmd)|deploy/rust-native/[^/]+|\\.github/workflows/rust-native-validation\\.yml)$",
       "maximumLines": 350,
-      "baselineAggregateLines": 3064,
-      "reviewNotes": "2026-12-30: reviewed +163 lines since the December 29 baseline, chiefly the native target contract covering JS/PowerShell defaults, retired macOS targets and rejection before build/download/publication. Production entry points use the shared catalogue and existing delivery helpers. Keep the 350-line file ceiling and 75-line future-growth allowance; no exclusions changed. See docs/archive/2026-12/2026-12-30macOS仅ARM64与交付清理.md.",
+      "baselineAggregateLines": 3154,
+      "reviewNotes": "2027-01-01 reviewed at cfed01f2: 90 lines of controlled resource/cancellation and PostgreSQL capacity measurements. Refresh only the measured aggregate to 3154; retain the 350-line file ceiling, 75-line future-growth allowance, source scope and assertions. See docs/archive/2026-12/2026-12-31导入一致性并发与资源优化.md.",
       "maximumAggregateGrowthLines": 75,
-      "maximumAggregateLines": 3139,
+      "maximumAggregateLines": 3229,
       "reportFiles": false
     },
     {
