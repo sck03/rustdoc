@@ -97,36 +97,55 @@ try {
   }
   if (!annualOnly) {
     const db = path.join(data, 'Database/exportdoc-native.db');
-    await promisify(execFile)('python', ['-c', `import sqlite3,json,sys
+    const exportLimit = 50000;
+    const auditTime = index => new Date(Date.UTC(2020, 0, 1) + index * 1000).toISOString().replace('.000Z', 'Z');
+    const exportFilter = count => {
+      const start = Math.floor((auditRows - count) / 2);
+      return { startTime: auditTime(start), endTime: auditTime(start + count - 1), maxCount: count };
+    };
+    async function verifyExportRows(count) {
+      const { startTime, endTime } = exportFilter(count);
+      assert.equal((await api('ListAuditLogs', undefined, { startTime, endTime, pageSize: 1 })).totalCount, count);
+    }
+    await promisify(execFile)('python', ['-c', `import sqlite3,json,sys,datetime
 con=sqlite3.connect(sys.argv[1]); body=json.dumps({'newValues':{'notes':'SAMPLE-'+'X'*2048,'status':'Draft'}})
+start=datetime.datetime(2020,1,1,tzinfo=datetime.timezone.utc)
 con.executemany('INSERT INTO audit_logs(kind,record_id,version,action,actor_id,occurred_at,body) VALUES(?,?,?,?,?,?,?)',
- (('invoices',n+1,1,'update',1,'2020-01-01T00:00:00Z',body) for n in range(int(sys.argv[2]))));con.commit();con.close()`, db, String(auditRows)], { windowsHide: true, env: environment, timeout: 120000 });
+ (('invoices',n+1,1,'update',1,(start+datetime.timedelta(seconds=n)).isoformat().replace('+00:00','Z'),body) for n in range(int(sys.argv[2]))));con.commit();con.close()`, db, String(auditRows)], { windowsHide: true, env: environment, timeout: 120000 });
     const auditCount = async () => (await api('ListAuditLogs', undefined, { endTime: '2020-12-31T00:00:00Z', pageSize: 1 })).totalCount;
     assert.equal(await auditCount(), auditRows);
+    await verifyExportRows(20000);
     for (const [name, operation, body] of [
       ['audit-cancel', 'CleanupAuditLogs', { daysToKeep: 1, maxCount: auditBatchLimit, confirmed: true }],
-      ['excel-cancel', 'DownloadAuditLogs', { endTime: '2020-12-31T00:00:00Z', maxCount: 50000 }],
+      ['excel-cancel', 'DownloadAuditLogs', exportFilter(20000)],
     ]) await measure(name, async () => {
       const before = await auditCount();
       const outcome = await cancelObserved(operation, body, {}, response => operation === 'CleanupAuditLogs' ? response.json() : response.arrayBuffer());
       const after = await auditCount(), affected = before - after;
+      assert.notEqual(outcome.status, 'rejected', outcome.error?.message);
       if (operation === 'CleanupAuditLogs') {
-        assert.notEqual(outcome.status, 'rejected', outcome.error?.message);
         assert([0, Math.min(before, auditBatchLimit)].includes(affected), 'Cleanup commits one complete batch or rolls back');
         if (outcome.status === 'completed') assert.equal(affected, outcome.value.affectedCount);
       } else {
         assert.equal(affected, 0);
-        if (outcome.status === 'rejected') assert.match(outcome.error.message, /120 MiB/);
         if (outcome.status === 'completed') assert.equal(Buffer.from(outcome.value).subarray(0, 2).toString(), 'PK');
       }
       return { outcome: outcome.status, affectedCount: affected, cancelAfterMs: outcome.cancelAfterMs, recoveryMs: outcome.recoveryMs, metrics: outcome.metrics };
     });
+    await measure('excel-export-row-limit', async () => {
+      const matchingRows = await auditCount();
+      assert(matchingRows > exportLimit);
+      await assert.rejects(request('DownloadAuditLogs', { endTime: '2020-12-31T00:00:00Z', maxCount: exportLimit }), /导出上限 50000 条/);
+      return { matchingRows, requestedRows: exportLimit, metrics: await idle() };
+    });
     await measure('excel-50000-capacity-rejection', async () => {
-      await assert.rejects(request('DownloadAuditLogs', { endTime: '2020-12-31T00:00:00Z', maxCount: 50000 }), /120 MiB/);
-      return { rows: 50000, rejectedAtExpandedMiB: 120, metrics: await idle() };
+      await verifyExportRows(exportLimit);
+      await assert.rejects(request('DownloadAuditLogs', exportFilter(exportLimit)), /120 MiB/);
+      return { rows: exportLimit, rejectedAtExpandedMiB: 120, metrics: await idle() };
     });
     await measure('excel-20000-audit-rows', async () => {
-      const response = await request('DownloadAuditLogs', { endTime: '2020-12-31T00:00:00Z', maxCount: 20000 });
+      await verifyExportRows(20000);
+      const response = await request('DownloadAuditLogs', exportFilter(20000));
       const bytes = Buffer.from(await response.arrayBuffer()); assert.equal(bytes.subarray(0, 2).toString(), 'PK');
       return { rows: 20000, bytes: bytes.length, metrics: await idle() };
     });
