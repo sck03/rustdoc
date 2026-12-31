@@ -41,7 +41,7 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | base64ct | 1.8.3 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | bit-set | 0.11.1 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | bit-vec | 0.10.2 | Apache-2.0 OR MIT | rust-workspace |
-| cargo | bitflags | 2.13.3 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
+| cargo | bitflags | 2.13.4 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
 | cargo | block-buffer | 0.12.3 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | block2 | 0.6.2 | MIT | rust-workspace |
 | cargo | borsh | 1.9.0 | MIT OR Apache-2.0 | rust-workspace |
@@ -85,8 +85,6 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | core_detect | 1.0.0 | MIT OR Apache-2.0 | excel-analyzer, rust-workspace |
 | cargo | core-foundation | 0.10.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | core-foundation-sys | 0.8.7 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | core-graphics | 0.25.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | core-graphics-types | 0.2.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | cpubits | 0.1.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | cpufeatures | 0.3.2 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | crc32fast | 1.5.6 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
@@ -161,10 +159,7 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | font-types | 0.12.7 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | fontdb | 0.24.0 | MIT | rust-workspace |
 | cargo | foreign-types | 0.3.2 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | foreign-types | 0.5.0 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | foreign-types-macros | 0.2.4 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | foreign-types-shared | 0.1.1 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | foreign-types-shared | 0.3.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | form_urlencoded | 1.2.3 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | fs4 | 1.1.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | futures-channel | 0.3.34 | MIT OR Apache-2.0 | rust-workspace |
@@ -313,6 +308,7 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | objc2-core-image | 0.3.2 | Zlib OR Apache-2.0 OR MIT | rust-workspace |
 | cargo | objc2-core-location | 0.3.2 | Zlib OR Apache-2.0 OR MIT | rust-workspace |
 | cargo | objc2-core-text | 0.3.2 | Zlib OR Apache-2.0 OR MIT | rust-workspace |
+| cargo | objc2-core-video | 0.3.2 | Zlib OR Apache-2.0 OR MIT | rust-workspace |
 | cargo | objc2-encode | 4.1.0 | MIT | rust-workspace |
 | cargo | objc2-exception-helper | 0.1.1 | Zlib OR Apache-2.0 OR MIT | rust-workspace |
 | cargo | objc2-foundation | 0.3.2 | MIT | rust-workspace |
@@ -431,7 +427,7 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | serde_core | 1.0.230 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
 | cargo | serde_derive | 1.0.230 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
 | cargo | serde_derive_internals | 0.29.1 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | serde_json | 1.0.157 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
+| cargo | serde_json | 1.0.158 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
 | cargo | serde_path_to_error | 0.1.20 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | serde_repr | 0.1.21 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | serde_spanned | 1.1.3 | MIT OR Apache-2.0 | rust-workspace |
@@ -471,14 +467,14 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | svgtypes | 0.16.2 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | swift-rs | 1.0.9 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | syn | 2.0.119 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
-| cargo | syn | 3.0.12 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
+| cargo | syn | 3.0.14 | MIT OR Apache-2.0 | excel-analyzer, ocr, rust-workspace |
 | cargo | sync_wrapper | 1.0.3 | Apache-2.0 | rust-workspace |
 | cargo | synstructure | 0.14.0 | MIT | rust-workspace |
 | cargo | system-configuration | 0.8.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | system-configuration-sys | 0.6.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | system-deps | 7.0.8 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | system-deps | 9.0.1 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | tao | 0.38.0 | Apache-2.0 | rust-workspace |
+| cargo | tao | 0.38.1 | Apache-2.0 | rust-workspace |
 | cargo | tao-macros | 0.1.4 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | tar | 0.4.47 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | target-lexicon | 0.13.5 | Apache-2.0 WITH LLVM-exception | rust-workspace |
@@ -550,7 +546,7 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | utf16string | 0.2.0 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | utf8_iter | 1.1.0 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | utf8-zero | 0.8.1 | MIT OR Apache-2.0 | rust-workspace |
-| cargo | uuid | 1.30.0 | Apache-2.0 OR MIT | excel-analyzer, rust-workspace |
+| cargo | uuid | 1.30.1 | Apache-2.0 OR MIT | excel-analyzer, rust-workspace |
 | cargo | vcpkg | 0.2.15 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | vecmath | 1.0.0 | MIT | rust-workspace |
 | cargo | version_check | 0.9.5 | MIT OR Apache-2.0 | rust-workspace |
@@ -639,7 +635,7 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | wit-bindgen | 0.57.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | rust-workspace |
 | cargo | write-fonts | 0.48.1 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | writeable | 0.6.4 | Unicode-3.0 | rust-workspace |
-| cargo | wry | 0.58.2 | Apache-2.0 OR MIT | rust-workspace |
+| cargo | wry | 0.58.3 | Apache-2.0 OR MIT | rust-workspace |
 | cargo | x11 | 2.21.0 | MIT | rust-workspace |
 | cargo | x11-dl | 2.21.0 | MIT | rust-workspace |
 | cargo | xattr | 1.7.0 | MIT OR Apache-2.0 | rust-workspace |
@@ -647,9 +643,9 @@ This file is the unified redistribution notice for package-manager dependencies 
 | cargo | xmp-writer | 0.3.4 | MIT OR Apache-2.0 | rust-workspace |
 | cargo | yoke | 0.8.4 | Unicode-3.0 | rust-workspace |
 | cargo | yoke-derive | 0.8.4 | Unicode-3.0 | rust-workspace |
-| cargo | zbus | 6.11.0 | MIT | rust-workspace |
-| cargo | zbus_macros | 6.11.0 | MIT | rust-workspace |
-| cargo | zbus_utils | 6.2.1 | MIT | rust-workspace |
+| cargo | zbus | 6.11.1 | MIT | rust-workspace |
+| cargo | zbus_macros | 6.11.1 | MIT | rust-workspace |
+| cargo | zbus_utils | 6.2.2 | MIT | rust-workspace |
 | cargo | zcheapstr | 1.4.0 | MIT | rust-workspace |
 | cargo | zerocopy | 0.8.66 | BSD-2-Clause OR Apache-2.0 OR MIT | ocr, rust-workspace |
 | cargo | zerocopy-derive | 0.8.66 | BSD-2-Clause OR Apache-2.0 OR MIT | ocr, rust-workspace |
@@ -906,13 +902,13 @@ This file is the unified redistribution notice for package-manager dependencies 
 | npm | trough | 2.2.0 | MIT | web |
 | npm | typescript | 7.1.2 | Apache-2.0 | web |
 | npm | undici-types | 8.9.0 | MIT | web |
-| npm | unified | 11.0.5 | MIT | web |
-| npm | unist-util-is | 6.0.1 | MIT | web |
+| npm | unified | 11.0.6 | MIT | web |
+| npm | unist-util-is | 6.0.2 | MIT | web |
 | npm | unist-util-position | 5.0.0 | MIT | web |
 | npm | unist-util-stringify-position | 4.0.0 | MIT | web |
 | npm | unist-util-visit | 5.2.0 | MIT | web |
 | npm | unist-util-visit-parents | 6.1.0 | MIT | web |
-| npm | vfile | 6.0.3 | MIT | web |
+| npm | vfile | 6.0.4 | MIT | web |
 | npm | vfile-message | 4.0.4 | MIT | web |
 | npm | vite | 8.4.6 | MIT | web |
 | npm | wawoff2 | 2.0.1 | MIT | web |
